@@ -790,24 +790,41 @@
   let currentLanguage = "it";
   let observer = null;
 
+  // Precompute translation rules once. Rebuilding and sorting hundreds of
+  // dictionary keys for every DOM text node made initial page translation
+  // unnecessarily expensive on larger operational screens.
+  function createLanguageRules(table) {
+    return {
+      table,
+      prefixes: Object.keys(table)
+        .filter((key) => key.endsWith(":") || key.endsWith(" "))
+        .sort((a, b) => b.length - a.length),
+      fragments: Object.keys(table)
+        .filter((key) => key.length >= 8 && !key.endsWith(":") && !key.endsWith(" "))
+        .sort((a, b) => b.length - a.length),
+    };
+  }
+
+  const languageRules = {
+    en: createLanguageRules(translations),
+    it: createLanguageRules(reverse),
+  };
+
   function translateValue(value, language) {
     const source = String(value ?? "");
     const trimmed = source.trim();
     if (!trimmed) return source;
-    const table = language === "en" ? translations : reverse;
+    const rules = languageRules[language === "en" ? "en" : "it"];
+    const table = rules.table;
     let translated = table[trimmed];
     if (!translated) {
-      const prefix = Object.keys(table).filter((key) => (key.endsWith(":") || key.endsWith(" ")) && trimmed.startsWith(key))
-        .sort((a, b) => b.length - a.length)[0];
+      const prefix = rules.prefixes.find((key) => trimmed.startsWith(key));
       if (prefix) translated = table[prefix] + trimmed.slice(prefix.length);
     }
     if (!translated) {
       translated = trimmed;
     }
-    const fragments = Object.keys(table)
-      .filter((key) => key.length >= 8 && !key.endsWith(":") && !key.endsWith(" "))
-      .sort((a, b) => b.length - a.length);
-    for (const fragment of fragments) {
+    for (const fragment of rules.fragments) {
       if (translated.includes(fragment)) translated = translated.split(fragment).join(table[fragment]);
     }
     if (translated === trimmed && !table[trimmed]) return source;
