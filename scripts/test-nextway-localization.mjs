@@ -74,7 +74,7 @@ for (const file of dynamicMessageFiles) {
 for (const page of pages) {
   const html = fs.readFileSync(page, "utf8");
   assert.match(html, /<html[^>]*lang=["']it["']/i, `${page} must keep Italian as the default language`);
-  assert.match(html, /<script src=["']\/nextway-i18n\.js["']><\/script>/, `${page} must load the shared localization runtime`);
+  assert.match(html, /<script\b(?=[^>]*\bsrc=["']\/nextway-i18n\.js["'])[^>]*><\/script>/, `${page} must load the shared localization runtime`);
   const visibleHtml = html.replace(/<script\b[\s\S]*?<\/script>/gi, "").replace(/<style\b[\s\S]*?<\/style>/gi, "");
   const visibleText = [...visibleHtml.matchAll(/>([^<>]{2,180})</g)].map((match) => match[1].replace(/\\[nr]/g, "").trim()).filter((value) => /[A-Za-zÀ-ÿ]/.test(value));
   const missingVisibleText = [...new Set(visibleText)].filter((value) => !dictionaryKeys.has(value));
