@@ -52,6 +52,27 @@
     const reason = event.reason;
     showIssue('Operazione JavaScript non gestita: ' + (reason && reason.message ? reason.message : String(reason || 'errore non specificato')));
   });
+  document.addEventListener('click', function (event) {
+    const target = event.target instanceof Element ? event.target : null;
+    const actionable = target && target.closest('button, a, input, select, textarea, [role="button"]');
+    const top = document.elementFromPoint(event.clientX, event.clientY);
+    const describe = function (node) {
+      if (!node) return 'nessuno';
+      const style = window.getComputedStyle(node);
+      const label = (node.innerText || node.getAttribute('aria-label') || node.value || node.id || node.tagName || '').trim().replace(/\\s+/g, ' ').slice(0, 90);
+      return node.tagName.toLowerCase() + (node.id ? '#' + node.id : '') +
+        (node.classList && node.classList.length ? '.' + Array.from(node.classList).slice(0, 2).join('.') : '') +
+        ' [' + label + ']' +
+        ' · pointer-events=' + style.pointerEvents +
+        ' · z-index=' + style.zIndex;
+    };
+    window.setTimeout(function () {
+      showIssue('Clic ricevuto dal browser: ' + describe(target) +
+        '\\nControllo interattivo più vicino: ' + describe(actionable) +
+        '\\nElemento in primo piano nel punto del clic: ' + describe(top) +
+        (actionable && actionable.matches(':disabled') ? '\\nATTENZIONE: controllo disabilitato.' : ''));
+    }, 0);
+  }, true);
   document.addEventListener('DOMContentLoaded', function () {
     window.setTimeout(function () {
       const checks = [
