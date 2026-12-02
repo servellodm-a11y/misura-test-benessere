@@ -31,8 +31,9 @@ assert.match(edge, /Verifica prima l'identità del prospect e registra la data d
 
 const helperMatch = edge.match(/function isValidVerificationDate\(value: unknown\) \{[\s\S]*?\n\}/);
 assert.ok(helperMatch, "strict verification-date validator must exist");
+const helperForRuntime = helperMatch[0].replace("value: unknown", "value");
 const isValidVerificationDate = new Function(
-  helperMatch[0] + "; return isValidVerificationDate;"
+  helperForRuntime + "; return isValidVerificationDate;"
 )();
 for (const value of ["2026-12-02", "2024-02-29", "2000-01-01"]) {
   assert.equal(isValidVerificationDate(value), true, "valid date rejected: " + value);
