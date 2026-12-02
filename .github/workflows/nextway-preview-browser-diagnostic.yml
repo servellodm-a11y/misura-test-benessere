@@ -1,0 +1,35 @@
+name: NEXTWAY Preview browser diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/nextway-setter-knowledge-context-20261118]
+    paths:
+      - "scripts/nextway-preview-browser-diagnostic.cjs"
+      - ".github/workflows/nextway-preview-browser-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  browser-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/nextway-setter-knowledge-context-20261118
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated Playwright runtime
+        run: |
+          npm install --prefix /tmp/nextway-playwright playwright
+          /tmp/nextway-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Inspect live Preview and test login field interaction
+        env:
+          NEXTWAY_PREVIEW_URL: https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev/nextway-ai.html
+          NODE_PATH: /tmp/nextway-playwright/node_modules
+        run: node scripts/nextway-preview-browser-diagnostic.cjs
