@@ -62,6 +62,6 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
-console.log("NEXTWAY AI Setter identity gate: 24 static assertions passed.");
+console.log("NEXTWAY AI Setter identity gate: 37 static assertions passed.");
 console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
 console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
