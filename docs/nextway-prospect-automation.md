@@ -32,6 +32,7 @@ Le categorie suggerite dall'AI non equivalgono a una conferma umana. La cattura 
 - Se pagina o connessione si interrompono, il batch viene ripreso al successivo accesso autenticato.
 - Il checkpoint è associato all'utente e conserva ID e impronta dei campi identitari e commerciali autorizzati. Se un record cambia dopo l'autorizzazione, viene escluso dalla ripresa.
 - La ripresa non aggiunge nuovi record al batch, non avvia nuove ricerche, non crea nuove autorizzazioni e non invia messaggi.
+- Durante sincronizzazione manuale e ripresa automatica, il pulsante viene disabilitato e riabilitato in `finally`; il lock logico impedisce anche invocazioni concorrenti.
 - Errori temporanei e conferme centrali pendenti mantengono il checkpoint per un tentativo successivo. Conflitti, record non idonei e record di test restano esclusi.
 
 ## Attività commerciali e follow-up
@@ -44,7 +45,7 @@ Le categorie suggerite dall'AI non equivalgono a una conferma umana. La cattura 
 ## Verifiche e stato
 
 - Il gate CRM, la coda batch, i follow-up e la gestione conflitti hanno superato le verifiche statiche/CI precedenti.
-- La nuova acquisizione automatica locale e la ripresa autorizzata hanno test statici dedicati nella suite GitHub Actions: rispettivamente 12 e 17 asserzioni superate.
+- La nuova acquisizione automatica locale e la ripresa autorizzata hanno test statici dedicati nella suite GitHub Actions: rispettivamente 12 e 19 asserzioni superate. La suite statica sulla protezione del doppio avvio è passata anche nella CI del commit `ff301cd`.
 - GitHub Actions `NEXTWAY static validation`: **SUCCESS**, run `46930123536`, commit codice `4e371e7`; include 36 controlli Lead sync, integrazione memoria centrale, 28 asserzioni pipeline, 18 asserzioni revisione batch e 16 asserzioni follow-up.
 - Cloudflare Pages preview: **SUCCESS** sul commit `4e371e7`; preview aggiornata disponibile all'indirizzo di branch riportato nella PR.
 - Diagnostica Playwright della Preview aggiornata: **PASS** desktop e mobile (390×844), HTTP 200, contenitore cloud e campi login presenti/interattivi, errori console/pagina e richieste fallite pari a zero; run [#46930958024](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/46930958024).
