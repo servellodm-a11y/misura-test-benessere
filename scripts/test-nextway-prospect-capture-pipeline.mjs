@@ -101,6 +101,8 @@ const lead = captured.lead;
 assert.equal(rows.length, 1);
 assert.equal(lead.category, 'research_result',
   'an automated search suggestion must never become a CRM category without human confirmation');
+assert.equal(lead.suggested_category, 'potential_partner',
+  'the suggested CRM category must remain available to the review queue without being applied');
 assert.match(lead.notes, /"suggested_category":"potential_partner"/,
   'the automatic category suggestion must be preserved for a quick human review');
 assert.equal(lead.qualification, 'Da approfondire', 'capture must never auto-qualify a Lead');
