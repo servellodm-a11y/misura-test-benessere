@@ -82,6 +82,19 @@ function buildKnowledgeSearchQuery(audience: string, values: unknown[]) {
   return Array.from(terms).slice(0, 12).join(" OR ");
 }
 
+function isValidVerificationDate(value: unknown) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day;
+}
+
 function logSafeFailure(label: string, error: unknown) {
   const details = error && typeof error === "object"
     ? error as Record<string, unknown>
@@ -338,6 +351,7 @@ Deno.serve(async (req) => {
         public_signal,
         public_evidence,
         identity_check,
+        verified_at,
         qualification
       `)
       .eq("id", conversation.lead_id)
@@ -347,6 +361,14 @@ Deno.serve(async (req) => {
       return respond({
         error: "Profilo prospect non disponibile",
       }, 404, responseOrigin);
+    }
+
+    // Il Setter genera soltanto per prospect con identità verificata da una persona.
+    // Il controllo è server-side e precede claim, budget e qualsiasi chiamata OpenAI.
+    if (lead.identity_check !== "confirmed" || !isValidVerificationDate(lead.verified_at)) {
+      return respond({
+        error: "Verifica prima l'identità del prospect e registra la data di verifica nel CRM. Nessuna generazione è stata avviata.",
+      }, 409, responseOrigin);
     }
 
     // Carica la configurazione commerciale soltanto dal workspace autorizzato.
