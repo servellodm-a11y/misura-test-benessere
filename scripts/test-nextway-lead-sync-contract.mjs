@@ -27,6 +27,8 @@ assert.equal(leadSyncReadiness(verifiedLead),'ready',
   'a manually categorized and identity-confirmed prospect may sync before commercial qualification');
 assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'not-a-date'}),'identity_verification_required',
   'an invalid verification date must block CRM synchronization');
+assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'2026-02-31'}),'identity_verification_required',
+  'a calendar-impossible date must block CRM synchronization');
 const qualified={...verifiedLead,qualification:'Qualificato',fit:30,activity:10,presence:10,interest:5,approach:5,manual_review_confirmed:true};
 assert.equal(leadSyncReadiness(qualified),'ready',
   'qualified sync requires identity, score >=50 and an explicit human-review confirmation');
