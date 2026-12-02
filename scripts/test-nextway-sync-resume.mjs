@@ -12,8 +12,12 @@ assert.match(source, /async function syncLocal\(recordIds=null\)/,
   'sync must accept a bounded set of previously authorized record IDs');
 assert.match(source, /selectedRows=Array\.isArray\(recordIds\)\?rows\.filter\(x=>recordIds\.includes\(x\.id\)\):rows/,
   'resume must not expand beyond the original record ID snapshot');
-assert.match(source, /records=rows\.filter\(x=>!x\.is_test&&!x\._sync_conflict&&\(\(x\._central_acquisition_pending&&x\.cloud_id\)\|\|\(leadSyncReadiness\(x\)==='ready'/,
-  'manual authorization must snapshot only already eligible records or pending central confirmations');
+assert.match(source, /records=rows\\.filter\\(x=>!x\\.is_test&&!x\\._sync_conflict&&leadSyncReadiness\\(x\\)==='ready'&&\\(\\(x\\._central_acquisition_pending&&x\\.cloud_id\\)\\|\\|\\(x\\.name&&x\\.url&&x\\.source&&x\\.evidence\\)\\)/,
+  'manual authorization must snapshot only already eligible records with required source evidence');
+const readinessAt = source.indexOf("const readiness=leadSyncReadiness(x);", source.indexOf("async function syncLocal(recordIds=null)"));
+const centralRetryAt = source.indexOf("if(x._central_acquisition_pending&&x.cloud_id)", readinessAt);
+assert.ok(readinessAt >= 0 && centralRetryAt > readinessAt,
+  'identity, category and verification gates must be rechecked before central acquisition retry');
 assert.match(source, /fingerprint:syncResumeFingerprint\(x\)/,
   'the checkpoint must store a fingerprint for every authorized record');
 assert.match(source, /entry\.fingerprint===syncResumeFingerprint\(row\)/,
