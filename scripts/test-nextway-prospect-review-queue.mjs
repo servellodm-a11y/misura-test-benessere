@@ -22,7 +22,11 @@ assert.match(ui, /x\.verified_at=new Date\(\)\.toISOString\(\)\.slice\(0,10\)/);
 assert.match(ui, /Nessun Lead è stato inviato automaticamente al CRM/);
 assert.match(cloud, /x\?\.category_manual_confirmed!==true/);
 assert.match(cloud, /x\?\.identity_check!=='confirmed'/);
+assert.ok(cloud.includes('for(const x of rows){try{'),
+  'CRM sync must checkpoint each row inside a try/finally so interruption can resume safely');
+assert.ok(cloud.includes('finally{')&&cloud.includes('localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));'),
+  'every processed prospect must persist its latest sync state');
 assert.match(cloud, /category:'research_result',suggested_category:metadata\.suggested_category,category_manual_confirmed:false/,
   'search capture must retain the AI suggestion separately and require human category confirmation');
 
-console.log('NEXTWAY batch prospect review queue: 16 static assertions passed.');
+console.log('NEXTWAY batch prospect review queue: 18 static assertions passed.');
