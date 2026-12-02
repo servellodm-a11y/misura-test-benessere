@@ -4467,3 +4467,9 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Verifica/decommissionamento della funzione legacy `rapid-function`: **DA COMPLETARE**.
 - Autenticazione manuale e apertura area operativa Preview: confermate dall'utente il 2 dicembre 2026.
 - Nessun merge su `main`, nessun deploy Netlify produzione, nessun Lead o messaggio reale creato, nessun invito/conversione, nessun consumo di token AI.
+
+### Chiusura verifica ambienti di test e dipendenze legacy
+- Elenco Supabase Development Branches: nessun branch di sviluppo disponibile (`branches=[]`). La creazione di un branch Supabase può generare costi di compute; non è stata richiesta né eseguita per rispettare il vincolo di spesa aggiuntiva zero.
+- Verificato anche `nextway-setter.js` su `main`: chiama `/functions/v1/nextway-ai-setter`; nessun riferimento allo slug legacy `rapid-function`. Lo stesso vale per il file sul branch PR #58.
+- Non essendoci un ambiente database di test senza costi né un workspace di test dedicato, il test SQL transazionale CRM e l'end-to-end non-AI restano **BLOCCATI**. Non sono stati eseguiti sul workspace operativo Zinzino.
+- Nessuna modifica runtime effettuata in questo passaggio.
