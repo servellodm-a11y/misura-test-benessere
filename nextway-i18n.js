@@ -793,6 +793,8 @@
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
   let currentLanguage = "it";
   let observer = null;
+  let translateItalianDynamic = false;
+  const translatedTextNodes = new WeakSet();
 
   // Precompute translation rules once. Rebuilding and sorting hundreds of
   // dictionary keys for every DOM text node made initial page translation
@@ -840,8 +842,12 @@
     if (!node || node.nodeType !== Node.TEXT_NODE) return;
     const parent = node.parentElement;
     if (!parent || parent.closest("script,style,textarea,input,code,pre,[contenteditable='true']")) return;
+    if (currentLanguage === "it" && !translateItalianDynamic) return;
     const translated = translateValue(node.nodeValue, currentLanguage);
-    if (translated !== node.nodeValue) node.nodeValue = translated;
+    if (translated !== node.nodeValue) {
+      translatedTextNodes.add(node);
+      node.nodeValue = translated;
+    }
   }
 
   function translateElement(element) {
@@ -865,6 +871,7 @@
 
   function applyLanguage(language) {
     currentLanguage = language === "en" ? "en" : "it";
+    translateItalianDynamic = currentLanguage === "it";
     document.documentElement.lang = currentLanguage;
     document.title = translateValue(document.title, currentLanguage);
     translateElement(document.body);
@@ -902,8 +909,12 @@
 
     if (observer) observer.disconnect();
     observer = new MutationObserver((mutations) => {
+      if (currentLanguage === "it" && !translateItalianDynamic) return;
       mutations.forEach((mutation) => {
-        if (mutation.type === "characterData") translateNode(mutation.target);
+        if (mutation.type === "characterData") {
+          if (translatedTextNodes.has(mutation.target)) translatedTextNodes.delete(mutation.target);
+          else translateNode(mutation.target);
+        }
         mutation.addedNodes?.forEach((node) => {
           if (node.nodeType === Node.TEXT_NODE) translateNode(node);
           else if (node.nodeType === Node.ELEMENT_NODE) translateElement(node);
@@ -914,7 +925,19 @@
 
     let saved = "it";
     try { saved = localStorage.getItem("nextway-language") || "it"; } catch (_) {}
-    applyLanguage(saved);
+    if (saved === "en") {
+      applyLanguage("en");
+    } else {
+      // The application is authored in Italian. Avoid a full reverse-translation
+      // scan on every first load; activate it only when the user explicitly
+      // switches back from English.
+      currentLanguage = "it";
+      translateItalianDynamic = false;
+      document.documentElement.lang = "it";
+      toggle.textContent = "EN";
+      toggle.setAttribute("aria-label", "Switch to English");
+      toggle.title = "Switch to English";
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install, { once: true });
