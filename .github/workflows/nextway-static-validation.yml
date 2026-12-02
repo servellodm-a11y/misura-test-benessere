@@ -55,6 +55,7 @@ on:
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
       - "scripts/test-nextway-prospect-review-queue.mjs"
+      - "scripts/test-nextway-followup-automation.mjs"
       - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
