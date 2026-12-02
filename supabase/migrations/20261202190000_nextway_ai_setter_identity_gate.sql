@@ -95,7 +95,7 @@ begin
        or v_existing_audience is distinct from p_commercial_audience then
       raise exception 'La richiesta esiste già ma i dati del Lead sono stati modificati. Apri la scheda CRM e verifica identità e percorso commerciale.' using errcode='42501';
     end if;
-    return v_existing_response || jsonb_build_object('idempotent_replay',true);
+    return v_existing_response || jsonb_build_object('commercial_audience',p_commercial_audience,'idempotent_replay',true);
   end if;
 
   v_response := public.nextway_create_lead_with_conversation_commercial_v3(
