@@ -29,4 +29,4 @@ assert.ok(cloud.includes('finally{')&&cloud.includes('localStorage.setItem(local
 assert.match(cloud, /category:'research_result',suggested_category:metadata\.suggested_category,category_manual_confirmed:false/,
   'search capture must retain the AI suggestion separately and require human category confirmation');
 
-console.log('NEXTWAY batch prospect review queue: 18 static assertions passed.');
+console.log('NEXTWAY batch prospect review queue: 28 static assertions passed.');
