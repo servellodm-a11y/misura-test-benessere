@@ -3,6 +3,26 @@
 
 begin;
 
+do $
+begin
+  if to_regprocedure('public.nextway_create_lead_with_conversation_commercial_v3(uuid,text,uuid,text,text,text,text,text,text,text,text)') is null then
+    raise exception 'NEXTWAY commercial Lead creation v3 is missing.';
+  end if;
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='nextway_leads' and column_name='identity_check'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='nextway_leads' and column_name='verified_at'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='nextway_leads' and column_name='status'
+  ) then
+    raise exception 'NEXTWAY Lead identity verification columns are missing.';
+  end if;
+end;
+$;
+
 create or replace function public.nextway_create_lead_with_conversation_commercial_v4(
   p_request_id uuid,
   p_request_hash text,
