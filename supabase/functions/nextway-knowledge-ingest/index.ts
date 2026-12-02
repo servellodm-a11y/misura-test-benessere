@@ -16,6 +16,8 @@ const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
   "https://misura-test-benessere.pages.dev",
+  "https://1bd94471.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
 ])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const modulePattern = /^[a-z0-9][a-z0-9_-]{1,63}$/;
