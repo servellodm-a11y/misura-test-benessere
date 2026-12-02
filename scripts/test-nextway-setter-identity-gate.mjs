@@ -68,7 +68,7 @@ assert.match(migration, /verified_at=current_date/);
 assert.match(migration, /status='Verificato'/);
 assert.match(migration, /if coalesce\(\(v_response->>'idempotent_replay'\)::boolean,false\) then/);
 assert.match(migration, /An idempotent replay must never overwrite a later human identity or commercial-audience decision/);
-assert.match(migration, /v_identity_check is distinct from 'confirmed' or v_verified_at is null/);
+assert.match(migration, /v_identity_check is distinct from 'confirmed'\\s+or v_verified_at is null/);
 assert.match(migration, /revoke all on function public\.nextway_create_lead_with_conversation_commercial_v4/);
 assert.match(migration, /grant execute on function public\.nextway_create_lead_with_conversation_commercial_v4[\s\S]*?to authenticated/);
 assert.match(migration, /to_regprocedure\('public\.nextway_create_lead_with_conversation_commercial_v3/);
