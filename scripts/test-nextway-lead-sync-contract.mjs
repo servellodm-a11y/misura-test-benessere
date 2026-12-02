@@ -35,7 +35,8 @@ const qualified={...verifiedLead,qualification:'Qualificato',fit:30,activity:10,
 assert.equal(leadSyncReadiness(qualified),'ready',
   'qualified sync requires identity, score >=50 and an explicit human-review confirmation');
 assert.equal(leadSyncReadiness({...qualified,manual_review_confirmed:false}),'manual_review_required');
-assert.equal(leadSyncReadiness({...qualified,identity_check:'pending'}),'manual_review_required');
+assert.equal(leadSyncReadiness({...qualified,identity_check:'pending'}),'identity_verification_required',
+  'identity verification is a prerequisite and must fail before the commercial qualification review gate');
 assert.equal(leadSyncReadiness({...qualified,fit:10,activity:0,presence:0,interest:0,approach:0}),'manual_review_required');
 
 const syncStart = cloud.indexOf('async function syncLocal()');
