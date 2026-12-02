@@ -22,3 +22,5 @@ Il test automatico verifica il contratto statico del ripristino sessione e la pr
 ## Costi e produzione
 
 La modifica non effettua chiamate OpenAI o Tavily, non modifica Supabase e non esegue deploy in produzione.
+
+La protezione anti-concorrenza viene acquisita sincronicamente all'ingresso della funzione, prima della prima attesa asincrona. Questo evita che il ripristino iniziale della sessione e il controllo esplicito della sessione già presente avviino due riprese sovrapposte.
