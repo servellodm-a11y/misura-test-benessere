@@ -4512,6 +4512,7 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 ### Stato e limiti
 - PR #59: https://github.com/servellodm-a11y/misura-test-benessere/pull/59 — OPEN, DRAFT, base `feat/nextway-setter-knowledge-context-20261118`; non integrata.
 - COMPLETATO E VERIFICATO: migrazioni live, budget iniziale, RLS, indice univoco, autorizzazioni anon/authenticated, struttura ledger.
-- DA VERIFICARE: CI completa e deployment Edge Function `nextway-ai-setter`.
+- COMPLETATO E VERIFICATO: CI statica run 46909062465 SUCCESS (inclusi test budget, sintassi Setter e type-check Deno); workflow mirato budget run 46909029094 SUCCESS.
+- COMPLETATO E VERIFICATO: Edge Function `nextway-ai-setter` distribuita v8 ACTIVE, `verify_jwt=false` invariato; sorgente live confrontato byte-per-byte con il file PR (36.091 byte), inclusi controllo budget e telemetria token.
 - DA COMPLETARE: avvisi operativi 50/80/100% e visualizzazione amministrativa; al momento esiste il monitoraggio via RPC, non notifiche email/push o pannello UI.
 - Nessun merge su `main`, nessun deploy Netlify, nessun acquisto crediti OpenAI.
