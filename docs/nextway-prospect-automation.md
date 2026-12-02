@@ -28,6 +28,8 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 ## Automazione locale già implementata nel branch
 
 - Il Motore di ricerca offre un comando unico per acquisire tutti i risultati idonei nell'archivio locale; duplicati, risultati non idonei e identità bloccate restano esclusi.
+- Dopo una ricerca completata, NEXTWAY esegue il confronto con la memoria centrale e archivia le evidenze nel workspace. Solo se entrambi i controlli centrali riescono, acquisisce automaticamente nell'archivio locale i risultati idonei come `research_result`; duplicati già acquisiti, identità ambigue, risultati non adatti e record precedentemente esclusi restano bloccati.
+- L'acquisizione automatica è locale e non crea/sincronizza Lead CRM, non qualifica persone e non invia messaggi. La revisione umana di identità e categoria resta obbligatoria.
 - La cattura massiva salva sempre `research_result`, senza inviare Lead al CRM e senza chiamate a OpenAI o Tavily aggiuntive.
 - Coda nell'Archivio Lead con fino a 100 record per pagina, fonte apribile e suggerimento automatico mostrato solo come riferimento.
 - L'operatore seleziona singolarmente identità e categoria per ciascun record e salva più decisioni in un'unica operazione locale.
@@ -49,7 +51,6 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 
 ## Lavori da completare nella stessa iniziativa
 
-- Raccolta automatica end-to-end dei risultati e delle evidenze nel workspace selezionato, dal provider di ricerca all'archivio, senza dover avviare e acquisire separatamente ogni ricerca.
 - Ripresa automatica in background dopo interruzione: al momento i checkpoint sono persistenti, ma la ripresa viene avviata dall'operatore tramite il comando di sincronizzazione, non da un job in background.
 - Prova browser autenticata dell'intero flusso, inclusi revisione batch, agenda follow-up, bozze e salvataggio delle date suggerite.
 
