@@ -71,7 +71,7 @@ const fixture = {
     evidence: 'Ruolo dichiarato nella pagina originale.',
     collected_at: '2026-11-15T09:00:00.000Z'
   }],
-  category: 'research_result',
+  category: 'potential_partner',
   partner_type: 'Professionista salute e benessere',
   identity_keys: ['linkedin:profilo-esempio'],
   public_contacts: { emails: ['persona@example.org'], phones: [], whatsapp: [], socials: [] },
@@ -99,7 +99,12 @@ const captured = addSearchLeadToLocalArchive('user-fixture', fixture);
 assert.equal(captured.duplicate, false, 'first capture must create a local CRM draft');
 const lead = captured.lead;
 assert.equal(rows.length, 1);
-assert.equal(lead.category, 'research_result');
+assert.equal(lead.category, 'research_result',
+  'an automated search suggestion must never become a CRM category without human confirmation');
+assert.equal(lead.suggested_category, 'potential_partner',
+  'the suggested CRM category must remain available to the review queue without being applied');
+assert.match(lead.notes, /"suggested_category":"potential_partner"/,
+  'the automatic category suggestion must be preserved for a quick human review');
 assert.equal(lead.qualification, 'Da approfondire', 'capture must never auto-qualify a Lead');
 assert.equal(lead.identity_check, 'pending', 'identity must remain pending until human verification');
 assert.equal(lead.requires_manual_qualification, true);
@@ -119,12 +124,17 @@ assert.equal(cloudPayload.category, null,
 assert.equal(leadSyncReadiness(lead), 'category_requires_manual_review',
   'research results must remain local until a human assigns a CRM category');
 const manuallyCategorized={...lead,category:'potential_partner'};
-assert.equal(leadSyncReadiness(manuallyCategorized),'ready',
-  'a human-assigned CRM category may sync while the Lead remains unqualified');
+assert.equal(leadSyncReadiness(manuallyCategorized),'identity_verification_required',
+  'a category alone must never sync a prospect whose identity is still pending');
+const verifiedLead={...manuallyCategorized,identity_check:'confirmed',verified_at:'2026-12-02',category_manual_confirmed:true};
+assert.equal(leadSyncReadiness(verifiedLead),'ready',
+  'a manually categorized, identity-confirmed prospect with a verification date may sync while unqualified');
+assert.equal(leadSyncReadiness({...verifiedLead,category_manual_confirmed:false}),'category_requires_manual_review',
+  'an automated category suggestion must not satisfy the manual category gate');
 assert.equal(leadPayload(manuallyCategorized).category,'potential_partner');
 assert.equal(leadPayload(manuallyCategorized).qualification,'Da approfondire',
   'manual categorization must not silently qualify a prospect');
-const manuallyQualified={...manuallyCategorized,qualification:'Qualificato',identity_check:'confirmed',fit:30,activity:10,presence:5,interest:5,approach:5,manual_review_confirmed:true};
+const manuallyQualified={...verifiedLead,qualification:'Qualificato',fit:30,activity:10,presence:5,interest:5,approach:5,manual_review_confirmed:true};
 assert.equal(leadSyncReadiness(manuallyQualified),'ready',
   'a qualified Lead may proceed only after identity, score and explicit review gates');
 assert.equal(leadPayload(manuallyQualified).qualification,'Da approfondire',

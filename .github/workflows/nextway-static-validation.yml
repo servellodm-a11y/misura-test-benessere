@@ -5,7 +5,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
@@ -52,6 +52,11 @@ on:
       - "scripts/test-nextway-provisioning-security.mjs"
       - "scripts/test-nextway-edge-functions-security.mjs"
       - "scripts/test-nextway-prospect-search-contract.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
+      - "scripts/test-nextway-prospect-review-queue.mjs"
+      - "scripts/test-nextway-followup-automation.mjs"
+      - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
       - "scripts/test-nextway-prospect-identity-memory-sql.mjs"
@@ -129,6 +134,11 @@ on:
       - "scripts/test-nextway-prospect-contactability.mjs"
       - "scripts/test-nextway-prospect-field-evidence.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
+      - "nextway-cloud.js"
+      - "scripts/test-nextway-prospect-review-queue.mjs"
+      - "scripts/test-nextway-followup-automation.mjs"
       - "nextway-admin.html"
       - "nextway-admin.js"
       - "supabase/functions/nextway-ai-setter/**"
@@ -298,6 +308,14 @@ jobs:
         run: node scripts/test-nextway-prospect-field-evidence.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
+      - name: Test NEXTWAY automatic local prospect capture safety
+        run: node scripts/test-nextway-search-auto-capture.mjs
+      - name: Test NEXTWAY authorized sync resume safety
+        run: node scripts/test-nextway-sync-resume.mjs
+      - name: Validate NEXTWAY batch prospect identity and category review queue
+        run: node scripts/test-nextway-prospect-review-queue.mjs
+      - name: Validate NEXTWAY follow-up drafts and suggested scheduling
+        run: node scripts/test-nextway-followup-automation.mjs
       - name: Syntax-check NEXTWAY platform admin browser script
         run: node --check nextway-admin.js
       - name: Syntax-check NEXTWAY cloud browser script

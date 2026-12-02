@@ -690,14 +690,26 @@ async function runSearch(runAll=false){
   });
   const queueGroups=[{code:'high',title:'1. Priorità alta · prospect con prove solide'},{code:'review',title:'2. Da approfondire · profili pertinenti, informazioni incomplete'},{code:'exclude',title:'3. Da escludere · aziende, identità non confermate o risultati non idonei'}];
   const sortedCards=[...list.querySelectorAll('article.query')].sort((a,b)=>({high:0,review:1,exclude:2}[a.dataset.queue]??3)-({high:0,review:1,exclude:2}[b.dataset.queue]??3)||(Number(b.dataset.segmentPriority)||0)-(Number(a.dataset.segmentPriority)||0)||(Number(b.dataset.identityScore)||0)-(Number(a.dataset.identityScore)||0)||(Number(b.dataset.priorityScore)||0)-(Number(a.dataset.priorityScore)||0));
+  const bulkCapturePanel=document.createElement('div');bulkCapturePanel.className='panel';bulkCapturePanel.style.cssText='margin:12px 0;padding:12px';
+  const bulkCapture=document.createElement('button');bulkCapture.type='button';bulkCapture.className='btn';bulkCapture.textContent='Acquisisci tutti i risultati idonei nell’archivio locale';
+  const bulkCaptureStatus=document.createElement('p');bulkCaptureStatus.className='small';bulkCaptureStatus.setAttribute('aria-live','polite');bulkCaptureStatus.textContent='I risultati saranno salvati come ricerche da verificare. Nessun Lead verrà inviato al CRM.';
+  bulkCapture.addEventListener('click',()=>{
+   const buttons=[...list.querySelectorAll('button.prospect-capture-button')].filter(button=>!button.disabled);
+   if(!buttons.length){bulkCaptureStatus.textContent='Nessun risultato idoneo da acquisire.';return;}
+   buttons.forEach(button=>button.click());
+   const saved=buttons.filter(button=>button.textContent.includes('Salvato nell’archivio locale')).length;
+   const duplicates=buttons.filter(button=>button.textContent.includes('Già presente nell’archivio locale')).length;
+   bulkCaptureStatus.textContent='Operazione completata: '+saved+' nuovi risultati salvati localmente · '+duplicates+' duplicati già presenti · '+(buttons.length-saved-duplicates)+' risultati bloccati o da verificare. Nessun Lead è stato inviato al CRM.';
+  });
+  bulkCapturePanel.append(bulkCapture,bulkCaptureStatus);
   const rankingHeading=document.createElement('h3');rankingHeading.textContent='Prospect organizzati per priorità operativa';
   const rankingContainer=document.createElement('div');
   if(partialFailureNotice)rankingContainer.append(partialFailureNotice);
   queueGroups.forEach(group=>{const section=document.createElement('section');section.style.cssText='margin:14px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px;';const heading=document.createElement('h3');heading.textContent=group.title;section.append(heading);const members=sortedCards.filter(card=>card.dataset.queue===group.code);const count=document.createElement('p');count.className='muted';count.textContent=members.length+' risultati';section.append(count);if(!members.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in questo gruppo.';section.append(empty);}members.forEach(card=>section.append(card));rankingContainer.append(section);});
-  list.replaceChildren(rankingHeading,rankingContainer);
+  list.replaceChildren(bulkCapturePanel,rankingHeading,rankingContainer);
   dailyProspects.sort((a,b)=>(Number(b.commercial_fit?.priority_score)||0)-(Number(a.commercial_fit?.priority_score)||0)||Number(b.person_confirmed)-Number(a.person_confirmed)||b.identity_score-a.identity_score||b.evidence_score-a.evidence_score||b.relevance_score-a.relevance_score);
   if(!saveSearchHistory(dailyProspects))status.textContent='Ricerca completata, ma lo storico locale delle identità non è stato salvato.';
-   let centralLookupFailed=false;
+   let centralLookupFailed=false,centralArchiveFailed=false;
    list.querySelectorAll('.prospect-capture-button').forEach(button=>{button.disabled=true;button.textContent='Verifica duplicati centrali…';button.title='Attendi il confronto con la memoria condivisa prima di acquisire.';});
    try{
     let centralMatches=0;
@@ -719,7 +731,7 @@ async function runSearch(runAll=false){
       if(!match.record)return;
       const record=match.record;
       prospect.crm_match=record.crm_match===true;
-      prospect.central_identity_blocked=record.archive_status==='acquired'||record.crm_match===true;
+      prospect.central_identity_blocked=record.archive_status==='acquired'||record.archive_status==='ignored'||record.crm_match===true;
       prospect.history_seen_before=true;
       prospect.history_first_seen=record.first_seen_at||prospect.history_first_seen;
       prospect.history_last_seen=record.last_seen_at||prospect.history_last_seen;
@@ -735,7 +747,7 @@ async function runSearch(runAll=false){
        const note=document.createElement('p');note.className='muted central-identity-match';note.textContent=(record.archive_status==='acquired'?'GIÀ ACQUISITO NEL CRM DEL WORKSPACE':record.archive_status==='ignored'?'GIÀ ESAMINATO · ESCLUSO IN PRECEDENZA':'GIÀ PRESENTE NELLA MEMORIA CONDIVISA')+' · prima rilevazione: '+(record.first_seen_at?new Date(record.first_seen_at).toLocaleDateString('it-IT'):'data non disponibile')+' · ultima rilevazione: '+(record.last_seen_at?new Date(record.last_seen_at).toLocaleDateString('it-IT'):'data non disponibile')+'.';
        card.append(note);
        const captureButton=card.querySelector('.prospect-capture-button');
-       if(captureButton&&(record.archive_status==='acquired'||record.crm_match===true)){captureButton.dataset.centralIdentityBlocked='true';captureButton.disabled=true;captureButton.textContent='Già acquisito nel CRM';captureButton.title='Identità già acquisita nel CRM condiviso del workspace.';}
+       if(captureButton&&record.archive_status==='ignored'){captureButton.dataset.centralIdentityBlocked='true';captureButton.disabled=true;captureButton.textContent='Escluso in precedenza';captureButton.title='Questo risultato è stato escluso in precedenza nel workspace e non verrà acquisito automaticamente.';}else if(captureButton&&(record.archive_status==='acquired'||record.crm_match===true)){captureButton.dataset.centralIdentityBlocked='true';captureButton.disabled=true;captureButton.textContent='Già acquisito nel CRM';captureButton.title='Identità già acquisita nel CRM condiviso del workspace.';}
       }
      });
     }
@@ -754,7 +766,16 @@ async function runSearch(runAll=false){
     if(dailyProspects.length){
      if(!centralLookupFailed)status.textContent='Ricerca completata · '+archivedCount+' identità aggiornate nella memoria centrale del workspace.'+(Number(freshPayload.cache_write_failures)>0?' Attenzione: '+freshPayload.cache_write_failures+' risultati non sono stati salvati nella cache condivisa.':'');else status.textContent+=' La memoria è stata aggiornata, ma il confronto non è riuscito: acquisizione CRM resta bloccata.';
     }
-   }catch(archiveError){status.textContent='Ricerca completata; memoria locale aggiornata, ma archivio centrale non completato: '+archiveError.message+' · acquisizione CRM bloccata finché la memoria condivisa non è aggiornata.';list.querySelectorAll('.prospect-capture-button').forEach(button=>{button.disabled=true;button.textContent='Archivio centrale da verificare';button.title='Acquisizione sospesa: il salvataggio della memoria condivisa non è stato confermato.';});}
+   }catch(archiveError){centralArchiveFailed=true;status.textContent='Ricerca completata; memoria locale aggiornata, ma archivio centrale non completato: '+archiveError.message+' · acquisizione CRM bloccata finché la memoria condivisa non è aggiornata.';list.querySelectorAll('.prospect-capture-button').forEach(button=>{button.disabled=true;button.textContent='Archivio centrale da verificare';button.title='Acquisizione sospesa: il salvataggio della memoria condivisa non è stato confermato.';});}
+
+  if(!centralLookupFailed&&!centralArchiveFailed&&dailyProspects.length){
+   bulkCapture.click();
+   const autoCaptured=[...list.querySelectorAll('.prospect-capture-button')].filter(button=>button.textContent.includes('Salvato nell’archivio locale')).length;
+   const autoDuplicates=[...list.querySelectorAll('.prospect-capture-button')].filter(button=>button.textContent.includes('Già presente nell’archivio locale')).length;
+   status.textContent+=' · Acquisizione automatica locale: '+autoCaptured+' nuovi risultati salvati come ricerche da verificare · '+autoDuplicates+' duplicati locali · nessun Lead inviato al CRM.';
+  }else if(centralLookupFailed||centralArchiveFailed){
+   status.textContent+=' · Acquisizione automatica sospesa: verifica della memoria centrale non completata.';
+  }
 
   dailyProspects.sort((a,b)=>(Number(a.crm_activity?.next_best_action?.priority??50)-Number(b.crm_activity?.next_best_action?.priority??50))||(Number(b.commercial_fit?.priority_score)||0)-(Number(a.commercial_fit?.priority_score)||0));
   const agenda=document.createElement('section');agenda.className='panel';agenda.style.cssText='margin:14px 0;padding:14px;border:1px solid var(--border,#ddd);border-radius:12px;';
@@ -825,7 +846,7 @@ async function runSearch(runAll=false){
   $('daily-summary').textContent='Lista del '+new Date().toLocaleDateString('it-IT')+' · '+dailyProspects.length+' prospect unici · '+dailyProspects.filter(p=>p.person_confirmed).length+' con identità personale identificabile · '+duplicateTotal+' duplicati consolidati · '+partnerCount+' potenziali partner · '+customerCount+' potenziali clienti / da verificare · '+reviewCount+' da qualificare · '+completedQueries+' query completate · '+failedQueries.length+' non completate. Ogni riga esportata include scheda prospect (nome, professione, azienda e località solo se rilevati), priorità di verifica, fonte, recapiti pubblici e bozza del primo messaggio.';
   $('exportDaily').disabled=!dailyProspects.length;
   if(failedQueries.length){const failureNotice=document.createElement('p');failureNotice.className='notice';failureNotice.textContent='Ricerche non completate: '+failedQueries.map(failure=>{const match=generated.find(entry=>entry.query===failure.query);return (match?.label||'Query')+' ('+String(failure.reason||'errore')+')';}).join(' · ')+'. I risultati mostrati provengono solo dalle query completate.';list.append(failureNotice);}
-  status.textContent=failedQueries.length?'Ricerca parziale: '+completedQueries+' query completate e '+failedQueries.length+' non riuscite. '+total+' risultati con URL utilizzabili. Controlla l’elenco delle query non completate prima di considerare completa la lista.':'Ricerca completata: '+total+' risultati con URL utilizzabili, distribuiti su '+completedQueries+' query. La lista può essere esportata in CSV. Le identità e le fonti vengono registrate nella memoria centrale del workspace per prevenire duplicati; l’acquisizione del prospect nel CRM richiede un tuo clic e la verifica manuale. Nessun contatto viene contattato automaticamente.';
+  status.textContent=failedQueries.length?'Ricerca parziale: '+completedQueries+' query completate e '+failedQueries.length+' non riuscite. '+total+' risultati con URL utilizzabili. Controlla l’elenco delle query non completate prima di considerare completa la lista.':'Ricerca completata: '+total+' risultati con URL utilizzabili, distribuiti su '+completedQueries+' query. La lista può essere esportata in CSV. Le identità e le fonti vengono registrate nella memoria centrale del workspace per prevenire duplicati. Dopo una ricerca completata e il confronto centrale, NEXTWAY acquisisce automaticamente nell’archivio locale i risultati idonei come ricerche da verificare. Nessun Lead viene inviato al CRM: identità, categoria e sincronizzazione restano soggette a conferma umana. Nessun contatto viene contattato automaticamente.';
   if(!total)list.textContent='Nessun risultato utilizzabile. Prova a modificare area geografica o parole chiave.';
  }catch(error){status.textContent='Ricerca non riuscita: '+error.message;}
  finally{button.disabled=false;if(allButton)allButton.disabled=false;}

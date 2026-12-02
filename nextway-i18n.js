@@ -792,7 +792,18 @@
     "Salvare la configurazione commerciale ": "Save the commercial configuration ",
     "Attivare ": "Activate ",
     "Importare ": "Import ",
-    "È presente una richiesta di creazione senza risposta confermata. Il modulo è stato ripristinato: premi di nuovo “Crea conversazione e genera bozza” per ripetere la stessa richiesta senza duplicare il Lead.": "A creation request is pending without a confirmed response. The form has been restored: click “Create conversation and generate draft” again to retry the same request without duplicating the Lead."
+    "È presente una richiesta di creazione senza risposta confermata. Il modulo è stato ripristinato: premi di nuovo “Crea conversazione e genera bozza” per ripetere la stessa richiesta senza duplicare il Lead.": "A creation request is pending without a confirmed response. The form has been restored: click “Create conversation and generate draft” again to retry the same request without duplicating the Lead.",
+    "Accesso effettuato, ma caricamento workspace o ripresa non riusciti: ": "Signed in, but workspace loading or sync recovery failed: ",
+    "Ripresa automatica annullata: i record autorizzati sono stati modificati o non sono più presenti. Nessun Lead è stato sincronizzato.": "Automatic resume cancelled: the authorized records were changed or are no longer present. No Lead was synchronized.",
+    "Ripresa della sincronizzazione autorizzata: ": "Resuming the previously authorized sync: ",
+    "Ripresa parziale: restano ": "Partial recovery: remaining ",
+    "Ripresa completata. Sono stati elaborati soltanto i record inclusi nell’autorizzazione precedente e rimasti invariati.": "Recovery completed. Only records included in the previous authorization and left unchanged were processed.",
+    "Ripresa interrotta: checkpoint conservato per il prossimo accesso. ": "Recovery interrupted: checkpoint saved for the next sign-in. ",
+    "Nessun record già verificato e idoneo da sincronizzare. I record in revisione restano locali.": "No verified, eligible records are ready to sync. Records awaiting review remain local.",
+    "Sincronizzazione autorizzata dall’utente: ": "User-authorized synchronization: ",
+    "Sincronizzazione parziale: ": "Partial synchronization: ",
+    "Sincronizzazione interrotta: autorizzazione e checkpoint conservati per la ripresa al prossimo accesso. ": "Synchronization interrupted: authorization and checkpoint saved for recovery at the next sign-in. ",
+    "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
   };
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));

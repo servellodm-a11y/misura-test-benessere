@@ -2,6 +2,12 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const cloud = readFileSync('nextway-cloud.js', 'utf8');
+  const readinessStart = cloud.indexOf('function leadSyncReadiness(x){');
+  const readinessEnd = cloud.indexOf('function leadPayload(x){', readinessStart);
+  assert.ok(readinessStart >= 0 && readinessEnd > readinessStart, 'leadSyncReadiness must exist');
+  const readinessCode = cloud.slice(readinessStart, readinessEnd);
+  const leadSyncReadiness = new Function('CRM_LEAD_CATEGORIES', readinessCode + '; return leadSyncReadiness;')(['potential_partner', 'final_customer', 'wellness_professional']);
+
 const start = cloud.indexOf('async function resolveLeadConflict(');
 const end = cloud.indexOf('\n window.NEXTWAY_CLOUD=', start);
 assert.ok(start >= 0 && end > start, 'resolveLeadConflict must exist');
@@ -31,11 +37,19 @@ function makeHarness({ updateData = { id: 'lead-1', qualification: 'Da approfond
   const active = async () => ({ c });
   const leadPayload = record => ({ qualification: record.qualification, display_name: record.name || 'Lead test' });
   const fromCloud = record => ({ ...record, id: record.id, qualification: record.qualification });
-  const factory = new Function('active', 'leadPayload', 'fromCloud', `return (${source});`);
-  return { resolve: factory(active, leadPayload, fromCloud), calls };
+  const factory = new Function('active', 'leadPayload', 'fromCloud', 'leadSyncReadiness', `return (${source});`);
+  return { resolve: factory(active, leadPayload, fromCloud, leadSyncReadiness), calls };
 }
 
-const base = { name: 'Lead test', qualification: 'Da approfondire', manual_review_confirmed: false };
+const base = { name: 'Lead test', category:'potential_partner', identity_check:'confirmed', verified_at:'2026-12-02', category_manual_confirmed:true, fit:30, activity:10, presence:10, interest:5, approach:5, qualification: 'Da approfondire', manual_review_confirmed: false };
+{
+  const h = makeHarness();
+  await assert.rejects(
+    () => h.resolve('lead-1', 'v1', { ...base, category_manual_confirmed:false }),
+    /completa prima la verifica di identità e categoria/
+  );
+  assert.equal(h.calls.updates.length, 0, 'conflict resolution must not bypass the identity/category gate');
+}
 {
   const h = makeHarness();
   const result = await h.resolve('lead-1', 'v1', base);
@@ -93,4 +107,4 @@ const base = { name: 'Lead test', qualification: 'Da approfondire', manual_revie
   assert.equal(h.calls.rpc.length, 0, 'a failed update must never trigger manual review');
 }
 
-console.log('NEXTWAY Lead conflict resolution: 6 mocked runtime scenarios passed.');
+console.log('NEXTWAY Lead conflict resolution: 7 mocked runtime scenarios passed.');
