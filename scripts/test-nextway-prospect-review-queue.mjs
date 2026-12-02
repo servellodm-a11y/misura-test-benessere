@@ -22,7 +22,7 @@ check(ui.includes("x.verified_at=new Date().toISOString().slice(0,10)"), 'verifi
 check(ui.includes('Nessun Lead è stato inviato automaticamente al CRM'), 'batch review must not sync automatically');
 check(cloud.includes("x?.category_manual_confirmed!==true"), 'CRM sync must require explicit category confirmation');
 check(cloud.includes("x?.identity_check!=='confirmed'"), 'CRM sync must require confirmed identity');
-check(cloud.includes('for(const x of rows){try{'), 'CRM sync must checkpoint each record');
+check(cloud.includes('for(const x of selectedRows){try{'), 'CRM sync must checkpoint each previously selected record');
 check(cloud.includes('finally{')&&cloud.includes('localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));'), 'sync progress must persist after each record');
 check(cloud.includes("category:'research_result',suggested_category:metadata.suggested_category,category_manual_confirmed:false"), 'AI category must remain a suggestion until manual confirmation');
 
