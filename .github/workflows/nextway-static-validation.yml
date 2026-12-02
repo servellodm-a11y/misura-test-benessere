@@ -6,7 +6,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
@@ -87,6 +87,7 @@ on:
       - "scripts/test-nextway-conversion-workspace-preflight.mjs"
       - "supabase/diagnostics/nextway_conversion_workspace_preflight_readonly.sql"
       - "scripts/test-nextway-setter-workspace-ui.mjs"
+      - "scripts/test-nextway-setter-identity-gate.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
@@ -181,6 +182,7 @@ on:
       - "scripts/test-nextway-lead-creation-workspace.mjs"
       - "scripts/test-nextway-conversion-workspace-snapshot.mjs"
       - "scripts/test-nextway-setter-workspace-ui.mjs"
+      - "scripts/test-nextway-setter-identity-gate.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
@@ -261,6 +263,8 @@ jobs:
         run: node scripts/test-nextway-partner-cancellation-sql.mjs
       - name: Validate NEXTWAY AI Setter workspace selector contract
         run: node scripts/test-nextway-setter-workspace-ui.mjs
+      - name: Validate NEXTWAY AI Setter explicit human identity gate
+        run: node scripts/test-nextway-setter-identity-gate.mjs
       - name: Validate NEXTWAY AI Setter governance integration
         run: node scripts/test-nextway-setter-governance.mjs
       - name: Validate NEXTWAY AI Setter workspace Knowledge Base retrieval
