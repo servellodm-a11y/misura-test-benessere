@@ -5,6 +5,10 @@ const migration = fs.readFileSync(
   "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql",
   "utf8",
 );
+const modelMigration = fs.readFileSync(
+  "supabase/migrations/20261202170000_nextway_ai_setter_gpt6_luna.sql",
+  "utf8",
+);
 const reservationScopeMigration = fs.readFileSync(
   "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql",
   "utf8",
@@ -17,7 +21,6 @@ const setter = fs.readFileSync(
 
 assert.match(migration, /monthly_budget_usd numeric\(12,2\) not null default 5\.00/);
 assert.match(migration, /reservation_usd numeric\(12,4\) not null default 0\.0500/);
-assert.match(migration, /model text not null default 'gpt-4o-mini'/);
 assert.match(migration, /create table if not exists public\.nextway_ai_usage_events/);
 assert.match(migration, /alter table public\.nextway_ai_usage_events enable row level security/);
 assert.match(migration, /revoke all on public\.nextway_ai_usage_events from public, anon, authenticated/);
@@ -31,7 +34,8 @@ assert.match(migration, /not public\.nextway_is_platform_admin\(\)/);
 assert.match(migration, /p_budget_usd > 500/);
 assert.match(migration, /grant execute on function public\.nextway_reserve_ai_budget\(uuid,uuid,uuid,text\) to authenticated/);
 
-assert.match(setter, /if \(model !== "gpt-4o-mini"\)/);
+assert.ok(setter.includes('Deno.env.get("OPENAI_MODEL") || "gpt-6-luna"'));
+assert.ok(setter.includes('if (model !== "gpt-6-luna")'));
 assert.match(setter, /nextway_reserve_ai_budget/);
 assert.match(setter, /p_attempt_id: budgetAttemptId/);
 assert.match(setter, /if \(!budget\.allowed\)/);
@@ -40,6 +44,10 @@ assert.match(setter, /p_cached_input_tokens: cachedInputTokens/);
 assert.ok(setter.indexOf("nextway_reserve_ai_budget") < setter.indexOf('fetch(\n        "https://api.openai.com/v1/responses"'));
 assert.match(setter, /max_output_tokens: 1200/);
 
+assert.ok(modelMigration.includes("check (model = 'gpt-6-luna')"));
+assert.ok(modelMigration.includes("input_price_per_million_usd = 0.100000"));
+assert.ok(modelMigration.includes("cached_input_price_per_million_usd = 0.010000"));
+assert.ok(modelMigration.includes("output_price_per_million_usd = 0.500000"));
 assert.match(reservationScopeMigration, /nextway_setter_workspace_generation_requests/);
 assert.match(reservationScopeMigration, /r\.owner_profile_id = v_actor/);
 assert.match(reservationScopeMigration, /r\.idempotency_key = p_request_id/);
@@ -49,5 +57,5 @@ assert.match(setterUi, /keepIdempotencyKey = response\.status === 409/);
 assert.match(setterUi, /clearIdempotencyKey\(conversationId, goal, failedLanguage\)/);
 
 console.log("NEXTWAY AI monthly budget guard and usage telemetry contract: PASS");
-console.log("Default budget USD 5, conservative USD 0.05 reservation per provider attempt, authenticated atomic reservation, platform-admin budget adjustment, token usage telemetry.");
+console.log("Default budget USD 5, conservative USD 0.05 reservation per provider attempt, GPT-6 Luna pricing snapshot, authenticated atomic reservation, platform-admin budget adjustment, token usage telemetry.");
 console.log("Static only: no OpenAI request or paid token usage was performed.");
