@@ -17,6 +17,7 @@ const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
 const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
+  "https://1bd94471.misura-test-benessere.pages.dev",
 ])];
 
 function isAllowedOrigin(origin: string) {
