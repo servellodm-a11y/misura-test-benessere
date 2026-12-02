@@ -3,7 +3,7 @@
 
 begin;
 
-do $
+do $nextway_preflight$
 begin
   if to_regprocedure('public.nextway_create_lead_with_conversation_commercial_v3(uuid,text,uuid,text,text,text,text,text,text,text,text)') is null then
     raise exception 'NEXTWAY commercial Lead creation v3 is missing.';
@@ -21,7 +21,7 @@ begin
     raise exception 'NEXTWAY Lead identity verification columns are missing.';
   end if;
 end;
-$;
+$nextway_preflight$;
 
 create or replace function public.nextway_create_lead_with_conversation_commercial_v4(
   p_request_id uuid,
