@@ -4,29 +4,26 @@ import assert from 'node:assert/strict';
 const ui = readFileSync('nextway-ai.html', 'utf8');
 const cloud = readFileSync('nextway-cloud.js', 'utf8');
 const search = readFileSync('nextway-motore-ricerca.html', 'utf8');
+let checks = 0;
+function check(condition, message) { assert.ok(condition, message); checks++; }
 
-assert.match(ui, /Revisione rapida/);
-assert.match(ui, /Salva revisione selezionati/);
-assert.match(search, /Acquisisci tutti i risultati idonei nell’archivio locale/);
-assert.match(search, /button\.click\(\)/);
-assert.match(search, /Nessun Lead è stato inviato al CRM/);
-assert.match(ui, /reviewRows\.slice\(0,100\)/);
-assert.ok(ui.includes("x.category_manual_confirmed!==true&&(!x.cloud_id||x.local_dirty)"),
-  'unchanged cloud Leads must not be re-queued solely because the local-only confirmation flag is absent');
-assert.match(ui, /category\.value='';/,
-  'the batch review must never preselect an AI-suggested category as if it were human-approved');
-assert.match(ui, /x\.category_manual_confirmed=true/);
-assert.match(ui, /x\.category_manual_confirmed=false/);
-assert.match(ui, /x\.identity_check=identity\.value/);
-assert.match(ui, /x\.verified_at=new Date\(\)\.toISOString\(\)\.slice\(0,10\)/);
-assert.match(ui, /Nessun Lead è stato inviato automaticamente al CRM/);
-assert.match(cloud, /x\?\.category_manual_confirmed!==true/);
-assert.match(cloud, /x\?\.identity_check!=='confirmed'/);
-assert.ok(cloud.includes('for(const x of rows){try{'),
-  'CRM sync must checkpoint each row inside a try/finally so interruption can resume safely');
-assert.ok(cloud.includes('finally{')&&cloud.includes('localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));'),
-  'every processed prospect must persist its latest sync state');
-assert.match(cloud, /category:'research_result',suggested_category:metadata\.suggested_category,category_manual_confirmed:false/,
-  'search capture must retain the AI suggestion separately and require human category confirmation');
+check(ui.includes('Revisione rapida'), 'batch review queue must be visible');
+check(ui.includes('Salva revisione selezionati'), 'batch review must save selected records');
+check(search.includes('Acquisisci tutti i risultati idonei nell’archivio locale'), 'search results must support batch local capture');
+check(search.includes('button.click()'), 'batch capture must reuse the guarded single-record capture action');
+check(search.includes('Nessun Lead è stato inviato al CRM'), 'batch capture must not create CRM Leads');
+check(ui.includes('reviewRows.slice(0,100)'), 'review queue must be capped at 100 records per page');
+check(ui.includes('x.category_manual_confirmed!==true&&(!x.cloud_id||x.local_dirty)'), 'unchanged cloud Leads must not be re-queued unnecessarily');
+check(ui.includes("category.value=''"), 'AI-suggested category must not be preselected as human-approved');
+check(ui.includes('x.category_manual_confirmed=true'), 'human category confirmation must be persisted');
+check(ui.includes('x.category_manual_confirmed=false'), 'unconfirmed category must remain blocked');
+check(ui.includes('x.identity_check=identity.value'), 'identity decision must be stored per record');
+check(ui.includes("x.verified_at=new Date().toISOString().slice(0,10)"), 'verification date must be recorded');
+check(ui.includes('Nessun Lead è stato inviato automaticamente al CRM'), 'batch review must not sync automatically');
+check(cloud.includes("x?.category_manual_confirmed!==true"), 'CRM sync must require explicit category confirmation');
+check(cloud.includes("x?.identity_check!=='confirmed'"), 'CRM sync must require confirmed identity');
+check(cloud.includes('for(const x of rows){try{'), 'CRM sync must checkpoint each record');
+check(cloud.includes('finally{')&&cloud.includes('localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));'), 'sync progress must persist after each record');
+check(cloud.includes("category:'research_result',suggested_category:metadata.suggested_category,category_manual_confirmed:false"), 'AI category must remain a suggestion until manual confirmation');
 
-console.log('NEXTWAY batch prospect review queue: 28 static assertions passed.');
+console.log('NEXTWAY prospect batch workflow: ' + checks + ' static assertions passed.');
