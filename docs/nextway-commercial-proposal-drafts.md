@@ -42,4 +42,9 @@ La bozza è generata localmente da template deterministici usando solo nome e pr
 
 ## Verifiche
 
-Il test statico dedicato controlla i gate di identità/categoria/data, i tre percorsi, i canali, i limiti delle bozze e l'assenza di chiamate di rete o scritture CRM. La verifica CI e la prova browser sulla Preview devono essere completate prima di considerare la funzione pronta.
+Il test statico dedicato verifica i gate di identità/categoria/data, i tre percorsi, i canali, i limiti delle bozze e l'assenza di chiamate di rete o scritture CRM: **15 asserzioni superate**.
+
+- GitHub Actions `NEXTWAY static validation`: **SUCCESS**, run [#46931529617](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/46931529617).
+- Cloudflare Pages Preview: **SUCCESS**, commit `bd2a962`; preview di branch `https://feat-nextway-commercial-prop.misura-test-benessere.pages.dev/nextway-ai.html`.
+- Playwright desktop e mobile: **PASS**, HTTP 200, campi login presenti/interattivi, nessun errore console/pagina o richiesta fallita; run [#46931925981](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/46931925981).
+- La verifica manuale autenticata del percorso commerciale e l'eventuale uso delle bozze restano a carico dell'operatore; i test automatici non usano credenziali né inviano messaggi.
