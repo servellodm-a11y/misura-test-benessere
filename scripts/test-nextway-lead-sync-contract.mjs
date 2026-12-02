@@ -39,7 +39,7 @@ assert.equal(leadSyncReadiness({...qualified,identity_check:'pending'}),'identit
   'identity verification is a prerequisite and must fail before the commercial qualification review gate');
 assert.equal(leadSyncReadiness({...qualified,fit:10,activity:0,presence:0,interest:0,approach:0}),'manual_review_required');
 
-const syncStart = cloud.indexOf('async function syncLocal()');
+const syncStart = cloud.indexOf('async function syncLocal(recordIds=null)');
 const syncEnd = cloud.indexOf('async function pullCloud()', syncStart);
 assert.ok(syncStart >= 0 && syncEnd > syncStart, 'syncLocal and pullCloud must exist');
 const sync = cloud.slice(syncStart, syncEnd);
