@@ -56,6 +56,7 @@ on:
       - "scripts/test-nextway-sync-resume.mjs"
       - "scripts/test-nextway-prospect-review-queue.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
+      - "scripts/test-nextway-commercial-proposal-drafts.mjs"
       - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
@@ -139,6 +140,7 @@ on:
       - "nextway-cloud.js"
       - "scripts/test-nextway-prospect-review-queue.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
+      - "scripts/test-nextway-commercial-proposal-drafts.mjs"
       - "nextway-admin.html"
       - "nextway-admin.js"
       - "supabase/functions/nextway-ai-setter/**"
@@ -316,6 +318,8 @@ jobs:
         run: node scripts/test-nextway-prospect-review-queue.mjs
       - name: Validate NEXTWAY follow-up drafts and suggested scheduling
         run: node scripts/test-nextway-followup-automation.mjs
+      - name: Validate NEXTWAY local commercial proposal drafts
+        run: node scripts/test-nextway-commercial-proposal-drafts.mjs
       - name: Syntax-check NEXTWAY platform admin browser script
         run: node --check nextway-admin.js
       - name: Syntax-check NEXTWAY cloud browser script
