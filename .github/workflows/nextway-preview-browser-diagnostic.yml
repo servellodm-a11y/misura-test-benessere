@@ -30,6 +30,6 @@ jobs:
           /tmp/nextway-playwright/node_modules/.bin/playwright install --with-deps chromium
       - name: Inspect live Preview and test login field interaction
         env:
-          NEXTWAY_PREVIEW_URL: https://feat-nextway-commercial-pro.misura-test-benessere.pages.dev/nextway-ai.html
+          NEXTWAY_PREVIEW_URL: https://feat-nextway-commercial-prop.misura-test-benessere.pages.dev/nextway-ai.html
           NODE_PATH: /tmp/nextway-playwright/node_modules
         run: node scripts/nextway-preview-browser-diagnostic.cjs
