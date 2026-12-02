@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 const CFG='nextway_supabase_config_v1',KEY='nextway_ai_records_v1';
+// Resume is limited to the exact user-authorized record snapshot; changed records are excluded.
 let syncResumeRunning=false;
  function syncResumeKey(userId){return 'nextway_sync_resume_v1:'+userId;}
  function syncResumeFingerprint(x){return JSON.stringify([x.name||'',x.url||'',x.source||'',x.evidence||'',x.category||'',x.identity_check||'',x.verified_at||'',x.workspace_id||'',x.commercial_audience||'',x.qualification||'',x.manual_review_confirmed===true]);}
