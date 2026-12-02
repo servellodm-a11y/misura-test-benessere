@@ -35,8 +35,10 @@ assert.match(setterUi, /getIdempotencyKey\(conversationId, goal, responseLanguag
 assert.match(setter, /supabase\.rpc\(\s*"nextway_search_knowledge"/);
 assert.match(setter, /p_workspace_id: conversation\.workspace_id/);
 assert.match(setter, /p_module_key: moduleKey/);
-assert.match(setter, /p_language_code: knowledgeLanguageCode/);
-assert.doesNotMatch(setter, /knowledgeLanguageCode\s*===\s*["\']it["\']/);
+assert.match(setter, /p_language_code: searchLanguage/);
+assert.match(setter, /const searchLanguages = knowledgeLanguageCode === "en"/);
+assert.match(setter, /if \(knowledgeRows\.length > 0\) break/);
+assert.match(setter, /language_code: sanitizeModelText\(item\.language_code, 8\)/);
 assert.match(setter, /knowledgeLanguageCode = responseLanguageCode/);
 assert.match(setter, /"customer", "products", "catalog", "rewards"/);
 assert.match(setter, /"partnership", "compensation", "training", "enrollment"/);
@@ -82,5 +84,5 @@ assert.ok(customerModules.every((key) => /^customer_/.test(key)));
 assert.ok(partnerModules.every((key) => /^partner_/.test(key)));
 
 console.log("NEXTWAY AI Setter workspace Knowledge Base retrieval contract: PASS");
-console.log("Retrieval is workspace-scoped, audience-scoped, language-specific, approved-only, validity-aware, sanitized, and bounded.");
+console.log("Retrieval is workspace-scoped, audience-scoped, language-preferred with Italian fallback, approved-only, validity-aware, sanitized, and bounded.");
 console.log("Static only: no OpenAI request or paid token usage was performed.");
