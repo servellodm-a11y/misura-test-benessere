@@ -82,6 +82,7 @@ on:
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
       - "supabase/migrations/20261202150000_nextway_ai_budget_guard.sql"
+      - "supabase/migrations/20261202152000_nextway_ai_budget_reservation_scope.sql"
       - "scripts/test-nextway-admin-ui.mjs"
       - "scripts/test-nextway-local-cors.mjs"
       - "scripts/test-nextway-local-static.py"
