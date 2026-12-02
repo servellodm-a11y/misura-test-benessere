@@ -22,9 +22,11 @@ const baseLead={category:'potential_partner',qualification:'Da approfondire',ide
 assert.equal(leadSyncReadiness({...baseLead,category:'research_result'}),'category_requires_manual_review');
 assert.equal(leadSyncReadiness(baseLead),'identity_verification_required',
   'a manually categorized prospect must remain local until identity and verification date are confirmed');
-const verifiedLead={...baseLead,identity_check:'confirmed',verified_at:'2026-12-02'};
+const verifiedLead={...baseLead,identity_check:'confirmed',verified_at:'2026-12-02',category_manual_confirmed:true};
 assert.equal(leadSyncReadiness(verifiedLead),'ready',
   'a manually categorized and identity-confirmed prospect may sync before commercial qualification');
+assert.equal(leadSyncReadiness({...verifiedLead,category_manual_confirmed:false}),'category_requires_manual_review',
+  'an AI-suggested category must not satisfy the explicit manual category gate');
 assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'not-a-date'}),'identity_verification_required',
   'an invalid verification date must block CRM synchronization');
 assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'2026-02-31'}),'identity_verification_required',
