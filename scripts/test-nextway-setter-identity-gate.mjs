@@ -44,6 +44,14 @@ for (const value of [null, "", "2026-2-02", "2025-02-29", "2026-13-01", "2026-12
 
 assert.match(migration, /p_identity_confirmed boolean default false/);
 assert.match(migration, /p_identity_confirmed is distinct from true/);
+const humanGatePosition = migration.indexOf("if p_identity_confirmed is distinct from true");
+const legacyCallPosition = migration.indexOf("v_response := public.nextway_create_lead_with_conversation_commercial_v3");
+assert.ok(humanGatePosition >= 0 && humanGatePosition < legacyCallPosition, "human attestation must be checked before invoking the legacy creator");
+assert.match(migration, /language plpgsql[\\s\\S]*?security definer[\\s\\S]*?set search_path = pg_catalog, public/);
+assert.match(migration, /alter function public\\.nextway_create_lead_with_conversation_commercial_v4[\\s\\S]*?owner to postgres/);
+const replayPosition = migration.indexOf("if coalesce((v_response->>'idempotent_replay')::boolean,false) then");
+const identityUpdatePosition = migration.indexOf("update public.nextway_leads");
+assert.ok(replayPosition >= 0 && replayPosition < identityUpdatePosition, "idempotent replay must be checked before any identity update");
 assert.match(migration, /revoke all on function public\\.nextway_create_lead_with_conversation_commercial_v3[\\s\\S]*?from public, anon, authenticated/);
 assert.match(migration, /revoke all on function public\\.nextway_create_lead_with_conversation_commercial_v4/);
 assert.match(migration, /nextway_create_lead_with_conversation_commercial_v3/);
@@ -63,6 +71,6 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
-console.log("NEXTWAY AI Setter identity gate: 38 static assertions passed.");
+console.log("NEXTWAY AI Setter identity gate: 42 static assertions passed.");
 console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
 console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
