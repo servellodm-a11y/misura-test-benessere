@@ -9,10 +9,6 @@ alter table public.nextway_ai_budget_config
 alter table public.nextway_ai_budget_config
   drop constraint if exists nextway_ai_budget_config_model_check;
 
-alter table public.nextway_ai_budget_config
-  add constraint nextway_ai_budget_config_model_check
-  check (model = 'gpt-6-luna');
-
 update public.nextway_ai_budget_config
 set model = 'gpt-6-luna',
     input_price_per_million_usd = 0.100000,
@@ -20,6 +16,10 @@ set model = 'gpt-6-luna',
     output_price_per_million_usd = 0.500000,
     updated_at = clock_timestamp()
 where id = 1;
+
+alter table public.nextway_ai_budget_config
+  add constraint nextway_ai_budget_config_model_check
+  check (model = 'gpt-6-luna');
 
 comment on column public.nextway_ai_budget_config.model is
   'Approved model for NEXTWAY AI Setter budget governance: gpt-6-luna.';
