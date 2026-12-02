@@ -360,7 +360,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
   const details=document.createElement('textarea');details.maxLength=4000;details.rows=3;details.placeholder='Esito, contenuto essenziale e prossimi passi (max 4.000 caratteri)';
   const occurred=document.createElement('input');occurred.type='datetime-local';occurred.value=new Date().toISOString().slice(0,16);
   const next=document.createElement('input');next.type='datetime-local';
-  const nextField=field('Prossimo follow-up (facoltativo)',next);
+  const nextField=field('Prossimo follow-up (data suggerita automaticamente, modificabile)',next);
   const outcome=document.createElement('select');
   const preMeetingOutcomes=[['not_classified','Non classificato'],['no_answer','Nessuna risposta'],['information_requested','Ha chiesto informazioni'],['interested','Ha manifestato interesse'],['not_interested','Non interessato'],['meeting_scheduled','Appuntamento fissato'],['followup_needed','Ricontatto necessario']];
   const zoomOutcomes=[['zoom_interested','Interessato'],['zoom_not_interested','Non interessato']];
@@ -495,7 +495,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
   form.addEventListener('submit',async event=>{
    event.preventDefault();if(!subject.value.trim()){feedback.textContent='Inserisci l’oggetto dell’attività.';return;}
    save.disabled=true;feedback.textContent='Salvataggio nel cloud…';
-   try{const outcomeLabel=outcomeOptions.find(([value])=>value===outcome.value)?.[1]||'Non classificato';const isZoomClosure=type.value==='meeting';const marker=isZoomClosure?'Esito Zoom NEXTWAY: '+outcomeLabel:'Esito NEXTWAY: '+outcomeLabel;const activityDetails=(outcome.value!=='not_classified'?marker+'\n':'')+details.value;if(activityDetails.length>4000)throw new Error('Riduci i dettagli: il limite complessivo è di 4.000 caratteri.');await window.NEXTWAY_CLOUD.addLeadActivity(x.cloud_id,{activity_type:type.value,subject:subject.value,details:activityDetails,occurred_at:occurred.value,next_action_at:isZoomClosure?'':next.value});form.reset();refreshActivityOutcomeOptions();refreshZoomProposal();occurred.value=new Date().toISOString().slice(0,16);feedback.textContent='Attività registrata nel cloud.';await loadEvents();if(isZoomClosure){x.status=outcome.value==='zoom_interested'?'In valutazione':'Non interessato';x.local_dirty=true;persist();}}
+   try{const outcomeLabel=outcomeOptions.find(([value])=>value===outcome.value)?.[1]||'Non classificato';const isZoomClosure=type.value==='meeting';const marker=isZoomClosure?'Esito Zoom NEXTWAY: '+outcomeLabel:'Esito NEXTWAY: '+outcomeLabel;const activityDetails=(outcome.value!=='not_classified'?marker+'\n':'')+details.value;if(activityDetails.length>4000)throw new Error('Riduci i dettagli: il limite complessivo è di 4.000 caratteri.');await window.NEXTWAY_CLOUD.addLeadActivity(x.cloud_id,{activity_type:type.value,subject:subject.value,details:activityDetails,occurred_at:occurred.value,next_action_at:isZoomClosure?'':next.value});form.reset();refreshActivityOutcomeOptions();refreshZoomProposal();occurred.value=new Date().toISOString().slice(0,16);feedback.textContent='Attività registrata nel cloud.';await loadEvents();if(isZoomClosure||outcome.value==='not_interested'){x.status=isZoomClosure?(outcome.value==='zoom_interested'?'In valutazione':'Non interessato'):'Non interessato';x.local_dirty=true;persist();}}
    catch(err){feedback.textContent='Salvataggio non riuscito: '+err.message;}
    finally{save.disabled=false;}
   });
