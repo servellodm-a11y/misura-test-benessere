@@ -85,10 +85,81 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       };
     }
 
-    report.result = report.httpStatus === 200 &&
+    const mobilePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      isMobile: true,
+      hasTouch: true
+    });
+    mobilePage.on("console", message => {
+      if (message.type() === "error") consoleErrors.push("mobile: " + message.text());
+    });
+    mobilePage.on("pageerror", error => pageErrors.push("mobile: " + (error.stack || error.message)));
+    mobilePage.on("requestfailed", request => failedRequests.push({
+      url: request.url(),
+      error: request.failure()?.errorText || "request failed",
+      viewport: "mobile"
+    }));
+
+    const mobileResponse = await mobilePage.goto(target, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000
+    });
+    await mobilePage.waitForTimeout(1500);
+    const mobile = {
+      viewport: { width: 390, height: 844 },
+      httpStatus: mobileResponse?.status() ?? null,
+      finalUrl: mobilePage.url(),
+      cloudRootPresent: await mobilePage.locator("#nw-cloud").count() > 0,
+      emailPresent: await mobilePage.locator("#nw-email").count() > 0,
+      passwordPresent: await mobilePage.locator("#nw-password").count() > 0,
+      checks: {}
+    };
+
+    for (const id of ["nw-email", "nw-password"]) {
+      const locator = mobilePage.locator("#" + id);
+      if (!(await locator.count())) {
+        mobile.checks[id] = { ok: false, reason: "Elemento non presente nel DOM" };
+        continue;
+      }
+      const visible = await locator.isVisible();
+      const enabled = await locator.isEnabled();
+      const readOnly = await locator.evaluate(element => element.readOnly);
+      let interactionError = null;
+      let valueAfter = null;
+      try {
+        await locator.click({ timeout: 10000 });
+        await locator.fill(id === "nw-email"
+          ? "mobile-preview-diagnostic@example.invalid"
+          : "MOBILE-DIAGNOSTIC-NOT-A-REAL-PASSWORD");
+        valueAfter = await locator.inputValue();
+        await locator.fill("");
+      } catch (error) {
+        interactionError = error.message;
+      }
+      mobile.checks[id] = {
+        ok: visible && enabled && !readOnly && !!valueAfter && !interactionError,
+        visible,
+        enabled,
+        readOnly,
+        valueWasAccepted: !!valueAfter,
+        interactionError
+      };
+    }
+    report.mobile = mobile;
+    await mobilePage.close();
+
+    const desktopPass = report.httpStatus === 200 &&
       report.cloudRootPresent &&
       report.checks["nw-email"]?.ok &&
-      report.checks["nw-password"]?.ok ? "PASS" : "FAIL";
+      report.checks["nw-password"]?.ok;
+    const mobilePass = mobile.httpStatus === 200 &&
+      mobile.cloudRootPresent &&
+      mobile.checks["nw-email"]?.ok &&
+      mobile.checks["nw-password"]?.ok;
+    report.result = desktopPass && mobilePass &&
+      consoleErrors.length === 0 &&
+      pageErrors.length === 0 &&
+      failedRequests.length === 0 ? "PASS" : "FAIL";
     console.log(JSON.stringify(report, null, 2));
     if (report.result !== "PASS") process.exitCode = 1;
   } catch (error) {
