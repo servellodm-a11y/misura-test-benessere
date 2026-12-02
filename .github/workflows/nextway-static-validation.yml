@@ -117,7 +117,6 @@ on:
       - "scripts/test-nextway-company-config.mjs"
       - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-lead-conflict-resolution.mjs"
-      - "scripts/test-nextway-lead-conflict-resolution.mjs"
       - "scripts/test-nextway-prospect-search-contract.mjs"
       - "scripts/test-nextway-prospect-classification.mjs"
       - "scripts/test-nextway-prospect-search-coverage.mjs"
@@ -131,8 +130,9 @@ on:
       - "scripts/test-nextway-prospect-field-evidence.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
+      - "nextway-cloud.js"
       - "scripts/test-nextway-prospect-review-queue.mjs"
-      - "scripts/test-nextway-followup-automation.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
       - "nextway-admin.html"
       - "nextway-admin.js"
@@ -303,7 +303,10 @@ jobs:
         run: node scripts/test-nextway-prospect-field-evidence.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
+      - name: Test NEXTWAY automatic local prospect capture safety
         run: node scripts/test-nextway-search-auto-capture.mjs
+      - name: Test NEXTWAY authorized sync resume safety
+        run: node scripts/test-nextway-sync-resume.mjs
       - name: Validate NEXTWAY batch prospect identity and category review queue
         run: node scripts/test-nextway-prospect-review-queue.mjs
       - name: Validate NEXTWAY follow-up drafts and suggested scheduling
