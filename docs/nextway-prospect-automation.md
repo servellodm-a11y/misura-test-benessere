@@ -8,12 +8,12 @@ Ridurre al minimo il lavoro manuale: la piattaforma raccoglie e consolida le evi
 
 Un prospect non può essere sincronizzato nel CRM se manca anche una sola delle seguenti condizioni:
 
-1. categoria CRM assegnata manualmente: `potential_partner`, `final_customer` o `wellness_professional`;
+1. categoria CRM `potential_partner`, `final_customer` o `wellness_professional` confermata esplicitamente dall'operatore;
 2. identità individuale impostata esplicitamente su `confirmed`;
-3. data di verifica valida nel formato ISO `YYYY-MM-DD`;
+3. data di verifica reale e valida nel formato ISO `YYYY-MM-DD`;
 4. nome, URL della fonte, fonte ed evidenza pubblica presenti.
 
-La classificazione automatica della ricerca non assegna una categoria CRM e non conferma l'identità. Un prospect non ancora verificato resta nell'archivio locale e non viene inserito nel CRM. La qualificazione commerciale resta un passaggio distinto: per impostare `Qualificato` continuano a essere richiesti identità confermata, punteggio minimo 50 e revisione umana esplicita tramite RPC.
+Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e non diventano categorie CRM. La cattura dalla ricerca crea sempre un record locale `research_result` con categoria non confermata. Il flag locale `category_manual_confirmed` viene impostato solo dalla revisione umana e deve essere presente per superare il gate di sincronizzazione. Un prospect non ancora verificato resta nell'archivio locale e non viene inserito nel CRM. La qualificazione commerciale resta un passaggio distinto: per impostare `Qualificato` continuano a essere richiesti identità confermata, punteggio minimo 50 e revisione umana esplicita tramite RPC.
 
 ## Automazione già disponibile e da riutilizzare
 
@@ -25,9 +25,15 @@ La classificazione automatica della ricerca non assegna una categoria CRM e non 
 - Sincronizzazione idempotente, controllo versioni, gestione conflitti e ripresa dei record rimasti dirty.
 - Conferma dell'acquisizione nella memoria centrale solo dopo l'effettiva presenza del Lead CRM e i controlli server-side.
 
+## Revisione rapida già implementata nel branch
+
+- Coda nell'Archivio Lead con fino a 100 record per pagina, fonte apribile e suggerimento automatico mostrato solo come riferimento.
+- L'operatore seleziona singolarmente identità e categoria per ciascun record e salva più decisioni in un'unica operazione locale.
+- La categoria non è precompilata dal suggerimento AI; la coda non invia automaticamente record al CRM.
+- I record cloud già sincronizzati e non modificati non vengono riproposti solo perché il flag locale non è presente.
+
 ## Lavori da completare nella stessa iniziativa
 
-- Coda unica di revisione in blocco: conferma identità, data e categoria dalla stessa vista, con salvataggio atomico e senza aprire ogni scheda.
 - Raccolta automatica dei risultati e delle evidenze nel workspace selezionato, senza trasferimenti manuali tra schermate.
 - Stato persistente per ogni fase, tentativi e ripresa idempotente dopo refresh/interruzione.
 - Preparazione automatica di bozze e follow-up con date suggerite; nessun invio automatico senza autorizzazione.
@@ -35,7 +41,7 @@ La classificazione automatica della ricerca non assegna una categoria CRM e non 
 
 ## Limiti di questa consegna
 
-Questa revisione applica e testa il blocco CRM per identità non confermate e date di verifica mancanti/non valide. Non dichiara completata la coda batch o l'automazione completa della raccolta: tali parti richiedono implementazione e test dedicati prima di considerare il flusso pronto all'uso.
+Questa revisione implementa il gate CRM e la coda di revisione batch nel frontend. La coda e il gate non sono ancora certificati da CI o da una prova browser autenticata; l'esito automatico e runtime resta da verificare. La raccolta automatica end-to-end, la ripresa dopo interruzione e la pianificazione dei follow-up richiedono ulteriori implementazioni e test prima di considerare il flusso pronto all'uso.
 
 ## Costi e sicurezza
 
