@@ -41,4 +41,9 @@ assert.equal(occurrences('if(result.failed||result.centralPending)'), 2,
 assert.match(source, /checkpoint resta conservato per un nuovo tentativo al prossimo accesso/,
   'retryable errors must remain available for the next authenticated session');
 
-console.log('NEXTWAY authorized sync resume: 17 safety assertions passed.');
+assert.equal(occurrences("if(syncButton)syncButton.disabled=true"), 2,
+  'the sync button must be disabled during both manual sync and automatic resume');
+assert.equal(occurrences("if(syncButton)syncButton.disabled=false"), 2,
+  'the sync button must be re-enabled after both sync paths settle');
+
+console.log('NEXTWAY authorized sync resume: 19 safety assertions passed.');

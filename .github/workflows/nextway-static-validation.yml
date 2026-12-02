@@ -5,7 +5,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
@@ -54,6 +54,7 @@ on:
       - "scripts/test-nextway-prospect-search-contract.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
+      - "docs/nextway-prospect-automation.md"
       - "scripts/test-nextway-prospect-review-queue.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
       - "scripts/test-nextway-commercial-proposal-drafts.mjs"
@@ -137,6 +138,7 @@ on:
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
+      - "docs/nextway-prospect-automation.md"
       - "nextway-cloud.js"
       - "scripts/test-nextway-prospect-review-queue.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
