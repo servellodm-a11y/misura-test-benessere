@@ -22,7 +22,7 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 - Normalizzazione URL e deduplicazione locale.
 - Confronto con memoria identità centrale e Lead CRM.
 - Archiviazione dei risultati come osservazioni non acquisite.
-- Sincronizzazione idempotente, controllo versioni, gestione conflitti e ripresa dei record rimasti dirty.
+- Sincronizzazione idempotente, controllo versioni, gestione conflitti e checkpoint locale dopo ogni record, così un'interruzione non perde l'associazione con il Lead cloud già creato.
 - Conferma dell'acquisizione nella memoria centrale solo dopo l'effettiva presenza del Lead CRM e i controlli server-side.
 
 ## Automazione locale già implementata nel branch
