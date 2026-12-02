@@ -41,7 +41,7 @@ function makeHarness({ updateData = { id: 'lead-1', qualification: 'Da approfond
   return { resolve: factory(active, leadPayload, fromCloud, leadSyncReadiness), calls };
 }
 
-const base = { name: 'Lead test', category:'potential_partner', identity_check:'confirmed', verified_at:'2026-12-02', category_manual_confirmed:true, qualification: 'Da approfondire', manual_review_confirmed: false };
+const base = { name: 'Lead test', category:'potential_partner', identity_check:'confirmed', verified_at:'2026-12-02', category_manual_confirmed:true, fit:30, activity:10, presence:10, interest:5, approach:5, qualification: 'Da approfondire', manual_review_confirmed: false };
 {
   const h = makeHarness();
   await assert.rejects(
