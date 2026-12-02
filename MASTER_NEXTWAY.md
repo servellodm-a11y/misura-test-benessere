@@ -4376,3 +4376,42 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - PR #58 resta aperta e draft, non integrata in `main`; branch riallineato (`behind_by=0`, `mergeable=true`).
 - Nessuna modifica Supabase, nessun documento importato/approvato, nessuna chiamata OpenAI, nessun deploy Netlify o consumo di crediti.
 - **Da completare:** prova visiva e clic end-to-end nel browser locale con sessione `platform_admin`; verificare il riepilogo di 7 documenti e lo stato `pending`. L'importazione reale resta subordinata all'autorizzazione esplicita e ai prerequisiti del workspace.
+
+
+## AGGIORNAMENTO OPERATIVO — KNOWLEDGE BASE, GOVERNANCE E AI SETTER — 2 DICEMBRE 2026
+
+### Knowledge Base Zinzino — completamento e approvazione
+- Importazione effettuata dall'interfaccia Admin: 7 documenti esaminati, 7 nuovi pending, 0 duplicati, nessuna approvazione automatica durante l'import.
+- Successiva approvazione amministrativa dei 7 documenti nel workspace `zinzino-italia`: tutti `approved`, associati al profilo platform_admin / workspace_owner.
+- Verifica DB read-only: 7 documenti approvati, 8 chunk non vuoti, hash SHA-256 presenti, fonti di riferimento registrate; nessun documento privo di chunk.
+- Smoke test della RPC `nextway_search_knowledge` con contesto autenticato simulato: recupero riuscito per i moduli Cliente (`customer_catalog`, `customer_product_education`) e Partner (`partner_program`, `partner_compensation_reference`, `partner_compensation_rules`). Nessun dato di altri workspace restituito.
+- Stato: **COMPLETATO E VERIFICATO** per importazione, approvazione, indicizzazione e retrieval SQL.
+
+### Governance workspace — prompt e criteri
+- Creato e attivato il prompt `zinzino_setter_core`, versione 1: istruzioni operative Cliente/Partner, posizionamento, tono, fonti, limiti su salute/compensi, privacy, revisione umana e divieto di invio automatico.
+- Creati e attivati i criteri `zinzino_prospect_qualification`, versione 1: cinque segmenti Partner, percorso Cliente, livelli qualitativi di interesse, condizioni per l'approfondimento Zoom e divieto di scoring/inferenze non documentate.
+- RPC `nextway_get_active_setter_governance` verificata: restituisce 1 prompt attivo e 1 configurazione criteri attiva per il workspace Zinzino.
+- Stato: **COMPLETATO E VERIFICATO**.
+
+### AI Setter — deploy e collegamento Knowledge
+- Distribuita la funzione `nextway-ai-setter` versione 7, ACTIVE, `verify_jwt=false` come da configurazione esistente; il codice esegue controllo esplicito del Bearer token tramite `auth.getUser` e verifica i permessi del workspace tramite RPC.
+- Distribuita `nextway-workspace-admin` versione 9, ACTIVE, `verify_jwt=true`.
+- Distribuita `nextway-knowledge-ingest` versione 4, ACTIVE, `verify_jwt=true`.
+- Le tre funzioni includono l'origine stabile della Preview Cloudflare `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev`, preservando le origini già autorizzate.
+- AI Setter: retrieval limitato al workspace, audience, moduli configurati, lingua e soli documenti approvati/validi; estratti sanitizzati e limitati.
+- Supporto inglese: la lingua della bozza resta quella selezionata. Finché non esistono documenti EN approvati, il retrieval prova prima EN e, se non trova risultati, usa i documenti IT approvati dello stesso workspace. Il codice passa al modello il codice lingua della fonte per una traduzione fedele. Le quattro schede EN presenti come draft/review-required nel repository non sono state importate né approvate.
+- Nessuna chiamata OpenAI eseguita; nessun token/credito AI consumato. Il test di generazione end-to-end reale resta **DA COMPLETARE** perché comporta una chiamata API a pagamento.
+
+### CI, Preview e vincoli di rilascio
+- PR #58 head `5e666ee61ceec17415503408b2da47743c155120`: **OPEN, DRAFT, NOT MERGED**, base `main`.
+- GitHub Actions run 1271 e 1272 sul commit `5e666e`: **SUCCESS**.
+- Cloudflare Pages Preview sul commit `5e666e`: deploy **SUCCESS**. URL commit-specifico: `https://1a0c0617.misura-test-benessere.pages.dev`. URL stabile di branch: `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev`.
+- Nessun merge su `main`; nessun deploy Netlify in produzione. La Preview Cloudflare è un ambiente di prova.
+- Nessun Lead creato/acquisito, nessun contatto, messaggio, invito o conversione eseguiti.
+
+### Prossimi controlli indispensabili
+1. Verifica manuale browser sulla Preview stabile: login, area Admin, elenco documenti approvati, accesso al Setter e cambio lingua IT/EN.
+2. Test runtime di generazione AI solo dopo conferma del budget API disponibile; non eseguito in questa fase per non consumare token.
+3. Verifica end-to-end di ricerca → identificazione → deduplicazione → qualificazione → archivio centrale → CRM → attività commerciali, senza creare Lead reali o inviare comunicazioni.
+4. Rilascio produzione Netlify solo dopo il 4-12-2026 e con approvazione esplicita separata.
+
