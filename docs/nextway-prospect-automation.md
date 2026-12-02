@@ -38,12 +38,14 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 
 - Raccolta automatica dei risultati e delle evidenze nel workspace selezionato, senza trasferimenti manuali tra schermate.
 - Stato persistente per ogni fase, tentativi e ripresa idempotente dopo refresh/interruzione.
-- Preparazione automatica di bozze e follow-up con date suggerite; nessun invio automatico senza autorizzazione.
+- Bozze locali di follow-up basate sull'esito registrato (nessuna risposta, informazioni richieste, interesse, ricontatto concordato), modificabili e copiabili senza invio automatico.
+- Date suggerite nel modulo attività in base all'esito: +1 giorno per informazioni richieste, +2 per mancata risposta/interesse, +3 per ricontatto concordato; nessun promemoria proposto per un esito di non interesse.
+- Coda follow-up con azioni per aprire il Lead, preparare/copiare una bozza, completare o annullare il promemoria.
 - Test di regressione per batch, resume, duplicati, errori temporanei e separazione workspace.
 
 ## Limiti di questa consegna
 
-Questa revisione implementa il gate CRM e la coda di revisione batch nel frontend. La coda e il gate non sono ancora certificati da CI o da una prova browser autenticata; l'esito automatico e runtime resta da verificare. La raccolta automatica end-to-end, la ripresa dopo interruzione e la pianificazione dei follow-up richiedono ulteriori implementazioni e test prima di considerare il flusso pronto all'uso.
+Questa revisione implementa il gate CRM, la coda di revisione batch e il supporto operativo per follow-up nel frontend. La coda e il gate non sono ancora certificati da CI o da una prova browser autenticata; l'esito automatico e runtime resta da verificare. La raccolta automatica end-to-end, la ripresa dopo interruzione e la pianificazione dei follow-up richiedono ulteriori implementazioni e test prima di considerare il flusso pronto all'uso.
 
 ## Costi e sicurezza
 
