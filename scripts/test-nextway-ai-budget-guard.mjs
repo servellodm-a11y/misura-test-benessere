@@ -5,6 +5,11 @@ const migration = fs.readFileSync(
   "supabase/migrations/20261202150000_nextway_ai_budget_guard.sql",
   "utf8",
 );
+const reservationScopeMigration = fs.readFileSync(
+  "supabase/migrations/20261202152000_nextway_ai_budget_reservation_scope.sql",
+  "utf8",
+);
+const setterUi = fs.readFileSync("nextway-setter.js", "utf8");
 const setter = fs.readFileSync(
   "supabase/functions/nextway-ai-setter/index.ts",
   "utf8",
