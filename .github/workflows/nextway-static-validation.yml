@@ -139,6 +139,7 @@ on:
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
+      - "scripts/test-nextway-sync-resume-session.mjs"
       - "docs/nextway-prospect-automation.md"
       - "nextway-cloud.js"
       - "scripts/test-nextway-prospect-review-queue.mjs"
