@@ -52,6 +52,8 @@ on:
       - "scripts/test-nextway-provisioning-security.mjs"
       - "scripts/test-nextway-edge-functions-security.mjs"
       - "scripts/test-nextway-prospect-search-contract.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
       - "scripts/test-nextway-prospect-identity-memory-sql.mjs"
