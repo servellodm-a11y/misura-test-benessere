@@ -45,6 +45,7 @@ assert.ok(setter.indexOf("nextway_reserve_ai_budget") < setter.indexOf('fetch(\n
 assert.match(setter, /max_output_tokens: 1200/);
 
 assert.ok(modelMigration.includes("check (model = 'gpt-6-luna')"));
+assert.ok(modelMigration.indexOf("set model = 'gpt-6-luna'") < modelMigration.indexOf("add constraint nextway_ai_budget_config_model_check"));
 assert.ok(modelMigration.includes("input_price_per_million_usd = 0.100000"));
 assert.ok(modelMigration.includes("cached_input_price_per_million_usd = 0.010000"));
 assert.ok(modelMigration.includes("output_price_per_million_usd = 0.500000"));
