@@ -41,4 +41,4 @@ assert.equal(occurrences('if(result.failed||result.centralPending)'), 2,
 assert.match(source, /checkpoint resta conservato per un nuovo tentativo al prossimo accesso/,
   'retryable errors must remain available for the next authenticated session');
 
-console.log('NEXTWAY authorized sync resume: 14 safety assertions passed.');
+console.log('NEXTWAY authorized sync resume: 17 safety assertions passed.');
