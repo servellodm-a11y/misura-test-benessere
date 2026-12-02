@@ -126,9 +126,11 @@ assert.equal(leadSyncReadiness(lead), 'category_requires_manual_review',
 const manuallyCategorized={...lead,category:'potential_partner'};
 assert.equal(leadSyncReadiness(manuallyCategorized),'identity_verification_required',
   'a category alone must never sync a prospect whose identity is still pending');
-const verifiedLead={...manuallyCategorized,identity_check:'confirmed',verified_at:'2026-12-02'};
+const verifiedLead={...manuallyCategorized,identity_check:'confirmed',verified_at:'2026-12-02',category_manual_confirmed:true};
 assert.equal(leadSyncReadiness(verifiedLead),'ready',
   'a manually categorized, identity-confirmed prospect with a verification date may sync while unqualified');
+assert.equal(leadSyncReadiness({...verifiedLead,category_manual_confirmed:false}),'category_requires_manual_review',
+  'an automated category suggestion must not satisfy the manual category gate');
 assert.equal(leadPayload(manuallyCategorized).category,'potential_partner');
 assert.equal(leadPayload(manuallyCategorized).qualification,'Da approfondire',
   'manual categorization must not silently qualify a prospect');
