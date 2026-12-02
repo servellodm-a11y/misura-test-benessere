@@ -22,7 +22,7 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 - Normalizzazione URL e deduplicazione locale.
 - Confronto con memoria identità centrale e Lead CRM.
 - Archiviazione dei risultati come osservazioni non acquisite.
-- Sincronizzazione idempotente, controllo versioni, gestione conflitti e checkpoint locale dopo ogni record, così un'interruzione non perde l'associazione con il Lead cloud già creato.
+- Sincronizzazione idempotente, controllo versioni e gestione conflitti; ogni record salva un checkpoint locale dopo l'operazione. Dopo refresh/interruzione, l'operatore può riprendere con il comando di sincronizzazione: i record già collegati al cloud non vengono reinseriti.
 - Conferma dell'acquisizione nella memoria centrale solo dopo l'effettiva presenza del Lead CRM e i controlli server-side.
 
 ## Automazione locale già implementata nel branch
@@ -34,18 +34,38 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 - La categoria non è precompilata dal suggerimento AI; la coda non invia automaticamente record al CRM.
 - I record cloud già sincronizzati e non modificati non vengono riproposti solo perché il flag locale non è presente.
 
+## Automazione locale già implementata nel branch
+
+- Il Motore di ricerca offre un comando unico per acquisire tutti i risultati idonei nell'archivio locale; duplicati, risultati non idonei e identità bloccate restano esclusi.
+- La cattura massiva salva sempre `research_result`, senza inviare Lead al CRM e senza chiamate a OpenAI o Tavily aggiuntive.
+- Coda nell'Archivio Lead con fino a 100 record per pagina, fonte apribile e suggerimento automatico mostrato solo come riferimento.
+- L'operatore seleziona singolarmente identità e categoria per ciascun record e salva più decisioni in un'unica operazione locale.
+- La categoria non è precompilata dal suggerimento AI; la coda non invia automaticamente record al CRM.
+- I record cloud già sincronizzati e non modificati non vengono riproposti solo perché il flag locale non è presente.
+- Coda follow-up con scadenze ordinate, apertura diretta della scheda, completamento o annullamento dei promemoria.
+- Bozze locali di follow-up basate sull'esito registrato (nessuna risposta, informazioni richieste, interesse, ricontatto concordato), modificabili e copiabili senza invio automatico.
+- Date suggerite nel modulo attività: +1 giorno per informazioni richieste, +2 per mancata risposta/interesse, +3 per ricontatto concordato; nessuna data proposta per un esito di non interesse. La data resta modificabile e viene registrata solo quando l'utente salva l'attività.
+- Un esito esplicito di non interesse imposta il Lead su `Non interessato` e impedisce di proporre un nuovo ricontatto automatico.
+
 ## Lavori da completare nella stessa iniziativa
 
-- Raccolta automatica dei risultati e delle evidenze nel workspace selezionato, senza trasferimenti manuali tra schermate.
-- Stato persistente per ogni fase, tentativi e ripresa idempotente dopo refresh/interruzione.
-- Bozze locali di follow-up basate sull'esito registrato (nessuna risposta, informazioni richieste, interesse, ricontatto concordato), modificabili e copiabili senza invio automatico.
-- Date suggerite nel modulo attività in base all'esito: +1 giorno per informazioni richieste, +2 per mancata risposta/interesse, +3 per ricontatto concordato; nessun promemoria proposto per un esito di non interesse.
-- Coda follow-up con azioni per aprire il Lead, preparare/copiare una bozza, completare o annullare il promemoria.
-- Test di regressione per batch, resume, duplicati, errori temporanei e separazione workspace.
+- Raccolta automatica end-to-end dei risultati e delle evidenze nel workspace selezionato, dal provider di ricerca all'archivio, senza dover avviare e acquisire separatamente ogni ricerca.
+- Ripresa automatica in background dopo interruzione: al momento i checkpoint sono persistenti, ma la ripresa viene avviata dall'operatore tramite il comando di sincronizzazione, non da un job in background.
+- Prova browser autenticata dell'intero flusso, inclusi revisione batch, agenda follow-up, bozze e salvataggio delle date suggerite.
+
+## Verifiche
+
+- GitHub Actions `NEXTWAY static validation`: **SUCCESS**, run #1342, commit `9131a41`.
+- Test Lead sync: 36 controlli superati.
+- Test risoluzione conflitti: 7 scenari mock superati.
+- Test coda batch prospect: 18 asserzioni statiche superate.
+- Test follow-up: 16 asserzioni statiche superate.
+- Cloudflare Pages branch preview: deploy **SUCCESS** sul commit `9131a41`.
+- La prova browser autenticata dell'interfaccia commerciale non è ancora stata eseguita.
 
 ## Limiti di questa consegna
 
-Questa revisione implementa il gate CRM, la coda di revisione batch e il supporto operativo per follow-up nel frontend. La coda e il gate non sono ancora certificati da CI o da una prova browser autenticata; l'esito automatico e runtime resta da verificare. La raccolta automatica end-to-end, la ripresa dopo interruzione e la pianificazione dei follow-up richiedono ulteriori implementazioni e test prima di considerare il flusso pronto all'uso.
+Questa revisione implementa il gate CRM, la coda di revisione batch, i checkpoint di sincronizzazione e il supporto operativo per follow-up nel frontend. I test CI e il deploy della preview sono superati; la raccolta automatica end-to-end e la prova browser autenticata restano da completare prima di considerare il flusso pronto all'uso.
 
 ## Costi e sicurezza
 
