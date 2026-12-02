@@ -211,7 +211,7 @@ async function getLeadForConflict(cloudId){
   const {c}=await active();
   const safeLimit=Math.max(1,Math.min(100,Number(limit)||100));
   const {data,error}=await c.from('nextway_lead_activities')
-   .select('id,lead_id,owner_profile_id,activity_type,subject,occurred_at,next_action_at,next_action_status,lead:nextway_leads(display_name)')
+   .select('id,lead_id,owner_profile_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status,lead:nextway_leads(display_name)')
    .eq('next_action_status','open').not('next_action_at','is',null)
    .order('next_action_at',{ascending:true}).order('id',{ascending:true}).limit(safeLimit);
   if(error)throw error;
