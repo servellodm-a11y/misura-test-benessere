@@ -5,8 +5,8 @@ on:
     branches: [feat/nextway-ai-budget-guard-20261202]
     paths:
       - "supabase/functions/nextway-ai-setter/**"
-      - "supabase/migrations/20261202150000_nextway_ai_budget_guard.sql"
-      - "supabase/migrations/20261202152000_nextway_ai_budget_reservation_scope.sql"
+      - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
+      - "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql"
       - "nextway-setter.js"
       - "scripts/test-nextway-ai-budget-guard.mjs"
       - ".github/workflows/nextway-ai-budget-validation.yml"
