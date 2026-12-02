@@ -15,7 +15,8 @@ const checks = [
   [cloud.includes('localStorage.removeItem(key);say(\'Ripresa completata.'), 'checkpoint must clear only after a completed resume'],
   [cloud.includes('if(result.failed||result.centralPending)'), 'partial or pending sync must retain the checkpoint'],
   [cloud.includes("$('nw-login').onclick=async()=>") && cloud.includes('await resumePendingSync();'), 'interactive login must continue to support resume'],
-  [cloud.includes('if(syncResumeRunning)return'), 'concurrent resume attempts must be guarded']
+  [cloud.includes('if(syncResumeRunning)return'), 'concurrent resume attempts must be guarded'],
+  [(() => { const start = cloud.indexOf('async function resumePendingSync(){'); const active = cloud.indexOf('const {s}=await active()', start); const lock = cloud.indexOf('syncResumeRunning=true', start); return start >= 0 && lock > start && lock < active; })(), 'resume lock must be acquired synchronously before the first await']
 ];
 for (const [condition, message] of checks) assert.ok(condition, message);
 console.log('NEXTWAY restored-session sync resume: ' + checks.length + ' static assertions passed.');
