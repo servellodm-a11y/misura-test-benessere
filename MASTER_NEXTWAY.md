@@ -4436,3 +4436,34 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Il test certifica caricamento e interazione dei campi, non autenticazione reale, generazione AI o processo commerciale end-to-end.
 - PR #58 resta **OPEN, DRAFT, NOT MERGED**, base `main`. Nessun merge, nessun deploy Netlify produzione, nessuna chiamata OpenAI o consumo token AI, nessun Lead o messaggio reale creato.
 - Prossimo passaggio: prova manuale dell'utente con autenticazione reale nella Preview e verifica dell'apertura dell'area operativa; la generazione AI reale resta subordinata all'autorizzazione specifica al consumo dei token.
+
+## AGGIORNAMENTO OPERATIVO — VERIFICA FUNZIONALE E INVENTARIO LIVE — 2 DICEMBRE 2026
+
+### GitHub Actions e copertura dei test
+- PR #58, branch `feat/nextway-setter-knowledge-context-20261118`: resta OPEN, DRAFT, NOT MERGED, base `main`.
+- Head corrente prima di questo aggiornamento: `3de1515a6087f0bc6201731e0608afe5487cf2c0`.
+- Static validation run #1277, ID `46887851686`, sul commit funzionale `244e0fbbac2c7632a4d93c4b734924f3196f851b`: **SUCCESS**. Tutti gli step di validazione osservati risultano SUCCESS, inclusi contratti sicurezza Edge/RLS, Lead workspace-aware, governance e retrieval Knowledge Setter, localizzazione IT/EN, classificazione, deduplicazione, identità/memoria centrale, pipeline di acquisizione, revisione manuale, sincronizzazione CRM e type-check delle Edge Functions.
+- Static validation successiva sul commit documentale `3de1515`, run ID `46889309699`: **SUCCESS**.
+- Nessun test ha invocato la generazione OpenAI; nessun token AI consumato.
+
+### Stato Supabase — verifica esclusivamente read-only
+- Progetto `nextway-platform` (`obqwbtlltxjfeirstsya`): `ACTIVE_HEALTHY`, PostgreSQL 17.11.
+- Workspace presenti: uno solo, `zinzino-italia` / `Zinzino Italia`, stato `active`; una membership attiva.
+- Conteggi workspace: 0 Lead, 7 documenti Knowledge approvati, 8 chunk associati, 1 prompt attivo e 1 configurazione criteri attiva.
+- Non risulta un workspace di test dedicato. Il controllo è stato eseguito senza inserire, modificare o cancellare dati.
+- La checklist di rilascio richiede un workspace di test dedicato e record sintetici per il collaudo non-AI end-to-end. Non creare record di test nel workspace operativo Zinzino; il test transazionale CRM resta **BLOCCATO** finché non è disponibile un ambiente/workspace di test autorizzato.
+
+### Edge Functions — rilevazione di una funzione legacy duplicata
+- Funzioni operative aggiornate confermate ACTIVE: `nextway-ai-setter` v7 (`verify_jwt=false`, autenticazione Bearer e autorizzazioni applicative nel codice), `nextway-workspace-admin` v9, `nextway-knowledge-ingest` v4, `nextway-knowledge-upload` v2, `nextway-search` v4 e `nextway-conversion-provisioning` v3.
+- È presente anche uno slug distinto `rapid-function`, visualizzato nel pannello con nome `nextway-ai-setter`, v8 ACTIVE e `verify_jwt=true`. Il suo sorgente live è diverso dal Setter attuale: non contiene integrazione con governance workspace né retrieval Knowledge, usa `OPENAI_API_KEY`, non implementa rate limiting nel codice esaminato e imposta CORS wildcard. Contiene comunque una verifica utente tramite `auth.getUser` e usa la chiave anon per le query soggette a RLS.
+- Ricerca dei riferimenti nei file frontend del branch: nessun riferimento a `rapid-function`; il Setter frontend chiama lo slug `nextway-ai-setter`.
+- Nei log funzione disponibili per le ultime 24 ore non risultano invocazioni di `rapid-function` né di `nextway-ai-setter`; sono visibili chiamate a workspace-admin e knowledge-ingest. Questa osservazione è limitata alla finestra log consultata e non prova l'assenza di chiamate storiche.
+- Nessuna chiamata alla funzione legacy è stata eseguita e nessun token è stato consumato. La funzione non è stata modificata o rimossa: il suo eventuale ritiro richiede prima una verifica di dipendenze esterne/vecchi client e una procedura controllata. Stato: **DA COMPLETARE prima del rilascio produzione**.
+
+### Decisione operativa
+- Test automatici statici e contrattuali: **COMPLETATO E VERIFICATO**.
+- Stato workspace, Knowledge e governance: **COMPLETATO E VERIFICATO** tramite letture SQL.
+- Test non-AI end-to-end con record sintetici: **BLOCCATO** per assenza di workspace dedicato; non utilizzare Zinzino operativo.
+- Verifica/decommissionamento della funzione legacy `rapid-function`: **DA COMPLETARE**.
+- Autenticazione manuale e apertura area operativa Preview: confermate dall'utente il 2 dicembre 2026.
+- Nessun merge su `main`, nessun deploy Netlify produzione, nessun Lead o messaggio reale creato, nessun invito/conversione, nessun consumo di token AI.
