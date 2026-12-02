@@ -32,5 +32,9 @@ assert.match(source, /localStorage\.setItem\(syncResumeKey\(s\.user\.id\),JSON\.
   'manual sync must persist an explicit authorization snapshot before processing');
 assert.match(source, /Sincronizzazione autorizzata dall’utente/,
   'the UI must communicate that the batch originates from user authorization');
+assert.equal(occurrences('if(result.failed||result.centralPending)'), 2,
+  'manual sync and automatic resume must both preserve retryable checkpoints');
+assert.match(source, /checkpoint resta conservato per un nuovo tentativo al prossimo accesso/,
+  'retryable errors must remain available for the next authenticated session');
 
 console.log('NEXTWAY authorized sync resume: 14 safety assertions passed.');
