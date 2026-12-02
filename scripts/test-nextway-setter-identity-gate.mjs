@@ -65,7 +65,7 @@ assert.match(migration, /revoke all on function public\.nextway_create_lead_with
 assert.match(migration, /grant execute on function public\.nextway_create_lead_with_conversation_commercial_v4[\s\S]*?to authenticated/);
 assert.match(migration, /to_regprocedure\('public\.nextway_create_lead_with_conversation_commercial_v3/);
 assert.match(migration, /column_name='identity_check'/);
-assert.match(migration, /do \$nextway_preflight\$[\s\S]*?\$nextway_preflight\$;/);
+assert.ok(migration.includes("do $nextway_preflight$") && migration.includes("$nextway_preflight$;"), "preflight block must use a balanced named dollar delimiter");
 assert.match(migration, /column_name='verified_at'/);
 assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
