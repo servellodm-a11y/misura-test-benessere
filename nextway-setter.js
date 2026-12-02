@@ -17,6 +17,7 @@
         #nw-setter .nwst-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
         #nw-setter label{display:block;font-weight:650;font-size:13px;margin:8px 0}
         #nw-setter input,#nw-setter select,#nw-setter textarea{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
+        #nw-setter input[type=checkbox]{display:inline-block;width:auto;padding:0;margin:0 8px 0 0}
         #nw-setter button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:white;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
         #nw-setter button.secondary{background:#edf1f8;color:#263650}
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
@@ -71,7 +72,8 @@
               </select>
             </label>
             <label>Categoria del prospect *
-              <select name="category">
+              <select name="category" required>
+                <option value="">Seleziona categoria</option>
                 <option value="potential_partner">Potenziale partner</option>
                 <option value="final_customer">Cliente finale</option>
                 <option value="wellness_professional">Professionista wellness</option>
@@ -87,6 +89,8 @@
           <label>Evidenza pubblica e motivo di pertinenza *
             <textarea name="public_evidence" rows="3" maxlength="4000" required></textarea>
           </label>
+          <label><input name="identity_confirmed" type="checkbox" required> Confermo di aver verificato personalmente che il profilo e la fonte pubblica corrispondono alla persona o attività corretta.</label>
+          <p class="nwst-muted">La conferma registra la verifica umana e la data. Senza questa conferma non viene creato il Lead né avviata la generazione AI.</p>
           <div class="nwst-grid">
             <label>Canale
               <select name="channel">
@@ -138,6 +142,7 @@
         && typeof payload.public_evidence === 'string'
         && typeof payload.objective === 'string'
         && typeof payload.channel === 'string'
+        && (payload.identity_confirmed === undefined || typeof payload.identity_confirmed === 'boolean')
         && (payload.workspace_id === undefined || payload.workspace_id === null
           || (typeof payload.workspace_id === 'string'
             && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.workspace_id)));
@@ -179,7 +184,10 @@
       if (!pendingLeadCreateRequest) return;
       Object.entries(pendingLeadCreateRequest.payload).forEach(([name, value]) => {
         const field = $('nwst-create').elements.namedItem(name);
-        if (field) field.value = value;
+        if (field) {
+          if (field.type === 'checkbox') field.checked = value === true;
+          else field.value = value;
+        }
       });
     }
 
@@ -425,6 +433,7 @@
         if (!pendingLeadCreateRequest) {
           const requiredFields = [
             ['display_name', 'nome / identificativo pubblico'],
+            ['category', 'categoria del prospect'],
             ['source_name', 'fonte / piattaforma'],
             ['source_url', 'URL pubblico verificabile'],
             ['public_evidence', 'evidenza pubblica']
@@ -437,8 +446,14 @@
             return;
           }
         }
+        if (formValues.identity_confirmed !== 'on') {
+          say('Conferma prima la verifica personale dell’identità e della fonte pubblica.');
+          const field = form.elements.namedItem('identity_confirmed');
+          if (field) field.focus();
+          return;
+        }
         const values = pendingLeadCreateRequest
-          ? pendingLeadCreateRequest.payload
+          ? { ...pendingLeadCreateRequest.payload, identity_confirmed: true }
           : {
               display_name: formValues.display_name.trim(),
               category: formValues.category,
@@ -448,7 +463,8 @@
               public_evidence: formValues.public_evidence.trim(),
               objective: formValues.objective.trim() || 'Valutare il prospect e preparare il primo contatto',
               channel: formValues.channel,
-              workspace_id: formValues.workspace_id || null
+              workspace_id: formValues.workspace_id || null,
+              identity_confirmed: true
             };
         if (!/^https?:\/\//i.test(values.source_url)) {
           say('Inserisci un URL pubblico http o https valido.');
@@ -463,7 +479,7 @@
         const createRequest = await prepareLeadCreateRequest(values, s.user.id);
         say('Creazione prospect e conversazione…');
         const workspaceId = values.workspace_id || null;
-        const rpcName = 'nextway_create_lead_with_conversation_commercial_v3';
+        const rpcName = 'nextway_create_lead_with_conversation_commercial_v4';
         const rpcArgs = {
           p_request_id: createRequest.request_id,
           p_request_hash: createRequest.request_hash,
@@ -475,7 +491,8 @@
           p_source_url: values.source_url,
           p_public_evidence: values.public_evidence,
           p_objective: values.objective,
-          p_channel: values.channel
+          p_channel: values.channel,
+          p_identity_confirmed: values.identity_confirmed === true
         };
         const { data, error } = await c.rpc(rpcName, rpcArgs);
         if (error) throw error;
