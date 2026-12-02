@@ -9,6 +9,63 @@
     const $ = (id) => document.getElementById(id);
     const state = { workspaces: [], profiles: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
     const status = (message) => { $("admin-status").textContent = message; };
+    function money(value) {
+      return new Intl.NumberFormat("it-IT", { style: "currency", currency: "USD" }).format(Number(value || 0));
+    }
+
+    async function loadAiBudget() {
+      const button = $("ai-budget-refresh");
+      const summary = $("ai-budget-summary");
+      const metrics = $("ai-budget-metrics");
+      const alerts = $("ai-budget-alerts");
+      if (!button || !summary || !metrics || !alerts) return;
+      button.disabled = true;
+      summary.textContent = "Lettura budget in corso…";
+      metrics.textContent = "Connessione al registro amministrativo.";
+      alerts.replaceChildren();
+      try {
+        const { c } = await session();
+        const { data, error } = await c.rpc("nextway_get_ai_budget_status");
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) throw new Error("La RPC non ha restituito uno stato budget.");
+        const budget = Number(row.monthly_budget_usd || 0);
+        const reserved = Number(row.reserved_monthly_usd || 0);
+        const actual = Number(row.actual_cost_monthly_usd || 0);
+        const remaining = Number(row.remaining_usd || 0);
+        const generations = Number(row.generations_monthly || 0);
+        const percentage = budget > 0 ? Math.min(100, (reserved / budget) * 100) : 0;
+        summary.textContent = percentage >= 100 ? "Budget prenotato esaurito" : "Utilizzo del budget: " + percentage.toFixed(1) + "%";
+        metrics.textContent = [
+          "Modello: " + String(row.model || "non disponibile"),
+          "Budget mensile: " + money(budget),
+          "Importo prenotato: " + money(reserved),
+          "Costo provider registrato: " + money(actual),
+          "Disponibilità residua: " + money(remaining),
+          "Tentativi registrati nel mese: " + generations
+        ].join("\n");
+        const thresholds = [
+          { value: 100, title: "Soglia 100% raggiunta", detail: "La quota mensile risulta interamente prenotata. Il controllo budget deve bloccare nuove generazioni." },
+          { value: 80, title: "Attenzione: soglia 80% raggiunta", detail: "Resta meno del 20% del budget mensile disponibile." },
+          { value: 50, title: "Avviso: soglia 50% raggiunta", detail: "È stata utilizzata almeno metà della quota mensile." }
+        ];
+        const reached = thresholds.find(item => percentage >= item.value);
+        if (reached) {
+          const alert = node("p", reached.title + " · " + reached.detail, "status");
+          alert.setAttribute("role", "alert");
+          alerts.append(alert);
+        } else {
+          alerts.append(node("p", "Nessuna soglia di avviso raggiunta.", "muted"));
+        }
+        alerts.append(node("p", "Le soglie si basano sulle prenotazioni prudenziali, non sul costo provider effettivo. Gli avvisi si aggiornano all'apertura o al refresh del pannello.", "muted"));
+      } catch (error) {
+        summary.textContent = "Stato budget non disponibile.";
+        metrics.textContent = "Lettura non riuscita: " + error.message + ". Verifica sessione platform_admin e RPC.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
 
     function node(tag, text, className) {
       const element = document.createElement(tag);
@@ -140,6 +197,7 @@
             try {
               await adminAction({ action: "update_workspace", workspace_id: workspace.id, status: "active" });
               await loadWorkspaces();
+        await loadAiBudget();
               status("Workspace attivato.");
             } catch (error) {
               status("Attivazione non completata: " + error.message);
@@ -865,6 +923,8 @@
         button.disabled = false;
       }
     });
+
+    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);
 
     (async () => {
       try {
