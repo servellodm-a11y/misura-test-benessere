@@ -1,0 +1,36 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+
+const source = readFileSync('nextway-cloud.js', 'utf8');
+const occurrences = (value) => source.split(value).length - 1;
+
+assert.equal(occurrences("function syncResumeKey(userId)"), 1,
+  'resume checkpoints must be scoped to the authenticated user');
+assert.equal(occurrences("function syncResumeFingerprint(x)"), 1,
+  'resume must bind authorization to the exact prospect data previously approved');
+assert.match(source, /async function syncLocal\(recordIds=null\)/,
+  'sync must accept a bounded set of previously authorized record IDs');
+assert.match(source, /selectedRows=Array\.isArray\(recordIds\)\?rows\.filter\(x=>recordIds\.includes\(x\.id\)\):rows/,
+  'resume must not expand beyond the original record ID snapshot');
+assert.match(source, /records=rows\.filter\(x=>!x\.is_test&&!x\._sync_conflict&&\(\(x\._central_acquisition_pending&&x\.cloud_id\)\|\|\(leadSyncReadiness\(x\)==='ready'/,
+  'manual authorization must snapshot only already eligible records or pending central confirmations');
+assert.match(source, /fingerprint:syncResumeFingerprint\(x\)/,
+  'the checkpoint must store a fingerprint for every authorized record');
+assert.match(source, /entry\.fingerprint===syncResumeFingerprint\(row\)/,
+  'automatic resume must reject records changed since authorization');
+assert.match(source, /async function resumePendingSync\(\)/,
+  'a persisted interrupted batch must be resumable');
+assert.match(source, /if\(!checkpoint\|\|checkpoint\.user_id!==s\.user\.id\|\|!Array\.isArray\(checkpoint\.records\)/,
+  'resume must require a checkpoint belonging to the active user');
+assert.match(source, /localStorage\.removeItem\(key\);say\('Ripresa completata/,
+  'the checkpoint must be cleared only after successful completion');
+assert.match(source, /Ripresa interrotta: checkpoint conservato per il prossimo accesso/,
+  'an interrupted resume must preserve its checkpoint');
+assert.equal(occurrences("await resumePendingSync()"), 2,
+  'resume must run after explicit login and when an existing authenticated session is restored');
+assert.match(source, /localStorage\.setItem\(syncResumeKey\(s\.user\.id\),JSON\.stringify\(\{user_id:s\.user\.id,created_at:new Date\(\)\.toISOString\(\),records\}\)\)/,
+  'manual sync must persist an explicit authorization snapshot before processing');
+assert.match(source, /Sincronizzazione autorizzata dall’utente/,
+  'the UI must communicate that the batch originates from user authorization');
+
+console.log('NEXTWAY authorized sync resume: 14 safety assertions passed.');
