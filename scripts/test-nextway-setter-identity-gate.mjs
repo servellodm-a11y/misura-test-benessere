@@ -44,6 +44,8 @@ for (const value of [null, "", "2026-2-02", "2025-02-29", "2026-13-01", "2026-12
 
 assert.match(migration, /p_identity_confirmed boolean default false/);
 assert.match(migration, /p_identity_confirmed is distinct from true/);
+assert.match(migration, /revoke all on function public\\.nextway_create_lead_with_conversation_commercial_v3[\\s\\S]*?from public, anon, authenticated/);
+assert.match(migration, /revoke all on function public\\.nextway_create_lead_with_conversation_commercial_v4/);
 assert.match(migration, /nextway_create_lead_with_conversation_commercial_v3/);
 assert.match(migration, /identity_check='confirmed'/);
 assert.match(migration, /verified_at=current_date/);
