@@ -9,7 +9,7 @@ La conferma viene registrata sul Lead come:
 - `verified_at = current_date`
 - `status = Verificato`
 
-Il nuovo RPC `nextway_create_lead_with_conversation_commercial_v4` richiede il parametro `p_identity_confirmed = true`. La vecchia RPC v3 resta disponibile per compatibilità, ma il modulo aggiornato usa v4.
+Il nuovo RPC `nextway_create_lead_with_conversation_commercial_v4` richiede il parametro `p_identity_confirmed = true`. La vecchia RPC v3 resta soltanto come dettaglio interno richiamato dalla wrapper v4 con privilegi del proprietario; l'esecuzione diretta da parte di client `authenticated` viene revocata dalla migrazione. Il modulo aggiornato usa esclusivamente v4.
 
 ## Protezione lato server
 
