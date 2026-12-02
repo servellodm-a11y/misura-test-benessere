@@ -4403,7 +4403,7 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Nessuna chiamata OpenAI eseguita; nessun token/credito AI consumato. Il test di generazione end-to-end reale resta **DA COMPLETARE** perché comporta una chiamata API a pagamento.
 
 ### CI, Preview e vincoli di rilascio
-- PR #58 head `5e666ee61ceec17415503408b2da47743c155120`: **OPEN, DRAFT, NOT MERGED**, base `main`.
+- PR #58 latest head `083f8bac578fb41667ddc2436164c86d3998fa2d`: **OPEN, DRAFT, NOT MERGED**, base `main`. Il codice AI Setter/CORS è stato validato nei commit precedenti della stessa PR.
 - GitHub Actions run 1271 e 1272 sul commit `5e666e`: **SUCCESS**.
 - Cloudflare Pages Preview sul commit `5e666e`: deploy **SUCCESS**. URL commit-specifico: `https://1a0c0617.misura-test-benessere.pages.dev`. URL stabile di branch: `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev`.
 - Nessun merge su `main`; nessun deploy Netlify in produzione. La Preview Cloudflare è un ambiente di prova.
@@ -4415,3 +4415,14 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 3. Verifica end-to-end di ricerca → identificazione → deduplicazione → qualificazione → archivio centrale → CRM → attività commerciali, senza creare Lead reali o inviare comunicazioni.
 4. Rilascio produzione Netlify solo dopo il 4-12-2026 e con approvazione esplicita separata.
 
+
+
+### Verifica browser Preview Cloudflare — 2 dicembre 2026
+- Workflow GitHub Actions `NEXTWAY Preview browser diagnostic`, run #2, commit `083f8bac578fb41667ddc2436164c86d3998fa2d`: **SUCCESS**.
+- Test eseguito con Chromium/Playwright sulla Preview stabile `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev/nextway-ai.html`.
+- HTTP 200; pagina finale `/nextway-ai`; titolo `NEXTWAY AI | Area operativa`; root `#nw-cloud` presente.
+- Campi email e password presenti, visibili, abilitati, non readonly; click e compilazione accettati. I valori diagnostici fittizi sono stati cancellati subito; nessun tentativo di login o invio credenziali.
+- Console errors: 0; page errors: 0; failed requests: 0. Esito complessivo **PASS**.
+- GitHub Actions static validation run #1274 sullo stesso commit: **SUCCESS**.
+- La verifica browser certifica il caricamento della pagina e l'interazione con i campi login; non certifica l'autenticazione effettiva, la generazione AI o il flusso commerciale end-to-end.
+- Nessuna chiamata OpenAI, nessun token AI, nessun Lead o messaggio reale creato.
