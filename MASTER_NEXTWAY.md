@@ -4403,7 +4403,7 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Nessuna chiamata OpenAI eseguita; nessun token/credito AI consumato. Il test di generazione end-to-end reale resta **DA COMPLETARE** perché comporta una chiamata API a pagamento.
 
 ### CI, Preview e vincoli di rilascio
-- PR #58 latest head `083f8bac578fb41667ddc2436164c86d3998fa2d`: **OPEN, DRAFT, NOT MERGED**, base `main`. Il codice AI Setter/CORS è stato validato nei commit precedenti della stessa PR.
+- PR #58: **OPEN, DRAFT, NOT MERGED**, base `main`. Ultimo commit funzionale e di test browser: `083f8bac578fb41667ddc2436164c86d3998fa2d`; i commit successivi di questo aggiornamento sono documentali.
 - GitHub Actions run 1271 e 1272 sul commit `5e666e`: **SUCCESS**.
 - Cloudflare Pages Preview sul commit `5e666e`: deploy **SUCCESS**. URL commit-specifico: `https://1a0c0617.misura-test-benessere.pages.dev`. URL stabile di branch: `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev`.
 - Nessun merge su `main`; nessun deploy Netlify in produzione. La Preview Cloudflare è un ambiente di prova.
