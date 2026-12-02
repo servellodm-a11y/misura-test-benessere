@@ -86,4 +86,18 @@ assert.match(edge, /auth\.admin\.getUserById\(body\.user_id\)/);
 assert.match(edge, /approval_status: "approved"/);
 assert.match(edge, /approval_status: "rejected"/);
 
+// AI budget panel must use the existing platform-admin RPC and never privileged browser credentials.
+for (const id of ["ai-budget-panel", "ai-budget-summary", "ai-budget-refresh", "ai-budget-metrics", "ai-budget-alerts"]) {
+  assert.ok(html.includes(id), "Admin page missing AI budget control " + id);
+}
+assert.match(js, /rpc\("nextway_get_ai_budget_status"\)/);
+assert.match(js, /function loadAiBudget\(\)/);
+assert.match(js, /\{ value: 100, title: "Soglia 100% raggiunta"/);
+assert.match(js, /\{ value: 80, title: "Attenzione: soglia 80% raggiunta"/);
+assert.match(js, /\{ value: 50, title: "Avviso: soglia 50% raggiunta"/);
+assert.match(js, /reserved_monthly_usd/);
+assert.match(js, /actual_cost_monthly_usd/);
+assert.match(js, /Le soglie si basano sulle prenotazioni prudenziali/);
+assert.doesNotMatch(js, /api\.openai\.com|OPENAI_API_KEY|service[_-]?role/i, "Budget UI must not call OpenAI or expose privileged credentials");
+
 console.log("NEXTWAY platform admin UI: workspace, membership, Knowledge Base, safe rendering and server-side admin gate: PASS");
