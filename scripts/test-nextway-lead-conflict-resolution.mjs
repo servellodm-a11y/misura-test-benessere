@@ -44,6 +44,14 @@ function makeHarness({ updateData = { id: 'lead-1', qualification: 'Da approfond
 const base = { name: 'Lead test', category:'potential_partner', identity_check:'confirmed', verified_at:'2026-12-02', category_manual_confirmed:true, qualification: 'Da approfondire', manual_review_confirmed: false };
 {
   const h = makeHarness();
+  await assert.rejects(
+    () => h.resolve('lead-1', 'v1', { ...base, category_manual_confirmed:false }),
+    /completa prima la verifica di identità e categoria/
+  );
+  assert.equal(h.calls.updates.length, 0, 'conflict resolution must not bypass the identity/category gate');
+}
+{
+  const h = makeHarness();
   const result = await h.resolve('lead-1', 'v1', base);
   assert.equal(h.calls.updates.length, 1);
   assert.equal(h.calls.updates[0].qualification, 'Da approfondire');
@@ -99,4 +107,4 @@ const base = { name: 'Lead test', category:'potential_partner', identity_check:'
   assert.equal(h.calls.rpc.length, 0, 'a failed update must never trigger manual review');
 }
 
-console.log('NEXTWAY Lead conflict resolution: 6 mocked runtime scenarios passed.');
+console.log('NEXTWAY Lead conflict resolution: 7 mocked runtime scenarios passed.');
