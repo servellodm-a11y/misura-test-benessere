@@ -112,7 +112,7 @@ begin
     raise exception 'Creazione Lead non confermata.' using errcode='P0001';
   end if;
 
-  -- An idempotent replay must never overwrite a later human decision.
+  -- An idempotent replay must never overwrite a later human identity or commercial-audience decision.
   if coalesce((v_response->>'idempotent_replay')::boolean,false) then
     select l.identity_check,l.verified_at,l.commercial_audience
       into v_identity_check,v_verified_at,v_existing_audience
@@ -125,7 +125,7 @@ begin
        or v_identity_check is distinct from 'confirmed'
        or v_verified_at is null
        or v_existing_audience is distinct from p_commercial_audience then
-      raise exception 'La richiesta esiste già ma il Lead non risulta verificato. Apri la scheda CRM e completa la revisione manuale.' using errcode='42501';
+      raise exception 'La richiesta esiste già ma i dati del Lead sono cambiati. Apri la scheda CRM e verifica identità e percorso commerciale.' using errcode='42501';
     end if;
     return v_response;
   end if;
@@ -157,6 +157,6 @@ revoke all on function public.nextway_create_lead_with_conversation_commercial_v
 grant execute on function public.nextway_create_lead_with_conversation_commercial_v4(uuid, text, uuid, text, text, text, text, text, text, text, text, boolean) to authenticated;
 
 comment on function public.nextway_create_lead_with_conversation_commercial_v4(uuid, text, uuid, text, text, text, text, text, text, text, text, boolean) is
-  'Creates an AI Setter Lead only after explicit human identity confirmation; idempotent replays never overwrite a later identity decision.';
+  'Creates an AI Setter Lead only after explicit human identity confirmation; idempotent replays never overwrite later identity or commercial-audience decisions.';
 
 commit;
