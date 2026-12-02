@@ -288,6 +288,12 @@ jobs:
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
       - name: Syntax-check NEXTWAY platform admin browser script
         run: node --check nextway-admin.js
+      - name: Syntax-check NEXTWAY cloud browser script
+        run: node --check nextway-cloud.js
+      - name: Syntax-check NEXTWAY public runtime config
+        run: node --check nextway-public-config.js
+      - name: Test NEXTWAY public runtime config bootstrap
+        run: node scripts/test-nextway-public-config.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
       - name: Setup Deno
