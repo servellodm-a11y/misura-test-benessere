@@ -46,7 +46,7 @@ assert.match(reservationScopeMigration, /r\.idempotency_key = p_request_id/);
 assert.match(reservationScopeMigration, /r\.status = 'generating'/);
 assert.match(reservationScopeMigration, /create unique index if not exists nextway_ai_usage_events_request_id_uidx/);
 assert.match(setterUi, /keepIdempotencyKey = response\.status === 409/);
-assert.match(setterUi, /clearIdempotencyKey\(conversationId, goal, failedLanguage\\)/);
+assert.match(setterUi, /clearIdempotencyKey\(conversationId, goal, failedLanguage\)/);
 
 console.log("NEXTWAY AI monthly budget guard and usage telemetry contract: PASS");
 console.log("Default budget USD 5, conservative USD 0.05 reservation per provider attempt, authenticated atomic reservation, platform-admin budget adjustment, token usage telemetry.");
