@@ -251,16 +251,17 @@ if(reviewRows.length){
  queue.append(heading,note);
  const items=[];
  reviewRows.slice(0,100).forEach(x=>{
-  const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:24px minmax(160px,1.3fr) minmax(130px,.8fr) minmax(130px,.8fr);gap:8px;align-items:center;padding:9px 0;border-top:1px solid #e5eaf1';
+  const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:24px minmax(0,1fr) repeat(2,minmax(95px,.8fr));gap:8px;align-items:center;padding:9px 0;border-top:1px solid #e5eaf1';
   const check=document.createElement('input');check.type='checkbox';check.setAttribute('aria-label','Seleziona '+String(x.name||'prospect'));
   const info=document.createElement('div');const name=document.createElement('strong');name.textContent=String(x.name||'Nome non disponibile');const meta=document.createElement('p');meta.className='small';meta.textContent=[x.profession,x.location,x.source].filter(Boolean).join(' · ')||'Fonte da controllare';info.append(name,meta);
+  if(x.evidence){const evidence=document.createElement('p');evidence.className='small';evidence.textContent=String(x.evidence).slice(0,220)+(String(x.evidence).length>220?'…':'');info.append(evidence);}
   const suggested=document.createElement('p');suggested.className='small';suggested.textContent='Suggerimento automatico: '+({potential_partner:'Partner',final_customer:'Cliente',wellness_professional:'Professionista benessere'}[x.suggested_category]||'Nessuno');
   if(x.url){const link=document.createElement('a');link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte';link.className='small';info.append(suggested,link);}else info.append(suggested);
   const identity=document.createElement('select');identity.setAttribute('aria-label','Verifica identità per '+String(x.name||'prospect'));
   [['pending','Da verificare'],['confirmed','Identità confermata'],['uncertain','Identità incerta']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;identity.append(o);});identity.value=x.identity_check==='confirmed'?'confirmed':x.identity_check==='uncertain'?'uncertain':'pending';
   const category=document.createElement('select');category.setAttribute('aria-label','Categoria CRM per '+String(x.name||'prospect'));
   [['','Seleziona categoria'],['final_customer','Cliente'],['potential_partner','Partner'],['wellness_professional','Professionista benessere']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);});
-  category.value='';
+  category.value='';identity.style.width='100%';category.style.width='100%';
   row.append(check,info,identity,category);queue.append(row);items.push({x,check,identity,category});
  });
  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
