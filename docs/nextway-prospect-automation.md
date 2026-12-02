@@ -47,7 +47,8 @@ Le categorie suggerite dall'AI non equivalgono a una conferma umana. La cattura 
 - La nuova acquisizione automatica locale e la ripresa autorizzata hanno test statici dedicati nella suite GitHub Actions: rispettivamente 12 e 17 asserzioni superate.
 - GitHub Actions `NEXTWAY static validation`: **SUCCESS**, run `46930123536`, commit codice `4e371e7`; include 36 controlli Lead sync, integrazione memoria centrale, 28 asserzioni pipeline, 18 asserzioni revisione batch e 16 asserzioni follow-up.
 - Cloudflare Pages preview: **SUCCESS** sul commit `4e371e7`; preview aggiornata disponibile all'indirizzo di branch riportato nella PR.
-- La prova browser autenticata dell'intero flusso aggiornato, inclusa un'interruzione reale e il successivo ripristino, resta da eseguire.
+- Diagnostica Playwright della Preview aggiornata: **PASS** desktop e mobile (390×844), HTTP 200, contenitore cloud e campi login presenti/interattivi, errori console/pagina e richieste fallite pari a zero; run [#46930958024](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/46930958024).
+- La prova con sessione autenticata e interruzione reale della sincronizzazione, seguita dal ripristino al successivo accesso, resta da eseguire manualmente: il test automatico non inserisce credenziali né crea Lead.
 
 ## Costi e limiti
 
