@@ -13,7 +13,7 @@ Un prospect non può essere sincronizzato nel CRM se manca anche una sola delle 
 3. data di verifica reale e valida nel formato ISO `YYYY-MM-DD`;
 4. nome, URL della fonte, fonte ed evidenza pubblica presenti.
 
-Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e non diventano categorie CRM. La cattura dalla ricerca crea sempre un record locale `research_result` con categoria non confermata. Il flag locale `category_manual_confirmed` viene impostato solo dalla revisione umana e deve essere presente per superare il gate di sincronizzazione. Un prospect non ancora verificato resta nell'archivio locale e non viene inserito nel CRM. La qualificazione commerciale resta un passaggio distinto: per impostare `Qualificato` continuano a essere richiesti identità confermata, punteggio minimo 50 e revisione umana esplicita tramite RPC.
+Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e non diventano categorie CRM. La cattura dalla ricerca crea sempre un record locale `research_result` con categoria non confermata. Il flag locale `category_manual_confirmed` viene impostato solo dalla revisione umana e deve essere presente per superare il gate di sincronizzazione. Un prospect non ancora verificato resta nell'archivio locale e non viene inserito nel CRM. Lo stesso gate viene applicato anche alla risoluzione dei conflitti, così non è possibile aggirare la verifica scegliendo di sovrascrivere la versione cloud. La qualificazione commerciale resta un passaggio distinto: per impostare `Qualificato` continuano a essere richiesti identità confermata, punteggio minimo 50 e revisione umana esplicita tramite RPC.
 
 ## Automazione già disponibile e da riutilizzare
 
@@ -25,8 +25,10 @@ Le categorie suggerite dall'AI sono conservate separatamente come suggerimenti e
 - Sincronizzazione idempotente, controllo versioni, gestione conflitti e ripresa dei record rimasti dirty.
 - Conferma dell'acquisizione nella memoria centrale solo dopo l'effettiva presenza del Lead CRM e i controlli server-side.
 
-## Revisione rapida già implementata nel branch
+## Automazione locale già implementata nel branch
 
+- Il Motore di ricerca offre un comando unico per acquisire tutti i risultati idonei nell'archivio locale; duplicati, risultati non idonei e identità bloccate restano esclusi.
+- La cattura massiva salva sempre `research_result`, senza inviare Lead al CRM e senza chiamate a OpenAI o Tavily aggiuntive.
 - Coda nell'Archivio Lead con fino a 100 record per pagina, fonte apribile e suggerimento automatico mostrato solo come riferimento.
 - L'operatore seleziona singolarmente identità e categoria per ciascun record e salva più decisioni in un'unica operazione locale.
 - La categoria non è precompilata dal suggerimento AI; la coda non invia automaticamente record al CRM.
