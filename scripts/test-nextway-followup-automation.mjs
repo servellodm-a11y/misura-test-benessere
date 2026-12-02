@@ -21,6 +21,6 @@ check(ui.includes('navigator.clipboard.writeText(draftText.value)'), 'copy must 
 check(ui.includes('Nessun invio o appuntamento automatico'), 'the flow must not book or send automatically');
 check(ui.includes("const isNotInterested=outcome.value==='not_interested'"), 'the contact outcome must be captured before the form resets');
 check(ui.includes('if(isZoomClosure||isNotInterested)'), 'explicit non-interest must update the Lead status');
-check(ui.includes(":'Non interessato';x.local_dirty=true;persist()"), 'non-interest status must be persisted locally for CRM sync');
+check(ui.includes("x.status=isZoomClosure?(outcomeLabel==='Interessato'?'In valutazione':'Non interessato'):'Non interessato';x.local_dirty=true;persist()"), 'non-interest status must be persisted locally for CRM sync');
 
 console.log('NEXTWAY follow-up automation: ' + checks + ' static assertions passed.');
