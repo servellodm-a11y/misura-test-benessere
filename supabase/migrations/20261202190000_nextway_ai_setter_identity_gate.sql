@@ -108,6 +108,9 @@ end;
 $$;
 
 alter function public.nextway_create_lead_with_conversation_commercial_v4(uuid, text, uuid, text, text, text, text, text, text, text, text, boolean) owner to postgres;
+-- Close the old authenticated entry point: only v4 may create Setter Leads after identity confirmation.
+-- The SECURITY DEFINER v4 wrapper can still invoke v3 as its owner.
+revoke all on function public.nextway_create_lead_with_conversation_commercial_v3(uuid, text, uuid, text, text, text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function public.nextway_create_lead_with_conversation_commercial_v4(uuid, text, uuid, text, text, text, text, text, text, text, text, boolean) from public, anon, service_role;
 grant execute on function public.nextway_create_lead_with_conversation_commercial_v4(uuid, text, uuid, text, text, text, text, text, text, text, text, boolean) to authenticated;
 
