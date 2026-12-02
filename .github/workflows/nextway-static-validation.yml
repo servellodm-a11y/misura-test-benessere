@@ -130,6 +130,7 @@ on:
       - "scripts/test-nextway-prospect-contactability.mjs"
       - "scripts/test-nextway-prospect-field-evidence.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-prospect-review-queue.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
       - "scripts/test-nextway-followup-automation.mjs"
@@ -302,6 +303,7 @@ jobs:
         run: node scripts/test-nextway-prospect-field-evidence.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
+        run: node scripts/test-nextway-search-auto-capture.mjs
       - name: Validate NEXTWAY batch prospect identity and category review queue
         run: node scripts/test-nextway-prospect-review-queue.mjs
       - name: Validate NEXTWAY follow-up drafts and suggested scheduling
