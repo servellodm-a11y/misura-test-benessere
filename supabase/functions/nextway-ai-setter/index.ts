@@ -154,11 +154,11 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_ANON_KEY");
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
-    const model = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
+    const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
 
     // Il budget applicativo è configurato per questo modello e per le sue tariffe.
     // Un modello diverso richiede prima un aggiornamento esplicito della governance economica.
-    if (model !== "gpt-4o-mini") {
+    if (model !== "gpt-6-luna") {
       return respond({ error: "Modello AI non abilitato nella configurazione del budget NEXTWAY." }, 503, responseOrigin);
     }
 
