@@ -334,9 +334,12 @@ async function getLeadForConflict(cloudId){
  const CRM_LEAD_CATEGORIES=['potential_partner','final_customer','wellness_professional'];
  function leadSyncReadiness(x){
   if(!CRM_LEAD_CATEGORIES.includes(x?.category))return 'category_requires_manual_review';
+  const verifiedAt=typeof x?.verified_at==='string'?x.verified_at.trim():'';
+  const validVerificationDate=/^\\d{4}-\\d{2}-\\d{2}$/.test(verifiedAt)&&!Number.isNaN(Date.parse(verifiedAt+'T00:00:00Z'));
+  if(x?.identity_check!=='confirmed'||!validVerificationDate)return 'identity_verification_required';
   if(x?.qualification==='Qualificato'){
    const score=['fit','activity','presence','interest','approach'].reduce((n,k)=>n+Math.max(0,Number(x[k]||0)),0);
-   if(x.identity_check!=='confirmed'||score<50||x.manual_review_confirmed!==true)return 'manual_review_required';
+   if(score<50||x.manual_review_confirmed!==true)return 'manual_review_required';
   }
   return 'ready';
  }
