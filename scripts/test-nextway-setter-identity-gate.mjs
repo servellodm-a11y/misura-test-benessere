@@ -1,0 +1,64 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const ui = readFileSync("nextway-setter.js", "utf8");
+const edge = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
+const migration = readFileSync(
+  "supabase/migrations/20261202190000_nextway_ai_setter_identity_gate.sql",
+  "utf8",
+);
+
+assert.match(ui, /name="identity_confirmed" type="checkbox" required/);
+assert.match(ui, /name="category" required/);
+assert.match(ui, /<option value="">Seleziona categoria<\/option>/);
+assert.match(ui, /formValues\.identity_confirmed !== 'on'/);
+assert.match(ui, /identity_confirmed:\s*true/);
+assert.match(ui, /nextway_create_lead_with_conversation_commercial_v4/);
+assert.match(ui, /p_identity_confirmed:\s*values\.identity_confirmed === true/);
+assert.match(ui, /field\.type === 'checkbox'\) field\.checked = value === true/);
+assert.match(ui, /pendingLeadCreateRequest\.payload, identity_confirmed: true/);
+
+const gateStart = edge.indexOf("if (lead.identity_check !== \"confirmed\" || !isValidVerificationDate(lead.verified_at))");
+const claimStart = edge.indexOf("nextway_begin_setter_generation");
+const budgetStart = edge.indexOf("nextway_reserve_ai_budget");
+const providerStart = edge.indexOf('https://api.openai.com/v1/responses');
+assert.ok(gateStart >= 0, "AI Setter must enforce identity and verification date server-side");
+assert.ok(gateStart < claimStart, "identity gate must run before the generation claim");
+assert.ok(gateStart < budgetStart, "identity gate must run before budget reservation");
+assert.ok(gateStart < providerStart, "identity gate must run before any paid provider request");
+assert.match(edge, /identity_check,\s*verified_at,\s*qualification/);
+assert.match(edge, /Verifica prima l'identità del prospect e registra la data di verifica nel CRM/);
+
+const helperMatch = edge.match(/function isValidVerificationDate\(value: unknown\) \{[\s\S]*?\n\}/);
+assert.ok(helperMatch, "strict verification-date validator must exist");
+const isValidVerificationDate = new Function(
+  helperMatch[0] + "; return isValidVerificationDate;"
+)();
+for (const value of ["2026-12-02", "2024-02-29", "2000-01-01"]) {
+  assert.equal(isValidVerificationDate(value), true, "valid date rejected: " + value);
+}
+for (const value of [null, "", "2026-2-02", "2025-02-29", "2026-13-01", "2026-12-02T00:00:00Z", "02/12/2026"]) {
+  assert.equal(isValidVerificationDate(value), false, "invalid date accepted: " + value);
+}
+
+assert.match(migration, /p_identity_confirmed boolean default false/);
+assert.match(migration, /p_identity_confirmed is distinct from true/);
+assert.match(migration, /nextway_create_lead_with_conversation_commercial_v3/);
+assert.match(migration, /identity_check='confirmed'/);
+assert.match(migration, /verified_at=current_date/);
+assert.match(migration, /status='Verificato'/);
+assert.match(migration, /if coalesce\(\(v_response->>'idempotent_replay'\)::boolean,false\) then/);
+assert.match(migration, /An idempotent replay must never overwrite a later human decision/);
+assert.match(migration, /v_identity_check is distinct from 'confirmed' or v_verified_at is null/);
+assert.match(migration, /revoke all on function public\.nextway_create_lead_with_conversation_commercial_v4/);
+assert.match(migration, /grant execute on function public\.nextway_create_lead_with_conversation_commercial_v4[\s\S]*?to authenticated/);
+assert.match(migration, /to_regprocedure\('public\.nextway_create_lead_with_conversation_commercial_v3/);
+assert.match(migration, /column_name='identity_check'/);
+assert.match(migration, /column_name='verified_at'/);
+assert.match(migration, /column_name='status'/);
+assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
+assert.doesNotMatch(migration, /\$;/, "migration must not contain malformed dollar terminators");
+
+console.log("NEXTWAY AI Setter identity gate: 24 static assertions passed.");
+console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
+console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
