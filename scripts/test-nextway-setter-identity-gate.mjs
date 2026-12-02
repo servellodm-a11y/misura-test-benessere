@@ -50,6 +50,7 @@ const legacyV3Call = migration.indexOf("v_response := public.nextway_create_lead
 assert.ok(idempotencyPrecheck >= 0 && idempotencyPrecheck < legacyV3Call, "completed idempotency requests must be checked before invoking legacy v3");
 assert.ok(migration.includes("v_existing_hash is distinct from p_request_hash"));
 assert.ok(migration.includes("v_existing_audience is distinct from p_commercial_audience"));
+assert.ok(migration.includes("v_existing_response || jsonb_build_object('commercial_audience',p_commercial_audience,'idempotent_replay',true)"));
 assert.ok(migration.includes("identity or commercial-audience decision"));
 const humanGatePosition = migration.indexOf("if p_identity_confirmed is distinct from true");
 const legacyCallPosition = migration.indexOf("v_response := public.nextway_create_lead_with_conversation_commercial_v3");
@@ -78,6 +79,6 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
-console.log("NEXTWAY AI Setter identity gate: 47 static assertions passed.");
+console.log("NEXTWAY AI Setter identity gate: 48 static assertions passed.");
 console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
 console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
