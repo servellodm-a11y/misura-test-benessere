@@ -14,7 +14,7 @@ check(block.includes("proposalAudience.innerHTML") && block.includes('value="cus
 check(block.includes('value="whatsapp"') && block.includes('value="linkedin"') && block.includes('value="email"'), 'WhatsApp, LinkedIn and email channels must be selectable');
 check(block.includes("x.identity_check==='confirmed'"), 'drafts must require confirmed identity');
 check(block.includes("x.category_manual_confirmed===true"), 'drafts must require manually confirmed category');
-check(block.includes('x.verified_at||') && block.includes('^\\\\d{4}-\\\\d{2}-\\\\d{2}$'), 'drafts must require a valid verification date');
+check(block.includes('x.verified_at||') && block.includes('^\d{4}-\d{2}-\d{2}$'), 'drafts must require a valid verification date');
 check(block.includes("x.category!=='research_result'"), 'unreviewed research results must not receive proposal drafts');
 check(block.includes("!x.is_test") && block.includes("!x.archived_at") && block.includes("!['Non interessato','Escluso'].includes(x.status)"), 'test, archived, non-interested and excluded records must be blocked');
 check(block.includes("if(audience==='customer')") && block.includes("else if(audience==='wellness_professional')") && block.includes("else if(audience==='partner')"), 'each audience must use an explicit template route');
@@ -23,6 +23,6 @@ check(block.includes('senza sovrappormi alle valutazioni o alle indicazioni sani
 check(block.includes('proposalText.rows=8') && block.includes('proposalText.maxLength=4000'), 'generated draft must remain editable and length-limited');
 check(block.includes('navigator.clipboard.writeText(content)'), 'copy action must use the clipboard');
 check(block.includes('nessun messaggio è stato inviato'), 'UI must state that no message was sent');
-check(!/(fetch\\s*\\(|XMLHttpRequest|sendBeacon|NEXTWAY_CLOUD|addLeadActivity|persist\\s*\\()/.test(block), 'proposal generation must not call network, CRM, activity or persistence functions');
+check(!['fetch(', 'XMLHttpRequest', 'sendBeacon', 'NEXTWAY_CLOUD', 'addLeadActivity', 'persist('].some(token => block.includes(token)), 'proposal generation must not call network, CRM, activity or persistence functions');
 
 console.log('NEXTWAY commercial proposal drafts: ' + checks + ' safety assertions passed.');
