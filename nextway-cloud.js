@@ -358,6 +358,8 @@ async function getLeadForConflict(cloudId){
  }
  async function resolveLeadConflict(cloudId,expectedRemoteUpdatedAt,localRecord){
   if(!cloudId||!expectedRemoteUpdatedAt)throw new Error('Manca la versione cloud di confronto. Ricarica il conflitto.');
+  const readiness=leadSyncReadiness(localRecord);
+  if(readiness!=='ready')throw new Error('Conflitto non aggiornato: completa prima la verifica di identità e categoria ('+readiness+').');
   const {c}=await active();
   const requiresManualReview=localRecord?.qualification==='Qualificato';
   if(requiresManualReview&&localRecord.manual_review_confirmed!==true)throw new Error('Per mantenere la qualificazione devi confermare nuovamente la revisione manuale del Lead.');
