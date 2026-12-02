@@ -117,6 +117,7 @@ on:
       - "scripts/test-nextway-company-config.mjs"
       - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-lead-conflict-resolution.mjs"
+      - "scripts/test-nextway-lead-conflict-resolution.mjs"
       - "scripts/test-nextway-prospect-search-contract.mjs"
       - "scripts/test-nextway-prospect-classification.mjs"
       - "scripts/test-nextway-prospect-search-coverage.mjs"
