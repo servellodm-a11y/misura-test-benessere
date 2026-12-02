@@ -44,8 +44,9 @@ Le categorie suggerite dall'AI non equivalgono a una conferma umana. La cattura 
 ## Verifiche e stato
 
 - Il gate CRM, la coda batch, i follow-up e la gestione conflitti hanno superato le verifiche statiche/CI precedenti.
-- La nuova acquisizione automatica locale e la ripresa autorizzata hanno test statici dedicati inseriti nella suite GitHub Actions.
-- La CI più recente disponibile durante questa revisione è riferita a un commit precedente e non è un esito valido per l'head attuale. Il nuovo head richiede una CI verde prima di dichiarare completata la verifica.
+- La nuova acquisizione automatica locale e la ripresa autorizzata hanno test statici dedicati nella suite GitHub Actions: rispettivamente 12 e 17 asserzioni superate.
+- GitHub Actions `NEXTWAY static validation`: **SUCCESS**, run `46930123536`, commit codice `4e371e7`; include 36 controlli Lead sync, integrazione memoria centrale, 28 asserzioni pipeline, 18 asserzioni revisione batch e 16 asserzioni follow-up.
+- Cloudflare Pages preview: **SUCCESS** sul commit `4e371e7`; preview aggiornata disponibile all'indirizzo di branch riportato nella PR.
 - La prova browser autenticata dell'intero flusso aggiornato, inclusa un'interruzione reale e il successivo ripristino, resta da eseguire.
 
 ## Costi e limiti
