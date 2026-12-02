@@ -22,7 +22,7 @@ Il controllo vale anche per le conversazioni già esistenti: non è sufficiente 
 
 ## Idempotenza
 
-Una ripetizione della stessa richiesta non sovrascrive una decisione umana successiva. Se la richiesta era già stata eseguita ma il Lead risulta ora non verificato, la funzione blocca il replay e chiede di completare la revisione CRM.
+Una ripetizione della stessa richiesta viene controllata prima di richiamare la vecchia procedura v3: non ripristina il percorso commerciale precedente e non sovrascrive una decisione umana successiva. Se il Lead risulta non verificato o il percorso Cliente/Partner è stato modificato, il replay viene bloccato e l'operatore deve controllare la scheda CRM.
 
 Le richieste sospese precedenti conservano la propria chiave. Il modulo ripristina i campi e richiede nuovamente la conferma esplicita prima di ritentare.
 
