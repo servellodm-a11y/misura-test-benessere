@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const migration = fs.readFileSync(
-  "supabase/migrations/20261202150000_nextway_ai_budget_guard.sql",
+  "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql",
   "utf8",
 );
 const reservationScopeMigration = fs.readFileSync(
-  "supabase/migrations/20261202152000_nextway_ai_budget_reservation_scope.sql",
+  "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql",
   "utf8",
 );
 const setterUi = fs.readFileSync("nextway-setter.js", "utf8");
