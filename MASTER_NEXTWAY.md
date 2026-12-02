@@ -4505,7 +4505,7 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 ### AI Setter e retry
 - `nextway-ai-setter` riserva la quota prima di `https://api.openai.com/v1/responses` e blocca la generazione quando la prenotazione non è consentita.
 - Registra `input_tokens`, `output_tokens` e `cached_tokens` quando restituiti dal provider.
-- Il modello è vincolato a `gpt-4o-mini` perché il ledger contiene le tariffe verificate per questo modello. OpenAI lo indica come Deprecated: rivalutare il modello prima di un futuro cambio, senza migrare automaticamente.
+- Il modello live è inizialmente vincolato a `gpt-4o-mini`; la PR propone l'aggiornamento a `gpt-6-luna` tramite migrazione separata. Nessun cambio live automatico.
 - Il frontend rinnova la chiave idempotente dopo errori recuperabili; mantiene la chiave solo per conflitti 409 di generazione già in corso.
 - Nessuna chiamata OpenAI eseguita durante l'implementazione; nessun credito acquistato o fatturazione modificata.
 
@@ -4516,3 +4516,15 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - COMPLETATO E VERIFICATO: Edge Function `nextway-ai-setter` distribuita v8 ACTIVE, `verify_jwt=false` invariato; sorgente live confrontato byte-per-byte con il file PR (36.091 byte), inclusi controllo budget e telemetria token.
 - DA COMPLETARE: avvisi operativi 50/80/100% e visualizzazione amministrativa; al momento esiste il monitoraggio via RPC, non notifiche email/push o pannello UI.
 - Nessun merge su `main`, nessun deploy Netlify, nessun acquisto crediti OpenAI.
+
+
+### AGGIORNAMENTO MODELLO AI SETTER — GPT-6 LUNA (2 DICEMBRE 2026)
+
+- Autorizzazione utente: aggiornare esclusivamente il branch della PR #59; nessun deploy, merge, modifica live Supabase o acquisto crediti.
+- Modello proposto: `gpt-6-luna`, modello ufficialmente documentato da OpenAI come efficiente per attività mirate ad alto volume e compatibile con Responses API.
+- Prezzi standard documentati: input USD 0,10 / 1M token; cached input USD 0,01 / 1M; output USD 0,50 / 1M.
+- La prenotazione prudenziale USD 0,05 resta invariata. Il contesto del Setter è limitato da campi, storico e chunk approvati; la RPC di telemetria rifiuta input oltre 200.000 token. La prenotazione copre fino a 200.000 token input non cached e 1.200 token output ai prezzi standard correnti (circa USD 0,0206).
+- Nuova migrazione proposta `20261202170000_nextway_ai_setter_gpt6_luna.sql`: aggiorna modello e snapshot prezzi, mantiene budget USD 5 e prenotazione USD 0,05.
+- Edge Function proposta: default e allowlist aggiornati a `gpt-6-luna`; Responses API e limite output 1.200 invariati.
+- Migrazione e codice restano solo nel branch PR #59 fino a nuova autorizzazione. La configurazione live continua a indicare `gpt-4o-mini` e la Edge Function live resta v8.
+- Validazione CI statica da eseguire dopo il commit; nessuna chiamata OpenAI o consumo token previsto.
