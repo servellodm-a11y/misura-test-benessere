@@ -4,6 +4,7 @@ import fs from 'node:fs';
 const config = fs.readFileSync('nextway-public-config.js', 'utf8');
 const cloud = fs.readFileSync('nextway-cloud.js', 'utf8');
 const html = fs.readFileSync('nextway-ai.html', 'utf8');
+const admin = fs.readFileSync('nextway-admin.html', 'utf8');
 
 assert.match(config, /window\.NEXTWAY_PUBLIC_CONFIG/);
 assert.match(config, /supabaseUrl:\s*"https:\/\/[a-z0-9-]+\.supabase\.co"/);
@@ -17,3 +18,8 @@ assert.ok(
 );
 
 console.log('NEXTWAY public runtime config: PASS');
+
+assert.ok(
+  admin.indexOf('/nextway-public-config.js') < admin.indexOf('/nextway-cloud.js'),
+  'La pagina amministrativa deve caricare la configurazione pubblica prima del client cloud.'
+);
