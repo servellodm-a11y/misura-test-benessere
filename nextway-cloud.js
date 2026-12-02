@@ -401,7 +401,7 @@ async function getLeadForConflict(cloudId){
   return acquiredAt;
  }
  async function syncLocal(){const {c,s}=await active();let rows=[];try{rows=JSON.parse(localStorage.getItem(localArchiveKey(s.user.id))||'[]')}catch(e){throw new Error('Archivio locale non leggibile.');}let added=0,updated=0,skipped=0,deferred=0,failed=0,conflicts=0,centralConfirmed=0,centralPending=0;
- for(const x of rows){if(x.is_test){skipped++;continue;}if(x._sync_conflict){conflicts++;continue;}if(x._central_acquisition_pending&&x.cloud_id){try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;continue;}}const readiness=leadSyncReadiness(x);if(readiness!=='ready'){deferred++;continue;}if(!x.name||!x.url||!x.source||!x.evidence){failed++;continue;}
+ for(const x of rows){try{if(x.is_test){skipped++;continue;}if(x._sync_conflict){conflicts++;continue;}if(x._central_acquisition_pending&&x.cloud_id){try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;continue;}}const readiness=leadSyncReadiness(x);if(readiness!=='ready'){deferred++;continue;}if(!x.name||!x.url||!x.source||!x.evidence){failed++;continue;}
  const needsManualReview=x.qualification==='Qualificato';
  const payload=leadPayload(x);
  if(x.cloud_id){
@@ -454,7 +454,11 @@ async function getLeadForConflict(cloudId){
   }x.cloud_id=data.id;x.cloud_updated_at=data.updated_at;if(!needsManualReview)x.qualification=data.qualification;x.manual_reviewed_at=data.manual_reviewed_at||null;x.manual_reviewed_by=data.manual_reviewed_by||null;
  if(needsManualReview){const {data:review,error:reviewError}=await c.rpc('nextway_confirm_lead_manual_review',{p_lead_id:x.cloud_id});if(reviewError){failed++;x.local_dirty=true;continue;}x.manual_reviewed_at=review.manual_reviewed_at;x.manual_reviewed_by=review.manual_reviewed_by;x.cloud_updated_at=review.updated_at;x.qualification=review.qualification;}
  x.manual_review_confirmed=false;x.local_dirty=false;if(x.workspace_id){x._central_acquisition_pending=true;try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;}}added++;
- }
+ }finally{
+  // Persist every record's progress so a refresh or temporary failure can resume
+  // without repeating a successful insert or losing the cloud idempotency link.
+  localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));
+ }}
  localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows));say('Sincronizzazione terminata. Nuovi: '+added+' · aggiornati: '+updated+' · invariati/test: '+skipped+' · da qualificare, non sincronizzati: '+deferred+' · conferme memoria centrale: '+centralConfirmed+' · conferme centrali in sospeso: '+centralPending+' · conflitti da verificare: '+conflicts+' · errori: '+failed+'. I risultati da qualificare restano locali e non vengono trasformati in Potenziali Partner. Nessun conflitto è stato sovrascritto.');}
  async function pullCloud(){const {c,s}=await active();const pageSize=1000;let data=[],offset=0;while(true){const {data:page,error}=await c.from('nextway_leads').select('*').order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;if(!page?.length)break;data.push(...page);offset+=page.length;if(page.length<pageSize)break;}let local=[];try{local=JSON.parse(localStorage.getItem(localArchiveKey(s.user.id))||'[]')}catch(e){}let added=0,refreshed=0,conflicts=0;
  for(const r of data){const existing=local.find(x=>x.cloud_id===r.id);if(existing){
