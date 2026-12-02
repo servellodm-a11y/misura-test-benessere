@@ -4426,3 +4426,13 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - GitHub Actions static validation run #1274 sullo stesso commit: **SUCCESS**.
 - La verifica browser certifica il caricamento della pagina e l'interazione con i campi login; non certifica l'autenticazione effettiva, la generazione AI o il flusso commerciale end-to-end.
 - Nessuna chiamata OpenAI, nessun token AI, nessun Lead o messaggio reale creato.
+
+### Verifica browser Preview Cloudflare — desktop e mobile — 2 dicembre 2026
+- Workflow GitHub Actions `NEXTWAY Preview browser diagnostic`, run #3, ID `46887837300`, commit `244e0fbbac2c7632a4d93c4b734924f3196f851b`: **SUCCESS**.
+- Job `browser-diagnostic`, ID `143483585351`: **SUCCESS**. Installazione Playwright completata e diagnostica eseguita sulla Preview stabile `https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev/nextway-ai.html`.
+- Desktop: HTTP 200; pagina finale `/nextway-ai`; campi email/password presenti, visibili e interattivi, non readonly.
+- Mobile: viewport 390 × 844, emulazione touch; HTTP 200; campi email/password presenti, visibili, interattivi e non readonly.
+- Per entrambi i contesti: nessun errore di interazione; console errors e page errors vuoti; dati diagnostici fittizi rimossi al termine; esito complessivo del test **PASS**.
+- Il test certifica caricamento e interazione dei campi, non autenticazione reale, generazione AI o processo commerciale end-to-end.
+- PR #58 resta **OPEN, DRAFT, NOT MERGED**, base `main`. Nessun merge, nessun deploy Netlify produzione, nessuna chiamata OpenAI o consumo token AI, nessun Lead o messaggio reale creato.
+- Prossimo passaggio: prova manuale dell'utente con autenticazione reale nella Preview e verifica dell'apertura dell'area operativa; la generazione AI reale resta subordinata all'autorizzazione specifica al consumo dei token.
