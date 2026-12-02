@@ -17,6 +17,15 @@ assert.ok(
   'La configurazione pubblica deve essere caricata prima del client cloud.'
 );
 
+
+const supabaseScript = html.match(/<script[^>]*src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"[^>]*><\/script>/);
+const cloudScript = html.match(/<script[^>]*src="\/nextway-cloud\.js"[^>]*><\/script>/);
+assert.ok(supabaseScript, 'La libreria Supabase deve essere caricata nella pagina AI.');
+assert.match(supabaseScript[0], /\bdefer\b/, 'Supabase deve usare defer per rispettare l’ordine dei client NEXTWAY.');
+assert.doesNotMatch(supabaseScript[0], /\basync\b/, 'Supabase non deve usare async: può eseguire fuori ordine rispetto al client cloud.');
+assert.ok(cloudScript && cloudScript[0].includes('defer'), 'Il client cloud deve essere differito.');
+assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supabase deve essere eseguito prima del client cloud.');
+
 console.log('NEXTWAY public runtime config: PASS');
 
 assert.ok(
