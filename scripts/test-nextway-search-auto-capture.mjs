@@ -17,7 +17,7 @@ assert.match(autoCapture, /!centralLookupFailed&&!centralArchiveFailed/,
   'automatic capture must be blocked if either central check or archive persistence fails');
 assert.match(autoCapture, /bulkCapture\.click\(\)/,
   'eligible results must use the existing reviewed local-capture handler');
-assert.match(autoCapture, /Nessun Lead inviato al CRM/,
+assert.match(autoCapture, /nessun Lead inviato al CRM/i,
   'the automatic flow must explicitly preserve the CRM boundary');
 assert.doesNotMatch(autoCapture, /syncLocalArchive|syncLeadToCloud|createLead/,
   'automatic capture must not synchronize or create CRM Leads');
