@@ -40,6 +40,14 @@ assert.match(setter, /p_cached_input_tokens: cachedInputTokens/);
 assert.ok(setter.indexOf("nextway_reserve_ai_budget") < setter.indexOf('fetch(\n        "https://api.openai.com/v1/responses"'));
 assert.match(setter, /max_output_tokens: 1200/);
 
+assert.match(reservationScopeMigration, /nextway_setter_workspace_generation_requests/);
+assert.match(reservationScopeMigration, /r\\.owner_profile_id = v_actor/);
+assert.match(reservationScopeMigration, /r\\.idempotency_key = p_request_id/);
+assert.match(reservationScopeMigration, /r\\.status = 'generating'/);
+assert.match(reservationScopeMigration, /create unique index if not exists nextway_ai_usage_events_request_id_uidx/);
+assert.match(setterUi, /keepIdempotencyKey = response\\.status === 409/);
+assert.match(setterUi, /clearIdempotencyKey\\(conversationId, goal, failedLanguage\\)/);
+
 console.log("NEXTWAY AI monthly budget guard and usage telemetry contract: PASS");
 console.log("Default budget USD 5, conservative USD 0.05 reservation per provider attempt, authenticated atomic reservation, platform-admin budget adjustment, token usage telemetry.");
 console.log("Static only: no OpenAI request or paid token usage was performed.");
