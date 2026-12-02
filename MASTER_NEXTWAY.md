@@ -4528,3 +4528,17 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Edge Function proposta: default e allowlist aggiornati a `gpt-6-luna`; Responses API e limite output 1.200 invariati.
 - Migrazione e codice restano solo nel branch PR #59 fino a nuova autorizzazione. La configurazione live continua a indicare `gpt-4o-mini` e la Edge Function live resta v8.
 - Validazione CI statica da eseguire dopo il commit; nessuna chiamata OpenAI o consumo token previsto.
+
+
+### RILASCIO LIVE GPT-6 LUNA AI SETTER — 2 DICEMBRE 2026
+
+- Autorizzazione utente ricevuta per applicare la migrazione Supabase e distribuire la Edge Function.
+- Migrazione applicata con successo: versione DB `20261202150815`, nome `nextway_ai_setter_gpt6_luna`.
+- Verifica SQL read-only: modello `gpt-6-luna`; budget mensile USD 5,00; prenotazione USD 0,05; prezzi standard registrati input USD 0,10/M, cached input USD 0,01/M, output USD 0,50/M; budget enabled; 0 eventi di consumo.
+- Edge Function `nextway-ai-setter` distribuita in versione **9 ACTIVE**; `verify_jwt=false` invariato, con autenticazione Bearer e autorizzazione workspace verificate nel codice.
+- Sorgente live confrontato byte-per-byte con il file del branch PR #59: **36.089 byte, exactMatch=true**; default e guard modello sono `gpt-6-luna`.
+- Nessuna chiamata OpenAI eseguita durante il rilascio; nessun token consumato e nessuna bozza generata.
+- Nessun acquisto crediti o modifica della fatturazione OpenAI.
+- Nessun merge su `main`; PR #59 resta OPEN, DRAFT, NOT MERGED.
+- Nessun deploy Netlify.
+- Smoke test autenticato di generazione ancora da eseguire: credito API OpenAI precedentemente verificato pari a USD 0,00. Non tentare generazioni finché il credito non viene ripristinato e l'utente non autorizza il test.
