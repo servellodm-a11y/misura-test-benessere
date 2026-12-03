@@ -13,7 +13,7 @@ assert.match(signup, /auth\.signUp\(\{email,password,options:\{emailRedirectTo:r
 assert.match(signup, /window\.location\.origin\+'\/nextway-ai\.html'/);
 assert.match(signup, /password\.length<8/);
 assert.match(signup, /if\(data\.session\)\{await c\.auth\.signOut\(\)/);
-assert.match(signup, /conferma l’indirizzo email/i);
+assert.match(signup, /link per confermare l’account/i);
 assert.doesNotMatch(signup, /from\(['"]profiles['"]\)\.(?:insert|upsert)|nextway_workspaces/);
 
 assert.match(source, /email_confirmed_at\|\|nextSession\?\.user\?\.confirmed_at/);
