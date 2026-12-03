@@ -32,6 +32,11 @@ assert.ok(gateStart < stagedReadStart, "identity gate must run before reading a 
 assert.ok(claimStart < stagedReadStart, "the idempotency claim must precede staged-output recovery");
 assert.ok(stagedReadStart < budgetStart, "staged-output recovery must be checked before reserving a new paid attempt");
 assert.ok(budgetStart < providerStart, "budget reservation must precede the OpenAI request");
+
+const knowledgeFailureStart = edge.indexOf("if (knowledgeSearchFailed)");
+assert.ok(knowledgeFailureStart >= 0 && knowledgeFailureStart < budgetStart, "workspace knowledge search failures must stop generation before budget reservation");
+assert.match(edge, /if \(knowledgeSearchFailed\)[\s\S]*?Generazione sospesa per evitare una proposta basata su riferimenti incompleti/);
+
 assert.match(edge, /if \(budgetError \|\| !budget\)[\s\S]*?Generazione sospesa per sicurezza/);
 assert.match(edge, /if \(!budget\.allowed\)[\s\S]*?Budget mensile NEXTWAY AI raggiunto/);
 
