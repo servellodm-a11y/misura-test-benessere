@@ -13,7 +13,7 @@ I test vanno eseguiti su una preview verificata che contenga i commit delle PR #
 
 ## Preview tecniche verificate
 
-Le seguenti URL identificano le Preview Cloudflare Pages note. Il deploy storico non dimostra che la Preview sia aggiornata con la patch RLS descritta in questa revisione:
+Le seguenti URL identificano le Preview Cloudflare Pages note. Il deploy della Preview deve essere verificato sul commit più recente della branch prima di ogni collaudo. Per questa revisione è stato verificato un deploy riuscito sul commit `42cc7563bac47f163fe4d95f0fd2c652d891c6b2`:
 
 - **Preview integrata PR #65** (include la catena PR #63 → #64 → #65): https://feat-nextway-setter-identity.misura-test-benessere.pages.dev/nextway-ai.html
   - Commit: `b6c40c72678a4c9cd6f45e060ae734a04876cf08`
