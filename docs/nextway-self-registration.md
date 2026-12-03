@@ -18,6 +18,7 @@ La registrazione autonoma non attiva un account operativo:
 - La conferma email è necessaria ma non sufficiente.
 - Un `platform_admin` già attivo può approvare l'account dal pannello Amministrazione, se l'email risulta confermata.
 - L'approvazione imposta soltanto `profiles.active=true`. Non crea Lead, ruolo amministrativo, workspace o membership.
+- Il percorso separato di conversione Partner verificata resta gestito dal provisioning amministrativo: il finalizzatore server-side può attivare il profilo dopo aver validato la richiesta e associato l'account Auth. La membership workspace resta comunque `invited` fino alla successiva attivazione prevista dal relativo flusso.
 - La disattivazione blocca le operazioni protette anche lato server. Le funzioni di ricerca e AI Setter verificano direttamente lo stato del profilo; gli helper SQL di autorizzazione workspace e amministrazione richiedono un profilo attivo.
 - Gli account amministrativi non possono essere modificati tramite la coda di approvazione; l'amministratore non può sospendere sé stesso da questa procedura.
 
