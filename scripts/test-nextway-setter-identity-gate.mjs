@@ -32,6 +32,14 @@ assert.ok(gateStart < stagedReadStart, "identity gate must run before reading a 
 assert.ok(claimStart < stagedReadStart, "the idempotency claim must precede staged-output recovery");
 assert.ok(stagedReadStart < budgetStart, "staged-output recovery must be checked before reserving a new paid attempt");
 assert.ok(budgetStart < providerStart, "budget reservation must precede the OpenAI request");
+const stageWriteStart = edge.indexOf("const { data: staged, error: stageError }");
+const stageRetryStart = edge.indexOf("const { data: retriedStage, error: retryStageError }");
+const completionStart = edge.indexOf("nextway_complete_setter_generation");
+assert.ok(stageWriteStart > providerStart, "the validated provider response must precede staged-output persistence");
+assert.ok(stageRetryStart > stageWriteStart && stageRetryStart < completionStart, "a failed staged-output write must receive one idempotent retry before final completion");
+assert.match(edge, /retrying once[\\s\\S]*?nextway_store_setter_generation_output/);
+assert.match(edge, /stagedSuccessfully = !retryStageError && retriedStage === true/);
+
 
 const knowledgeFailureStart = edge.indexOf("if (knowledgeSearchFailed)");
 assert.ok(knowledgeFailureStart >= 0 && knowledgeFailureStart < budgetStart, "workspace knowledge search failures must stop generation before budget reservation");
