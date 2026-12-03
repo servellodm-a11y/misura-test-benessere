@@ -26,6 +26,15 @@ Una ripetizione della stessa richiesta viene controllata prima di richiamare la 
 
 Le richieste sospese precedenti conservano la propria chiave. Il modulo ripristina i campi e richiede nuovamente la conferma esplicita prima di ritentare.
 
+
+## Knowledge Base e tentativi con budget
+
+Quando il workspace prevede una ricerca nella Knowledge Base, un errore tecnico di una delle RPC di ricerca interrompe la generazione con HTTP 503 prima della prenotazione economica e della chiamata OpenAI. Una ricerca completata correttamente ma senza documenti pertinenti resta invece un risultato vuoto e non viene confusa con un errore infrastrutturale.
+
+Il budget ammette una sola prenotazione per `request_id`. Se la stessa chiave ha già una prenotazione ma non esiste un output staged recuperabile, il server restituisce HTTP 409 con `error_code = attempt_already_reserved` quando il residuo permetterebbe un nuovo tentativo. La UI elimina la vecchia chiave per consentire, soltanto dopo aver mostrato l'avviso, una nuova richiesta esplicita. Il messaggio avverte che il tentativo precedente potrebbe essere stato fatturato e invita a controllare il registro consumi prima di riprovare.
+
+Questa protezione impedisce una seconda prenotazione con la stessa chiave; non può annullare né determinare l'esito di una chiamata provider che si è interrotta dopo l'invio. Il nuovo tentativo usa una nuova chiave e una nuova prenotazione prudenziale.
+
 ## Limiti e rilascio
 
 - Migrazione candidata: `20261202190000_nextway_ai_setter_identity_gate.sql`.
