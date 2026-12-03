@@ -114,6 +114,13 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
+assert.match(ui, /#nw-setter button\.secondary\\{background:#e8efff;color:#1746a2;border:1px solid #9db6ed\\}/);
+assert.match(ui, /const excludedCount = \(data \|\| \[\]\)\.length - available\.length/);
+assert.match(ui, /Trovate ' \+ excludedCount \+ ' conversazioni, ma nessuna è utilizzabile/);
+assert.match(ui, /refreshButton\.disabled = true/);
+assert.match(ui, /refreshButton\.setAttribute\('aria-busy', 'true'\)/);
+assert.match(ui, /finally \{[\s\S]*?refreshButton\.disabled = false[\s\S]*?refreshButton\.removeAttribute\('aria-busy'\)/);
+
 console.log("NEXTWAY AI Setter identity and paid-call ordering checks passed.");
 console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
 console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
