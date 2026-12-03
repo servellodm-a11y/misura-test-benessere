@@ -24,3 +24,8 @@ Il test automatico verifica il contratto statico del ripristino sessione e la pr
 La modifica non effettua chiamate OpenAI o Tavily, non modifica Supabase e non esegue deploy in produzione.
 
 La protezione anti-concorrenza viene acquisita sincronicamente all'ingresso della funzione, prima della prima attesa asincrona. Questo evita che il ripristino iniziale della sessione e il controllo esplicito della sessione già presente avviino due riprese sovrapposte.
+
+
+### Ulteriori protezioni del checkpoint
+
+L'impronta del record include anche `is_test`, `archived_at`, `status` e `category_manual_confirmed`: se uno di questi valori cambia durante una sospensione, il vecchio checkpoint non autorizza la versione modificata. I record archiviati sono esclusi sia dalla creazione di nuovi checkpoint sia dalla scrittura CRM, anche durante una ripresa. La modifica resta locale al branch e richiede i normali controlli CI; non modifica dati Supabase.
