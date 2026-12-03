@@ -42,6 +42,13 @@ assert.match(edge, /if \(!budget\.allowed\)[\s\S]*?Budget mensile NEXTWAY AI rag
 
 assert.match(edge, /error_code: "attempt_already_reserved"/);
 assert.match(edge, /remainingUsd >= reservationUsd/);
+
+assert.match(ui, /catch \(networkError\)[\s\S]*?keepIdempotencyKey = true/);
+assert.match(ui, /response\.status === 402/);
+assert.match(ui, /response\.status === 429/);
+assert.match(ui, /response\.status >= 500/);
+assert.match(ui, /response\.ok[\s\S]*?attempt_already_reserved/);
+
 assert.match(ui, /response\.status === 409 && payload\.error_code !== 'attempt_already_reserved'/);
 
 
