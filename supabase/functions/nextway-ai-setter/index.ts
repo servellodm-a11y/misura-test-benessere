@@ -362,6 +362,9 @@ Deno.serve(async (req) => {
         discovery_mode,
         public_signal,
         public_evidence,
+        source_name,
+        source_url,
+        is_test,
         identity_check,
         verified_at,
         qualification
@@ -373,6 +376,17 @@ Deno.serve(async (req) => {
       return respond({
         error: "Profilo prospect non disponibile",
       }, 404, responseOrigin);
+    }
+
+    // I record tecnici non possono essere utilizzati dal Setter, anche se qualcuno
+    // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
+    const technicalTestLead = lead.is_test === true || (
+      String(lead.source_name || "").trim().toUpperCase() === "TEST TECNICO NEXTWAY" &&
+      String(lead.source_url || "").trim() === "https://example.com/nextway-test" &&
+      String(lead.public_evidence || "").includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")
+    );
+    if (technicalTestLead) {
+      return respond({ error: "Record tecnico di test: escluso dalla generazione AI. Nessuna chiamata o prenotazione è stata avviata." }, 409, responseOrigin);
     }
 
     // Il Setter genera soltanto per prospect con identità verificata da una persona.
