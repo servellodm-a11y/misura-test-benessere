@@ -93,11 +93,48 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Sessione non valida" }, 401, origin);
     const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("role").eq("id", authData.user.id).maybeSingle();
+      .select("role,active").eq("id", authData.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (profile?.role !== "platform_admin") return respond({ error: "Operazione riservata a platform_admin" }, 403, origin);
+    if (profile?.role !== "platform_admin" || profile?.active !== true) {
+      return respond({ error: "Operazione riservata a un account platform_admin attivo" }, 403, origin);
+    }
 
     const action = body.action;
+    if (action === "set_profile_active") {
+      if (typeof body.user_id !== "string" || !uuidPattern.test(body.user_id) ||
+          typeof body.active !== "boolean") {
+        return respond({ error: "user_id o stato account non validi" }, 400, origin);
+      }
+      if (body.user_id === authData.user.id && body.active === false) {
+        return respond({ error: "Non puoi sospendere il tuo account amministratore dalla stessa sessione." }, 409, origin);
+      }
+
+      const { data: targetProfile, error: targetProfileError } = await admin.from("profiles")
+        .select("id,role,active").eq("id", body.user_id).maybeSingle();
+      if (targetProfileError) throw targetProfileError;
+      if (!targetProfile) return respond({ error: "Profilo non trovato" }, 404, origin);
+      if (targetProfile.role === "platform_admin") {
+        return respond({ error: "Lo stato degli account platform_admin non può essere modificato da questa procedura." }, 409, origin);
+      }
+
+      if (body.active === true) {
+        const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(body.user_id);
+        if (authUserError || !authUser.user) return respond({ error: "Account Auth non trovato" }, 404, origin);
+        if (!authUser.user.email_confirmed_at && !authUser.user.confirmed_at) {
+          return respond({ error: "L'utente deve prima confermare il proprio indirizzo email." }, 409, origin);
+        }
+      }
+
+      const { data: updatedProfile, error: updateProfileError } = await admin.from("profiles")
+        .update({ active: body.active })
+        .eq("id", body.user_id)
+        .select("id,role,active")
+        .maybeSingle();
+      if (updateProfileError) throw updateProfileError;
+      if (!updatedProfile) return respond({ error: "Profilo non aggiornato. Ricarica l'elenco." }, 409, origin);
+      return respond({ success: true, profile: updatedProfile }, 200, origin);
+    }
+
     if (action === "list_workspaces") {
       const { data, error } = await admin.from("nextway_workspaces")
         .select("id,workspace_key,name,partner_name,sector,description,website_url,market_country,language_code,status,settings,created_at,updated_at")
@@ -108,7 +145,7 @@ Deno.serve(async (req) => {
 
     if (action === "list_profiles") {
       const { data: profiles, error: profilesError } = await admin.from("profiles")
-        .select("id,role,full_name")
+        .select("id,role,full_name,email,active")
         .order("full_name", { ascending: true })
         .limit(500);
       if (profilesError) throw profilesError;
@@ -129,6 +166,8 @@ Deno.serve(async (req) => {
         profiles: (profiles ?? []).map((profile) => ({
           id: profile.id,
           role: profile.role,
+          email: profile.email || null,
+          active: profile.active === true,
           name: String(profile.full_name || names.get(profile.id) || "Profilo senza nome"),
         })),
       }, 200, origin);
