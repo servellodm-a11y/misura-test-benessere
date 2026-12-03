@@ -54,7 +54,11 @@ assert.match(reservationScopeMigration, /r\.owner_profile_id = v_actor/);
 assert.match(reservationScopeMigration, /r\.idempotency_key = p_request_id/);
 assert.match(reservationScopeMigration, /r\.status = 'generating'/);
 assert.match(reservationScopeMigration, /create unique index if not exists nextway_ai_usage_events_request_id_uidx/);
-assert.match(setterUi, /keepIdempotencyKey = response\.status === 409/);
+assert.match(setterUi, /catch \\(networkError\\)[\\s\\S]*?keepIdempotencyKey = true/);
+assert.match(setterUi, /response\\.status === 402/);
+assert.match(setterUi, /response\\.status === 429/);
+assert.match(setterUi, /response\\.status >= 500/);
+assert.match(setterUi, /response\\.status === 409 && payload\\.error_code !== 'attempt_already_reserved'/);
 assert.match(setterUi, /clearIdempotencyKey\(conversationId, goal, failedLanguage\)/);
 
 console.log("NEXTWAY AI monthly budget guard and usage telemetry contract: PASS");
