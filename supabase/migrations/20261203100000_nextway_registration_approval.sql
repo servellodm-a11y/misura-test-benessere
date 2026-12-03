@@ -181,6 +181,11 @@ begin
     'nextway_setter_workspace_generation_requests',
     'nextway_ai_analyses',
     'nextway_ai_usage_events',
+    'nextway_lead_activities',
+    'nextway_lead_audit_logs',
+    'nextway_setter_appointments',
+    'nextway_setter_followups',
+    'nextway_workspace_memberships',
     'clients',
     'partner_details'
   ] loop
@@ -721,5 +726,69 @@ begin
 end;
 $function$
 ;
+
+
+drop policy if exists nextway_lead_activities_insert_owner_or_admin on public.nextway_lead_activities;
+create policy nextway_lead_activities_insert_owner_or_admin on public.nextway_lead_activities
+  for insert to authenticated
+  with check (public.nextway_is_profile_active() and created_by = auth.uid() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.owner_profile_id = nextway_lead_activities.owner_profile_id
+      and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
+  ));
+
+drop policy if exists nextway_lead_activities_select_owner_or_admin on public.nextway_lead_activities;
+create policy nextway_lead_activities_select_owner_or_admin on public.nextway_lead_activities
+  for select to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.owner_profile_id = nextway_lead_activities.owner_profile_id
+      and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
+  ));
+
+drop policy if exists nextway_lead_activities_update_owner_or_admin on public.nextway_lead_activities;
+create policy nextway_lead_activities_update_owner_or_admin on public.nextway_lead_activities
+  for update to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.owner_profile_id = nextway_lead_activities.owner_profile_id
+      and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
+  ))
+  with check (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.owner_profile_id = nextway_lead_activities.owner_profile_id
+      and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
+  ));
+
+drop policy if exists nextway_lead_audit_logs_select_owner_or_admin on public.nextway_lead_audit_logs;
+create policy nextway_lead_audit_logs_select_owner_or_admin on public.nextway_lead_audit_logs
+  for select to authenticated
+  using (public.nextway_is_profile_active() and
+    (lead_owner_profile_id = auth.uid() or public.nextway_is_platform_admin()));
+
+drop policy if exists nextway_setter_access on public.nextway_setter_appointments;
+create policy nextway_setter_access on public.nextway_setter_appointments
+  for all to authenticated
+  using (public.nextway_is_profile_active() and
+    (owner_profile_id = auth.uid() or public.nextway_is_platform_admin()))
+  with check (public.nextway_is_profile_active() and
+    (owner_profile_id = auth.uid() or public.nextway_is_platform_admin()));
+
+drop policy if exists nextway_setter_access on public.nextway_setter_followups;
+create policy nextway_setter_access on public.nextway_setter_followups
+  for all to authenticated
+  using (public.nextway_is_profile_active() and
+    (owner_profile_id = auth.uid() or public.nextway_is_platform_admin()))
+  with check (public.nextway_is_profile_active() and
+    (owner_profile_id = auth.uid() or public.nextway_is_platform_admin()));
+
+drop policy if exists nextway_workspace_memberships_self_read on public.nextway_workspace_memberships;
+create policy nextway_workspace_memberships_self_read on public.nextway_workspace_memberships
+  for select to authenticated
+  using (public.nextway_is_profile_active() and user_id = auth.uid());
 
 commit;
