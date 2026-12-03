@@ -11,6 +11,22 @@ Ordine obbligatorio:
 
 I test vanno eseguiti su una preview verificata che contenga i commit delle PR #64 e #65. Non usare la produzione come ambiente di collaudo.
 
+## Preview tecniche verificate
+
+Le seguenti preview Cloudflare Pages risultano distribuite con esito positivo dai commenti automatici delle rispettive PR:
+
+- **Preview integrata PR #65** (include la catena PR #63 → #64 → #65): https://feat-nextway-setter-identity.misura-test-benessere.pages.dev/nextway-ai.html
+  - Commit: `b6c40c72678a4c9cd6f45e060ae734a04876cf08`
+  - Deploy: [Cloudflare Pages success](https://github.com/servellodm-a11y/misura-test-benessere/pull/65#issuecomment-7354843339)
+  - CI Push: [SUCCESS](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/47055632611)
+  - CI Pull Request: [SUCCESS](https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/47055640541)
+- **Preview PR #64** (ripresa sessione e sincronizzazione): https://feat-nextway-sync-resume-ses.misura-test-benessere.pages.dev/nextway-ai.html
+  - Commit: `e4a3c12cb21a7b06b9aee618061cfe53af887110`
+  - Deploy: [Cloudflare Pages success](https://github.com/servellodm-a11y/misura-test-benessere/pull/64#issuecomment-7353357746)
+  - CI Push e Pull Request: SUCCESS.
+
+La preview PR #65 è quella da usare per il collaudo complessivo, perché include anche il gate identità della PR #65. La distribuzione della preview non equivale a un test browser autenticato: il test di ripristino sessione e sincronizzazione resta da eseguire con la sessione Supabase autorizzata e il record tecnico isolato.
+
 ## Regole di arresto
 
 Interrompere il test e conservare le evidenze se:
