@@ -26,6 +26,15 @@ assert.ok(gateStart >= 0, "AI Setter must enforce identity and verification date
 assert.ok(gateStart < claimStart, "identity gate must run before the generation claim");
 assert.ok(gateStart < budgetStart, "identity gate must run before budget reservation");
 assert.ok(gateStart < providerStart, "identity gate must run before any paid provider request");
+
+const stagedReadStart = edge.indexOf("nextway_get_staged_setter_output");
+assert.ok(gateStart < stagedReadStart, "identity gate must run before reading a staged generation output");
+assert.ok(claimStart < stagedReadStart, "the idempotency claim must precede staged-output recovery");
+assert.ok(stagedReadStart < budgetStart, "staged-output recovery must be checked before reserving a new paid attempt");
+assert.ok(budgetStart < providerStart, "budget reservation must precede the OpenAI request");
+assert.match(edge, /if \(budgetError \|\| !budget\)[\s\S]*?Generazione sospesa per sicurezza/);
+assert.match(edge, /if \(!budget\.allowed\)[\s\S]*?Budget mensile NEXTWAY AI raggiunto/);
+
 assert.match(edge, /identity_check,\s*verified_at,\s*qualification/);
 assert.match(edge, /Verifica prima l'identità del prospect e registra la data di verifica nel CRM/);
 
@@ -79,6 +88,6 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
-console.log("NEXTWAY AI Setter identity gate: 48 static assertions passed.");
+console.log("NEXTWAY AI Setter identity and paid-call ordering checks passed.");
 console.log("Identity must be explicitly confirmed by a person before Lead creation, AI generation, or budget reservation.");
 console.log("Static only: no Supabase mutation and no OpenAI request were performed.");
