@@ -13,7 +13,7 @@ assert.match(migration, /add column if not exists is_test boolean not null defau
 assert.match(migration, /display_name = 'NEXTWAY TEST AI SETTER 15112026'/);
 assert.match(migration, /source_name = 'TEST TECNICO NEXTWAY'/);
 assert.match(migration, /source_url = 'https:\/\/example\.com\/nextway-test'/);
-assert.ok(migration.includes(marker));
+assert.ok(migration.includes(marker.replace(/'/g, "''")), "SQL marker must match the escaped literal fixture evidence");
 assert.match(migration, /set is_test = true[\s\S]*?archived_at = coalesce\(archived_at, now\(\)\)/);
 assert.match(migration, /update public\.nextway_setter_conversations[\s\S]*?set status = 'archived'[\s\S]*?l\.is_test is true/);
 assert.match(migration, /nextway_guard_lead_test_flag/);
