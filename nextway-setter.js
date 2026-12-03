@@ -349,25 +349,39 @@
         const cfg = cloud.getConfig();
         const responseLanguage = $('nwst-language').value === 'en' ? 'en' : 'it';
         const requestId = getIdempotencyKey(conversationId, goal, responseLanguage);
-        const response = await fetch(cfg.url + ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + s.access_token,
-            'apikey': cfg.key
-          },
-          body: JSON.stringify({
-            conversation_id: conversationId,
-            goal: goal,
-            response_language_code: responseLanguage,
-            request_id: requestId
-          })
-        });
+        let response;
+        try {
+          response = await fetch(cfg.url + ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + s.access_token,
+              'apikey': cfg.key
+            },
+            body: JSON.stringify({
+              conversation_id: conversationId,
+              goal: goal,
+              response_language_code: responseLanguage,
+              request_id: requestId
+            })
+          });
+        } catch (networkError) {
+          // The server may have completed and staged a paid generation even if
+          // the browser never received the response. Keep the key for recovery.
+          keepIdempotencyKey = true;
+          throw networkError;
+        }
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !payload.success) {
-          // Keep the key only for a concurrent/in-progress conflict. Other failures
-          // need a fresh idempotency key so the next attempt can reserve budget anew.
-          keepIdempotencyKey = response.status === 409 && payload.error_code !== 'attempt_already_reserved';
+          // Preserve the key when the outcome may be unknown or the server/provider
+          // failed after accepting the request. A retry can recover staged output.
+          // Only the explicit already-reserved response clears it and asks for a
+          // deliberate new request key after the operator reviews the ledger.
+          keepIdempotencyKey = response.ok
+            || response.status === 402
+            || response.status === 429
+            || response.status >= 500
+            || (response.status === 409 && payload.error_code !== 'attempt_already_reserved');
           throw new Error(payload.error || ('Errore HTTP ' + response.status));
         }
         clearIdempotencyKey(conversationId, goal, responseLanguage);
