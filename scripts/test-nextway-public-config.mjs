@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const config = fs.readFileSync('nextway-public-config.js', 'utf8');
 const cloud = fs.readFileSync('nextway-cloud.js', 'utf8');
@@ -7,6 +8,31 @@ const html = fs.readFileSync('nextway-ai.html', 'utf8');
 const admin = fs.readFileSync('nextway-admin.html', 'utf8');
 
 assert.match(config, /window\.NEXTWAY_PUBLIC_CONFIG/);
+assert.match(config, /isCloudflarePreview=host\.endsWith\('\.misura-test-benessere\.pages\.dev'\)/);
+assert.match(config, /environment:'preview'/);
+assert.match(config, /environment:'production'/);
+
+function resolveRuntimeConfig(hostname) {
+  const context = { window: { location: { hostname } } };
+  vm.runInNewContext(config, context);
+  return context.window.NEXTWAY_PUBLIC_CONFIG;
+}
+const previewConfig = resolveRuntimeConfig('fix-nextway-preview-isolation-20261203.misura-test-benessere.pages.dev');
+assert.equal(previewConfig.environment, 'preview');
+assert.equal(previewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+const productionConfig = resolveRuntimeConfig('misura-test-benessere.netlify.app');
+assert.equal(productionConfig.environment, 'production');
+assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
+const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
+assert.equal(productionPagesConfig.environment, 'production');
+
+assert.match(cloud, /const isIsolatedPreview=host\.endsWith\('\.misura-test-benessere\.pages\.dev'\)/);
+assert.match(cloud, /const cfg=isIsolatedPreview\?\{\}:JSON\.parse\(localStorage\.getItem\(CFG\)/);
+assert.match(cloud, /if\(isIsolatedPreview\)\{[\s\S]*?publicConfig\.environment!=='preview'/);
+assert.match(cloud, /nw-url'\)\.readOnly=true/);
+assert.match(cloud, /nw-key'\)\.readOnly=true/);
+assert.match(cloud, /nw-config'\)\.disabled=true/);
+
 assert.match(config, /supabaseUrl:\s*"https:\/\/[a-z0-9-]+\.supabase\.co"/);
 assert.match(config, /supabasePublishableKey:\s*"sb_publishable_[A-Za-z0-9_-]+"/);
 assert.match(cloud, /publicConfig\.supabaseUrl/);
