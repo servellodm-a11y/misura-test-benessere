@@ -795,6 +795,7 @@
     "È presente una richiesta di creazione senza risposta confermata. Il modulo è stato ripristinato: premi di nuovo “Crea conversazione e genera bozza” per ripetere la stessa richiesta senza duplicare il Lead.": "A creation request is pending without a confirmed response. The form has been restored: click “Create conversation and generate draft” again to retry the same request without duplicating the Lead.",
     "Accesso effettuato, ma caricamento workspace o ripresa non riusciti: ": "Signed in, but workspace loading or sync recovery failed: ",
     "Ripresa automatica annullata: i record autorizzati sono stati modificati o non sono più presenti. Nessun Lead è stato sincronizzato.": "Automatic resume cancelled: the authorized records were changed or are no longer present. No Lead was synchronized.",
+    "Ripresa automatica non riuscita: ": "Automatic resume failed: ",
     "Ripresa della sincronizzazione autorizzata: ": "Resuming the previously authorized sync: ",
     "Ripresa parziale: restano ": "Partial recovery: remaining ",
     "Ripresa completata. Sono stati elaborati soltanto i record inclusi nell’autorizzazione precedente e rimasti invariati.": "Recovery completed. Only records included in the previous authorization and left unchanged were processed.",
