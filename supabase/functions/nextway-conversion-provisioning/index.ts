@@ -93,9 +93,11 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
     if (authError || !authData.user) return response({ error: "Sessione non valida" }, 401, origin);
     const { data: profile, error: profileError } = await admin
-      .from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
+      .from("profiles").select("role,active").eq("id", authData.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (profile?.role !== "platform_admin") return response({ error: "Operazione riservata a platform_admin" }, 403, origin);
+    if (profile?.role !== "platform_admin" || profile?.active !== true) {
+      return response({ error: "Operazione riservata a un account platform_admin attivo" }, 403, origin);
+    }
 
     const claimToken = crypto.randomUUID();
     const { data: claim, error: claimError } = await admin.rpc(
