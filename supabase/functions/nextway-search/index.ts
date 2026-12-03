@@ -196,6 +196,15 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Sessione scaduta o non autorizzata." }, 401, responseOrigin);
   }
 
+  const { data: accountProfile, error: accountProfileError } = await supabase
+    .from("profiles")
+    .select("active")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+  if (accountProfileError || !accountProfile || accountProfile.active !== true) {
+    return json({ error: "Account in attesa di approvazione da parte di un amministratore." }, 403, responseOrigin);
+  }
+
   // The service-role client is kept server-side and used only for validated, scoped write RPCs.
   // All workspace reads and membership checks continue through the caller's JWT-scoped client.
   const serviceRoleKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
