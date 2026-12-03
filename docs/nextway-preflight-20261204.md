@@ -13,7 +13,7 @@ I test vanno eseguiti su una preview verificata che contenga i commit delle PR #
 
 ## Preview tecniche verificate
 
-Le seguenti preview Cloudflare Pages risultano distribuite con esito positivo dai commenti automatici delle rispettive PR:
+Le seguenti URL identificano le Preview Cloudflare Pages note. Il deploy storico non dimostra che la Preview sia aggiornata con la patch RLS descritta in questa revisione:
 
 - **Preview integrata PR #65** (include la catena PR #63 → #64 → #65): https://feat-nextway-setter-identity.misura-test-benessere.pages.dev/nextway-ai.html
   - Commit: `b6c40c72678a4c9cd6f45e060ae734a04876cf08`
@@ -25,7 +25,7 @@ Le seguenti preview Cloudflare Pages risultano distribuite con esito positivo da
   - Deploy: [Cloudflare Pages success](https://github.com/servellodm-a11y/misura-test-benessere/pull/64#issuecomment-7353357746)
   - CI Push e Pull Request: SUCCESS.
 
-La preview PR #65 è quella da usare per il collaudo complessivo, perché include anche il gate identità della PR #65. La distribuzione della preview non equivale a un test browser autenticato: il test di ripristino sessione e sincronizzazione resta da eseguire con la sessione Supabase autorizzata e il record tecnico isolato.
+La preview PR #65 è quella da usare per il collaudo complessivo, perché include anche il gate identità della PR #65. Prima di ogni prova, verificare che il deployment Cloudflare Pages corrisponda al commit candidato aggiornato e che il relativo workflow CI sia concluso con esito positivo. La distribuzione della preview non equivale a un test browser autenticato: il test di ripristino sessione e sincronizzazione resta da eseguire con la sessione Supabase autorizzata e il record tecnico isolato.
 
 ## Regole di arresto
 
