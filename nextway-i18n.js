@@ -581,6 +581,7 @@
     "NEXTWAY AI": "NEXTWAY AI",
     "Indica a quale percorso appartiene il contatto. Non viene dedotto dalla categoria CRM. Per Zinzino l'AI Setter richiede questa classificazione prima di generare una bozza.": "Select the pathway this contact belongs to. It is not inferred from the CRM category. For Zinzino, the AI Setter requires this classification before generating a draft.",
     "Confermo di aver verificato personalmente identità, fonti ed evidenze di questo Lead. La conferma viene registrata nel database.": "I confirm that I have personally verified this Lead's identity, sources and evidence. This confirmation is recorded in the database.",
+    "Conferma prima la verifica personale dell’identità e della fonte pubblica.": "Please confirm that you have personally verified the identity and public source first.",
     "Workspace · Membership · Knowledge Base": "Workspace · Membership · Knowledge Base",
     "Accedi dalla Connessione centrale per iniziare.": "Sign in through the central connection to get started.",
     "1. Workspace": "1. Workspace",

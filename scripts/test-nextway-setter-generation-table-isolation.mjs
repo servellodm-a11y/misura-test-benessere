@@ -14,6 +14,11 @@ const legacy = readFileSync(
   "utf8",
 );
 
+const budget = readFileSync(
+  "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql",
+  "utf8",
+);
+
 const table = "nextway_setter_workspace_generation_requests";
 assert.ok(migration.includes("create table if not exists public." + table));
 assert.ok(migration.includes("revoke all on public." + table + " from public, anon, authenticated, service_role"));
@@ -45,6 +50,22 @@ assert.ok(migration.includes("nextway_prune_workspace_setter_generation_requests
 assert.ok(migration.includes("p.role='platform_admin'"));
 assert.ok(migration.includes("interval '30 days'"));
 assert.ok(migration.includes("interval '24 hours'"));
+
+assert.ok(migration.includes("v_request.claimed_at > v_now - interval '2 minutes'"),
+  "an active claim must block concurrent retries for the two-minute provider window");
+assert.ok(migration.includes("set claimed_at=v_now,updated_at=v_now"),
+  "a stale claim must be renewed under row lock before recovery");
+assert.ok(migration.includes("for update"),
+  "claim transitions must serialize concurrent requests");
+assert.ok(budget.includes("create unique index if not exists nextway_ai_usage_events_request_id_uidx"),
+  "a request may have only one budget reservation");
+assert.ok(budget.includes("r.owner_profile_id = v_actor"));
+assert.ok(budget.includes("r.idempotency_key = p_request_id"));
+assert.ok(budget.includes("r.status = 'generating'"));
+assert.ok(budget.includes("v_conversation.workspace_id is distinct from p_workspace_id"),
+  "budget reservation must match the request workspace");
+assert.ok(budget.includes("e.request_id = p_request_id"),
+  "existing reservations must block duplicate paid attempts");
 assert.ok(migration.includes("as $$\ndeclare"), "retention RPC must use a valid $$ function delimiter");
 assert.ok(migration.includes("\n$$;\n\nrevoke all on function public.nextway_prune_workspace_setter_generation_requests()"));
 assert.doesNotMatch(migration, /\bas\s+\$(?!\$)/i, "single-dollar function delimiters are invalid here");
