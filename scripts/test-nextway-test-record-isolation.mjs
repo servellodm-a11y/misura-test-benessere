@@ -1,0 +1,50 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (path) => readFileSync(path, "utf8");
+const migration = read("supabase/migrations/20261203120000_nextway_test_record_isolation.sql");
+const cloud = read("nextway-cloud.js");
+const setter = read("nextway-setter.js");
+const edge = read("supabase/functions/nextway-ai-setter/index.ts");
+const crm = read("nextway-ai.html");
+const marker = "Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.";
+
+assert.match(migration, /add column if not exists is_test boolean not null default false/i);
+assert.match(migration, /display_name = 'NEXTWAY TEST AI SETTER 15112026'/);
+assert.match(migration, /source_name = 'TEST TECNICO NEXTWAY'/);
+assert.match(migration, /source_url = 'https:\/\/example\.com\/nextway-test'/);
+assert.ok(migration.includes(marker));
+assert.match(migration, /set is_test = true[\s\S]*?archived_at = coalesce\(archived_at, now\(\)\)/);
+assert.match(migration, /update public\.nextway_setter_conversations[\s\S]*?set status = 'archived'[\s\S]*?l\.is_test is true/);
+assert.match(migration, /nextway_guard_lead_test_flag/);
+assert.match(migration, /Il flag tecnico del Lead è gestito esclusivamente dal sistema/);
+assert.doesNotMatch(migration, /delete\s+from\s+public\.nextway_leads/i);
+assert.doesNotMatch(migration, /delete\s+from\s+public\.nextway_setter_workspace_generation_requests/i);
+
+assert.match(cloud, /function isTechnicalTestLead\(record\)/);
+assert.match(cloud, /if\(isTechnicalTestLead\(x\)\|\|x\.archived_at\)/);
+assert.match(cloud, /!isTechnicalTestLead\(x\)&&!x\.archived_at/);
+assert.match(cloud, /is_test:isTechnicalTestLead\(r\)/);
+assert.match(cloud, /if\(isTechnicalTestLead\(r\)\)/);
+assert.match(cloud, /test tecnici esclusi/);
+
+assert.match(crm, /function isTechnicalTestLead\(x\)/);
+assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\)/);
+assert.match(crm, /let rows=visible\.filter\(x=>/);
+assert.match(setter, /lead:nextway_leads\(source_name,source_url,public_evidence\)/);
+assert.ok(setter.includes(marker));
+assert.match(setter, /return !technicalTest && !\['closed', 'archived'\]/);
+
+assert.match(edge, /source_name,\s*source_url,\s*is_test,/);
+const testGate = edge.indexOf("const technicalTestLead = lead.is_test === true");
+const claim = edge.indexOf("nextway_begin_setter_generation");
+const budget = edge.indexOf("nextway_reserve_ai_budget");
+const provider = edge.indexOf("https://api.openai.com/v1/responses");
+assert.ok(testGate >= 0 && testGate < claim && testGate < budget && testGate < provider,
+  "technical test records must be blocked before claim, budget reservation, and provider call");
+assert.match(edge, /Record tecnico di test: escluso dalla generazione AI/);
+
+console.log("NEXTWAY technical test-record isolation: PASS");
+console.log("The synthetic Lead is excluded from CRM counts/review, cloud sync, and Setter selection.");
+console.log("The Edge Function blocks test records before claim, budget reservation, and OpenAI.");
+console.log("Static only: no production database write, AI request, or record deletion.");
