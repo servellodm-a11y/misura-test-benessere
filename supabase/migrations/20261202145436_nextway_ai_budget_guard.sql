@@ -242,6 +242,12 @@ begin
   if p_budget_usd is null or p_budget_usd < 0.05 or p_budget_usd > 500 then
     raise exception 'Budget mensile ammesso: da 0,05 a 500 USD' using errcode = '22023';
   end if;
+  -- Serialize budget changes with reservations, which lock this same config row.
+  perform 1 from public.nextway_ai_budget_config where id = 1 for update;
+  if not found then
+    raise exception 'Configurazione budget NEXTWAY non disponibile' using errcode = '55000';
+  end if;
+
   select coalesce(sum(reservation_usd),0) into v_reserved
   from public.nextway_ai_usage_events
   where created_at >= v_month_start;
