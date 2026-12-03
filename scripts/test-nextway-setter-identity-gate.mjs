@@ -78,6 +78,7 @@ for (const value of [null, "", "2026-2-02", "2025-02-29", "2026-13-01", "2026-12
 
 assert.match(migration, /p_identity_confirmed boolean default false/);
 assert.match(migration, /p_identity_confirmed is distinct from true/);
+assert.match(migration, /p_commercial_audience is null or p_commercial_audience not in \\(\x27customer\x27,\x27partner\x27\\)/, "commercial audience must reject NULL before invoking the legacy creator");
 assert.ok(migration.includes("to_regclass('public.nextway_lead_creation_requests') is null"));
 const idempotencyPrecheck = migration.indexOf("from public.nextway_lead_creation_requests r");
 const legacyV3Call = migration.indexOf("v_response := public.nextway_create_lead_with_conversation_commercial_v3");
