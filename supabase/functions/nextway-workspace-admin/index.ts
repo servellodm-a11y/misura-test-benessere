@@ -43,6 +43,12 @@ function validText(value: unknown, min: number, max: number): value is string {
 function validObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
+function maskEmail(value: unknown): string | null {
+  if (typeof value !== "string" || !value.includes("@")) return null;
+  const [local, domain] = value.split("@");
+  if (!local || !domain) return null;
+  return local.slice(0, 1) + "***@" + domain;
+}
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
@@ -145,7 +151,7 @@ Deno.serve(async (req) => {
 
     if (action === "list_profiles") {
       const { data: profiles, error: profilesError } = await admin.from("profiles")
-        .select("id,role,full_name,email,active")
+        .select("id,role,full_name")
         .order("full_name", { ascending: true })
         .limit(500);
       if (profilesError) throw profilesError;
@@ -166,11 +172,32 @@ Deno.serve(async (req) => {
         profiles: (profiles ?? []).map((profile) => ({
           id: profile.id,
           role: profile.role,
-          email: profile.email || null,
-          active: profile.active === true,
           name: String(profile.full_name || names.get(profile.id) || "Profilo senza nome"),
         })),
       }, 200, origin);
+    }
+
+    if (action === "list_pending_accounts") {
+      const { data: pending, error: pendingError } = await admin.from("profiles")
+        .select("id,role,full_name,active")
+        .eq("active", false)
+        .order("full_name", { ascending: true })
+        .limit(200);
+      if (pendingError) throw pendingError;
+      const accounts = [];
+      for (const item of pending ?? []) {
+        const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(item.id);
+        if (authUserError) throw authUserError;
+        const email = authUser.user?.email ?? null;
+        accounts.push({
+          id: item.id,
+          role: item.role,
+          name: String(item.full_name || "Profilo senza nome"),
+          masked_email: maskEmail(email),
+          email_confirmed: Boolean(authUser.user?.email_confirmed_at || authUser.user?.confirmed_at),
+        });
+      }
+      return respond({ success: true, accounts }, 200, origin);
     }
 
     if (action === "list_memberships") {
@@ -224,6 +251,12 @@ Deno.serve(async (req) => {
         return respond({ error: "Per attivare questa membership il workspace deve essere attivo. In bozza è consentito solo il bootstrap del proprio Owner." }, 409, origin);
       }
 
+      const { data: targetProfile, error: targetProfileError } = await admin.from("profiles")
+        .select("active").eq("id", body.user_id).maybeSingle();
+      if (targetProfileError) throw targetProfileError;
+      if (!targetProfile || targetProfile.active !== true) {
+        return respond({ error: "L'account deve essere approvato da un amministratore prima di assegnare una membership." }, 409, origin);
+      }
       const { data: authUser, error: userError } = await admin.auth.admin.getUserById(body.user_id);
       if (userError || !authUser.user) {
         return respond({ error: "Utente NEXTWAY non trovato" }, 404, origin);
