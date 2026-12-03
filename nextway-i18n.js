@@ -25,6 +25,7 @@
     "Registrazione non attivata: il progetto Supabase ha restituito una sessione senza attendere la conferma email. Verifica che la conferma email sia obbligatoria nelle impostazioni Auth.": "Registration was not activated: Supabase returned a session without waiting for email confirmation. Check that email confirmation is required in Auth settings.",
     "Richiesta di registrazione ricevuta. Se l’indirizzo può essere registrato, riceverai un’email: apri il link per confermare l’account, poi torna qui e accedi. Fino alla conferma non è consentito l’accesso.": "Registration request received. If the address can be registered, you will receive an email: open the link to confirm the account, then return here and sign in. Access is not allowed before confirmation.",
     "Registrazione non riuscita: ": "Registration failed: ",
+    "Email confermata. Account in attesa di approvazione da parte di un amministratore. Le funzioni operative e l’archivio personale restano bloccati.": "Email confirmed. Your account is awaiting administrator approval. Operational features and your personal archive remain locked.",
     "Lead attivi": "Active Leads",
     "Da verificare": "To be verified",
     "Priorità A": "Priority A",
