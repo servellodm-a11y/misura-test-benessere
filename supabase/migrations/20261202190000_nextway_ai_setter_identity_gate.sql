@@ -61,7 +61,7 @@ begin
   if p_identity_confirmed is distinct from true then
     raise exception 'La verifica personale dell’identità è obbligatoria prima della creazione del Lead.' using errcode='42501';
   end if;
-  if p_commercial_audience not in ('customer','partner') then
+  if p_commercial_audience is null or p_commercial_audience not in ('customer','partner') then
     raise exception 'Percorso commerciale Cliente o Partner obbligatorio.' using errcode='22023';
   end if;
 
