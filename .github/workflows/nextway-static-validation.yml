@@ -186,6 +186,7 @@ on:
       - "scripts/test-nextway-conversion-workspace-snapshot.mjs"
       - "scripts/test-nextway-setter-workspace-ui.mjs"
       - "scripts/test-nextway-setter-identity-gate.mjs"
+      - "scripts/test-nextway-test-record-isolation.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
