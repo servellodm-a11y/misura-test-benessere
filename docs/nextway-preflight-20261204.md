@@ -146,3 +146,11 @@ Per ogni prova annotare:
 - screenshot o log privi di dati personali e segreti.
 
 Esito finale di ogni prova: `SUPERATO`, `FALLITO`, `BLOCCATO DA PREREQUISITO` oppure `NON ESEGUITO`.
+
+
+## 6. Isolamento dei record tecnici
+- I record sintetici non sono prospect e non devono comparire nei conteggi, nella revisione rapida, nella sincronizzazione o nella selezione delle conversazioni AI Setter.
+- La migrazione candidata aggiunge `nextway_leads.is_test`, marca esclusivamente il fixture identificato da nome, fonte, URL ed evidenza concordanti e archivia la relativa conversazione.
+- Le richieste di generazione storiche collegate al fixture restano conservate per audit. Non vengono cancellate né trasformate in completate; il relativo registro non mostra prenotazioni AI e la conversazione archiviata non è selezionabile.
+- Il client esclude i record tecnici dalla sincronizzazione e dalle viste operative; l'Edge Function li blocca server-side prima del claim, della prenotazione budget e della chiamata OpenAI.
+- La migrazione e l'aggiornamento Edge Function restano candidati: nessuna modifica live è stata eseguita.
