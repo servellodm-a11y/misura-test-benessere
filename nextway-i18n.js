@@ -26,6 +26,8 @@
     "Richiesta di registrazione ricevuta. Se l’indirizzo può essere registrato, riceverai un’email: apri il link per confermare l’account, poi torna qui e accedi. Fino alla conferma non è consentito l’accesso.": "Registration request received. If the address can be registered, you will receive an email: open the link to confirm the account, then return here and sign in. Access is not allowed before confirmation.",
     "Registrazione non riuscita: ": "Registration failed: ",
     "Email confermata. Account in attesa di approvazione da parte di un amministratore. Le funzioni operative e l’archivio personale restano bloccati.": "Email confirmed. Your account is awaiting administrator approval. Operational features and your personal archive remain locked.",
+    "Confermi l'approvazione dell'account ": "Confirm approval of the account ",
+    "Account approvato. L'accesso ai workspace resta da autorizzare separatamente.": "Account approved. Workspace access must be authorized separately.",
     "Lead attivi": "Active Leads",
     "Da verificare": "To be verified",
     "Priorità A": "Priority A",
