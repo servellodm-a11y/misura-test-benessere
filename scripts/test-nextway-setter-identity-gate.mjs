@@ -37,7 +37,7 @@ const stageRetryStart = edge.indexOf("const { data: retriedStage, error: retrySt
 const completionStart = edge.indexOf("nextway_complete_setter_generation");
 assert.ok(stageWriteStart > providerStart, "the validated provider response must precede staged-output persistence");
 assert.ok(stageRetryStart > stageWriteStart && stageRetryStart < completionStart, "a failed staged-output write must receive one idempotent retry before final completion");
-assert.match(edge, /retrying once[\\s\\S]*?nextway_store_setter_generation_output/);
+assert.match(edge, /retrying once[\s\S]*?nextway_store_setter_generation_output/);
 assert.match(edge, /stagedSuccessfully = !retryStageError && retriedStage === true/);
 
 
