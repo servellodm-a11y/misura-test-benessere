@@ -114,7 +114,7 @@ assert.match(migration, /column_name='status'/);
 assert.equal((migration.match(/\$\$/g) || []).length % 2, 0, "migration SQL dollar blocks must be balanced");
 assert.doesNotMatch(migration, /^\s*\$;\s*$/m, "migration must not contain malformed dollar terminators");
 
-assert.match(ui, /#nw-setter button\.secondary\\{background:#e8efff;color:#1746a2;border:1px solid #9db6ed\\}/);
+assert.match(ui, /#nw-setter button\.secondary\{background:#e8efff;color:#1746a2;border:1px solid #9db6ed\}/);
 assert.match(ui, /const excludedCount = \(data \|\| \[\]\)\.length - available\.length/);
 assert.match(ui, /Trovate ' \+ excludedCount \+ ' conversazioni, ma nessuna è utilizzabile/);
 assert.match(ui, /refreshButton\.disabled = true/);
