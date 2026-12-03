@@ -367,7 +367,7 @@
         if (!response.ok || !payload.success) {
           // Keep the key only for a concurrent/in-progress conflict. Other failures
           // need a fresh idempotency key so the next attempt can reserve budget anew.
-          keepIdempotencyKey = response.status === 409;
+          keepIdempotencyKey = response.status === 409 && payload.error_code !== 'attempt_already_reserved';
           throw new Error(payload.error || ('Errore HTTP ' + response.status));
         }
         clearIdempotencyKey(conversationId, goal, responseLanguage);
