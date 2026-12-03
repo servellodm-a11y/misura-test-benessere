@@ -6,6 +6,8 @@ const config = fs.readFileSync('nextway-public-config.js', 'utf8');
 const cloud = fs.readFileSync('nextway-cloud.js', 'utf8');
 const html = fs.readFileSync('nextway-ai.html', 'utf8');
 const admin = fs.readFileSync('nextway-admin.html', 'utf8');
+const search = fs.readFileSync('nextway-ricerca.html', 'utf8');
+const multiSearch = fs.readFileSync('nextway-motore-ricerca.html', 'utf8');
 
 assert.match(config, /window\.NEXTWAY_PUBLIC_CONFIG/);
 assert.match(config, /isCloudflarePreview=host\.endsWith\('\.misura-test-benessere\.pages\.dev'\)/);
@@ -58,3 +60,11 @@ assert.ok(
   admin.indexOf('/nextway-public-config.js') < admin.indexOf('/nextway-cloud.js'),
   'La pagina amministrativa deve caricare la configurazione pubblica prima del client cloud.'
 );
+
+for (const [pageName, page] of [['Ricerca Lead', search], ['Motore multi-ricerca', multiSearch]]) {
+  assert.ok(
+    page.indexOf('/nextway-public-config.js') >= 0 &&
+      page.indexOf('/nextway-public-config.js') < page.indexOf('/nextway-cloud.js'),
+    pageName + ' deve caricare la configurazione pubblica prima del client cloud.'
+  );
+}
