@@ -32,7 +32,10 @@ assert.match(adminFunction, /profile\?\.role !== "platform_admin" \|\| profile\?
 assert.match(adminFunction, /action === "set_profile_active"/);
 assert.match(adminFunction, /email_confirmed_at/);
 assert.match(adminFunction, /active: body\.active/);
-assert.match(adminFunction, /select\("id,role,full_name,email,active"\)/);
+assert.match(adminFunction, /action === "list_pending_accounts"/);
+assert.match(adminFunction, /select\("id,role,full_name,active"\)/);
+assert.match(adminFunction, /masked_email: maskEmail\(email\)/);
+assert.match(adminFunction, /targetProfile\.active !== true/);
 
 assert.match(adminHtml, /id="profile-approval-list"/);
 assert.match(adminHtml, /Account in attesa di approvazione/i);
