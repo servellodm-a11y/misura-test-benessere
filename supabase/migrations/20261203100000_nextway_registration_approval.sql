@@ -454,4 +454,215 @@ create policy nextway_knowledge_documents_approved_read on public.nextway_knowle
     and (valid_from is null or valid_from <= current_date)
     and (valid_until is null or valid_until >= current_date));
 
+-- A separately verified Partner conversion is a trusted, admin-authorized account path.
+-- Keep it operational when the Auth trigger defaults self-registration to inactive.
+CREATE OR REPLACE FUNCTION public.nextway_finalize_conversion_activation(p_request_id uuid, p_claim_token uuid, p_auth_user_id uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'auth'
+AS $function$
+declare
+  r public.nextway_lead_conversion_requests%rowtype;
+  l public.nextway_leads%rowtype;
+  v_profile public.profiles%rowtype;
+  v_partner public.partner_details%rowtype;
+  v_first text;
+  v_last text;
+  v_client_id uuid;
+  v_lead_id uuid;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' then
+    raise exception 'Operazione riservata al servizio di provisioning.';
+  end if;
+
+  select * into r
+  from public.nextway_lead_conversion_requests
+  where id = p_request_id
+  for update;
+
+  if not found then
+    raise exception 'Richiesta conversione non trovata.';
+  end if;
+
+  if r.status = 'activated' then
+    select c.id into v_client_id
+    from public.clients c
+    where c.nextway_conversion_request_id = r.id;
+    return jsonb_build_object(
+      'success', true,
+      'already_activated', true,
+      'request_id', r.id,
+      'conversion_type', r.conversion_type,
+      'activation_user_id', r.activation_user_id,
+      'client_id', v_client_id,
+      'workspace_id', r.workspace_id
+    );
+  end if;
+
+  if r.status <> 'provisioning'
+    or r.activation_claim_token is distinct from p_claim_token then
+    raise exception 'Claim provisioning non valido o scaduto.';
+  end if;
+
+  select * into l
+  from public.nextway_leads
+  where id = r.lead_id
+  for update;
+
+  if not found
+    or l.owner_profile_id is distinct from r.owner_profile_id
+    or l.status <> 'In valutazione'
+    or l.archived_at is not null then
+    raise exception 'Il Lead non è più disponibile per la conversione.';
+  end if;
+
+  if l.workspace_id is distinct from r.workspace_id then
+    raise exception 'Il workspace del Lead è cambiato dopo la richiesta: conversione bloccata per revisione.';
+  end if;
+
+  if r.workspace_id is not null and not exists (
+    select 1 from public.nextway_workspaces w
+    where w.id = r.workspace_id and w.status = 'active'
+  ) then
+    raise exception 'Il workspace della richiesta non è attivo.';
+  end if;
+
+  update public.nextway_leads
+  set status = case
+    when r.conversion_type = 'partner' then 'Convertito partner'
+    else 'Convertito cliente'
+  end
+  where id = r.lead_id
+    and owner_profile_id = r.owner_profile_id
+    and status = 'In valutazione'
+    and archived_at is null
+    and workspace_id is not distinct from r.workspace_id
+  returning id into v_lead_id;
+
+  if v_lead_id is null then
+    raise exception 'Impossibile aggiornare il Lead: conversione annullata.';
+  end if;
+
+  v_first := split_part(btrim(r.full_name), ' ', 1);
+  v_last := nullif(btrim(substr(btrim(r.full_name), length(v_first) + 1)), '');
+
+  if r.conversion_type = 'partner' then
+    if p_auth_user_id is null or not exists (
+      select 1
+      from auth.users u
+      where u.id = p_auth_user_id
+        and lower(u.email) = lower(r.email)
+        and u.raw_user_meta_data ->> 'nextway_conversion_request_id' = r.id::text
+    ) then
+      raise exception 'Account Auth invitato non trovato o non associato a questa richiesta.';
+    end if;
+
+    -- Il trigger Auth può aver già creato il profilo. Lo si completa solo se
+    -- è già un profilo partner compatibile; ruoli/sponsor/dati non vengono sovrascritti.
+    select * into v_profile
+    from public.profiles
+    where id = p_auth_user_id
+    for update;
+
+    if found then
+      if v_profile.role is null or v_profile.role::text <> 'partner'
+        or (v_profile.email is not null and lower(v_profile.email) <> lower(r.email))
+        or (nullif(btrim(v_profile.full_name), '') is not null and v_profile.full_name <> r.full_name)
+        or (v_profile.sponsor_id is not null and v_profile.sponsor_id <> r.sponsor_profile_id) then
+        raise exception 'Esiste già un profilo incompatibile: nessun dato è stato sovrascritto.';
+      end if;
+
+      update public.profiles
+      set email = coalesce(email, r.email),
+          full_name = coalesce(nullif(btrim(full_name), ''), r.full_name),
+          sponsor_id = coalesce(sponsor_id, r.sponsor_profile_id),
+          active = true
+      where id = p_auth_user_id;
+    else
+      insert into public.profiles (id, email, full_name, role, sponsor_id, active)
+      values (p_auth_user_id, r.email, r.full_name, 'partner', r.sponsor_profile_id, true);
+    end if;
+
+    select * into v_partner
+    from public.partner_details
+    where profile_id = p_auth_user_id
+    for update;
+
+    if found then
+      if v_partner.nextway_conversion_request_id is distinct from r.id
+        or v_partner.sponsor_profile_id is distinct from r.sponsor_profile_id
+        or v_partner.first_name is distinct from v_first
+        or v_partner.last_name is distinct from v_last
+        or v_partner.phone is distinct from r.phone
+        or v_partner.status <> 'active' then
+        raise exception 'Esistono già dettagli partner incompatibili: nessun dato è stato sovrascritto.';
+      end if;
+    else
+      insert into public.partner_details
+        (profile_id, first_name, last_name, phone, language,
+         sponsor_profile_id, team_side, status, nextway_conversion_request_id)
+      values
+        (p_auth_user_id, v_first, v_last, r.phone, 'it',
+         r.sponsor_profile_id, null, 'active', r.id);
+    end if;
+
+    if r.workspace_id is not null then
+      if exists (
+        select 1 from public.nextway_workspace_memberships m
+        where m.workspace_id = r.workspace_id and m.user_id = p_auth_user_id
+      ) then
+        raise exception 'Esiste già una membership per questo utente nel workspace: richiesta da verificare.';
+      end if;
+
+      insert into public.nextway_workspace_memberships
+        (workspace_id, user_id, workspace_role, membership_status, invited_by)
+      values
+        (r.workspace_id, p_auth_user_id, 'workspace_member', 'invited', r.owner_profile_id);
+    end if;
+
+  elsif r.conversion_type = 'customer' then
+    if p_auth_user_id is not null then
+      raise exception 'Un cliente non deve avere un account Auth NEXTWAY.';
+    end if;
+
+    insert into public.clients
+      (partner_profile_id, first_name, last_name, email, phone, source, status,
+       nextway_conversion_request_id)
+    values
+      (r.owner_profile_id, v_first, v_last, r.email, r.phone,
+       'NEXTWAY CRM', 'potential', r.id)
+    returning id into v_client_id;
+
+    if r.workspace_id is not null then
+      insert into public.nextway_client_workspace_attributions
+        (client_id, workspace_id, conversion_request_id, owner_profile_id)
+      values (v_client_id, r.workspace_id, r.id, r.owner_profile_id);
+    end if;
+  else
+    raise exception 'Tipo conversione non supportato.';
+  end if;
+
+  update public.nextway_lead_conversion_requests
+  set status = 'activated',
+      activation_user_id = p_auth_user_id,
+      activated_at = now(),
+      activation_claim_token = null,
+      activation_claimed_at = null
+  where id = r.id;
+
+  return jsonb_build_object(
+    'success', true,
+    'already_activated', false,
+    'request_id', r.id,
+    'conversion_type', r.conversion_type,
+    'activation_user_id', p_auth_user_id,
+    'client_id', v_client_id,
+    'lead_id', v_lead_id,
+    'workspace_id', r.workspace_id
+  );
+end;
+$function$
+;
+
 commit;
