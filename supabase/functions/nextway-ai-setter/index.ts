@@ -154,7 +154,13 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_ANON_KEY");
 
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
-    const model = Deno.env.get("OPENAI_MODEL") || "gpt-4o-mini";
+    const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
+
+    // Il budget applicativo è configurato per questo modello e per le sue tariffe.
+    // Un modello diverso richiede prima un aggiornamento esplicito della governance economica.
+    if (model !== "gpt-6-luna") {
+      return respond({ error: "Modello AI non abilitato nella configurazione del budget NEXTWAY." }, 503, responseOrigin);
+    }
 
     if (!supabaseUrl || !supabaseKey || !openaiKey) {
       return respond({
@@ -621,6 +627,31 @@ Deno.serve(async (req) => {
       }
       context.knowledge_base = approvedKnowledgeContext;
 
+      // Riserva una quota prudenziale prima di ogni chiamata a pagamento.
+      // Ogni tentativo effettivo è conteggiato separatamente, anche se il provider restituisce errore.
+      const budgetAttemptId = crypto.randomUUID();
+      const { data: budgetRows, error: budgetError } = await supabase.rpc(
+        "nextway_reserve_ai_budget",
+        {
+          p_attempt_id: budgetAttemptId,
+          p_request_id: requestId,
+          p_workspace_id: conversation.workspace_id,
+          p_model: model,
+        },
+      );
+      const budget = Array.isArray(budgetRows) ? budgetRows[0] : budgetRows;
+      if (budgetError || !budget) {
+        logSafeFailure("AI budget reservation failed", budgetError);
+        return respond({ error: "Controllo del budget AI temporaneamente non disponibile. Generazione sospesa per sicurezza." }, 503, responseOrigin);
+      }
+      if (!budget.allowed) {
+        return respond({
+          error: "Budget mensile NEXTWAY AI raggiunto. Aumenta il limite dal controllo amministrativo per riprendere le generazioni.",
+          monthly_budget_usd: budget.monthly_budget_usd,
+          remaining_usd: budget.remaining_usd,
+        }, 402, responseOrigin);
+      }
+
       // Nessun output persistito: esegue una nuova chiamata al provider.
       const aiResponse = await fetch(
         "https://api.openai.com/v1/responses",
@@ -747,6 +778,32 @@ Non inviarla: deve rimanere una bozza.
       }
 
       const result = await aiResponse.json();
+
+      // Registra i token restituiti dal provider. La prenotazione prudenziale resta
+      // il valore conteggiato dal tetto mensile, anche se il costo reale è inferiore.
+      const usage = result.usage && typeof result.usage === "object"
+        ? result.usage as Record<string, unknown>
+        : null;
+      if (usage && Number.isSafeInteger(usage.input_tokens) && Number.isSafeInteger(usage.output_tokens)) {
+        const inputTokens = Number(usage.input_tokens);
+        const outputTokens = Number(usage.output_tokens);
+        const inputDetails = usage.input_tokens_details && typeof usage.input_tokens_details === "object"
+          ? usage.input_tokens_details as Record<string, unknown>
+          : {};
+        const cachedInputTokens = Number.isSafeInteger(inputDetails.cached_tokens)
+          ? Number(inputDetails.cached_tokens)
+          : 0;
+        const { error: usageError } = await supabase.rpc(
+          "nextway_record_ai_usage",
+          {
+            p_attempt_id: budgetAttemptId,
+            p_input_tokens: inputTokens,
+            p_output_tokens: outputTokens,
+            p_cached_input_tokens: cachedInputTokens,
+          },
+        );
+        if (usageError) logSafeFailure("AI usage telemetry save failed", usageError);
+      }
 
       if (result.status === "incomplete") {
         throw new Error("Risposta AI incompleta");

@@ -335,6 +335,7 @@
       say('Generazione della bozza in corso…');
       $('nwst-generate').disabled = true;
       $('nwst-create-button').disabled = true;
+      let keepIdempotencyKey = false;
       try {
         const { s } = await cloud.active();
         const cfg = cloud.getConfig();
@@ -355,7 +356,12 @@
           })
         });
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok || !payload.success) throw new Error(payload.error || ('Errore HTTP ' + response.status));
+        if (!response.ok || !payload.success) {
+          // Keep the key only for a concurrent/in-progress conflict. Other failures
+          // need a fresh idempotency key so the next attempt can reserve budget anew.
+          keepIdempotencyKey = response.status === 409;
+          throw new Error(payload.error || ('Errore HTTP ' + response.status));
+        }
         clearIdempotencyKey(conversationId, goal, responseLanguage);
         lastDraft = payload.message || '';
         $('nwst-draft').textContent = lastDraft;
@@ -368,6 +374,12 @@
         ].join('\n');
         $('nwst-copy').disabled = !lastDraft;
         say('Bozza generata e salvata. Nessun messaggio è stato inviato.');
+      } catch (error) {
+        if (!keepIdempotencyKey) {
+          const failedLanguage = $('nwst-language').value === 'en' ? 'en' : 'it';
+          clearIdempotencyKey(conversationId, goal, failedLanguage);
+        }
+        throw error;
       } finally {
         isGenerating = false;
         $('nwst-generate').disabled = false;

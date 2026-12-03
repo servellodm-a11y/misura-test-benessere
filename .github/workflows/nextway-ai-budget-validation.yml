@@ -1,0 +1,32 @@
+name: NEXTWAY AI budget guard validation
+
+on:
+  push:
+    branches: [feat/nextway-ai-budget-guard-20261202]
+    paths:
+      - "supabase/functions/nextway-ai-setter/**"
+      - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
+      - "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql"
+      - "supabase/migrations/20261202170000_nextway_ai_setter_gpt6_luna.sql"
+      - "nextway-setter.js"
+      - "scripts/test-nextway-ai-budget-guard.mjs"
+      - ".github/workflows/nextway-ai-budget-validation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate AI monthly budget guard and usage telemetry
+        run: node scripts/test-nextway-ai-budget-guard.mjs
+      - name: Syntax-check Setter browser script
+        run: node --check nextway-setter.js

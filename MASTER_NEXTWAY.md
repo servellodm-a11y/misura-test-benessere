@@ -4484,3 +4484,61 @@ Elenco letto nuovamente da Supabase; tutte risultano `ACTIVE`:
 - Gli strumenti Supabase attualmente disponibili in questa sessione permettono di elencare, leggere e distribuire Edge Functions, ma non espongono un'azione di cancellazione. Non è disponibile qui un canale Management API con scope `edge_functions:write`; non è stato tentato alcun workaround con token o chiavi di servizio.
 - Decisione: **BLOCCATO — dismissione effettiva non eseguita**. Prima della cancellazione servono un backup privato del sorgente live (inclusi eventuali file di configurazione; al momento il solo file restituito è `index.ts`), la verifica/approvazione degli eventuali client esterni e un canale Management API autorizzato. Dopo l'archiviazione si potrà cancellare lo slug esatto `rapid-function` e verificare che lo slug non compaia più nell'elenco; il nuovo `nextway-ai-setter` v7 deve restare intatto.
 - Nessun deploy o modifica runtime, nessuna chiamata OpenAI, nessuna scrittura DB, nessun token AI consumato.
+
+
+## PROTEZIONE BUDGET AI SETTER — 2 DICEMBRE 2026
+
+### Governance economica Supabase
+- Create `nextway_ai_budget_config` e `nextway_ai_usage_events`; RLS abilitata e accesso diretto revocato.
+- Budget mensile iniziale: USD 5,00; prenotazione prudenziale: USD 0,05 per tentativo provider (massimo 100 tentativi conteggiati nel mese).
+- Modello consentito: `gpt-4o-mini`; modello diverso rifiutato finché non viene aggiornata la configurazione economica.
+- Il costo effettivo è stimato dai token di input/output e dai token cached restituiti da OpenAI; la quota prudenziale resta il valore conteggiato dal tetto mensile.
+- Ogni tentativo è conteggiato anche se il provider restituisce errore: scelta conservativa per impedire retry non limitati.
+- RPC `nextway_reserve_ai_budget`: prenotazione atomica prima della chiamata OpenAI, vincolata a un claim Setter autentico e a una singola prenotazione per chiave idempotente.
+- RPC `nextway_record_ai_usage` registra le metriche token senza ridurre la quota prudenziale.
+- RPC `nextway_get_ai_budget_status` e `nextway_set_ai_monthly_budget` riservate a `platform_admin`; budget modificabile tra USD 0,05 e USD 500 e non riducibile sotto le prenotazioni già registrate.
+- Migrazioni applicate a Supabase e registrate:
+  - `20261202145436` — budget, ledger, RPC e valori iniziali.
+  - `20261202145625` — vincolo su claim Setter e unicità della prenotazione per request id.
+- Verifica live: budget USD 5, prenotazione USD 0,05, modello `gpt-4o-mini`, RLS attiva su entrambe le tabelle, indice univoco presente, `authenticated` può invocare le RPC previste, `anon` non può; 0 eventi di consumo.
+
+### AI Setter e retry
+- `nextway-ai-setter` riserva la quota prima di `https://api.openai.com/v1/responses` e blocca la generazione quando la prenotazione non è consentita.
+- Registra `input_tokens`, `output_tokens` e `cached_tokens` quando restituiti dal provider.
+- Il modello live è inizialmente vincolato a `gpt-4o-mini`; la PR propone l'aggiornamento a `gpt-6-luna` tramite migrazione separata. Nessun cambio live automatico.
+- Il frontend rinnova la chiave idempotente dopo errori recuperabili; mantiene la chiave solo per conflitti 409 di generazione già in corso.
+- Nessuna chiamata OpenAI eseguita durante l'implementazione; nessun credito acquistato o fatturazione modificata.
+
+### Stato e limiti
+- PR #59: https://github.com/servellodm-a11y/misura-test-benessere/pull/59 — OPEN, DRAFT, base `feat/nextway-setter-knowledge-context-20261118`; non integrata.
+- COMPLETATO E VERIFICATO: migrazioni live, budget iniziale, RLS, indice univoco, autorizzazioni anon/authenticated, struttura ledger.
+- COMPLETATO E VERIFICATO: CI statica run 46909062465 SUCCESS (inclusi test budget, sintassi Setter e type-check Deno); workflow mirato budget run 46909029094 SUCCESS.
+- COMPLETATO E VERIFICATO: Edge Function `nextway-ai-setter` distribuita v8 ACTIVE, `verify_jwt=false` invariato; sorgente live confrontato byte-per-byte con il file PR (36.091 byte), inclusi controllo budget e telemetria token.
+- DA COMPLETARE: avvisi operativi 50/80/100% e visualizzazione amministrativa; al momento esiste il monitoraggio via RPC, non notifiche email/push o pannello UI.
+- Nessun merge su `main`, nessun deploy Netlify, nessun acquisto crediti OpenAI.
+
+
+### AGGIORNAMENTO MODELLO AI SETTER — GPT-6 LUNA (2 DICEMBRE 2026)
+
+- Autorizzazione utente: aggiornare esclusivamente il branch della PR #59; nessun deploy, merge, modifica live Supabase o acquisto crediti.
+- Modello proposto: `gpt-6-luna`, modello ufficialmente documentato da OpenAI come efficiente per attività mirate ad alto volume e compatibile con Responses API.
+- Prezzi standard documentati: input USD 0,10 / 1M token; cached input USD 0,01 / 1M; output USD 0,50 / 1M.
+- La prenotazione prudenziale USD 0,05 resta invariata. Il contesto del Setter è limitato da campi, storico e chunk approvati; la RPC di telemetria rifiuta input oltre 200.000 token. La prenotazione copre fino a 200.000 token input non cached e 1.200 token output ai prezzi standard correnti (circa USD 0,0206).
+- Nuova migrazione proposta `20261202170000_nextway_ai_setter_gpt6_luna.sql`: aggiorna modello e snapshot prezzi, mantiene budget USD 5 e prenotazione USD 0,05.
+- Edge Function proposta: default e allowlist aggiornati a `gpt-6-luna`; Responses API e limite output 1.200 invariati.
+- Migrazione e codice restano solo nel branch PR #59 fino a nuova autorizzazione. La configurazione live continua a indicare `gpt-4o-mini` e la Edge Function live resta v8.
+- Validazione CI statica da eseguire dopo il commit; nessuna chiamata OpenAI o consumo token previsto.
+
+
+### RILASCIO LIVE GPT-6 LUNA AI SETTER — 2 DICEMBRE 2026
+
+- Autorizzazione utente ricevuta per applicare la migrazione Supabase e distribuire la Edge Function.
+- Migrazione applicata con successo: versione DB `20261202150815`, nome `nextway_ai_setter_gpt6_luna`.
+- Verifica SQL read-only: modello `gpt-6-luna`; budget mensile USD 5,00; prenotazione USD 0,05; prezzi standard registrati input USD 0,10/M, cached input USD 0,01/M, output USD 0,50/M; budget enabled; 0 eventi di consumo.
+- Edge Function `nextway-ai-setter` distribuita in versione **9 ACTIVE**; `verify_jwt=false` invariato, con autenticazione Bearer e autorizzazione workspace verificate nel codice.
+- Sorgente live confrontato byte-per-byte con il file del branch PR #59: **36.089 byte, exactMatch=true**; default e guard modello sono `gpt-6-luna`.
+- Nessuna chiamata OpenAI eseguita durante il rilascio; nessun token consumato e nessuna bozza generata.
+- Nessun acquisto crediti o modifica della fatturazione OpenAI.
+- Nessun merge su `main`; PR #59 resta OPEN, DRAFT, NOT MERGED.
+- Nessun deploy Netlify.
+- Smoke test autenticato di generazione ancora da eseguire: credito API OpenAI precedentemente verificato pari a USD 0,00. Non tentare generazioni finché il credito non viene ripristinato e l'utente non autorizza il test.
