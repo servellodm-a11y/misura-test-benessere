@@ -89,6 +89,7 @@ on:
       - "scripts/test-nextway-setter-workspace-ui.mjs"
       - "scripts/test-nextway-setter-identity-gate.mjs"
       - "scripts/test-nextway-self-registration.mjs"
+      - "scripts/test-nextway-registration-approval.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
@@ -268,6 +269,8 @@ jobs:
         run: node scripts/test-nextway-setter-identity-gate.mjs
       - name: Validate NEXTWAY self-registration and email confirmation
         run: node scripts/test-nextway-self-registration.mjs
+      - name: Validate NEXTWAY registration approval and activation gate
+        run: node scripts/test-nextway-registration-approval.mjs
       - name: Validate NEXTWAY AI Setter governance integration
         run: node scripts/test-nextway-setter-governance.mjs
       - name: Validate NEXTWAY AI Setter workspace Knowledge Base retrieval
