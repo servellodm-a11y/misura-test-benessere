@@ -13,6 +13,12 @@ assert.match(migration, /insert into public\.profiles\s*\(id, email, active\)\s*
 assert.match(migration, /p\.role::text = 'platform_admin'\s+and p\.active is true/i);
 assert.match(migration, /public\.nextway_has_workspace_access[\s\S]*?p\.active is true/i);
 assert.match(migration, /public\.nextway_list_accessible_workspaces[\s\S]*?p\.active is true/i);
+assert.match(migration, /function public\.nextway_is_profile_active\(\)/i);
+assert.match(migration, /function public\.nextway_guard_inactive_profile_write\(\)/i);
+assert.match(migration, /before insert or update or delete on public\.%I/i);
+assert.match(migration, /nextway_leads_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_setter_access[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_conversion_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
 
 assert.match(cloud, /from\(['"]profiles['"]\)\.select\(['"]active['"]\)/);
 assert.match(cloud, /Account in attesa di approvazione/i);
