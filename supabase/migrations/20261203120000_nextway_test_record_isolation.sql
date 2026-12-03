@@ -1,5 +1,6 @@
 -- Mark the known synthetic AI Setter fixture as test-only and keep it out of operational CRM.
--- Candidate migration: do not apply to Supabase without separate approval.
+-- The archive metadata trigger requires an authenticated actor; the technical fixture is
+-- excluded by is_test and its Setter conversation is archived without impersonating a user.
 begin;
 
 alter table public.nextway_leads
@@ -7,8 +8,6 @@ alter table public.nextway_leads
 
 update public.nextway_leads
 set is_test = true,
-    archived_at = coalesce(archived_at, now()),
-    archive_reason = coalesce(archive_reason, 'Record tecnico fittizio: escluso da CRM e AI Setter'),
     updated_at = now()
 where display_name = 'NEXTWAY TEST AI SETTER 15112026'
   and source_name = 'TEST TECNICO NEXTWAY'
@@ -16,13 +15,15 @@ where display_name = 'NEXTWAY TEST AI SETTER 15112026'
   and public_evidence like 'Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell''AI Setter. Nessuna persona reale.%';
 
 -- Close only conversations attached to the exact, explicitly marked fixture.
--- Generation-request rows are retained for audit; they are not deleted or rewritten.
+-- Generation-request rows and Lead archive metadata are retained unchanged for audit.
 update public.nextway_setter_conversations c
 set status = 'archived'
 from public.nextway_leads l
 where c.lead_id = l.id
   and l.is_test is true
   and l.display_name = 'NEXTWAY TEST AI SETTER 15112026'
+  and l.source_name = 'TEST TECNICO NEXTWAY'
+  and l.source_url = 'https://example.com/nextway-test'
   and c.status not in ('closed', 'archived');
 
 create or replace function public.nextway_guard_lead_test_flag()
