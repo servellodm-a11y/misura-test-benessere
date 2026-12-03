@@ -764,6 +764,91 @@ create policy nextway_lead_activities_update_owner_or_admin on public.nextway_le
       and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
   ));
 
+-- Replace the legacy permissive ALL policy with operation-specific workspace rules.
+-- The old policy allowed NULL-workspace rows through an OR-combined policy,
+-- bypassing the Lead owner check.
+drop policy if exists nextway_lead_activities_workspace_scope on public.nextway_lead_activities;
+
+drop policy if exists nextway_lead_activities_workspace_select on public.nextway_lead_activities;
+create policy nextway_lead_activities_workspace_select on public.nextway_lead_activities
+  for select to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.workspace_id is not null
+      and public.nextway_has_workspace_access(
+        l.workspace_id,
+        array['workspace_owner','workspace_admin','workspace_manager','workspace_member','workspace_viewer']::text[]
+      )
+  ));
+
+drop policy if exists nextway_lead_activities_workspace_insert on public.nextway_lead_activities;
+create policy nextway_lead_activities_workspace_insert on public.nextway_lead_activities
+  for insert to authenticated
+  with check (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.workspace_id is not null
+      and public.nextway_has_workspace_access(
+        l.workspace_id,
+        array['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
+      )
+  ));
+
+drop policy if exists nextway_lead_activities_workspace_update on public.nextway_lead_activities;
+create policy nextway_lead_activities_workspace_update on public.nextway_lead_activities
+  for update to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.workspace_id is not null
+      and public.nextway_has_workspace_access(
+        l.workspace_id,
+        array['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
+      )
+  ))
+  with check (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.workspace_id is not null
+      and public.nextway_has_workspace_access(
+        l.workspace_id,
+        array['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
+      )
+  ));
+
+drop policy if exists nextway_lead_activities_delete_owner_or_admin on public.nextway_lead_activities;
+create policy nextway_lead_activities_delete_owner_or_admin on public.nextway_lead_activities
+  for delete to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.owner_profile_id = nextway_lead_activities.owner_profile_id
+      and (l.owner_profile_id = auth.uid() or public.nextway_is_platform_admin())
+  ));
+
+drop policy if exists nextway_lead_activities_workspace_delete on public.nextway_lead_activities;
+create policy nextway_lead_activities_workspace_delete on public.nextway_lead_activities
+  for delete to authenticated
+  using (public.nextway_is_profile_active() and exists (
+    select 1 from public.nextway_leads l
+    where l.id = nextway_lead_activities.lead_id
+      and l.workspace_id is not null
+      and public.nextway_has_workspace_access(
+        l.workspace_id,
+        array['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
+      )
+  ));
+
+-- The legacy audit policy admitted all NULL-workspace rows. Keep only the
+-- active owner/admin and explicit active workspace-member read paths.
+drop policy if exists nextway_lead_audit_logs_workspace_scope on public.nextway_lead_audit_logs;
+drop policy if exists nextway_lead_audit_logs_workspace_select on public.nextway_lead_audit_logs;
+create policy nextway_lead_audit_logs_workspace_select on public.nextway_lead_audit_logs
+  for select to authenticated
+  using (public.nextway_is_profile_active() and workspace_id is not null
+    and public.nextway_has_workspace_access(workspace_id));
+
 drop policy if exists nextway_lead_audit_logs_select_owner_or_admin on public.nextway_lead_audit_logs;
 create policy nextway_lead_audit_logs_select_owner_or_admin on public.nextway_lead_audit_logs
   for select to authenticated
