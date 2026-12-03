@@ -665,4 +665,61 @@ end;
 $function$
 ;
 
+-- A previously staged Setter response is still a protected read operation.
+CREATE OR REPLACE FUNCTION public.nextway_get_staged_setter_output(p_idempotency_key uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare
+  v_actor uuid := auth.uid();
+  v_result jsonb;
+  v_conversation_id uuid;
+  v_conversation public.nextway_setter_conversations%rowtype;
+begin
+  if v_actor is null then
+    raise exception 'Autenticazione richiesta' using errcode='28000';
+  end if;
+
+  if not public.nextway_is_profile_active() then
+    raise exception 'Account in attesa di approvazione o disattivato.' using errcode='42501';
+  end if;
+
+  select r.generated_output,r.conversation_id
+    into v_result,v_conversation_id
+  from public.nextway_setter_workspace_generation_requests r
+  where r.owner_profile_id=v_actor
+    and r.idempotency_key=p_idempotency_key
+    and r.status='generating';
+
+  if not found then
+    return null;
+  end if;
+
+  select c.* into v_conversation
+  from public.nextway_setter_conversations c
+  where c.id=v_conversation_id;
+
+  if not found then
+    raise exception 'Conversazione non autorizzata' using errcode='42501';
+  end if;
+
+  if v_conversation.workspace_id is null then
+    if v_conversation.owner_profile_id is distinct from v_actor
+       and not public.nextway_is_platform_admin() then
+      raise exception 'Conversazione legacy non autorizzata' using errcode='42501';
+    end if;
+  elsif not public.nextway_has_workspace_access(
+    v_conversation.workspace_id,
+    array['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
+  ) then
+    raise exception 'Membership workspace attiva richiesta' using errcode='42501';
+  end if;
+
+  return v_result;
+end;
+$function$
+;
+
 commit;
