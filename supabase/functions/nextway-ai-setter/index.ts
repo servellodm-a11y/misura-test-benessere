@@ -19,6 +19,7 @@ const allowedOrigins = [...new Set([
   "http://localhost:8000",
   "https://1bd94471.misura-test-benessere.pages.dev",
   "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
 ])];
 
 function isAllowedOrigin(origin: string) {
