@@ -423,7 +423,7 @@
       refreshButton.disabled = true;
       refreshButton.textContent = 'Aggiornamento…';
       refreshButton.setAttribute('aria-busy', 'true');
-      say('Aggiornamento dell’elenco conversazioni in corso…');
+      say('Caricamento conversazioni…');
       try {
         await loadConversations();
       } catch (error) {
