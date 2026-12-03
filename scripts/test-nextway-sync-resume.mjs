@@ -18,7 +18,9 @@ const readinessAt = source.indexOf("const readiness=leadSyncReadiness(x);", sour
 const centralRetryAt = source.indexOf("if(x._central_acquisition_pending&&x.cloud_id)", readinessAt);
 assert.ok(readinessAt >= 0 && centralRetryAt > readinessAt,
   'identity, category and verification gates must be rechecked before central acquisition retry');
-assert.match(source, /function syncResumeFingerprint\(x\)\{return JSON\.stringify\(\[[^\]]*x\.is_test===true,x\.archived_at\|\|'',x\.status\|\|'',x\.category_manual_confirmed===true/,\n  'the fingerprint must bind archive, test, status and manual category state');\nassert.match(source, /fingerprint:syncResumeFingerprint\(x\)/,
+assert.ok(source.includes("x.is_test===true,x.archived_at||'',x.status||'',x.category_manual_confirmed===true"),
+  'the fingerprint must bind archive, test, status and manual category state');
+assert.match(source, /fingerprint:syncResumeFingerprint\(x\)/,
   'the checkpoint must store a fingerprint for every authorized record');
 assert.match(source, /entry\.fingerprint===syncResumeFingerprint\(row\)/,
   'automatic resume must reject records changed since authorization');
