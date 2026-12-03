@@ -17,7 +17,7 @@ assert.match(edge, /auth\.getUser\(token\)/);
 assert.match(edge, /profile\?\.role !== "platform_admin"/);
 assert.match(edge, /NEXTWAY_SERVICE_ROLE_KEY/);
 assert.match(edge, /MAX_BODY_BYTES = 300_000/);
-for (const action of ["list_workspaces", "list_profiles", "list_memberships", "set_membership", "list_documents", "approve_document", "reject_document", "list_prompts", "list_criteria", "create_workspace", "update_workspace", "save_prompt_draft", "save_criteria_draft", "activate_prompt", "activate_criteria", "archive_prompt", "archive_criteria"]) {
+for (const action of ["list_workspaces", "list_profiles", "list_pending_accounts", "set_profile_active", "list_memberships", "set_membership", "list_documents", "approve_document", "reject_document", "list_prompts", "list_criteria", "create_workspace", "update_workspace", "save_prompt_draft", "save_criteria_draft", "activate_prompt", "activate_criteria", "archive_prompt", "archive_criteria"]) {
   assert.ok(edge.includes(action), "Missing action " + action);
 }
 assert.match(edge, /nextway_activate_workspace_prompt/);
@@ -30,6 +30,7 @@ assert.doesNotMatch(edge, /select\([^\n]*email[^\n]*\)/i, "admin profile directo
 
 assert.match(edge, /auth\.admin\.getUserById\(body\.user_id\)/);
 assert.match(edge, /onConflict: "workspace_id,user_id"/);
+assert.match(edge, /targetProfile\.active !== true/);
 assert.match(edge, /select\("id,membership_status,activated_at,invited_by"\)/);
 assert.match(edge, /invited_by: existing\?\.invited_by \?\? authData\.user\.id/);
 assert.match(edge, /membership_status === "active"/);
