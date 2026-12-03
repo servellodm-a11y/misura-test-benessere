@@ -881,20 +881,40 @@ Non inviarla: deve rimanere una bozza.
           p_generated_output: draft,
         },
       );
-      if (stageError) {
-        const stageMessage = String(stageError.message ?? "");
-        const stageCode = String(stageError.code ?? "");
-        if (stageCode === "55000" || /chiusa o archiviata/i.test(stageMessage)) {
+      const stageMessage = String(stageError?.message ?? "");
+      const stageCode = String(stageError?.code ?? "");
+      if (stageCode === "55000" || /chiusa o archiviata/i.test(stageMessage)) {
+        return respond({
+          error: "La conversazione è stata chiusa o archiviata durante la generazione. La bozza non è stata salvata.",
+        }, 409, responseOrigin);
+      }
+
+      let stagedSuccessfully = !stageError && staged === true;
+      if (!stagedSuccessfully) {
+        // This RPC is idempotent: retrying the same output is safe if the first
+        // response was lost after the database committed, and can recover a
+        // transient write failure without another paid provider request.
+        if (stageError) logSafeFailure("Staged output save failed; retrying once", stageError);
+        else console.error("Staged output save returned an unexpected result; retrying once");
+        const { data: retriedStage, error: retryStageError } = await supabase.rpc(
+          "nextway_store_setter_generation_output",
+          {
+            p_idempotency_key: requestId,
+            p_generated_output: draft,
+          },
+        );
+        const retryMessage = String(retryStageError?.message ?? "");
+        const retryCode = String(retryStageError?.code ?? "");
+        if (retryCode === "55000" || /chiusa o archiviata/i.test(retryMessage)) {
           return respond({
             error: "La conversazione è stata chiusa o archiviata durante la generazione. La bozza non è stata salvata.",
-          },  409, responseOrigin);
+          }, 409, responseOrigin);
         }
-        logSafeFailure("Staged output save failed", stageError);
-        throw new Error("Persistenza temporanea della generazione non riuscita");
-      }
-      if (staged !== true) {
-        console.error("Staged output save returned an unexpected result");
-        throw new Error("Persistenza temporanea della generazione non riuscita");
+        stagedSuccessfully = !retryStageError && retriedStage === true;
+        if (!stagedSuccessfully) {
+          logSafeFailure("Staged output retry failed", retryStageError);
+          throw new Error("Persistenza temporanea della generazione non riuscita");
+        }
       }
     }
 
