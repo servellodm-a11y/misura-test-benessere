@@ -429,4 +429,29 @@ create policy nextway_ai_analyses_read_owner_or_admin on public.nextway_ai_analy
   using (public.nextway_is_profile_active() and
     (owner_profile_id = auth.uid() or public.nextway_is_platform_admin()));
 
+
+drop policy if exists nextway_lead_creation_requests_insert_owner on public.nextway_lead_creation_requests;
+create policy nextway_lead_creation_requests_insert_owner on public.nextway_lead_creation_requests
+  for insert to authenticated
+  with check (public.nextway_is_profile_active() and owner_profile_id = auth.uid());
+
+drop policy if exists nextway_lead_creation_requests_select_owner on public.nextway_lead_creation_requests;
+create policy nextway_lead_creation_requests_select_owner on public.nextway_lead_creation_requests
+  for select to authenticated
+  using (public.nextway_is_profile_active() and owner_profile_id = auth.uid());
+
+drop policy if exists nextway_lead_creation_requests_update_owner on public.nextway_lead_creation_requests;
+create policy nextway_lead_creation_requests_update_owner on public.nextway_lead_creation_requests
+  for update to authenticated
+  using (public.nextway_is_profile_active() and owner_profile_id = auth.uid())
+  with check (public.nextway_is_profile_active() and owner_profile_id = auth.uid());
+
+drop policy if exists nextway_knowledge_documents_approved_read on public.nextway_knowledge_documents;
+create policy nextway_knowledge_documents_approved_read on public.nextway_knowledge_documents
+  for select to authenticated
+  using (public.nextway_is_profile_active()
+    and approval_status = 'approved'
+    and (valid_from is null or valid_from <= current_date)
+    and (valid_until is null or valid_until >= current_date));
+
 commit;
