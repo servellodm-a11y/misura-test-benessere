@@ -29,8 +29,9 @@ Non ripetere una chiamata AI fallita senza aver prima controllato registro consu
 - Preview verificata con PR #63 e #64 integrate nel ramo di test e con la PR #65 per il gate identità.
 - Sessione Supabase autenticata dell'utente autorizzato.
 - Workspace e permessi già presenti.
-- Un record di collaudo dedicato, chiaramente identificato e non appartenente a una persona reale.
-- Autorizzazione esplicita dell'utente a sincronizzare quel record di collaudo. Il record tecnico già marcato `is_test` non è adatto a provare una scrittura: il motore lo esclude intenzionalmente.
+- Un ambiente di test isolato oppure un record tecnico dedicato, chiaramente identificato e non appartenente a una persona reale.
+- Verifica preliminare in sola lettura di workspace, stato identità, data di verifica e flag `is_test`. Non modificare il flag per aggirare le protezioni: il motore esclude intenzionalmente i record `is_test`.
+- Autorizzazione esplicita dell'utente alla singola scrittura di collaudo. Al momento non è ancora confermata la disponibilità di un record isolato idoneo nel workspace attivo: se la verifica preliminare non individua un record sicuro, la prova di sincronizzazione resta **BLOCCATA** finché non viene predisposto un ambiente/record di test isolato o autorizzato l'uso controllato di un record tecnico esistente.
 
 ### Sequenza
 1. Verificare che il browser sia sulla preview attesa e annotare commit/URL.
