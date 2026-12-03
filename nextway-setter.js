@@ -17,8 +17,9 @@
         #nw-setter .nwst-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
         #nw-setter label{display:block;font-weight:650;font-size:13px;margin:8px 0}
         #nw-setter input,#nw-setter select,#nw-setter textarea{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
+        #nw-setter input[type=checkbox]{display:inline-block;width:auto;padding:0;margin:0 8px 0 0}
         #nw-setter button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:white;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
-        #nw-setter button.secondary{background:#edf1f8;color:#263650}
+        #nw-setter button.secondary{background:#e8efff;color:#1746a2;border:1px solid #9db6ed}
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
@@ -71,7 +72,8 @@
               </select>
             </label>
             <label>Categoria del prospect *
-              <select name="category">
+              <select name="category" required>
+                <option value="">Seleziona categoria</option>
                 <option value="potential_partner">Potenziale partner</option>
                 <option value="final_customer">Cliente finale</option>
                 <option value="wellness_professional">Professionista wellness</option>
@@ -87,6 +89,8 @@
           <label>Evidenza pubblica e motivo di pertinenza *
             <textarea name="public_evidence" rows="3" maxlength="4000" required></textarea>
           </label>
+          <label><input name="identity_confirmed" type="checkbox" required> Confermo di aver verificato personalmente che il profilo e la fonte pubblica corrispondono alla persona o attività corretta.</label>
+          <p class="nwst-muted">La conferma registra la verifica umana e la data. Senza questa conferma non viene creato il Lead né avviata la generazione AI.</p>
           <div class="nwst-grid">
             <label>Canale
               <select name="channel">
@@ -138,6 +142,7 @@
         && typeof payload.public_evidence === 'string'
         && typeof payload.objective === 'string'
         && typeof payload.channel === 'string'
+        && (payload.identity_confirmed === undefined || typeof payload.identity_confirmed === 'boolean')
         && (payload.workspace_id === undefined || payload.workspace_id === null
           || (typeof payload.workspace_id === 'string'
             && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(payload.workspace_id)));
@@ -179,7 +184,10 @@
       if (!pendingLeadCreateRequest) return;
       Object.entries(pendingLeadCreateRequest.payload).forEach(([name, value]) => {
         const field = $('nwst-create').elements.namedItem(name);
-        if (field) field.value = value;
+        if (field) {
+          if (field.type === 'checkbox') field.checked = value === true;
+          else field.value = value;
+        }
       });
     }
 
@@ -309,23 +317,31 @@
     async function loadConversations() {
       const { c } = await cloud.active();
       const { data, error } = await c.from('nextway_setter_conversations')
-        .select('id,lead_id,status,objective,channel')
+        .select('id,lead_id,status,objective,channel,lead:nextway_leads(source_name,source_url,public_evidence)')
         .order('created_at', { ascending: false })
         .limit(50);
       if (error) throw error;
       const select = $('nwst-conversation');
       select.replaceChildren(new Option('Seleziona una conversazione', ''));
-      const available = (data || []).filter(row =>
-        !['closed', 'archived'].includes(String(row.status || '').toLowerCase())
-      );
+      const available = (data || []).filter(row => {
+        const lead = Array.isArray(row.lead) ? row.lead[0] : row.lead;
+        const source = String(lead?.source_name || '').trim().toUpperCase();
+        const url = String(lead?.source_url || '').trim();
+        const evidence = String(lead?.public_evidence || '');
+        const technicalTest = source === 'TEST TECNICO NEXTWAY' && url === 'https://example.com/nextway-test' && evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.");
+        return !technicalTest && !['closed', 'archived'].includes(String(row.status || '').toLowerCase());
+      });
       available.forEach(row => {
         const label = [row.objective || 'Conversazione', row.channel || 'manual', row.status || '', row.id.slice(0, 8)]
           .filter(Boolean).join(' · ');
         select.add(new Option(label, row.id));
       });
+      const excludedCount = (data || []).length - available.length;
       say(available.length
         ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
-        : 'Nessuna conversazione aperta presente. Puoi crearne una dal modulo qui sotto.');
+        : excludedCount
+          ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
+          : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
     }
 
     async function generateDraft(conversationId, goal) {
@@ -341,25 +357,39 @@
         const cfg = cloud.getConfig();
         const responseLanguage = $('nwst-language').value === 'en' ? 'en' : 'it';
         const requestId = getIdempotencyKey(conversationId, goal, responseLanguage);
-        const response = await fetch(cfg.url + ENDPOINT, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + s.access_token,
-            'apikey': cfg.key
-          },
-          body: JSON.stringify({
-            conversation_id: conversationId,
-            goal: goal,
-            response_language_code: responseLanguage,
-            request_id: requestId
-          })
-        });
+        let response;
+        try {
+          response = await fetch(cfg.url + ENDPOINT, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + s.access_token,
+              'apikey': cfg.key
+            },
+            body: JSON.stringify({
+              conversation_id: conversationId,
+              goal: goal,
+              response_language_code: responseLanguage,
+              request_id: requestId
+            })
+          });
+        } catch (networkError) {
+          // The server may have completed and staged a paid generation even if
+          // the browser never received the response. Keep the key for recovery.
+          keepIdempotencyKey = true;
+          throw networkError;
+        }
         const payload = await response.json().catch(() => ({}));
         if (!response.ok || !payload.success) {
-          // Keep the key only for a concurrent/in-progress conflict. Other failures
-          // need a fresh idempotency key so the next attempt can reserve budget anew.
-          keepIdempotencyKey = response.status === 409;
+          // Preserve the key when the outcome may be unknown or the server/provider
+          // failed after accepting the request. A retry can recover staged output.
+          // Only the explicit already-reserved response clears it and asks for a
+          // deliberate new request key after the operator reviews the ledger.
+          keepIdempotencyKey = response.ok
+            || response.status === 402
+            || response.status === 429
+            || response.status >= 500
+            || (response.status === 409 && payload.error_code !== 'attempt_already_reserved');
           throw new Error(payload.error || ('Errore HTTP ' + response.status));
         }
         clearIdempotencyKey(conversationId, goal, responseLanguage);
@@ -387,9 +417,22 @@
       }
     }
 
-    $('nwst-refresh').addEventListener('click', async () => {
-      try { say('Caricamento conversazioni…'); await loadConversations(); }
-      catch (error) { say('Impossibile caricare le conversazioni: ' + error.message); }
+    const refreshButton = $('nwst-refresh');
+    refreshButton.addEventListener('click', async () => {
+      if (refreshButton.disabled) return;
+      refreshButton.disabled = true;
+      refreshButton.textContent = 'Aggiornamento…';
+      refreshButton.setAttribute('aria-busy', 'true');
+      say('Caricamento conversazioni…');
+      try {
+        await loadConversations();
+      } catch (error) {
+        say('Impossibile caricare le conversazioni: ' + error.message);
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.removeAttribute('aria-busy');
+        refreshButton.textContent = 'Aggiorna conversazioni';
+      }
     });
     $('nwst-generate').addEventListener('click', async () => {
       try { await generateDraft($('nwst-conversation').value, $('nwst-goal').value); }
@@ -425,6 +468,7 @@
         if (!pendingLeadCreateRequest) {
           const requiredFields = [
             ['display_name', 'nome / identificativo pubblico'],
+            ['category', 'categoria del prospect'],
             ['source_name', 'fonte / piattaforma'],
             ['source_url', 'URL pubblico verificabile'],
             ['public_evidence', 'evidenza pubblica']
@@ -437,8 +481,14 @@
             return;
           }
         }
+        if (formValues.identity_confirmed !== 'on') {
+          say('Conferma prima la verifica personale dell’identità e della fonte pubblica.');
+          const field = form.elements.namedItem('identity_confirmed');
+          if (field) field.focus();
+          return;
+        }
         const values = pendingLeadCreateRequest
-          ? pendingLeadCreateRequest.payload
+          ? { ...pendingLeadCreateRequest.payload, identity_confirmed: true }
           : {
               display_name: formValues.display_name.trim(),
               category: formValues.category,
@@ -448,7 +498,8 @@
               public_evidence: formValues.public_evidence.trim(),
               objective: formValues.objective.trim() || 'Valutare il prospect e preparare il primo contatto',
               channel: formValues.channel,
-              workspace_id: formValues.workspace_id || null
+              workspace_id: formValues.workspace_id || null,
+              identity_confirmed: true
             };
         if (!/^https?:\/\//i.test(values.source_url)) {
           say('Inserisci un URL pubblico http o https valido.');
@@ -463,7 +514,7 @@
         const createRequest = await prepareLeadCreateRequest(values, s.user.id);
         say('Creazione prospect e conversazione…');
         const workspaceId = values.workspace_id || null;
-        const rpcName = 'nextway_create_lead_with_conversation_commercial_v3';
+        const rpcName = 'nextway_create_lead_with_conversation_commercial_v4';
         const rpcArgs = {
           p_request_id: createRequest.request_id,
           p_request_hash: createRequest.request_hash,
@@ -475,7 +526,8 @@
           p_source_url: values.source_url,
           p_public_evidence: values.public_evidence,
           p_objective: values.objective,
-          p_channel: values.channel
+          p_channel: values.channel,
+          p_identity_confirmed: values.identity_confirmed === true
         };
         const { data, error } = await c.rpc(rpcName, rpcArgs);
         if (error) throw error;

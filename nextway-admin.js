@@ -7,7 +7,7 @@
     if (!cloud) return;
 
     const $ = (id) => document.getElementById(id);
-    const state = { workspaces: [], profiles: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
+    const state = { workspaces: [], profiles: [], pendingAccounts: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
     const status = (message) => { $("admin-status").textContent = message; };
     function money(value) {
       return new Intl.NumberFormat("it-IT", { style: "currency", currency: "USD" }).format(Number(value || 0));
@@ -227,10 +227,51 @@
     }
 
     async function loadProfiles() {
-      const result = await adminAction({ action: "list_profiles" });
-      state.profiles = result.profiles || [];
+      const [profilesResult, pendingResult] = await Promise.all([
+        adminAction({ action: "list_profiles" }),
+        adminAction({ action: "list_pending_accounts" })
+      ]);
+      state.profiles = profilesResult.profiles || [];
+      state.pendingAccounts = pendingResult.accounts || [];
       renderProfiles();
-      status("Profili caricati: " + state.profiles.length + " (massimo 500).");
+      renderProfileApprovals();
+      status("Profili caricati: " + state.profiles.length + " · account in attesa: " + state.pendingAccounts.length + " (massimo 200).");
+    }
+
+    function renderProfileApprovals() {
+      const target = $("profile-approval-list");
+      target.replaceChildren();
+      if (!state.pendingAccounts.length) {
+        target.append(node("p", "Nessun account in attesa di approvazione."));
+        return;
+      }
+      state.pendingAccounts.forEach((profile) => {
+        const item = node("div", undefined, "item");
+        item.append(node("strong", profile.name || "Profilo senza nome"));
+        item.append(node("p", "Email: " + (profile.masked_email || "non disponibile") + " · " + (profile.email_confirmed ? "email confermata" : "email non ancora confermata") + " · Ruolo account: " + profile.role, "muted"));
+        item.append(node("p", "ID: " + profile.id, "muted"));
+        if (!profile.email_confirmed) {
+          item.append(node("p", "L'account potrà essere approvato soltanto dopo la conferma dell'indirizzo email.", "muted"));
+        } else {
+          const approve = node("button", "Approva account", "btn");
+          approve.type = "button";
+          approve.addEventListener("click", async () => {
+            const identity = profile.masked_email || profile.name || profile.id;
+            if (!confirm("Confermi l'approvazione dell'account " + identity + "? L'operazione non assegna workspace o membership.")) return;
+            approve.disabled = true;
+            try {
+              await adminAction({ action: "set_profile_active", user_id: profile.id, active: true });
+              await loadProfiles();
+              status("Account approvato. L'accesso ai workspace resta da autorizzare separatamente.");
+            } catch (error) {
+              status("Approvazione non completata: " + error.message);
+              approve.disabled = false;
+            }
+          });
+          item.append(approve);
+        }
+        target.append(item);
+      });
     }
 
     function renderProfiles() {
@@ -238,7 +279,8 @@
       const previous = select.value;
       const filter = $("profile-filter").value.trim().toLocaleLowerCase("it");
       select.replaceChildren(new Option("Seleziona profilo già registrato", ""));
-      state.profiles.filter((profile) =>
+      const pendingIds = new Set(state.pendingAccounts.map((profile) => profile.id));
+      state.profiles.filter((profile) => !pendingIds.has(profile.id) &&
         (profile.name + " " + profile.id + " " + profile.role).toLocaleLowerCase("it").includes(filter)
       ).forEach((profile) => {
         select.add(new Option(profile.name + " · " + profile.role + " · " + profile.id.slice(0, 8), profile.id));

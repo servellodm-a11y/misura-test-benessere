@@ -155,7 +155,7 @@ Deno.serve(async (req: Request) => {
   const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
     "https://misura-test-benessere.netlify.app")
     .split(",").map((value) => value.trim()).filter(Boolean);
-  const allowedOrigins = [...new Set([...configuredOrigins, "http://localhost:8000"])];
+  const allowedOrigins = [...new Set([...configuredOrigins, "http://localhost:8000", "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev"])];
   if (origin && !allowedOrigins.includes(origin)) {
     return json({ error: "Origin non autorizzata." }, 403, allowedOrigins[0] ?? "");
   }
@@ -194,6 +194,15 @@ Deno.serve(async (req: Request) => {
   const { data: userData, error: authError } = await supabase.auth.getUser(token);
   if (authError || !userData.user) {
     return json({ error: "Sessione scaduta o non autorizzata." }, 401, responseOrigin);
+  }
+
+  const { data: accountProfile, error: accountProfileError } = await supabase
+    .from("profiles")
+    .select("active")
+    .eq("id", userData.user.id)
+    .maybeSingle();
+  if (accountProfileError || !accountProfile || accountProfile.active !== true) {
+    return json({ error: "Account in attesa di approvazione da parte di un amministratore." }, 403, responseOrigin);
   }
 
   // The service-role client is kept server-side and used only for validated, scoped write RPCs.

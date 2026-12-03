@@ -19,6 +19,7 @@ const allowedOrigins = [...new Set([
   "http://localhost:8000",
   "https://1bd94471.misura-test-benessere.pages.dev",
   "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
 ])];
 
 function isAllowedOrigin(origin: string) {
@@ -80,6 +81,19 @@ function buildKnowledgeSearchQuery(audience: string, values: unknown[]) {
     }
   }
   return Array.from(terms).slice(0, 12).join(" OR ");
+}
+
+function isValidVerificationDate(value: unknown) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day;
 }
 
 function logSafeFailure(label: string, error: unknown) {
@@ -189,6 +203,17 @@ Deno.serve(async (req) => {
 
     if (authError || !auth.user) {
       return respond({ error: "Utente non autorizzato" }, 401, responseOrigin);
+    }
+
+    const { data: accountProfile, error: accountProfileError } = await supabase
+      .from("profiles")
+      .select("active")
+      .eq("id", auth.user.id)
+      .maybeSingle();
+    if (accountProfileError || !accountProfile || accountProfile.active !== true) {
+      return respond({
+        error: "Account in attesa di approvazione da parte di un amministratore.",
+      }, 403, responseOrigin);
     }
 
     const contentLength = Number(req.headers.get("content-length") ?? 0);
@@ -337,7 +362,11 @@ Deno.serve(async (req) => {
         discovery_mode,
         public_signal,
         public_evidence,
+        source_name,
+        source_url,
+        is_test,
         identity_check,
+        verified_at,
         qualification
       `)
       .eq("id", conversation.lead_id)
@@ -347,6 +376,25 @@ Deno.serve(async (req) => {
       return respond({
         error: "Profilo prospect non disponibile",
       }, 404, responseOrigin);
+    }
+
+    // I record tecnici non possono essere utilizzati dal Setter, anche se qualcuno
+    // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
+    const technicalTestLead = lead.is_test === true || (
+      String(lead.source_name || "").trim().toUpperCase() === "TEST TECNICO NEXTWAY" &&
+      String(lead.source_url || "").trim() === "https://example.com/nextway-test" &&
+      String(lead.public_evidence || "").includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")
+    );
+    if (technicalTestLead) {
+      return respond({ error: "Record tecnico di test: escluso dalla generazione AI. Nessuna chiamata o prenotazione è stata avviata." }, 409, responseOrigin);
+    }
+
+    // Il Setter genera soltanto per prospect con identità verificata da una persona.
+    // Il controllo è server-side e precede claim, budget e qualsiasi chiamata OpenAI.
+    if (lead.identity_check !== "confirmed" || !isValidVerificationDate(lead.verified_at)) {
+      return respond({
+        error: "Verifica prima l'identità del prospect e registra la data di verifica nel CRM. Nessuna generazione è stata avviata.",
+      }, 409, responseOrigin);
     }
 
     // Carica la configurazione commerciale soltanto dal workspace autorizzato.
@@ -582,6 +630,7 @@ Deno.serve(async (req) => {
             ? ["en", "it"]
             : [knowledgeLanguageCode];
           const knowledgeRows: Array<Record<string, unknown>> = [];
+          let knowledgeSearchFailed = false;
           for (const searchLanguage of searchLanguages) {
             const knowledgeResponses = await Promise.all(
               knowledgeModuleKeys.map((moduleKey) => supabase.rpc(
@@ -597,6 +646,7 @@ Deno.serve(async (req) => {
             );
             for (const response of knowledgeResponses) {
               if (response.error) {
+                knowledgeSearchFailed = true;
                 logSafeFailure("Workspace knowledge search failed", response.error);
                 continue;
               }
@@ -605,6 +655,11 @@ Deno.serve(async (req) => {
               }
             }
             if (knowledgeRows.length > 0) break;
+          }
+          if (knowledgeSearchFailed) {
+            return respond({
+              error: "Knowledge Base del workspace temporaneamente non disponibile. Generazione sospesa per evitare una proposta basata su riferimenti incompleti.",
+            }, 503, responseOrigin);
           }
           const seenChunks = new Set<string>();
           approvedKnowledgeContext = knowledgeRows
@@ -645,6 +700,19 @@ Deno.serve(async (req) => {
         return respond({ error: "Controllo del budget AI temporaneamente non disponibile. Generazione sospesa per sicurezza." }, 503, responseOrigin);
       }
       if (!budget.allowed) {
+        const remainingUsd = Number(budget.remaining_usd);
+        const reservationUsd = Number(budget.reservation_usd);
+        // A request_id already reserved is intentionally not charged twice.
+        // Distinguish it from a genuinely exhausted monthly budget when there
+        // is still enough headroom for another reservation.
+        if (Number.isFinite(remainingUsd) && Number.isFinite(reservationUsd)
+          && reservationUsd > 0 && remainingUsd >= reservationUsd) {
+          return respond({
+            error: "Questa richiesta ha già una prenotazione AI. Il tentativo precedente potrebbe essere stato fatturato: verifica prima il registro consumi. Per un nuovo tentativo consapevole, avvia una nuova richiesta.",
+            error_code: "attempt_already_reserved",
+            remaining_usd: budget.remaining_usd,
+          }, 409, responseOrigin);
+        }
         return respond({
           error: "Budget mensile NEXTWAY AI raggiunto. Aumenta il limite dal controllo amministrativo per riprendere le generazioni.",
           monthly_budget_usd: budget.monthly_budget_usd,
@@ -839,20 +907,40 @@ Non inviarla: deve rimanere una bozza.
           p_generated_output: draft,
         },
       );
-      if (stageError) {
-        const stageMessage = String(stageError.message ?? "");
-        const stageCode = String(stageError.code ?? "");
-        if (stageCode === "55000" || /chiusa o archiviata/i.test(stageMessage)) {
+      const stageMessage = String(stageError?.message ?? "");
+      const stageCode = String(stageError?.code ?? "");
+      if (stageCode === "55000" || /chiusa o archiviata/i.test(stageMessage)) {
+        return respond({
+          error: "La conversazione è stata chiusa o archiviata durante la generazione. La bozza non è stata salvata.",
+        }, 409, responseOrigin);
+      }
+
+      let stagedSuccessfully = !stageError && staged === true;
+      if (!stagedSuccessfully) {
+        // This RPC is idempotent: retrying the same output is safe if the first
+        // response was lost after the database committed, and can recover a
+        // transient write failure without another paid provider request.
+        if (stageError) logSafeFailure("Staged output save failed; retrying once", stageError);
+        else console.error("Staged output save returned an unexpected result; retrying once");
+        const { data: retriedStage, error: retryStageError } = await supabase.rpc(
+          "nextway_store_setter_generation_output",
+          {
+            p_idempotency_key: requestId,
+            p_generated_output: draft,
+          },
+        );
+        const retryMessage = String(retryStageError?.message ?? "");
+        const retryCode = String(retryStageError?.code ?? "");
+        if (retryCode === "55000" || /chiusa o archiviata/i.test(retryMessage)) {
           return respond({
             error: "La conversazione è stata chiusa o archiviata durante la generazione. La bozza non è stata salvata.",
-          },  409, responseOrigin);
+          }, 409, responseOrigin);
         }
-        logSafeFailure("Staged output save failed", stageError);
-        throw new Error("Persistenza temporanea della generazione non riuscita");
-      }
-      if (staged !== true) {
-        console.error("Staged output save returned an unexpected result");
-        throw new Error("Persistenza temporanea della generazione non riuscita");
+        stagedSuccessfully = !retryStageError && retriedStage === true;
+        if (!stagedSuccessfully) {
+          logSafeFailure("Staged output retry failed", retryStageError);
+          throw new Error("Persistenza temporanea della generazione non riuscita");
+        }
       }
     }
 

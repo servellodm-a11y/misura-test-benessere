@@ -16,6 +16,7 @@ const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
 const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
+  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
 ])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -93,9 +94,11 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
     if (authError || !authData.user) return response({ error: "Sessione non valida" }, 401, origin);
     const { data: profile, error: profileError } = await admin
-      .from("profiles").select("role").eq("id", authData.user.id).maybeSingle();
+      .from("profiles").select("role,active").eq("id", authData.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (profile?.role !== "platform_admin") return response({ error: "Operazione riservata a platform_admin" }, 403, origin);
+    if (profile?.role !== "platform_admin" || profile?.active !== true) {
+      return response({ error: "Operazione riservata a un account platform_admin attivo" }, 403, origin);
+    }
 
     const claimToken = crypto.randomUUID();
     const { data: claim, error: claimError } = await admin.rpc(
