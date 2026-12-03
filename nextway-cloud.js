@@ -42,11 +42,27 @@ function init(){
 
  let client=null,clientConfig='',session=null,authListenerBound=false;
  const publicConfig=window.NEXTWAY_PUBLIC_CONFIG||{};
- try{const cfg=JSON.parse(localStorage.getItem(CFG)||'{}');$('nw-url').value=cfg.url||publicConfig.supabaseUrl||'';$('nw-key').value=cfg.key||publicConfig.supabasePublishableKey||'';}catch(e){$('nw-url').value=publicConfig.supabaseUrl||'';$('nw-key').value=publicConfig.supabasePublishableKey||'';}
- function getConfig(){return {url:($('nw-url').value.trim()||publicConfig.supabaseUrl||'').replace(/\/$/,''),key:$('nw-key').value.trim()||publicConfig.supabasePublishableKey||''};}
+ const host=String(window.location.hostname||'').toLowerCase();
+ const isIsolatedPreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
+ try{
+  const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)||'{}');
+  $('nw-url').value=isIsolatedPreview?(publicConfig.environment==='preview'?publicConfig.supabaseUrl:''):(cfg.url||publicConfig.supabaseUrl||'');
+  $('nw-key').value=isIsolatedPreview?(publicConfig.environment==='preview'?publicConfig.supabasePublishableKey:''):(cfg.key||publicConfig.supabasePublishableKey||'');
+ }catch(e){$('nw-url').value=isIsolatedPreview?'':(publicConfig.supabaseUrl||'');$('nw-key').value=isIsolatedPreview?'':(publicConfig.supabasePublishableKey||'');}
+ if(isIsolatedPreview){
+  $('nw-url').readOnly=true;$('nw-key').readOnly=true;$('nw-config').disabled=true;
+  $('nw-message').textContent=publicConfig.environment==='preview'?'Preview isolata: connessione consentita esclusivamente al progetto Supabase di test. Le configurazioni locali precedenti vengono ignorate.':'Preview bloccata: configurazione Supabase di test assente o non valida.';
+ }
+ function getConfig(){
+  if(isIsolatedPreview){
+   if(publicConfig.environment!=='preview'||!publicConfig.supabaseUrl||!publicConfig.supabasePublishableKey)throw new Error('Preview isolata: configurazione Supabase di test non disponibile. Connessione bloccata.');
+   return {url:String(publicConfig.supabaseUrl).replace(/\/$/,''),key:String(publicConfig.supabasePublishableKey)};
+  }
+  return {url:($('nw-url').value.trim()||publicConfig.supabaseUrl||'').replace(/\/$/,''),key:$('nw-key').value.trim()||publicConfig.supabasePublishableKey||''};
+ }
  function setup(){const c=getConfig();if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(c.url)||!c.key){throw new Error('Inserisci URL Supabase valido e publishable key.');}if(!window.supabase||!window.supabase.createClient)throw new Error('Libreria Supabase non caricata. Ricarica la pagina.');localStorage.setItem(CFG,JSON.stringify(c));if(!client||clientConfig!==c.url+'|'+c.key){clearLocalArchive();session=null;authListenerBound=false;client=window.supabase.createClient(c.url,c.key);clientConfig=c.url+'|'+c.key;if(!authListenerBound){client.auth.onAuthStateChange((event,nextSession)=>{const previousId=session?.user?.id||null;session=nextSession;const nextId=session?.user?.id||null;if(previousId!==nextId){clearLocalArchive();$('nw-results').replaceChildren();$('nw-act-results').replaceChildren();$('nw-org-activity').hidden=true;orgActivityOffset=0;}if(session){try{activateLocalArchive(session.user.id)}catch(e){clearLocalArchive()}}else clearLocalArchive();status();if(event==='INITIAL_SESSION'&&session){queueMicrotask(()=>{resumePendingSync().catch(error=>say('Ripresa automatica non riuscita: '+error.message));});}});authListenerBound=true;}}return client;}
  function requireClient(){return client||setup();}
- function status(){const s=session?('Connesso: '+(session.user.email||session.user.id)):'Non autenticato';$('nw-status').textContent=s;}
+ function status(){const s=(isIsolatedPreview?'Preview isolata · ':'')+(session?('Connesso: '+(session.user.email||session.user.id)):'Non autenticato');$('nw-status').textContent=s;}
  $('nw-config').onclick=()=>{try{setup();say('Configurazione salvata. Ora accedi con il tuo account Supabase.');}catch(e){say(e.message)}};
  $('nw-recover').onclick=async()=>{try{const email=$('nw-email').value.trim();if(!email)throw new Error('Inserisci prima la tua email.');const c=requireClient();const redirectTo=window.location.origin+'/nextway-reset-password.html';const {error}=await c.auth.resetPasswordForEmail(email,{redirectTo});if(error)throw error;say('Richiesta inviata. Controlla la tua email e apri il link da questo stesso browser.');}catch(e){say('Recupero password non riuscito: '+e.message)}};
  $('nw-login').onclick=async()=>{try{const c=requireClient();const {data,error}=await c.auth.signInWithPassword({email:$('nw-email').value.trim(),password:$('nw-password').value});if(error)throw error;session=data.session;activateLocalArchive(session.user.id);$('nw-password').value='';status();refreshOrgActivityVisibility();say('Accesso effettuato. Archivio personale caricato. Caricamento workspace autorizzati…');try{await loadSearchWorkspaces(c,session.user.id);say('Accesso effettuato. Archivio personale e workspace autorizzati caricati. Gli archivi legacy non associati a un profilo restano separati.');await resumePendingSync();}catch(workspaceError){say('Accesso effettuato, ma caricamento workspace o ripresa non riusciti: '+workspaceError.message);}}catch(e){say('Accesso non riuscito: '+e.message)}};
