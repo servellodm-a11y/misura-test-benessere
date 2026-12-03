@@ -19,6 +19,10 @@ assert.match(migration, /before insert or update or delete on public\.%I/i);
 assert.match(migration, /nextway_leads_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /nextway_setter_access[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /nextway_conversion_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_lead_activities_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_setter_appointments[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_workspace_memberships_self_read[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /function public\.nextway_get_staged_setter_output[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /function public\.nextway_finalize_conversion_activation[\s\S]*?sponsor_id = coalesce\(sponsor_id, r\.sponsor_profile_id\),\s*active = true/i);
 assert.match(migration, /insert into public\.profiles \(id, email, full_name, role, sponsor_id, active\)[\s\S]*?r\.sponsor_profile_id, true/i);
 
