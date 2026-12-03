@@ -19,7 +19,7 @@
         #nw-setter input,#nw-setter select,#nw-setter textarea{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
         #nw-setter input[type=checkbox]{display:inline-block;width:auto;padding:0;margin:0 8px 0 0}
         #nw-setter button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:white;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
-        #nw-setter button.secondary{background:#edf1f8;color:#263650}
+        #nw-setter button.secondary{background:#e8efff;color:#1746a2;border:1px solid #9db6ed}
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
@@ -336,9 +336,12 @@
           .filter(Boolean).join(' · ');
         select.add(new Option(label, row.id));
       });
+      const excludedCount = (data || []).length - available.length;
       say(available.length
         ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
-        : 'Nessuna conversazione aperta presente. Puoi crearne una dal modulo qui sotto.');
+        : excludedCount
+          ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
+          : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
     }
 
     async function generateDraft(conversationId, goal) {
@@ -414,9 +417,22 @@
       }
     }
 
-    $('nwst-refresh').addEventListener('click', async () => {
-      try { say('Caricamento conversazioni…'); await loadConversations(); }
-      catch (error) { say('Impossibile caricare le conversazioni: ' + error.message); }
+    const refreshButton = $('nwst-refresh');
+    refreshButton.addEventListener('click', async () => {
+      if (refreshButton.disabled) return;
+      refreshButton.disabled = true;
+      refreshButton.textContent = 'Aggiornamento…';
+      refreshButton.setAttribute('aria-busy', 'true');
+      say('Aggiornamento dell’elenco conversazioni in corso…');
+      try {
+        await loadConversations();
+      } catch (error) {
+        say('Impossibile caricare le conversazioni: ' + error.message);
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.removeAttribute('aria-busy');
+        refreshButton.textContent = 'Aggiorna conversazioni';
+      }
     });
     $('nwst-generate').addEventListener('click', async () => {
       try { await generateDraft($('nwst-conversation').value, $('nwst-goal').value); }
