@@ -40,6 +40,11 @@ assert.match(edge, /if \(knowledgeSearchFailed\)[\s\S]*?Generazione sospesa per 
 assert.match(edge, /if \(budgetError \|\| !budget\)[\s\S]*?Generazione sospesa per sicurezza/);
 assert.match(edge, /if \(!budget\.allowed\)[\s\S]*?Budget mensile NEXTWAY AI raggiunto/);
 
+assert.match(edge, /error_code: "attempt_already_reserved"/);
+assert.match(edge, /remainingUsd >= reservationUsd/);
+assert.match(ui, /response\.status === 409 && payload\.error_code !== 'attempt_already_reserved'/);
+
+
 assert.match(edge, /identity_check,\s*verified_at,\s*qualification/);
 assert.match(edge, /Verifica prima l'identità del prospect e registra la data di verifica nel CRM/);
 
