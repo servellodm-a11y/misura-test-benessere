@@ -204,6 +204,17 @@ Deno.serve(async (req) => {
       return respond({ error: "Utente non autorizzato" }, 401, responseOrigin);
     }
 
+    const { data: accountProfile, error: accountProfileError } = await supabase
+      .from("profiles")
+      .select("active")
+      .eq("id", auth.user.id)
+      .maybeSingle();
+    if (accountProfileError || !accountProfile || accountProfile.active !== true) {
+      return respond({
+        error: "Account in attesa di approvazione da parte di un amministratore.",
+      }, 403, responseOrigin);
+    }
+
     const contentLength = Number(req.headers.get("content-length") ?? 0);
     if (contentLength > 16_384) {
       return respond({ error: "Richiesta troppo grande" }, 413, responseOrigin);
