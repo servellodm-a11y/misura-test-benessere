@@ -604,6 +604,7 @@ Deno.serve(async (req) => {
             ? ["en", "it"]
             : [knowledgeLanguageCode];
           const knowledgeRows: Array<Record<string, unknown>> = [];
+          let knowledgeSearchFailed = false;
           for (const searchLanguage of searchLanguages) {
             const knowledgeResponses = await Promise.all(
               knowledgeModuleKeys.map((moduleKey) => supabase.rpc(
@@ -619,6 +620,7 @@ Deno.serve(async (req) => {
             );
             for (const response of knowledgeResponses) {
               if (response.error) {
+                knowledgeSearchFailed = true;
                 logSafeFailure("Workspace knowledge search failed", response.error);
                 continue;
               }
@@ -627,6 +629,11 @@ Deno.serve(async (req) => {
               }
             }
             if (knowledgeRows.length > 0) break;
+          }
+          if (knowledgeSearchFailed) {
+            return respond({
+              error: "Knowledge Base del workspace temporaneamente non disponibile. Generazione sospesa per evitare una proposta basata su riferimenti incompleti.",
+            }, 503, responseOrigin);
           }
           const seenChunks = new Set<string>();
           approvedKnowledgeContext = knowledgeRows
