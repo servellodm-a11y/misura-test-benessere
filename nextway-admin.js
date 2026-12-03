@@ -230,7 +230,42 @@
       const result = await adminAction({ action: "list_profiles" });
       state.profiles = result.profiles || [];
       renderProfiles();
-      status("Profili caricati: " + state.profiles.length + " (massimo 500).");
+      renderProfileApprovals();
+      const pending = state.profiles.filter((profile) => profile.active !== true).length;
+      status("Profili caricati: " + state.profiles.length + " · account in attesa: " + pending + " (massimo 500).");
+    }
+
+    function renderProfileApprovals() {
+      const target = $("profile-approval-list");
+      target.replaceChildren();
+      const pending = state.profiles.filter((profile) => profile.active !== true);
+      if (!pending.length) {
+        target.append(node("p", "Nessun account in attesa di approvazione."));
+        return;
+      }
+      pending.forEach((profile) => {
+        const item = node("div", undefined, "item");
+        item.append(node("strong", profile.name || "Profilo senza nome"));
+        item.append(node("p", "Email: " + (profile.email || "non disponibile") + " · Ruolo account: " + profile.role, "muted"));
+        item.append(node("p", "ID: " + profile.id, "muted"));
+        const approve = node("button", "Approva account", "btn");
+        approve.type = "button";
+        approve.addEventListener("click", async () => {
+          const identity = profile.email || profile.name || profile.id;
+          if (!confirm("Confermi l'approvazione dell'account " + identity + "? È richiesta l'email già confermata. L'operazione non assegna workspace o membership.")) return;
+          approve.disabled = true;
+          try {
+            await adminAction({ action: "set_profile_active", user_id: profile.id, active: true });
+            await loadProfiles();
+            status("Account approvato. L'accesso ai workspace resta da autorizzare separatamente.");
+          } catch (error) {
+            status("Approvazione non completata: " + error.message);
+            approve.disabled = false;
+          }
+        });
+        item.append(approve);
+        target.append(item);
+      });
     }
 
     function renderProfiles() {
@@ -239,9 +274,10 @@
       const filter = $("profile-filter").value.trim().toLocaleLowerCase("it");
       select.replaceChildren(new Option("Seleziona profilo già registrato", ""));
       state.profiles.filter((profile) =>
-        (profile.name + " " + profile.id + " " + profile.role).toLocaleLowerCase("it").includes(filter)
+        (profile.name + " " + profile.email + " " + profile.id + " " + profile.role).toLocaleLowerCase("it").includes(filter)
       ).forEach((profile) => {
-        select.add(new Option(profile.name + " · " + profile.role + " · " + profile.id.slice(0, 8), profile.id));
+        const accountStatus = profile.active === true ? "attivo" : "in attesa";
+        select.add(new Option(profile.name + " · " + profile.role + " · " + accountStatus + " · " + profile.id.slice(0, 8), profile.id));
       });
       if (state.profiles.some((profile) => profile.id === previous)) select.value = previous;
     }
