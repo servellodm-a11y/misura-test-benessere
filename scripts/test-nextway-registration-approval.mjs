@@ -20,6 +20,15 @@ assert.match(migration, /nextway_leads_insert_owner_or_admin[\s\S]*?nextway_is_p
 assert.match(migration, /nextway_setter_access[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /nextway_conversion_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /nextway_lead_activities_insert_owner_or_admin[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /drop policy if exists nextway_lead_activities_workspace_scope on public\.nextway_lead_activities/i);
+assert.match(migration, /drop policy if exists nextway_lead_audit_logs_workspace_scope on public\.nextway_lead_audit_logs/i);
+assert.match(migration, /nextway_lead_activities_workspace_select[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_lead_activities_workspace_insert[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_lead_activities_workspace_update[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_lead_activities_workspace_delete[\s\S]*?nextway_is_profile_active/i);
+assert.match(migration, /nextway_lead_audit_logs_workspace_select[\s\S]*?nextway_is_profile_active/i);
+assert.doesNotMatch(migration, /create policy nextway_lead_activities_workspace_scope/i);
+assert.doesNotMatch(migration, /create policy nextway_lead_audit_logs_workspace_scope/i);
 assert.match(migration, /nextway_setter_appointments[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /nextway_workspace_memberships_self_read[\s\S]*?nextway_is_profile_active/i);
 assert.match(migration, /function public\.nextway_get_staged_setter_output[\s\S]*?nextway_is_profile_active/i);
