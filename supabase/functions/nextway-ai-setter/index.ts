@@ -674,6 +674,19 @@ Deno.serve(async (req) => {
         return respond({ error: "Controllo del budget AI temporaneamente non disponibile. Generazione sospesa per sicurezza." }, 503, responseOrigin);
       }
       if (!budget.allowed) {
+        const remainingUsd = Number(budget.remaining_usd);
+        const reservationUsd = Number(budget.reservation_usd);
+        // A request_id already reserved is intentionally not charged twice.
+        // Distinguish it from a genuinely exhausted monthly budget when there
+        // is still enough headroom for another reservation.
+        if (Number.isFinite(remainingUsd) && Number.isFinite(reservationUsd)
+          && reservationUsd > 0 && remainingUsd >= reservationUsd) {
+          return respond({
+            error: "Questa richiesta ha già una prenotazione AI. Il tentativo precedente potrebbe essere stato fatturato: verifica prima il registro consumi. Per un nuovo tentativo consapevole, avvia una nuova richiesta.",
+            error_code: "attempt_already_reserved",
+            remaining_usd: budget.remaining_usd,
+          }, 409, responseOrigin);
+        }
         return respond({
           error: "Budget mensile NEXTWAY AI raggiunto. Aumenta il limite dal controllo amministrativo per riprendere le generazioni.",
           monthly_budget_usd: budget.monthly_budget_usd,
