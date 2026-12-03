@@ -548,3 +548,31 @@ Prerequisiti: applicare in ambiente di test la migrazione 20261112030000_nextway
 ### Limiti di collaudo
 
 La migrazione e l'integrazione Edge Function sono preparate nel branch, ma non applicate/distribuite. I test sopra sono requisiti di collaudo, non risultati già ottenuti. La verifica statica del repository non dimostra il comportamento runtime di PostgreSQL, membership, RLS o OpenAI.
+
+
+## Test budget mensile e registro consumi GPT-6 Luna
+
+Prerequisiti: credito API OpenAI effettivamente disponibile, autorizzazione esplicita per una singola generazione controllata, migrazioni budget applicate e Edge Function aggiornata nell'ambiente di test. Non eseguire questo test prima di tali condizioni.
+
+- [ ] Prima della chiamata, verificare tramite account platform_admin: modello `gpt-6-luna`, budget mensile USD 5, prenotazione prudenziale USD 0,05, eventi mensili e residuo.
+- [ ] Prospect non verificato: HTTP 409; nessun claim di generazione, nessuna prenotazione budget e nessuna richiesta OpenAI.
+- [ ] Prospect verificato ma budget disabilitato o RPC budget indisponibile: fail-closed, nessuna richiesta OpenAI.
+- [ ] Budget residuo inferiore alla prenotazione: HTTP 402 e nessuna richiesta OpenAI.
+- [ ] Singola generazione autorizzata: una sola prenotazione per request_id, una sola chiamata provider e una sola bozza; verificare input_tokens, output_tokens, cached_input_tokens e actual_cost_usd quando il provider restituisce usage.
+- [ ] Ripetizione della stessa chiave con output già staged: recupero output senza nuova prenotazione e senza seconda chiamata OpenAI.
+- [ ] Ripetizione della stessa chiave senza output staged ma con prenotazione già esistente: deve essere bloccata dal vincolo univoco request_id; non deve creare una seconda prenotazione o una seconda chiamata a pagamento.
+- [ ] Due richieste concorrenti con la stessa chiave: una sola claim e una sola prenotazione; verificare il vincolo univoco e il lock sulla riga di configurazione budget.
+- [ ] Due richieste concorrenti con chiavi diverse: il lock sulla configurazione deve impedire il superamento del tetto mensile tramite prenotazioni simultanee.
+- [ ] Errore HTTP del provider o timeout dopo la prenotazione: l'evento resta `reserved` e continua a occupare la quota prudenziale; non presumere un rimborso automatico.
+- [ ] Risposta provider senza oggetto usage valido: evento non settled, prenotazione conservata; segnalare la discrepanza per revisione amministrativa.
+- [ ] RPC di registrazione usage fallita: la bozza può completarsi ma l'evento resta `reserved`; verificare log privacy-safe e riconciliazione amministrativa prima di altri tentativi.
+- [ ] Verificare che un utente autenticato non amministratore non possa leggere il riepilogo budget, modificare il tetto o accedere direttamente alla tabella eventi.
+- [ ] Verificare che `nextway_record_ai_usage` accetti soltanto il proprietario dell'evento, rifiuti token negativi o oltre i limiti e non modifichi una registrazione già settled.
+- [ ] Verificare che il budget mensile sia calcolato sulle prenotazioni UTC del mese e che il residuo non diventi negativo.
+- [ ] Confrontare actual_cost_usd del ledger con usage del provider; la prenotazione USD 0,05 è un tetto prudenziale applicativo per tentativo, non il costo effettivo e non un limite imposto da OpenAI.
+
+### Interpretazione del registro
+
+`reserved` significa che l'applicazione ha accantonato USD 0,05 prima della chiamata provider. Se la chiamata fallisce, scade o il provider non restituisce usage, la prenotazione resta conteggiata nel tetto mensile e non viene rimborsata automaticamente. `settled` significa che i token sono stati registrati e il costo effettivo stimato è stato calcolato usando i prezzi memorizzati nell'evento. Il tetto di USD 5 è quindi un limite prudenziale applicativo sulle prenotazioni, non un hard cap di fatturazione OpenAI.
+
+Nessun test di questo paragrafo è considerato superato senza una generazione autorizzata e una verifica del ledger nell'ambiente effettivo.
