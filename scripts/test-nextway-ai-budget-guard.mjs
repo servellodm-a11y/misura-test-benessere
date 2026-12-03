@@ -30,6 +30,11 @@ assert.match(migration, /v_reserved \+ v_config\.reservation_usd > v_config\.mon
 assert.match(migration, /create or replace function public\.nextway_record_ai_usage/);
 assert.match(migration, /actual_cost_usd = v_actual_cost/);
 assert.match(migration, /create or replace function public\.nextway_set_ai_monthly_budget/);
+const budgetSetterStart = migration.indexOf("create or replace function public.nextway_set_ai_monthly_budget");
+const budgetSetterEnd = migration.indexOf("$;", budgetSetterStart);
+const budgetSetterBody = migration.slice(budgetSetterStart, budgetSetterEnd);
+assert.ok(budgetSetterBody.includes("perform 1 from public.nextway_ai_budget_config where id = 1 for update"), "budget changes must lock the same config row as reservations");
+assert.ok(budgetSetterBody.indexOf("for update") < budgetSetterBody.indexOf("select coalesce(sum(reservation_usd)"), "budget reservation total must be read after acquiring the config lock");
 assert.match(migration, /not public\.nextway_is_platform_admin\(\)/);
 assert.match(migration, /p_budget_usd > 500/);
 assert.match(migration, /grant execute on function public\.nextway_reserve_ai_budget\(uuid,uuid,uuid,text\) to authenticated/);
