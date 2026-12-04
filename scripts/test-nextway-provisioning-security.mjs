@@ -7,8 +7,8 @@ const cloud = read("../nextway-cloud.js");
 
 const authHeader = fn.indexOf('req.headers.get("authorization")');
 const userVerification = fn.indexOf("caller.auth.getUser(token)");
-const roleLookup = fn.indexOf('.from("profiles").select("role")');
-const roleGate = fn.indexOf('profile?.role !== "platform_admin"');
+const roleLookup = fn.indexOf('.from("profiles").select("role,active")');
+const roleGate = fn.indexOf('profile?.role !== "platform_admin" || profile?.active !== true');
 const claim = fn.indexOf('"nextway_claim_conversion_activation"');
 const invite = fn.indexOf("inviteUserByEmail");
 const finalize = fn.indexOf('"nextway_finalize_conversion_activation"');

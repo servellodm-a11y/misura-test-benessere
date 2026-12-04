@@ -18,18 +18,28 @@ assert.equal(leadPayload({ category: 'unknown_category' }).category, null,
   'unknown categories must fail closed instead of becoming potential partners');
 assert.equal(leadPayload({ qualification: 'Qualificato' }).qualification, 'Da approfondire',
   'qualified records must be sent to the database only as Da approfondire before the review RPC');
-const baseLead={category:'potential_partner',qualification:'Da approfondire',identity_check:'pending',fit:0,activity:0,presence:0,interest:0,approach:0,manual_review_confirmed:false};
+const baseLead={category:'potential_partner',qualification:'Da approfondire',identity_check:'pending',verified_at:'',fit:0,activity:0,presence:0,interest:0,approach:0,manual_review_confirmed:false};
 assert.equal(leadSyncReadiness({...baseLead,category:'research_result'}),'category_requires_manual_review');
-assert.equal(leadSyncReadiness(baseLead),'ready',
-  'a manually categorized prospect may sync before qualification as Da approfondire');
-const qualified={...baseLead,qualification:'Qualificato',identity_check:'confirmed',fit:30,activity:10,presence:10,interest:5,approach:5,manual_review_confirmed:true};
+assert.equal(leadSyncReadiness(baseLead),'identity_verification_required',
+  'a manually categorized prospect must remain local until identity and verification date are confirmed');
+const verifiedLead={...baseLead,identity_check:'confirmed',verified_at:'2026-12-02',category_manual_confirmed:true};
+assert.equal(leadSyncReadiness(verifiedLead),'ready',
+  'a manually categorized and identity-confirmed prospect may sync before commercial qualification');
+assert.equal(leadSyncReadiness({...verifiedLead,category_manual_confirmed:false}),'category_requires_manual_review',
+  'an AI-suggested category must not satisfy the explicit manual category gate');
+assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'not-a-date'}),'identity_verification_required',
+  'an invalid verification date must block CRM synchronization');
+assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'2026-02-31'}),'identity_verification_required',
+  'a calendar-impossible date must block CRM synchronization');
+const qualified={...verifiedLead,qualification:'Qualificato',fit:30,activity:10,presence:10,interest:5,approach:5,manual_review_confirmed:true};
 assert.equal(leadSyncReadiness(qualified),'ready',
   'qualified sync requires identity, score >=50 and an explicit human-review confirmation');
 assert.equal(leadSyncReadiness({...qualified,manual_review_confirmed:false}),'manual_review_required');
-assert.equal(leadSyncReadiness({...qualified,identity_check:'pending'}),'manual_review_required');
+assert.equal(leadSyncReadiness({...qualified,identity_check:'pending'}),'identity_verification_required',
+  'identity verification is a prerequisite and must fail before the commercial qualification review gate');
 assert.equal(leadSyncReadiness({...qualified,fit:10,activity:0,presence:0,interest:0,approach:0}),'manual_review_required');
 
-const syncStart = cloud.indexOf('async function syncLocal()');
+const syncStart = cloud.indexOf('async function syncLocal(recordIds=null)');
 const syncEnd = cloud.indexOf('async function pullCloud()', syncStart);
 assert.ok(syncStart >= 0 && syncEnd > syncStart, 'syncLocal and pullCloud must exist');
 const sync = cloud.slice(syncStart, syncEnd);

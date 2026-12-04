@@ -7,8 +7,65 @@
     if (!cloud) return;
 
     const $ = (id) => document.getElementById(id);
-    const state = { workspaces: [], profiles: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
+    const state = { workspaces: [], profiles: [], pendingAccounts: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
     const status = (message) => { $("admin-status").textContent = message; };
+    function money(value) {
+      return new Intl.NumberFormat("it-IT", { style: "currency", currency: "USD" }).format(Number(value || 0));
+    }
+
+    async function loadAiBudget() {
+      const button = $("ai-budget-refresh");
+      const summary = $("ai-budget-summary");
+      const metrics = $("ai-budget-metrics");
+      const alerts = $("ai-budget-alerts");
+      if (!button || !summary || !metrics || !alerts) return;
+      button.disabled = true;
+      summary.textContent = "Lettura budget in corso…";
+      metrics.textContent = "Connessione al registro amministrativo.";
+      alerts.replaceChildren();
+      try {
+        const { c } = await session();
+        const { data, error } = await c.rpc("nextway_get_ai_budget_status");
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        if (!row) throw new Error("La RPC non ha restituito uno stato budget.");
+        const budget = Number(row.monthly_budget_usd || 0);
+        const reserved = Number(row.reserved_monthly_usd || 0);
+        const actual = Number(row.actual_cost_monthly_usd || 0);
+        const remaining = Number(row.remaining_usd || 0);
+        const generations = Number(row.generations_monthly || 0);
+        const percentage = budget > 0 ? Math.min(100, (reserved / budget) * 100) : 0;
+        summary.textContent = percentage >= 100 ? "Budget prenotato esaurito" : "Utilizzo del budget: " + percentage.toFixed(1) + "%";
+        metrics.textContent = [
+          "Modello: " + String(row.model || "non disponibile"),
+          "Budget mensile: " + money(budget),
+          "Importo prenotato: " + money(reserved),
+          "Costo provider registrato: " + money(actual),
+          "Disponibilità residua: " + money(remaining),
+          "Tentativi registrati nel mese: " + generations
+        ].join("\n");
+        const thresholds = [
+          { value: 100, title: "Soglia 100% raggiunta", detail: "La quota mensile risulta interamente prenotata. Il controllo budget deve bloccare nuove generazioni." },
+          { value: 80, title: "Attenzione: soglia 80% raggiunta", detail: "Resta meno del 20% del budget mensile disponibile." },
+          { value: 50, title: "Avviso: soglia 50% raggiunta", detail: "È stata utilizzata almeno metà della quota mensile." }
+        ];
+        const reached = thresholds.find(item => percentage >= item.value);
+        if (reached) {
+          const alert = node("p", reached.title + " · " + reached.detail, "status");
+          alert.setAttribute("role", "alert");
+          alerts.append(alert);
+        } else {
+          alerts.append(node("p", "Nessuna soglia di avviso raggiunta.", "muted"));
+        }
+        alerts.append(node("p", "Le soglie si basano sulle prenotazioni prudenziali, non sul costo provider effettivo. Gli avvisi si aggiornano all'apertura o al refresh del pannello.", "muted"));
+      } catch (error) {
+        summary.textContent = "Stato budget non disponibile.";
+        metrics.textContent = "Lettura non riuscita: " + error.message + ". Verifica sessione platform_admin e RPC.";
+      } finally {
+        button.disabled = false;
+      }
+    }
+
 
     function node(tag, text, className) {
       const element = document.createElement(tag);
@@ -21,11 +78,26 @@
       return cloud.active();
     }
 
+    async function fetchWithTimeout(url, options, label) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
+      try {
+        return await fetch(url, { ...(options || {}), signal: controller.signal });
+      } catch (error) {
+        if (error?.name === "AbortError") {
+          throw new Error((label || "Richiesta") + " senza risposta entro 30 secondi. Riprova dopo aver verificato la connessione.");
+        }
+        throw error;
+      } finally {
+        clearTimeout(timeoutId);
+      }
+    }
+
     async function adminAction(payload) {
       const { c, s: initialSession } = await session();
       const cfg = cloud.getConfig();
       const invoke = async (accessToken) => {
-        const response = await fetch(cfg.url + "/functions/v1/nextway-workspace-admin", {
+        const response = await fetchWithTimeout(cfg.url + "/functions/v1/nextway-workspace-admin", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -33,7 +105,7 @@
             "apikey": cfg.key
           },
           body: JSON.stringify(payload)
-        });
+        }, "Operazione amministrativa");
         const result = await response.json().catch(() => ({}));
         return { response, result };
       };
@@ -125,6 +197,7 @@
             try {
               await adminAction({ action: "update_workspace", workspace_id: workspace.id, status: "active" });
               await loadWorkspaces();
+        await loadAiBudget();
               status("Workspace attivato.");
             } catch (error) {
               status("Attivazione non completata: " + error.message);
@@ -154,10 +227,51 @@
     }
 
     async function loadProfiles() {
-      const result = await adminAction({ action: "list_profiles" });
-      state.profiles = result.profiles || [];
+      const [profilesResult, pendingResult] = await Promise.all([
+        adminAction({ action: "list_profiles" }),
+        adminAction({ action: "list_pending_accounts" })
+      ]);
+      state.profiles = profilesResult.profiles || [];
+      state.pendingAccounts = pendingResult.accounts || [];
       renderProfiles();
-      status("Profili caricati: " + state.profiles.length + " (massimo 500).");
+      renderProfileApprovals();
+      status("Profili caricati: " + state.profiles.length + " · account in attesa: " + state.pendingAccounts.length + " (massimo 200).");
+    }
+
+    function renderProfileApprovals() {
+      const target = $("profile-approval-list");
+      target.replaceChildren();
+      if (!state.pendingAccounts.length) {
+        target.append(node("p", "Nessun account in attesa di approvazione."));
+        return;
+      }
+      state.pendingAccounts.forEach((profile) => {
+        const item = node("div", undefined, "item");
+        item.append(node("strong", profile.name || "Profilo senza nome"));
+        item.append(node("p", "Email: " + (profile.masked_email || "non disponibile") + " · " + (profile.email_confirmed ? "email confermata" : "email non ancora confermata") + " · Ruolo account: " + profile.role, "muted"));
+        item.append(node("p", "ID: " + profile.id, "muted"));
+        if (!profile.email_confirmed) {
+          item.append(node("p", "L'account potrà essere approvato soltanto dopo la conferma dell'indirizzo email.", "muted"));
+        } else {
+          const approve = node("button", "Approva account", "btn");
+          approve.type = "button";
+          approve.addEventListener("click", async () => {
+            const identity = profile.masked_email || profile.name || profile.id;
+            if (!confirm("Confermi l'approvazione dell'account " + identity + "? L'operazione non assegna workspace o membership.")) return;
+            approve.disabled = true;
+            try {
+              await adminAction({ action: "set_profile_active", user_id: profile.id, active: true });
+              await loadProfiles();
+              status("Account approvato. L'accesso ai workspace resta da autorizzare separatamente.");
+            } catch (error) {
+              status("Approvazione non completata: " + error.message);
+              approve.disabled = false;
+            }
+          });
+          item.append(approve);
+        }
+        target.append(item);
+      });
     }
 
     function renderProfiles() {
@@ -165,7 +279,8 @@
       const previous = select.value;
       const filter = $("profile-filter").value.trim().toLocaleLowerCase("it");
       select.replaceChildren(new Option("Seleziona profilo già registrato", ""));
-      state.profiles.filter((profile) =>
+      const pendingIds = new Set(state.pendingAccounts.map((profile) => profile.id));
+      state.profiles.filter((profile) => !pendingIds.has(profile.id) &&
         (profile.name + " " + profile.id + " " + profile.role).toLocaleLowerCase("it").includes(filter)
       ).forEach((profile) => {
         select.add(new Option(profile.name + " · " + profile.role + " · " + profile.id.slice(0, 8), profile.id));
@@ -696,23 +811,26 @@
       let duplicates = 0;
       let pending = 0;
       try {
-        const manifestResponse = await fetch("/docs/companies/zinzino/knowledge/import-manifest.v1.json", { cache: "no-store" });
+        target.textContent = "Verifica manifest e 7 documenti in corso…";
+        const manifestResponse = await fetchWithTimeout("/docs/companies/zinzino/knowledge/import-manifest.v1.json", { cache: "no-store" }, "Manifesto Zinzino");
         if (!manifestResponse.ok) throw new Error("Manifesto di importazione non disponibile (HTTP " + manifestResponse.status + ").");
         const manifest = await manifestResponse.json();
         if (manifest.schema_version !== 1 || manifest.workspace_key !== "zinzino-italia" ||
-            manifest.language_code !== "it" || !Array.isArray(manifest.documents) ||
-            manifest.documents.length !== 8) {
-          throw new Error("Manifesto Zinzino non valido o incompleto: attesi esattamente 8 documenti italiani.");
+            !["it", "en"].includes(manifest.language_code) ||
+            manifest.import_policy?.approval_status !== "pending" ||
+            manifest.import_policy?.deduplicate_by_content_sha256 !== true ||
+            !Array.isArray(manifest.documents) || manifest.documents.length !== 7) {
+          throw new Error("Manifesto Zinzino non valido o incompleto: attesi esattamente 7 documenti IT/EN.");
         }
         const documents = await Promise.all(manifest.documents.map(async (item) => {
           if (!/^[a-z0-9-]+\.md$/.test(item.file) ||
               !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(item.module_key) ||
-              item.source_type !== "training_material" || item.language_code && item.language_code !== "it" ||
+              item.source_type !== "training_material" || item.language_code && !["it", "en"].includes(item.language_code) ||
               typeof item.title !== "string" || !item.title.trim() ||
               typeof item.source_reference !== "string" || !/^https:\/\//.test(item.source_reference)) {
             throw new Error("Metadati non validi nel manifesto per " + String(item.file || "documento") + ".");
           }
-          const response = await fetch("/docs/companies/zinzino/knowledge/" + item.file, { cache: "no-store" });
+          const response = await fetchWithTimeout("/docs/companies/zinzino/knowledge/" + item.file, { cache: "no-store" }, "Documento " + item.file);
           if (!response.ok) throw new Error("Documento " + item.file + " non disponibile (HTTP " + response.status + ").");
           const content = await response.text();
           if (!content.trim() || content.length > 500000) throw new Error("Contenuto vuoto o oltre il limite per " + item.file + ".");
@@ -725,7 +843,7 @@
         if (!initialSession?.access_token) throw new Error("Sessione amministrativa assente. Accedi nuovamente.");
         let accessToken = initialSession.access_token;
         const ingest = async (payload) => {
-          const invoke = async () => fetch(cfg.url + "/functions/v1/nextway-knowledge-ingest", {
+          const invoke = async () => fetchWithTimeout(cfg.url + "/functions/v1/nextway-knowledge-ingest", {
             method: "POST",
             headers: {
               "Authorization": "Bearer " + accessToken,
@@ -733,7 +851,7 @@
               "Content-Type": "application/json"
             },
             body: JSON.stringify(payload)
-          });
+          }, "Importazione " + payload.title);
           let response = await invoke();
           if (response.status === 401) {
             const { data, error } = await c.auth.refreshSession();
@@ -754,7 +872,7 @@
             module_key: item.module_key,
             title: item.title,
             source_type: item.source_type,
-            language_code: "it",
+            language_code: item.language_code || manifest.language_code,
             source_reference: item.source_reference,
             version_label: item.version_label || null,
             valid_from: item.valid_from || null,
@@ -825,7 +943,7 @@
           p_workspace_id: workspace.id,
           p_query: query,
           p_module_key: $("knowledge-upload").elements.namedItem("module_key").value.trim() || workspace.workspace_key.slice(0, 64),
-          p_language_code: "it",
+          p_language_code: $("knowledge-language").value === "en" ? "en" : "it",
           p_limit: 5
         });
         if (error) throw error;
@@ -847,6 +965,8 @@
         button.disabled = false;
       }
     });
+
+    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);
 
     (async () => {
       try {

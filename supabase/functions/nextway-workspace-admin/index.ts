@@ -17,10 +17,16 @@ const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
   "https://misura-test-benessere.pages.dev",
+  "https://a1762919.misura-test-benessere.pages.dev",
+  "https://1bd94471.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
 ])];
 const keyPattern = /^[a-z0-9][a-z0-9_-]{1,79}$/;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_BODY_BYTES = 100_000;
+// Workspace commercial seed includes the structured Customer/Partner catalog (~183 KB).
+// Keep the request ceiling above the 250 KB client-side schema limit, with JSON overhead.
+const MAX_BODY_BYTES = 300_000;
 
 function respond(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
@@ -37,6 +43,12 @@ function validText(value: unknown, min: number, max: number): value is string {
 }
 function validObject(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function maskEmail(value: unknown): string | null {
+  if (typeof value !== "string" || !value.includes("@")) return null;
+  const [local, domain] = value.split("@");
+  if (!local || !domain) return null;
+  return local.slice(0, 1) + "***@" + domain;
 }
 
 Deno.serve(async (req) => {
@@ -88,11 +100,48 @@ Deno.serve(async (req) => {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Sessione non valida" }, 401, origin);
     const { data: profile, error: profileError } = await admin.from("profiles")
-      .select("role").eq("id", authData.user.id).maybeSingle();
+      .select("role,active").eq("id", authData.user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (profile?.role !== "platform_admin") return respond({ error: "Operazione riservata a platform_admin" }, 403, origin);
+    if (profile?.role !== "platform_admin" || profile?.active !== true) {
+      return respond({ error: "Operazione riservata a un account platform_admin attivo" }, 403, origin);
+    }
 
     const action = body.action;
+    if (action === "set_profile_active") {
+      if (typeof body.user_id !== "string" || !uuidPattern.test(body.user_id) ||
+          typeof body.active !== "boolean") {
+        return respond({ error: "user_id o stato account non validi" }, 400, origin);
+      }
+      if (body.user_id === authData.user.id && body.active === false) {
+        return respond({ error: "Non puoi sospendere il tuo account amministratore dalla stessa sessione." }, 409, origin);
+      }
+
+      const { data: targetProfile, error: targetProfileError } = await admin.from("profiles")
+        .select("id,role,active").eq("id", body.user_id).maybeSingle();
+      if (targetProfileError) throw targetProfileError;
+      if (!targetProfile) return respond({ error: "Profilo non trovato" }, 404, origin);
+      if (targetProfile.role === "platform_admin") {
+        return respond({ error: "Lo stato degli account platform_admin non può essere modificato da questa procedura." }, 409, origin);
+      }
+
+      if (body.active === true) {
+        const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(body.user_id);
+        if (authUserError || !authUser.user) return respond({ error: "Account Auth non trovato" }, 404, origin);
+        if (!authUser.user.email_confirmed_at && !authUser.user.confirmed_at) {
+          return respond({ error: "L'utente deve prima confermare il proprio indirizzo email." }, 409, origin);
+        }
+      }
+
+      const { data: updatedProfile, error: updateProfileError } = await admin.from("profiles")
+        .update({ active: body.active })
+        .eq("id", body.user_id)
+        .select("id,role,active")
+        .maybeSingle();
+      if (updateProfileError) throw updateProfileError;
+      if (!updatedProfile) return respond({ error: "Profilo non aggiornato. Ricarica l'elenco." }, 409, origin);
+      return respond({ success: true, profile: updatedProfile }, 200, origin);
+    }
+
     if (action === "list_workspaces") {
       const { data, error } = await admin.from("nextway_workspaces")
         .select("id,workspace_key,name,partner_name,sector,description,website_url,market_country,language_code,status,settings,created_at,updated_at")
@@ -127,6 +176,29 @@ Deno.serve(async (req) => {
           name: String(profile.full_name || names.get(profile.id) || "Profilo senza nome"),
         })),
       }, 200, origin);
+    }
+
+    if (action === "list_pending_accounts") {
+      const { data: pending, error: pendingError } = await admin.from("profiles")
+        .select("id,role,full_name,active")
+        .eq("active", false)
+        .order("full_name", { ascending: true })
+        .limit(200);
+      if (pendingError) throw pendingError;
+      const accounts = [];
+      for (const item of pending ?? []) {
+        const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(item.id);
+        if (authUserError) throw authUserError;
+        const email = authUser.user?.email ?? null;
+        accounts.push({
+          id: item.id,
+          role: item.role,
+          name: String(item.full_name || "Profilo senza nome"),
+          masked_email: maskEmail(email),
+          email_confirmed: Boolean(authUser.user?.email_confirmed_at || authUser.user?.confirmed_at),
+        });
+      }
+      return respond({ success: true, accounts }, 200, origin);
     }
 
     if (action === "list_memberships") {
@@ -167,10 +239,25 @@ Deno.serve(async (req) => {
         .select("id,status").eq("id", body.workspace_id).maybeSingle();
       if (workspaceError) throw workspaceError;
       if (!workspace) return respond({ error: "Workspace non trovato" }, 404, origin);
-      if (body.membership_status === "active" && workspace.status !== "active") {
-        return respond({ error: "Attiva prima il workspace per attivare una membership" }, 409, origin);
+      // Bootstrap exception: the authenticated platform_admin may activate
+      // only their own first Owner membership while the workspace is still draft.
+      // The invited record must already exist; all other active memberships require
+      // an active workspace. The partial unique owner index remains authoritative.
+      const isBootstrapOwner = body.membership_status === "active" &&
+        workspace.status === "draft" &&
+        body.workspace_role === "workspace_owner" &&
+        body.user_id === authData.user.id;
+      if (body.membership_status === "active" &&
+          workspace.status !== "active" && !isBootstrapOwner) {
+        return respond({ error: "Per attivare questa membership il workspace deve essere attivo. In bozza è consentito solo il bootstrap del proprio Owner." }, 409, origin);
       }
 
+      const { data: targetProfile, error: targetProfileError } = await admin.from("profiles")
+        .select("active").eq("id", body.user_id).maybeSingle();
+      if (targetProfileError) throw targetProfileError;
+      if (!targetProfile || targetProfile.active !== true) {
+        return respond({ error: "L'account deve essere approvato da un amministratore prima di assegnare una membership." }, 409, origin);
+      }
       const { data: authUser, error: userError } = await admin.auth.admin.getUserById(body.user_id);
       if (userError || !authUser.user) {
         return respond({ error: "Utente NEXTWAY non trovato" }, 404, origin);
@@ -192,6 +279,11 @@ Deno.serve(async (req) => {
         if (!existing || !["invited", "active"].includes(existing.membership_status)) {
           return respond({
             error: "Per attivare l'accesso deve esistere una membership invited. Crea prima l'invito."
+          }, 409, origin);
+        }
+        if (isBootstrapOwner && existing.membership_status !== "invited") {
+          return respond({
+            error: "Il bootstrap Owner richiede una membership Owner in stato invited."
           }, 409, origin);
         }
 
@@ -378,6 +470,20 @@ Deno.serve(async (req) => {
         patch.status = body.status;
       }
       if (!Object.keys(patch).length) return respond({ error: "Nessun campo modificabile" }, 400, origin);
+      if (patch.status === "active") {
+        const { data: owner, error: ownerError } = await admin
+          .from("nextway_workspace_memberships")
+          .select("id")
+          .eq("workspace_id", body.workspace_id)
+          .eq("workspace_role", "workspace_owner")
+          .eq("membership_status", "active")
+          .limit(1)
+          .maybeSingle();
+        if (ownerError) throw ownerError;
+        if (!owner) {
+          return respond({ error: "Impossibile attivare il workspace: assegna prima una membership Owner attiva." }, 409, origin);
+        }
+      }
       patch.updated_at = new Date().toISOString();
       const { data, error } = await admin.from("nextway_workspaces").update(patch)
         .eq("id", body.workspace_id).select("id,workspace_key,name,status,updated_at").maybeSingle();

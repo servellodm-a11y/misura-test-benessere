@@ -28,6 +28,14 @@
   <p class="muted">Area riservata a platform_admin. Le operazioni vengono autorizzate nuovamente dal server. Questa pagina non crea account, non invia inviti e non spedisce messaggi.</p>
   <div id="admin-status" class="status" role="status" aria-live="polite">Accedi dalla Connessione centrale per iniziare.</div>
 
+  <section class="panel" id="ai-budget-panel" aria-labelledby="ai-budget-title">
+    <h2 id="ai-budget-title">Budget AI · controllo amministrativo</h2>
+    <p class="muted">Dati letti dal registro Supabase. Gli avvisi sono visualizzati qui quando apri o aggiorni il pannello; non vengono inviate email o notifiche esterne.</p>
+    <div class="row"><strong id="ai-budget-summary">Stato budget non ancora caricato.</strong><button class="btn alt" id="ai-budget-refresh" type="button">Aggiorna budget</button></div>
+    <div id="ai-budget-metrics" class="status" aria-live="polite">Richiede una sessione platform_admin.</div>
+    <div id="ai-budget-alerts" role="status" aria-live="polite"></div>
+  </section>
+
   <section class="panel" id="workspace-readiness-panel">
     <h2>Preflight operativo · sola lettura</h2>
     <p class="muted">Riepilogo dei prerequisiti del workspace selezionato. Questa verifica non modifica dati, non attiva workspace e non pubblica configurazioni.</p>
@@ -73,7 +81,7 @@
       <button class="btn alt" id="load-zinzino-commercial-seed" type="button">Carica configurazione Zinzino</button>
       <span class="muted" id="commercial-config-current">Seleziona un workspace.</span>
     </div>
-    <label>Configurazione commerciale JSON<textarea id="commercial-config-json" maxlength="40000" rows="14" spellcheck="false" placeholder="Carica il modello Zinzino o incolla qui un oggetto JSON commerciale."></textarea></label>
+    <label>Configurazione commerciale JSON<textarea id="commercial-config-json" maxlength="250000" rows="14" spellcheck="false" placeholder="Carica il modello Zinzino o incolla qui un oggetto JSON commerciale."></textarea></label>
     <div class="row">
       <button class="btn" id="save-commercial-config" type="button">Salva configurazione nel workspace</button>
     </div>
@@ -83,6 +91,11 @@
   <section class="panel">
     <h2>3. Membri e ruoli</h2>
     <label>Workspace selezionato<select id="selected-workspace"><option value="">Carica prima i workspace</option></select></label>
+    <div class="item">
+      <strong>Account in attesa di approvazione</strong>
+      <p class="muted">I nuovi account restano inattivi anche dopo la conferma email. L'approvazione abilita l'account ma non assegna ruoli commerciali, workspace o membership.</p>
+      <div id="profile-approval-list" class="muted" aria-live="polite">Aggiorna i profili per controllare le richieste di accesso.</div>
+    </div>
     <div class="grid">
       <label>Profilo già registrato<select id="member-profile"><option value="">Carica i profili</option></select></label>
       <label>Cerca profilo<input id="profile-filter" type="search" placeholder="Filtra per nome o UUID"></label>
@@ -98,7 +111,7 @@
     <h2>4. Knowledge Base</h2>
     <p class="muted">Carica PDF, DOCX o TXT. I documenti vengono indicizzati come pending e non sono utilizzabili dall'assistente finché non vengono approvati.</p>
     <div class="row">
-      <button class="btn alt" id="import-zinzino-knowledge" type="button">Importa pacchetto Zinzino (8 documenti)</button>
+      <button class="btn" id="import-zinzino-knowledge" type="button" aria-describedby="zinzino-knowledge-import-status">Importa pacchetto Zinzino (7 documenti)</button>
       <span class="muted" id="zinzino-knowledge-import-status" aria-live="polite">Importazione multipla dei riferimenti Markdown; tutti i nuovi documenti resteranno pending.</span>
     </div>
     <form id="knowledge-upload">
@@ -106,6 +119,7 @@
         <label>Modulo / area documentale<input name="module_key" required maxlength="64" placeholder="Si propone la chiave del workspace selezionato"></label>
         <label>Titolo documento<input name="title" required maxlength="240"></label>
         <label>Tipo fonte<select name="source_type"><option value="official_document">Documento ufficiale</option><option value="scientific_publication">Pubblicazione scientifica</option><option value="training_material">Materiale formativo</option><option value="faq">FAQ</option><option value="policy">Policy</option><option value="other">Altro</option></select></label>
+        <label>Lingua documento<select name="language_code"><option value="it">Italiano</option><option value="en">English</option></select></label>
         <label>Versione<input name="version_label" maxlength="80" placeholder="Es. 2026-11"></label>
         <label>Valido dal<input name="valid_from" type="date"></label>
         <label>Valido fino al<input name="valid_until" type="date"></label>
@@ -119,6 +133,7 @@
 
   <section class="panel">
     <h2>5. Verifica ricerca Knowledge Base</h2>
+    <label>Lingua ricerca<select id="knowledge-language"><option value="it">Italiano</option><option value="en">English</option></select></label>
     <label>Query<input id="knowledge-query" type="search" maxlength="500" placeholder="Scrivi una domanda da cercare nei documenti approvati"></label>
     <button class="btn" id="knowledge-search" type="button">Cerca nel workspace</button>
     <div id="knowledge-results" class="muted">La ricerca restituisce soltanto contenuti approvati e validi del workspace selezionato.</div>
@@ -154,10 +169,13 @@
   </section>
 
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/nextway-admin-archive-bridge.js"></script>
-<script src="/nextway-cloud.js"></script>
-<script src="/nextway-workspace-commercial-config.js"></script>
-<script src="/nextway-admin.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="/nextway-admin-archive-bridge.js"></script>
+<script defer src="/nextway-public-config.js"></script>
+<script defer src="/nextway-cloud.js"></script>
+<script defer src="/nextway-workspace-commercial-config.js"></script>
+<script defer src="/nextway-admin.js"></script>
+
+<script defer src="/nextway-i18n.js"></script>
 </body>
 </html>

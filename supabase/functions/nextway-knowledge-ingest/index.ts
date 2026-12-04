@@ -16,6 +16,8 @@ const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
   "https://misura-test-benessere.pages.dev",
+  "https://1bd94471.misura-test-benessere.pages.dev",
+  "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
 ])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const modulePattern = /^[a-z0-9][a-z0-9_-]{1,63}$/;
@@ -138,8 +140,8 @@ Deno.serve(async (req) => {
   if (typeof sourceType !== "string" || !allowedSourceTypes.has(sourceType)) {
     return respond({ error: "source_type non valido" }, 400, origin);
   }
-  if (languageCode !== "it") {
-    return respond({ error: "La prima versione della Knowledge Base supporta documenti in italiano (it)" }, 400, origin);
+  if (typeof languageCode !== "string" || !["it", "en"].includes(languageCode)) {
+    return respond({ error: "Lingua non supportata: sono ammessi italiano (it) e inglese (en)" }, 400, origin);
   }
   if (typeof content !== "string" || !content.trim() || content.length > MAX_CONTENT_CHARS) {
     return respond({ error: "Contenuto vuoto o oltre il limite di 500.000 caratteri" }, 400, origin);

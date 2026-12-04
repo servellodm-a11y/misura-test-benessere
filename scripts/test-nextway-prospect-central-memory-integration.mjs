@@ -56,8 +56,18 @@ assert.match(workspaceAdmin, /workspace_key: key,[\s\S]*status: "draft"/,
   "new workspaces must start in draft state and never become searchable automatically");
 assert.match(workspaceAdmin, /if \(!\["draft", "active", "archived"\]\.includes\(String\(body\.status\)\)\)/,
   "workspace activation must use the explicit admin status transition");
-assert.match(workspaceAdmin, /body\.membership_status === "active" && workspace\.status !== "active"/,
-  "a normal membership cannot be activated before its workspace is active");
+assert.match(workspaceAdmin, /body\.membership_status === "active" &&\s*workspace\.status !== "active" && !isBootstrapOwner/,
+  "only the tightly-scoped initial Owner bootstrap may activate while a workspace is draft");
+assert.match(workspaceAdmin, /body\.workspace_role === "workspace_owner" &&\s*body\.user_id === authData\.user\.id/,
+  "draft bootstrap must be limited to the authenticated administrator own Owner membership");
+assert.match(workspaceAdmin, /existing\.membership_status !== "invited"/,
+  "draft Owner bootstrap must start from a previously invited membership");
+assert.match(workspaceAdmin, /Impossibile attivare il workspace/,
+  "workspace activation must fail closed without an active Owner");
+assert.match(workspaceAdmin, /\.eq\("workspace_role", "workspace_owner"\)/,
+  "workspace activation must query the Owner role");
+assert.match(workspaceAdmin, /\.eq\("membership_status", "active"\)/,
+  "workspace activation must query an active Owner membership");
 assert.match(workspaceAdmin, /!authUser\.user\.email_confirmed_at/,
   "normal user membership activation must require a confirmed account");
 assert.match(workspaceAdmin, /!existing \|\| !\["invited", "active"\]\.includes/,
@@ -255,8 +265,8 @@ assert.match(ui, /non contatta persone e non invia messaggi/,
   "the UI must state that no prospect is contacted automatically");
 assert.match(ui, /Le identità e le fonti vengono registrate nella memoria centrale del workspace/,
   "the UI must disclose that identity-only central memory is updated after a search");
-assert.match(ui, /l’acquisizione del prospect nel CRM richiede un tuo clic e la verifica manuale/,
-  "the UI must distinguish central memory from explicit CRM acquisition");
+assert.match(ui, /identità, categoria e sincronizzazione restano soggette a conferma umana/,
+  "the UI must distinguish automatic local capture from human-authorized CRM synchronization");
 assert.doesNotMatch(ui, /I risultati acquisiti vengono salvati solo nel tuo archivio locale/,
   "the UI must not falsely describe central memory writes as local-only");
 assert.doesNotMatch(ui, /non estrae automaticamente profili/,

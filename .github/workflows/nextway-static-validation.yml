@@ -1,10 +1,16 @@
 name: NEXTWAY static validation
+# Includes secure initial Owner bootstrap and lifecycle regression checks.
+# Runs the complete static validation suite on the feature branch.
+# Re-run after tightening Owner activation assertions.
+# Keep localization and restored-session regression checks in the same validation run.
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202]
     paths:
       - "nextway-cloud.js"
+      - "nextway-public-config.js"
+      - "scripts/test-nextway-public-config.mjs"
       - "nextway-setter.js"
       - "supabase/functions/nextway-ai-setter/**"
       - "supabase/functions/nextway-knowledge-ingest/**"
@@ -18,6 +24,13 @@ on:
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
       - "nextway-ai.html"
+      - "nextway-dashboard.html"
+      - "nextway-analisi.html"
+      - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
+      - "nextway-reset-password.html"
+      - "nextway-i18n.js"
+      - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
@@ -41,6 +54,14 @@ on:
       - "scripts/test-nextway-provisioning-security.mjs"
       - "scripts/test-nextway-edge-functions-security.mjs"
       - "scripts/test-nextway-prospect-search-contract.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
+      - "scripts/test-nextway-sync-resume-session.mjs"
+      - "docs/nextway-prospect-automation.md"
+      - "scripts/test-nextway-prospect-review-queue.mjs"
+      - "scripts/test-nextway-followup-automation.mjs"
+      - "scripts/test-nextway-commercial-proposal-drafts.mjs"
+      - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
       - "scripts/test-nextway-prospect-identity-memory-sql.mjs"
@@ -49,6 +70,7 @@ on:
       - "scripts/test-nextway-knowledge-ingest-security.mjs"
       - "scripts/test-nextway-multi-workspace-sql.mjs"
       - "scripts/test-nextway-workspace-admin-security.mjs"
+      - "scripts/test-nextway-workspace-admin-bootstrap.mjs"
       - "scripts/test-nextway-workspace-data-association.mjs"
       - "scripts/test-nextway-workspace-memberships.mjs"
       - "scripts/test-nextway-workspace-scoped-rls.mjs"
@@ -66,7 +88,15 @@ on:
       - "scripts/test-nextway-conversion-workspace-preflight.mjs"
       - "supabase/diagnostics/nextway_conversion_workspace_preflight_readonly.sql"
       - "scripts/test-nextway-setter-workspace-ui.mjs"
+      - "scripts/test-nextway-setter-identity-gate.mjs"
+      - "scripts/test-nextway-self-registration.mjs"
+      - "scripts/test-nextway-registration-approval.mjs"
+      - "scripts/test-nextway-test-record-isolation.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
+      - "scripts/test-nextway-setter-knowledge-context.mjs"
+      - "scripts/test-nextway-ai-budget-guard.mjs"
+      - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
+      - "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql"
       - "scripts/test-nextway-admin-ui.mjs"
       - "scripts/test-nextway-local-cors.mjs"
       - "scripts/test-nextway-local-static.py"
@@ -76,8 +106,18 @@ on:
   pull_request:
     paths:
       - "nextway-cloud.js"
+      - "nextway-public-config.js"
+      - "scripts/test-nextway-public-config.mjs"
+      - ".github/workflows/nextway-static-validation.yml"
       - "nextway-setter.js"
       - "nextway-ai.html"
+      - "nextway-i18n.js"
+      - "nextway-dashboard.html"
+      - "nextway-analisi.html"
+      - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
+      - "nextway-reset-password.html"
+      - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
@@ -104,6 +144,14 @@ on:
       - "scripts/test-nextway-prospect-contactability.mjs"
       - "scripts/test-nextway-prospect-field-evidence.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
+      - "scripts/test-nextway-search-auto-capture.mjs"
+      - "scripts/test-nextway-sync-resume.mjs"
+      - "scripts/test-nextway-sync-resume-session.mjs"
+      - "docs/nextway-prospect-automation.md"
+      - "nextway-cloud.js"
+      - "scripts/test-nextway-prospect-review-queue.mjs"
+      - "scripts/test-nextway-followup-automation.mjs"
+      - "scripts/test-nextway-commercial-proposal-drafts.mjs"
       - "nextway-admin.html"
       - "nextway-admin.js"
       - "supabase/functions/nextway-ai-setter/**"
@@ -139,7 +187,12 @@ on:
       - "scripts/test-nextway-lead-creation-workspace.mjs"
       - "scripts/test-nextway-conversion-workspace-snapshot.mjs"
       - "scripts/test-nextway-setter-workspace-ui.mjs"
+      - "scripts/test-nextway-setter-identity-gate.mjs"
+      - "scripts/test-nextway-test-record-isolation.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
+      - "scripts/test-nextway-setter-knowledge-context.mjs"
+      - "scripts/test-nextway-ai-budget-guard.mjs"
+      - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
       - "scripts/test-nextway-setter-generation-table-isolation.mjs"
       - "scripts/test-nextway-admin-ui.mjs"
       - "scripts/test-nextway-local-cors.mjs"
@@ -178,6 +231,8 @@ jobs:
         run: node scripts/test-nextway-multi-workspace-sql.mjs
       - name: Validate NEXTWAY workspace admin security contract
         run: node scripts/test-nextway-workspace-admin-security.mjs
+      - name: Validate NEXTWAY workspace Owner bootstrap security contract
+        run: node scripts/test-nextway-workspace-admin-bootstrap.mjs
       - name: Validate NEXTWAY local CORS allow-lists
         run: node scripts/test-nextway-local-cors.mjs
       - name: Validate NEXTWAY local preflight shell syntax
@@ -214,12 +269,26 @@ jobs:
         run: node scripts/test-nextway-partner-cancellation-sql.mjs
       - name: Validate NEXTWAY AI Setter workspace selector contract
         run: node scripts/test-nextway-setter-workspace-ui.mjs
+      - name: Validate NEXTWAY AI Setter explicit human identity gate
+        run: node scripts/test-nextway-setter-identity-gate.mjs
+      - name: Validate NEXTWAY self-registration and email confirmation
+        run: node scripts/test-nextway-self-registration.mjs
+      - name: Validate NEXTWAY registration approval and activation gate
+        run: node scripts/test-nextway-registration-approval.mjs
+      - name: Validate NEXTWAY technical test-record isolation
+        run: node scripts/test-nextway-test-record-isolation.mjs
       - name: Validate NEXTWAY AI Setter governance integration
         run: node scripts/test-nextway-setter-governance.mjs
+      - name: Validate NEXTWAY AI Setter workspace Knowledge Base retrieval
+        run: node scripts/test-nextway-setter-knowledge-context.mjs
+      - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
+        run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
         run: node scripts/test-nextway-setter-upstream-errors.mjs
       - name: Validate NEXTWAY platform admin UI contract
         run: node scripts/test-nextway-admin-ui.mjs
+      - name: Validate NEXTWAY Italian and English localization
+        run: node scripts/test-nextway-localization.mjs
       - name: Validate NEXTWAY local static checks with Python 3
         run: python3 scripts/test-nextway-local-static.py
       - name: Validate Zinzino company configuration and search integration
@@ -232,6 +301,8 @@ jobs:
         run: node scripts/test-nextway-zinzino-workspace-bootstrap.mjs
       - name: Validate NEXTWAY commercial audience and AI Setter integration
         run: node scripts/test-nextway-commercial-audience-setter.mjs
+      - name: Validate NEXTWAY partner search taxonomy
+        run: node scripts/test-nextway-partner-search-taxonomy.mjs
       - name: Validate NEXTWAY CRM commercial audience form and sync
         run: node scripts/test-nextway-commercial-audience-crm.mjs
       - name: Validate NEXTWAY manual Lead review contract
@@ -262,8 +333,26 @@ jobs:
         run: node scripts/test-nextway-prospect-field-evidence.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
+      - name: Test NEXTWAY automatic local prospect capture safety
+        run: node scripts/test-nextway-search-auto-capture.mjs
+      - name: Test NEXTWAY authorized sync resume safety
+        run: node scripts/test-nextway-sync-resume.mjs
+      - name: Test NEXTWAY restored-session sync resume
+        run: node scripts/test-nextway-sync-resume-session.mjs
+      - name: Validate NEXTWAY batch prospect identity and category review queue
+        run: node scripts/test-nextway-prospect-review-queue.mjs
+      - name: Validate NEXTWAY follow-up drafts and suggested scheduling
+        run: node scripts/test-nextway-followup-automation.mjs
+      - name: Validate NEXTWAY local commercial proposal drafts
+        run: node scripts/test-nextway-commercial-proposal-drafts.mjs
       - name: Syntax-check NEXTWAY platform admin browser script
         run: node --check nextway-admin.js
+      - name: Syntax-check NEXTWAY cloud browser script
+        run: node --check nextway-cloud.js
+      - name: Syntax-check NEXTWAY public runtime config
+        run: node --check nextway-public-config.js
+      - name: Test NEXTWAY public runtime config bootstrap
+        run: node scripts/test-nextway-public-config.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
       - name: Setup Deno

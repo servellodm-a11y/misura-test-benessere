@@ -10,7 +10,7 @@ assert.ok(migration.includes("owner_profile_id=auth.uid()"));
 assert.ok(migration.includes("workspace_id is not distinct from p_workspace_id"));
 assert.ok(setter.includes('name="commercial_audience" required'));
 assert.ok(setter.includes("p_commercial_audience: values.commercial_audience"));
-assert.ok(setter.includes("nextway_create_lead_with_conversation_commercial_v3"));
+assert.ok(setter.includes("nextway_create_lead_with_conversation_commercial_v4"));
 assert.ok(edge.includes("commercial_audience,"));
 assert.ok(edge.includes("nextway_get_workspace_commercial_config"));
 assert.ok(edge.includes("selected_catalog: selected"));
