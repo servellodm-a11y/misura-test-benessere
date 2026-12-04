@@ -49,7 +49,7 @@ assert.ok(searchHtml.includes('Nessun link — consigliato per il primo contatto
 assert.ok(searchHtml.includes('Misura Test Benessere') || searchHtml.includes('generalWellnessWebsite'));
 assert.ok(searchHtml.includes('Per approfondire, qui trova il mio riferimento:'));
 assert.ok(searchHtml.includes('linkSelect.value=recommended'));
-assert.ok(searchHtml.includes("segment==='customers'||segment==='wellness_pro'?'general'"));
+assert.ok(searchHtml.includes("segment==='customers'||segment==='wellness_pro'||segment==='health_wellness'||segment==='wellness_professionals'?'general'"));
 assert.ok(searchHtml.includes("explicitZinzinoInterest?'replica':'none'"));
 assert.ok(searchHtml.includes('const detectedRole=rolePatterns.find'));
 assert.ok(searchHtml.includes('const personalizedLine=detectedRole'));
