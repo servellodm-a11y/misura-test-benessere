@@ -6,7 +6,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, fix/nextway-preview-isolation-20261203]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, fix/nextway-preview-isolation-20261203, feat/nextway-commercial-audience-taxonomy-20261204]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
@@ -27,6 +27,7 @@ on:
       - "nextway-dashboard.html"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
       - "nextway-i18n.js"
       - "scripts/test-nextway-localization.mjs"
@@ -111,6 +112,7 @@ on:
       - "nextway-dashboard.html"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
@@ -289,6 +291,8 @@ jobs:
         run: node scripts/test-nextway-zinzino-workspace-bootstrap.mjs
       - name: Validate NEXTWAY commercial audience and AI Setter integration
         run: node scripts/test-nextway-commercial-audience-setter.mjs
+      - name: Validate NEXTWAY partner search taxonomy
+        run: node scripts/test-nextway-partner-search-taxonomy.mjs
       - name: Validate NEXTWAY CRM commercial audience form and sync
         run: node scripts/test-nextway-commercial-audience-crm.mjs
       - name: Validate NEXTWAY manual Lead review contract
