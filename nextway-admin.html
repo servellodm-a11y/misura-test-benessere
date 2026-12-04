@@ -52,7 +52,7 @@
     <form id="workspace-create">
       <div class="grid">
         <label>Nome workspace *<input name="name" required maxlength="160" placeholder="Es. Azienda partner Italia"></label>
-        <label>Chiave univoca *<input name="workspace_key" required maxlength="80" pattern="[a-z0-9][a-z0-9_\x2d]{1,79}" placeholder="Es. azienda-partner-italia"></label>
+        <label>Chiave univoca *<input name="workspace_key" required maxlength="80" pattern="[a-z0-9][-a-z0-9_]{1,79}" placeholder="Es. azienda-partner-italia"></label>
         <label>Partner / organizzazione<input name="partner_name" maxlength="160" placeholder="Nome dell’azienda partner"></label>
         <label>Sito ufficiale<input name="website_url" type="url" maxlength="500" placeholder="https://www.azienda.it"></label>
         <label>Settore<input name="sector" maxlength="120"></label>
@@ -140,7 +140,7 @@
     <div class="row"><h3>Istruzioni dell'assistente</h3><button class="btn alt" id="governance-refresh" type="button">Aggiorna istruzioni e criteri</button></div>
     <form id="prompt-create">
       <div class="grid">
-        <label>Chiave istruzione *<input name="prompt_key" required maxlength="80" pattern="[a-z0-9][a-z0-9_\x2d]{1,79}" placeholder="es. ai_setter_base"></label>
+        <label>Chiave istruzione *<input name="prompt_key" required maxlength="80" pattern="[a-z0-9][-a-z0-9_]{1,79}" placeholder="es. ai_setter_base"></label>
         <label>Versione *<input name="version" type="number" min="1" step="1" value="1" required></label>
       </div>
       <label>Scopo dell'istruzione *<input name="purpose" required maxlength="240" placeholder="es. Qualificazione iniziale dei potenziali partner"></label>
@@ -151,7 +151,7 @@
     <h3>Criteri di qualificazione dei contatti</h3>
     <form id="criteria-create">
       <div class="grid">
-        <label>Chiave criteri *<input name="criteria_key" required maxlength="80" pattern="[a-z0-9][a-z0-9_\x2d]{1,79}" placeholder="es. partner_qualification"></label>
+        <label>Chiave criteri *<input name="criteria_key" required maxlength="80" pattern="[a-z0-9][-a-z0-9_]{1,79}" placeholder="es. partner_qualification"></label>
         <label>Versione *<input name="version" type="number" min="1" step="1" value="1" required></label>
       </div>
       <label>Nome criteri *<input name="name" required maxlength="160" placeholder="es. Qualificazione partner Italia"></label>
