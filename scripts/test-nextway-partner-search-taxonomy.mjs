@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync("nextway-ricerca.html", "utf8");
+const crm = readFileSync("nextway-ai.html", "utf8");
 const expected = [
   ["health_wellness", "Professionisti salute e benessere"],
   ["wellness_professionals", "Professionisti wellness"],
@@ -25,9 +26,31 @@ for (const [value, label] of expected) {
   assert.ok(profileHtml.includes('<option value="' + value + '">' + label + '</option>'), "Missing saved partner profile: " + label);
 }
 assert.ok(html.includes('<option value="final_customer">Cliente finale</option>'), "Customer classification remains separate");
+const crmExpected = [
+  ["health_wellness", "Professionisti salute e benessere"],
+  ["wellness_professionals", "Professionisti wellness"],
+  ["entrepreneurs", "Imprenditori"],
+  ["networkers", "Networker"],
+  ["ex_networkers", "Ex-networker"],
+  ["online_work", "Persone che cercano lavoro online"],
+  ["second_income", "Persone che cercano una seconda entrata"],
+];
+const crmProfileStart = crm.indexOf('<label>Profilo Partner</label>');
+const crmProfileEnd = crm.indexOf('</select>', crmProfileStart);
+assert.ok(crmProfileStart >= 0 && crmProfileEnd > crmProfileStart, "CRM partner profile selector must exist");
+const crmProfile = crm.slice(crmProfileStart, crmProfileEnd);
+const crmFilterStart = crm.indexOf('<select id="partnerFilter">');
+const crmFilterEnd = crm.indexOf('</select>', crmFilterStart);
+assert.ok(crmFilterStart >= 0 && crmFilterEnd > crmFilterStart, "CRM partner archive filter must exist");
+const crmFilter = crm.slice(crmFilterStart, crmFilterEnd);
+for (const [value, label] of crmExpected) {
+  assert.ok(crmProfile.includes('<option value="' + value + '">' + label + '</option>'), "CRM form missing partner profile: " + label);
+  assert.ok(crmFilter.includes('<option value="' + value + '">' + label + '</option>'), "CRM filter missing partner profile: " + label);
+}
+assert.ok(crm.includes("health_wellness:'Professionisti salute e benessere'"), "CRM archive display labels must support new partner keys");
 
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, "Expected one inline search/capture script");
 assert.doesNotThrow(() => new Function(scripts[0][1]), "Inline search script must parse");
 
-console.log("NEXTWAY universal partner search taxonomy: 7 partner segments, customer path separation, profile capture and inline syntax PASS");
+console.log("NEXTWAY universal partner search taxonomy: 7 partner segments, customer path separation, CRM form/filter alignment and inline syntax PASS");
