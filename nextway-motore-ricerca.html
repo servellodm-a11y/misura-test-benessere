@@ -980,7 +980,7 @@ function assessOpportunityIntent(title,snippet,pageContent){
  return {status:'none',label:'Nessuna ricerca esplicita di opportunità documentata',excerpt:'',source:'',verified:false,disclaimer:'Ruolo professionale, imprenditoriale o contenuti generici non dimostrano la ricerca di un lavoro extra o di una nuova attività.'};
 }
 function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
- segment=segmentAliases[segment]||segment;
+ const aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'};segment=aliases[segment]||segment;
  const activity=assessProfessionalActivity(title,snippet,pageContent);
  const networkerActivity=assessNetworkerActivity(title,snippet,pageContent);
  const opportunityIntent=assessOpportunityIntent(title,snippet,pageContent);
@@ -1428,7 +1428,7 @@ function buildProspectDedupeKey(url,title,assessment,target,contacts){
 }
 function classifyProspectTarget(title,snippet,pageContent,selectedSegment){
  const titleText=String(title||''),raw=[title,snippet,pageContent].map(v=>String(v||'')).join(' ').replace(/\s+/g,' ').trim();
- const text=raw.toLocaleLowerCase('it'),canonicalSelected=String(selectedSegment||''),selected=segmentAliases[canonicalSelected]||canonicalSelected;
+ const text=raw.toLocaleLowerCase('it'),canonicalSelected=String(selectedSegment||''),aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'},selected=aliases[canonicalSelected]||canonicalSelected;
  const wellnessRole=/\b(nutrizionist[ai]?|dietist[ai]?|naturopat[ai]?|osteopat[ai]?|fisioterapist[ai]?|personal trainer|farmacist[ai]?|medic[io]?|biolog[io] nutrizionist[ai]?)\b/i;
   const wellnessProfessionalRole=/\b(estetist[ai]?|massaggiator[ei]|beauty therapist|wellness coach|istruttor[ei] (?:di )?(?:yoga|pilates|fitness)|yoga instructor|pilates instructor|operatore del benessere|consulente wellness)\b/i;
  const entrepreneurRole=/\b(imprenditor[ei]|titolare|founder|business owner|amministratore delegato)\b/i;
