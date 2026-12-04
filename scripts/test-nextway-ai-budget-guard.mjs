@@ -6,7 +6,7 @@ const migration = fs.readFileSync(
   "utf8",
 );
 const modelMigration = fs.readFileSync(
-  "supabase/migrations/20261202170000_nextway_ai_setter_gpt6_luna.sql",
+  "supabase/migrations/20261202150815_nextway_ai_setter_gpt6_luna.sql",
   "utf8",
 );
 const reservationScopeMigration = fs.readFileSync(
