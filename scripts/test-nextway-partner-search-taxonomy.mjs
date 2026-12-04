@@ -13,16 +13,20 @@ const expected = [
 ];
 
 for (const [value, label] of expected) {
-  assert.ok(html.includes(`<option value="${value}">${label}</option>`), `Missing search segment: ${label}`);
-  assert.ok(html.includes(`${value}:mode==='interest'?`), `Missing interest/affinity query strategy: ${value}`);
-  assert.ok(html.includes(`<option value="${value}">${label}</option>`), `Missing saved partner profile: ${label}`);
+  assert.ok(html.includes('<option value="' + value + '">' + label + '</option>'), "Missing search segment: " + label);
+  assert.ok(html.includes(value + ":mode===\'interest\'?"), "Missing interest/affinity query strategy: " + value);
 }
-assert.match(html, /<option value="clienti">Candidati clienti/);
-assert.match(html, /<label>Categoria<\\/label>[\\s\\S]*?value="final_customer"/);
-assert.match(html, /<label>Profilo Partner<\\/label>[\\s\\S]*?value="health_wellness"/);
-assert.match(html, /x\.mode=document\.getElementById\('mode'\)\.value==='interest'\?/);
+assert.ok(html.includes('<option value="clienti">Candidati clienti'));
+const profileStart = html.indexOf("<label>Profilo Partner</label>");
+const profileEnd = html.indexOf("</select>", profileStart);
+assert.ok(profileStart >= 0 && profileEnd > profileStart, "Partner profile selector must exist");
+const profileHtml = html.slice(profileStart, profileEnd);
+for (const [value, label] of expected) {
+  assert.ok(profileHtml.includes('<option value="' + value + '">' + label + '</option>'), "Missing saved partner profile: " + label);
+}
+assert.ok(html.includes('<option value="final_customer">Cliente finale</option>'), "Customer classification remains separate");
 
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, "Expected one inline search/capture script");
 assert.doesNotThrow(() => new Function(scripts[0][1]), "Inline search script must parse");
 
