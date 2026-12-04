@@ -9,11 +9,11 @@ Ordine obbligatorio:
 2. AI Setter GPT-6 Luna e registro consumi;
 3. ricerca web Tavily, soltanto dopo autorizzazione separata.
 
-I test vanno eseguiti su una preview verificata che contenga i commit delle PR #64 e #65. Non usare la produzione come ambiente di collaudo.
+**Stato aggiornato al 4 dicembre 2026: collaudo browser BLOCCATO.** Il progetto Supabase `nextway-test` è stato accantonato e non deve essere riattivato o modificato. Le Preview elencate sotto sono riferimenti storici: non sono autorizzate per prove end-to-end finché non viene verificato in modo esplicito il loro backend. Non usare una Preview collegata a Supabase produzione per testare scritture, sincronizzazioni, AI o dati CRM.
 
-## Preview tecniche verificate
+## Preview storiche — non usare per il collaudo
 
-Le seguenti URL identificano le Preview Cloudflare Pages note. Il deploy della Preview deve essere verificato sul commit più recente della branch prima di ogni collaudo. Per questa revisione è stato verificato un deploy riuscito sul commit `42cc7563bac47f163fe4d95f0fd2c652d891c6b2`:
+Gli URL seguenti documentano distribuzioni precedenti e non costituiscono un ambiente di test attualmente autorizzato. La presenza di un deployment Cloudflare riuscito o di una CI positiva non certifica l'isolamento del backend:
 
 - **Preview integrata PR #65** (include la catena PR #63 → #64 → #65): https://feat-nextway-setter-identity.misura-test-benessere.pages.dev/nextway-ai.html
   - Commit: `b6c40c72678a4c9cd6f45e060ae734a04876cf08`
@@ -25,7 +25,7 @@ Le seguenti URL identificano le Preview Cloudflare Pages note. Il deploy della P
   - Deploy: [Cloudflare Pages success](https://github.com/servellodm-a11y/misura-test-benessere/pull/64#issuecomment-7353357746)
   - CI Push e Pull Request: SUCCESS.
 
-La preview PR #65 è quella da usare per il collaudo complessivo, perché include anche il gate identità della PR #65. Prima di ogni prova, verificare che il deployment Cloudflare Pages corrisponda al commit candidato aggiornato e che il relativo workflow CI sia concluso con esito positivo. La distribuzione della preview non equivale a un test browser autenticato: il test di ripristino sessione e sincronizzazione resta da eseguire con la sessione Supabase autorizzata e il record tecnico isolato.
+**La precedente indicazione di usare la Preview PR #65 è superata e revocata.** Non accedere a tali URL per effettuare test che scrivono dati. Prima di riaprire i collaudi serve un backend isolato nuovo, oppure una procedura di test locale/mock che non raggiunga Supabase produzione. Nessuna prova browser autenticata o scrittura CRM è autorizzata da questa checklist.
 
 ## Regole di arresto
 

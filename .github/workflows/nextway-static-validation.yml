@@ -27,6 +27,7 @@ on:
       - "nextway-dashboard.html"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
       - "nextway-i18n.js"
       - "scripts/test-nextway-localization.mjs"
@@ -114,6 +115,7 @@ on:
       - "nextway-dashboard.html"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
+      - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
@@ -299,6 +301,8 @@ jobs:
         run: node scripts/test-nextway-zinzino-workspace-bootstrap.mjs
       - name: Validate NEXTWAY commercial audience and AI Setter integration
         run: node scripts/test-nextway-commercial-audience-setter.mjs
+      - name: Validate NEXTWAY partner search taxonomy
+        run: node scripts/test-nextway-partner-search-taxonomy.mjs
       - name: Validate NEXTWAY CRM commercial audience form and sync
         run: node scripts/test-nextway-commercial-audience-crm.mjs
       - name: Validate NEXTWAY manual Lead review contract

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const ui = readFileSync("nextway-setter.js", "utf8");
 const edge = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
 const migration = readFileSync(
-  "supabase/migrations/20261202190000_nextway_ai_setter_identity_gate.sql",
+  "supabase/migrations/20261203114543_nextway_ai_setter_identity_gate.sql",
   "utf8",
 );
 

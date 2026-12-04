@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const read = (path) => readFileSync(path, "utf8");
-const migration = read("supabase/migrations/20261203120000_nextway_test_record_isolation.sql");
+const migration = read("supabase/migrations/20261203124359_nextway_test_record_isolation.sql");
 const cloud = read("nextway-cloud.js");
 const setter = read("nextway-setter.js");
 const edge = read("supabase/functions/nextway-ai-setter/index.ts");
