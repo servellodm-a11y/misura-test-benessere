@@ -55,8 +55,17 @@ Deno.serve(async (req) => {
   if (!token || token === authorization) return respond({ error: "Autenticazione richiesta" }, 401, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ??
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let managedSecretKey: string | null = null;
+  if (secretKeysRaw) {
+    try {
+      const secretKeys = JSON.parse(secretKeysRaw);
+      managedSecretKey = typeof secretKeys?.default === "string" ? secretKeys.default : null;
+    } catch {
+      managedSecretKey = null;
+    }
+  }
+  const serviceKey = managedSecretKey ?? Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
   let publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "";
   if (publicKey.trim()) {
     try {
