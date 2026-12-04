@@ -198,7 +198,17 @@ Deno.serve(async (req: Request) => {
 
   // The service-role client is kept server-side and used only for validated, scoped write RPCs.
   // All workspace reads and membership checks continue through the caller's JWT-scoped client.
-  const serviceRoleKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let managedSecretKey: string | null = null;
+  if (secretKeysRaw) {
+    try {
+      const secretKeys = JSON.parse(secretKeysRaw);
+      managedSecretKey = typeof secretKeys?.default === "string" ? secretKeys.default : null;
+    } catch {
+      managedSecretKey = null;
+    }
+  }
+  const serviceRoleKey = managedSecretKey ?? Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
   const trustedWriter = serviceRoleKey ? createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   }) : null;
