@@ -16,7 +16,7 @@ const expected = [
 
 for (const [value, label] of expected) {
   assert.ok(html.includes('<option value="' + value + '">' + label + '</option>'), "Missing search segment: " + label);
-  assert.ok(html.includes(value + ":mode===\\'interest\\'?"), "Missing interest/affinity query strategy: " + value);
+  assert.ok(html.includes(value + ":mode===\'interest\'?"), "Missing interest/affinity query strategy: " + value);
 }
 assert.ok(html.includes('<option value="clienti">Candidati clienti'));
 const profileStart = html.indexOf("<label>Profilo Partner</label>");
@@ -55,10 +55,10 @@ assert.ok(multiSearch.includes('networkers:"networker"') && multiSearch.includes
 assert.ok(multiSearch.includes("templates.online_work=[") && multiSearch.includes("online_work:[") && multiSearch.includes('second_income:"side_income"'), "Online work and second income must use distinct query strategies");
 assert.ok(multiSearch.includes("selected==='online_work'&&explicitOnline") && multiSearch.includes("segment='online_work'"), "Online work classification must require an explicit signal");
 assert.ok(multiSearch.includes("selected==='networker'&&networkerDeclared") && multiSearch.includes("segment='networkers'"), "Networker classification must require declared current activity");
-const multiSearchScripts = [...multiSearch.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const multiSearchScripts = [...multiSearch.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.ok(multiSearchScripts.length >= 1, "Expected inline multi-search script");
 multiSearchScripts.forEach((script) => assert.doesNotThrow(() => new Function(script[1]), "Inline multi-search script must parse"));
-const scripts = [...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, "Expected one inline search/capture script");
 assert.doesNotThrow(() => new Function(scripts[0][1]), "Inline search script must parse");
 console.log("NEXTWAY universal partner search taxonomy: PASS");
