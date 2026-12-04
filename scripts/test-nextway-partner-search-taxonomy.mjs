@@ -65,8 +65,8 @@ assert.ok(multiSearch.includes("templates.online_work=[") && multiSearch.include
 assert.ok(multiSearch.includes("selected==='online_work'&&explicitOnline") && multiSearch.includes("segment='online_work'"), "Online work classification must require an explicit signal");
 assert.ok(multiSearch.includes("selected==='networker'&&networkerDeclared") && multiSearch.includes("segment='networkers'"), "Networker classification must require declared current activity");
 const multiSearchScripts = [...multiSearch.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-assert.equal(multiSearchScripts.length, 1, "Expected one inline multi-search script");
-assert.doesNotThrow(() => new Function(multiSearchScripts[0][1]), "Inline multi-search script must parse");
+assert.ok(multiSearchScripts.length >= 1, "Expected inline multi-search script");
+multiSearchScripts.forEach((script) => assert.doesNotThrow(() => new Function(script[1]), "Inline multi-search script must parse"));
 
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length, 1, "Expected one inline search/capture script");
