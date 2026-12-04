@@ -410,6 +410,7 @@ const refinedEnglishQueries={
 };
 const segmentGuidance={
  wellness:"Ricerca professionisti di estetica, massaggi, yoga, pilates e servizi wellness; non confonderli con networker del settore.",
+ networker:"Ricerca networker con attività attuale dichiarata nel network marketing o nella vendita diretta; verifica settore e ruolo.",
  online_work:"Richiede una dichiarazione personale ed esplicita di ricerca di lavoro online o da remoto; non inferire la necessità da contenuti generici.",
  wellness_pro:'Ricerca ruoli professionali dichiarati e profili nominativi; verifica qualifiche e ambito di attività.',
  wellness_networker:'Ricerca persone che dichiarano attività di network marketing nel wellness; il livello resta da verificare.',
@@ -891,7 +892,7 @@ function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts)
  const evidence=rawEvidence.toLocaleLowerCase('it');
  const configuredBrandTerms=Array.isArray(activeCompany?.brandTerms)?activeCompany.brandTerms:[];
   const explicitZinzinoInterest=configuredBrandTerms.some(term=>term&&evidence.includes(String(term).toLocaleLowerCase('it')));
- const recommended=segment==='customers'||segment==='wellness_pro'||segment==='health_wellness'?'general':explicitZinzinoInterest?'replica':'none';
+ const recommended=segment==='customers'||segment==='wellness_pro'||segment==='health_wellness'||segment==='wellness_professionals'?'general':explicitZinzinoInterest?'replica':'none';
  linkSelect.value=recommended;
  const recommendation=document.createElement('p');recommendation.className='muted';
  const topic=segment==='customers'?'un approccio basato sulla misurazione e sulla personalizzazione del benessere':segment==='wellness_pro'||segment==='health_wellness'||segment==='wellness_professionals'?'un confronto professionale su benessere e strumenti di misurazione':segment.includes('networker')||segment==='exnetworker'?'un confronto tra professionisti sulle opportunità e sugli strumenti di sviluppo nel wellness':'un confronto su un progetto professionale nel settore del benessere';
