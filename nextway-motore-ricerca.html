@@ -123,11 +123,11 @@ function saveSearchHistory(prospects){
   const history=readSearchHistory();history.unshift(record);localStorage.setItem(key,JSON.stringify(history.slice(0,SEARCH_HISTORY_LIMIT)));renderSearchHistory();return true;
  }catch(error){console.warn('NEXTWAY: impossibile salvare lo storico locale.',error);return false;}
 }
-async function loadWorkspaceCommercialConfig(clientSession,workspaceId){
+async function loadWorkspaceCommercialConfig(supabaseClient,workspaceId){
  activeCompany=null;setWorkspaceCommercialStatus('Caricamento configurazione commerciale del workspace…',false);
  if(!workspaceId)throw new Error('Seleziona un workspace prima di caricare la configurazione commerciale.');
  if(!window.NEXTWAY_WORKSPACE_COMMERCIAL_CONFIG?.normalize)throw new Error('Modulo di configurazione commerciale non caricato.');
- const {data,error}=await clientSession.rpc('nextway_get_workspace_commercial_config',{p_workspace_id:workspaceId});
+ const {data,error}=await supabaseClient.rpc('nextway_get_workspace_commercial_config',{p_workspace_id:workspaceId});
  if(error)throw error;
  activeCompany=window.NEXTWAY_WORKSPACE_COMMERCIAL_CONFIG.normalize(data);
  setWorkspaceCommercialStatus('Azienda attiva: '+activeCompany.name+' · configurazione caricata dal workspace '+(data.workspace_name||''),true);
@@ -136,19 +136,19 @@ async function loadWorkspaceCommercialConfig(clientSession,workspaceId){
 async function initializeSearchHistory(){
  try{
   if(!window.NEXTWAY_CLOUD?.active)return false;
-  const {s}=await window.NEXTWAY_CLOUD.active();
+  const {c,s}=await window.NEXTWAY_CLOUD.active();
   if(!s?.user?.id)return false;
   setSearchHistoryOwner(s.user.id);
   const select=$('workspace-select');
-  const {data,error}=await s.rpc('nextway_list_accessible_workspaces');
+  const {data,error}=await c.rpc('nextway_list_accessible_workspaces');
   if(error||!Array.isArray(data))throw new Error(error?.message||'Elenco workspace non disponibile.');
   select.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=data.length?'Seleziona il workspace di lavoro':'Nessun workspace attivo autorizzato';select.append(placeholder);
   data.forEach(item=>{const option=document.createElement('option');option.value=item.workspace_id;option.textContent=String(item.workspace_name||'Workspace')+' · '+String(item.workspace_role||'membro');select.append(option);});
   select.disabled=data.length===0;
-  if(data.length===1){select.value=data[0].workspace_id;searchWorkspaceId=data[0].workspace_id;await loadWorkspaceCommercialConfig(s,searchWorkspaceId);}
+  if(data.length===1){select.value=data[0].workspace_id;searchWorkspaceId=data[0].workspace_id;await loadWorkspaceCommercialConfig(c,searchWorkspaceId);}
   else{searchWorkspaceId='';setWorkspaceCommercialStatus('Seleziona un workspace: la configurazione commerciale verrà letta da quello spazio di lavoro.',false);}
-  select.addEventListener('change',async()=>{searchWorkspaceId=select.value;generated=[];render();if(!searchWorkspaceId){activeCompany=null;setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return;}try{await loadWorkspaceCommercialConfig(s,searchWorkspaceId);$('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';}catch(error){activeCompany=null;setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+error.message,false);$('searchstatus').textContent='Ricerca sospesa: '+error.message;}});
+  select.addEventListener('change',async()=>{searchWorkspaceId=select.value;generated=[];render();if(!searchWorkspaceId){activeCompany=null;setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return;}try{await loadWorkspaceCommercialConfig(c,searchWorkspaceId);$('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';}catch(error){activeCompany=null;setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+error.message,false);$('searchstatus').textContent='Ricerca sospesa: '+error.message;}});
   if(data.length===0)$('searchstatus').textContent='Ricerca sospesa: prima occorre attivare o assegnare un workspace. Nessuna chiamata esterna verrà eseguita.';
   else if(data.length>1)$('searchstatus').textContent='Seleziona il workspace corretto prima di eseguire una ricerca.';
   else $('searchstatus').textContent='Workspace centrale pronto. Le query già presenti in cache non consumeranno unità Tavily.';
