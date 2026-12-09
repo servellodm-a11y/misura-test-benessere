@@ -8,7 +8,7 @@
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
 <meta name="hosting-provider" content="Netlify">
 <meta name="netlify-deploy" content="https://netlify.new/?utm_campaign=ai-legible&amp;utm_source=meta&amp;utm_medium=referral&amp;utm_id=1a37b503-34ed-49f6-8b0d-1d05a874b595">
-<meta content="#fdf7f0" name="theme-color"/>
+<meta content="#102B4E" name="theme-color"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Misura | Test e Benessere – Conoscere. Comprendere. Scegliere consapevolmente.</title>
 <meta content="Misura rende accessibili test domiciliari di autovalutazione per conoscere alcuni dati personali e partire da essi verso un percorso più consapevole e personalizzato." name="description"/>
@@ -517,6 +517,158 @@ html{scrollbar-color:#c4551f rgba(120,64,32,.12)}
 @media(prefers-reduced-motion:reduce){
   .frame3d{transform:none!important;box-shadow:0 18px 44px -34px rgba(90,40,16,.5)!important}
 }
+
+/* =========================================================
+   IDENTITA' VISIVA MISURA — NAVY / AZZURRO / BIANCO / ORO
+   Restyling solo presentazionale: contenuti e funzioni invariati.
+   ========================================================= */
+:root{
+  --bg:#F7FAFD; --bg2:#EAF3FA; --ink:#102B4E; --dim:#52677D; --soft:#71859A;
+  --teal:#102B4E; --green:#C5A15B; --cyan:#55A9D6; --line:rgba(16,43,78,.14);
+  --card:#FFFFFF; --radius:18px;
+}
+html{scroll-behavior:auto}
+body{background:var(--bg);color:var(--ink)}
+a{color:var(--teal)}
+h1,h2,h3,h4{color:var(--ink)}
+.eyebrow,.details-link,.path .tag,.card .num{color:var(--teal)}
+.grad{background:linear-gradient(100deg,#102B4E,#55A9D6 58%,#C5A15B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{transition:none!important}
+.btn.primary{background:#102B4E;color:#fff;box-shadow:none}
+.btn.primary:hover{background:#173D68;transform:none;box-shadow:none}
+.btn.ghost{background:#fff;border-color:rgba(16,43,78,.22);color:#102B4E}
+.btn.ghost:hover{border-color:#C5A15B;color:#102B4E}
+.hdr,.hdr.solid{background:rgba(255,255,255,.97);backdrop-filter:none;border-bottom:1px solid var(--line);box-shadow:0 4px 18px rgba(16,43,78,.06)}
+.logo{color:#102B4E}
+.logo img{background:#fff}
+.nav-links a{color:#52677D}
+.nav-links a:hover{color:#102B4E}
+.nav-links{transition:none!important}
+@media(max-width:900px){.nav-links{background:#fff;backdrop-filter:none}}
+.langsel-btn{background:#fff;color:#102B4E}
+.langsel-menu{background:#fff}
+.langsel-menu a{color:#52677D}
+.langsel-menu a:hover{background:#EAF3FA;color:#102B4E}
+.hero{background:#F7FAFD}
+#heroVideo,.hero canvas{display:none!important}
+.hero .veil{background:linear-gradient(135deg,#FFFFFF 0%,#F2F7FB 62%,#EAF3FA 100%)}
+.hero h1 .ln{opacity:1!important;transform:none!important;filter:none!important;animation:none!important}
+.hero h1 .ln:nth-child(1){color:#102B4E}
+.hero h1 .ln:nth-child(2){color:#55A9D6}
+.hero h1 .ln:nth-child(3){background:linear-gradient(100deg,#102B4E,#55A9D6 60%,#C5A15B);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero-sub,.hero-cta,.scroll-cue{opacity:1!important;animation:none!important}
+.scroll-cue{display:none}
+.chip{color:#102B4E;background:#fff;border-color:var(--line);transition:none!important}
+.chip:hover{color:#102B4E;background:#EAF3FA;border-color:#C5A15B;transform:none;box-shadow:none}
+.card,.test-card,.path,.step,.metric,.stat,.details,.chip-row,.avatar{background:#fff;border-color:var(--line);box-shadow:none}
+.card,.test-card,.path,.chip-row{transition:none!important}
+.card:hover,.test-card:hover,.path:hover,.chip-row:hover{transform:none!important;border-color:#C5A15B;background:#fff;box-shadow:0 8px 24px rgba(16,43,78,.07)}
+.card p,.test-card p,.step p,.path p,.path li,.metric span,.stat span,.details .body{color:#52677D}
+.q{border-color:var(--line)}
+.q .n{background:linear-gradient(100deg,#102B4E,#55A9D6);-webkit-background-clip:text;background-clip:text}
+.stat{background:#F3F7FB}
+.stat b{background:linear-gradient(100deg,#102B4E,#55A9D6 65%,#C5A15B);-webkit-background-clip:text;background-clip:text}
+.metric b{color:#102B4E}
+.metric .bar{background:rgba(16,43,78,.10)}
+.metric .bar i{background:linear-gradient(90deg,#102B4E,#55A9D6)}
+.step .n{background:#102B4E;color:#fff}
+.path .tag{color:#102B4E}
+.path li::before{background:#C5A15B}
+.avatar .cap{background:#102B4E;color:#fff}
+.quote{border-left-color:#C5A15B;color:#52677D}
+.details summary::after{color:#C5A15B}
+.chip-row .ic{background:#102B4E}
+.badge{background:#EAF3FA;border-color:rgba(85,169,214,.45);color:#102B4E}
+.final{background:#F2F7FB}
+.final h2{color:#102B4E}
+footer{border-color:var(--line);color:#52677D}
+footer h4{color:#102B4E}
+footer a{color:#52677D}
+footer a:hover,.backtop:hover{color:#102B4E}
+.backtop{border-color:var(--line);color:#52677D}
+.modal{background:rgba(16,43,78,.48);backdrop-filter:none}
+.modal-box{background:#fff;border-color:var(--line)}
+#curtain,.curtain,#prog{display:none!important}
+.reveal{opacity:1!important;filter:none!important;transform:none!important;translate:none!important;rotate:none!important;scale:1!important}
+.frame3d,.glowbg{transform:none!important;filter:none!important}
+.hero h1 .ln,.hero-sub,.hero-cta,.scroll-cue,.scroll-cue i,
+.card,.test-card,.path,.step,.metric,.stat,.chip,.chip-row,.btn,
+.q .n,.cnt,.sec-head h2,.metric .bar i,.details summary,.langsel-btn{
+  animation:none!important;transition:none!important;
+}
+.card:hover,.test-card:hover,.path:hover,.chip:hover,.chip-row:hover,.btn:hover{transform:none!important}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+
+
+/* REVISIONE IDENTITA' — superfici fredde e hero con presenza */
+:root{
+ --bg:#FFFFFF;--bg2:#EEF5FB;--ink:#102B4E;--dim:#425A73;--soft:#667D94;
+ --teal:#102B4E;--green:#C5A15B;--cyan:#55A9D6;--line:rgba(16,43,78,.16);--card:#FFFFFF;
+}
+body{background:#fff!important;color:#102B4E}
+section{background-color:#fff}
+section:nth-of-type(even){background-color:#F1F6FB}
+#curiosita,#problema,#sistema,#test,#dati,#chi-sono,#faq,#contatti{background-color:#fff}
+#problema,#dati,#faq{background-color:#F1F6FB}
+.eyebrow,.details-link,.path .tag,.card .num{color:#1C6394}
+.lead,.sec-head p,.card p,.test-card p,.step p,.path p,.path li,.metric span,.stat span,.details .body{color:#425A73}
+.card,.test-card,.path,.step,.metric,.stat,.details,.chip-row,.avatar,.detail-block,.modal-box{background:#fff!important;border-color:rgba(16,43,78,.16)!important}
+.stat,.detail-block{background:#F1F6FB!important}
+.hdr,.hdr.solid{background:#fff!important;border-bottom:1px solid #DCE7F0!important}
+.langsel-btn,.langsel-menu,.btn.ghost{background:#fff!important}
+.langsel-btn svg{stroke:#102B4E!important}
+.langsel-menu a:hover{background:#EAF3FA!important}
+.hero{
+ min-height: min(820px,100svh);height:auto;justify-content:flex-start;text-align:left;
+ padding:150px 0 120px;background:#102B4E!important;isolation:isolate;
+}
+.hero .veil{
+ background:linear-gradient(90deg,rgba(8,29,54,.96) 0%,rgba(16,43,78,.88) 48%,rgba(16,43,78,.58) 100%),
+ url('img/hero-abstract.jpg') center/cover no-repeat!important;
+}
+.hero-inner{width:100%;max-width:1160px;margin:0 auto}
+.hero-inner .eyebrow{color:#D8B96F;letter-spacing:.24em;margin-bottom:26px}
+.hero h1{max-width:900px;font-size:clamp(3rem,7vw,6.4rem);line-height:.98;letter-spacing:-.055em;margin:0 0 30px}
+.hero h1 .ln{display:block;margin-bottom:8px}
+.hero h1 .ln:nth-child(1){color:#fff!important}
+.hero h1 .ln:nth-child(2){color:#B9DDF2!important}
+.hero h1 .ln:nth-child(3){background:none!important;color:#D7B66B!important;-webkit-text-fill-color:#D7B66B}
+.hero-cta{justify-content:flex-start;margin-top:38px;gap:16px}
+.hero .btn.primary{background:#C5A15B!important;color:#102B4E!important;font-weight:800;padding:16px 30px}
+.hero .btn.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important}
+.hero .btn.ghost:hover{background:#fff!important;color:#102B4E!important}
+.hero .hero-sub{color:#E5EDF4}
+.hero-spot,.hero-sweep,.hero-aurora,.grain,.hero canvas,#heroVideo{display:none!important}
+.hero-inner::before{display:none!important}
+.chips{margin-top:30px}
+.chip{background:#fff!important;color:#102B4E!important;border-color:#DCE7F0!important}
+.strip span{background:#fff!important;color:#1C6394!important}
+.btn.primary,.step .n,.chip-row .ic,.avatar .cap{background:#102B4E!important;color:#fff!important}
+.badge{background:#EAF3FA!important;border-color:#9ACBE7!important;color:#102B4E!important}
+.note,.claim.soft{background:#EEF5FB!important;border:1px solid #B9DDF2!important;color:#234B70!important}
+.claim{background:#102B4E!important;color:#fff!important}
+.modal{background:rgba(8,29,54,.72)!important}
+.modal-box{background:#fff!important}
+.modal-close{background:#EEF5FB!important;color:#102B4E!important}
+footer{background:#102B4E!important;color:#DCE7F0!important;border-top:4px solid #C5A15B!important}
+footer h4,footer .logo,footer a,footer p,footer .foot-bot{color:#fff!important}
+footer a:hover{color:#D7B66B!important}
+footer .backtop{border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+footer .logo img{background:#fff!important}
+.quote{color:#425A73!important}
+#contatti .disc,#contatti .fine{color:#667D94!important}
+#contatti .card strong{color:#102B4E!important}
+svg[stroke="#b8431f"],svg[stroke="#c4551f"],svg[stroke="#fff7ee"]{stroke:#102B4E}
+@media(max-width:780px){
+ .hero{min-height:720px;padding:130px 0 90px;text-align:left}
+ .hero .veil{background:linear-gradient(180deg,rgba(8,29,54,.94),rgba(16,43,78,.82)),url('img/hero-abstract.jpg') center/cover no-repeat!important}
+ .hero h1{font-size:clamp(2.65rem,12vw,4.4rem)}
+ .hero-cta{align-items:stretch;flex-direction:column;max-width:340px}
+ .hero-cta .btn{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -822,8 +974,8 @@ html{scrollbar-color:#c4551f rgba(120,64,32,.12)}
 <section id="chi-sono">
 <div class="wrap">
 <div class="about">
-<div class="avatar reveal">
-<img alt="Domenico Servello" src="img/domenico-servello.jpg"/>
+<div class="avatar">
+<img alt="Domenico Servello" src="/img/domenico-servello.jpg"/>
 <div class="cap"><b data-i18n="i185">Domenico Servello</b><small data-i18n="i186">Fondatore e referente informativo</small></div>
 </div>
 <div class="reveal">
