@@ -874,30 +874,28 @@ async function runSearch(runAll=false){
 function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts){
  const box=document.createElement('section');box.className='message-draft-panel';box.style.cssText='margin:14px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:12px;';
  const heading=document.createElement('strong');heading.textContent='Messaggi personalizzati per canale';
- const note=document.createElement('p');note.className='muted';note.textContent='Bozze da controllare prima dell’uso. Nessun messaggio viene inviato. Il link è facoltativo: nel primo contatto con un partner è normalmente meglio avviare una conversazione senza allegare subito un sito.';
+ const note=document.createElement('p');note.className='muted';note.textContent='Scegli il percorso con cui desideri avvicinare questa persona. La classificazione del prospect non cambia: cambia soltanto l’angolo del messaggio. Bozze da controllare; nessun messaggio viene inviato.';
+ const approachLabel=document.createElement('label');approachLabel.textContent='Come desideri approcciare questa persona?';approachLabel.style.cssText='display:block;font-weight:700;margin:10px 0 5px;';
+ const approach=document.createElement('select');approach.className='input';approach.style.cssText='display:block;width:100%;margin:6px 0;padding:9px;';
+ const approachOptions=[['customer','Come potenziale cliente'],['professional','Come professionista'],['partner','Come potenziale partner']];
+ approachOptions.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;approach.append(option);});
+ const defaultApproach=segment==='customers'?'customer':['wellness_pro','health_wellness','wellness_professionals'].includes(segment)?'professional':'partner';
+ approach.value=defaultApproach;
  const linkLabel=document.createElement('label');linkLabel.textContent='Sito da proporre (facoltativo)';linkLabel.style.cssText='display:block;font-weight:700;margin:10px 0 5px;';
  const linkSelect=document.createElement('select');linkSelect.style.cssText='display:block;width:100%;margin:6px 0;padding:9px;';
  const links=activeCompany?.consultantChannels||{};
  const general=links.general_website||links.generalWellnessWebsite,replica=links.company_website||links.zinzinoReplicaWebsite;
- const addOption=(value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;linkSelect.append(o);};
+ const addOption=(value,label)=>{const option=document.createElement('option');option.value=value;option.textContent=label;linkSelect.append(option);};
  addOption('none','Nessun link — consigliato per il primo contatto');
  if(general)addOption('general',general.label+' — sito generale');
  if(replica)addOption('replica',replica.label+' — sito aziendale');
- const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:8px 0;padding:9px;';
+ linkSelect.value='none';
+ const channelSelect=document.createElement('select');channelSelect.className='input';channelSelect.style.cssText='display:block;width:100%;margin:8px 0;padding:9px;';
  const output=document.createElement('textarea');output.className='input';output.rows=7;output.style.cssText='display:block;width:100%;min-height:150px;margin:8px 0;padding:10px;white-space:pre-wrap;';
  const copy=document.createElement('button');copy.type='button';copy.className='btn alt';copy.textContent='Copia bozza';
  const segmentLabels={health_wellness:'un professionista della salute e del benessere',wellness_professionals:'un professionista wellness',networkers:'un professionista del network marketing',ex_networkers:'una persona con precedente esperienza nel network marketing',entrepreneurs:'un imprenditore',online_work:'una persona che ha dichiarato di cercare lavoro online',second_income:'una persona che ha dichiarato di cercare una seconda entrata',customers:'un possibile cliente interessato al benessere',wellness_pro:'un professionista della salute e del benessere',wellness_networker:'un professionista del network marketing nel wellness',new_networker:'una persona agli inizi nel network marketing',other_networker:'un professionista del network marketing',exnetworker:'una persona con precedente esperienza nel network marketing',entrepreneur:'un imprenditore',side_income:'una persona che potrebbe valutare un’attività aggiuntiva',business_seeking:'una persona che potrebbe valutare un progetto imprenditoriale'};
  const audience=segmentLabels[segment]||'un potenziale contatto';
  const rawEvidence=(String(title||'')+' '+String(snippet||'')+' '+String(pageContent||'')).replace(/\s+/g,' ').trim();
- const evidence=rawEvidence.toLocaleLowerCase('it');
- const recommendation=document.createElement('p');recommendation.className='muted';
- // Il primo contatto non propone automaticamente siti o link: la scelta resta sempre umana.
- linkSelect.value='none';
- const partnerSegments=new Set(['networkers','ex_networkers','wellness_networker','new_networker','other_networker','exnetworker','entrepreneurs','entrepreneur','online_work','second_income','side_income','business_seeking']);
- const isPartnerProspect=partnerSegments.has(segment);
- const isExperiencedNetworker=['networkers','ex_networkers','wellness_networker','other_networker','exnetworker'].includes(segment);
- const topic=segment==='customers'?'un approccio basato sulla misurazione e sulla personalizzazione del benessere':segment==='wellness_pro'||segment==='health_wellness'||segment==='wellness_professionals'?'un confronto professionale su benessere e strumenti di misurazione':isExperiencedNetworker?'un confronto tra professionisti sulle modalità di sviluppo dell’attività nel wellness':'un possibile progetto professionale nel settore del benessere';
- // Usa esclusivamente evidenze testuali restituite dalla pagina; non attribuire ruoli o interessi non documentati.
  const rolePatterns=[[/nutrizionist|dietist/i,'nutrizione'],[/naturopat/i,'naturopatia'],[/osteopat/i,'osteopatia'],[/fisioterap/i,'fisioterapia'],[/personal trainer/i,'personal training'],[/farmacist/i,'farmacia'],[/medic/i,'medicina'],[/network marketing|networker|vendita diretta/i,'network marketing'],[/imprenditor|founder|titolare/i,'attività imprenditoriale'],[/coach/i,'coaching']];
  const detectedRole=rolePatterns.find(([pattern])=>pattern.test(rawEvidence))?.[1]||'';
  const snippetText=String(snippet||'').replace(/\s+/g,' ').trim();
@@ -907,37 +905,47 @@ function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts)
    : excerpt
      ? 'Le scrivo dopo aver letto questo contenuto pubblico: «'+excerpt+'». '
      : '';
- const partnerSupport=isExperiencedNetworker
-   ? 'Nel progetto metto a disposizione formazione, affiancamento e strumenti digitali, incluso un Agente AI che può supportare la ricerca dei contatti, la preparazione delle comunicazioni e l’organizzazione dei follow-up. Non lavora al posto suo: può aiutarla a rendere il lavoro più strutturato.'
-   : 'Non dovrà affrontare tutto da solo: sono previsti formazione, affiancamento e strumenti digitali, incluso un Agente AI pensato per supportarla nella ricerca dei contatti, nella comunicazione e nell’organizzazione dei follow-up.';
- const partnerQuestion=isExperiencedNetworker
-   ? 'Le andrebbe un confronto concreto per capire se questo supporto può integrarsi con il suo modo di lavorare?'
-   : 'Le interesserebbe capire come funziona il percorso e vedere gli strumenti prima di valutare?';
- const partnerOpening=isExperiencedNetworker
-   ? 'Buongiorno, se ha già esperienza nel network marketing, le scrivo per un possibile confronto professionale. '
-   : 'Buongiorno, sto sviluppando un progetto professionale nel settore del benessere. ';
- const partnerMessage=partnerOpening+personalizedLine+partnerSupport+' '+partnerQuestion;
- const drafts={
-  whatsapp:isPartnerProspect?partnerMessage:'Buongiorno, ho trovato il suo profilo mentre cercavo '+(segment==='customers'?'contenuti sul benessere':'professionisti e realtà del settore benessere')+'. Mi farebbe piacere condividere un’idea su '+topic+'. '+personalizedLine+'Se il tema può interessarle, posso inviarle due informazioni qui. Se preferisce, nessun problema.',
-  facebook:isPartnerProspect?'Buongiorno! '+partnerMessage:'Buongiorno! Ho visto la sua pagina e mi ha colpito il lavoro che comunica. Sto approfondendo un progetto legato al benessere e '+topic+'. '+personalizedLine+'Mi piacerebbe presentarglielo in modo semplice, senza impegno, e capire se può esserci un punto di interesse comune. Le va di parlarne?',
-  linkedin:isPartnerProspect?'Buongiorno, le scrivo per un possibile confronto professionale nel settore del benessere. '+personalizedLine+partnerSupport+' Se ritiene il tema pertinente, le andrebbe di approfondire?':'Buongiorno, sto entrando in contatto con '+audience+' per un confronto su '+topic+'. '+personalizedLine+'Se il tema è pertinente alla sua attività, mi farebbe piacere collegarmi.',
-  instagram:isPartnerProspect?'Ciao! '+partnerMessage.replace(/^Buongiorno, /,''):'Ciao! Ho scoperto il tuo profilo attraverso i contenuti che condividi sul benessere. Sto conoscendo persone e professionisti con cui confrontarmi su '+topic+'. '+personalizedLine+'Se ti fa piacere, posso raccontarti in breve di cosa si tratta. Nessun problema se non è un tema in linea con i tuoi interessi.',
-  email:isPartnerProspect?'Oggetto: Un possibile progetto professionale nel benessere\\n\\nBuongiorno,\\n\\n'+partnerMessage+'\\n\\nLa ringrazio per l’attenzione.':'Oggetto: Un possibile confronto sul settore benessere\\n\\nBuongiorno,\\n\\nho consultato la sua presenza online e le scrivo perché sto sviluppando relazioni con '+audience+'. Vorrei proporle un breve confronto su '+topic+'.\\n\\n'+personalizedLine+'Se l’argomento è di suo interesse, posso inviarle una presentazione sintetica o concordare una breve telefonata, senza alcun impegno.\\n\\nLa ringrazio per l’attenzione e le auguro una buona giornata.',
-  sms:isPartnerProspect?'Buongiorno, sto sviluppando un progetto nel benessere con formazione, affiancamento e un Agente AI a supporto della ricerca, della comunicazione e dell’organizzazione. Le andrebbe di saperne qualcosa?':'Buongiorno, sto approfondendo un progetto sul benessere e mi farebbe piacere un breve confronto, se il tema è di suo interesse. '+personalizedLine+'Nessun problema se non lo è.'
- };
- const channels=[['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']];
- channels.forEach(([value,label])=>{const opt=document.createElement('option');opt.value=value;opt.textContent=label;select.append(opt);});
- function refresh(){
-  const base=drafts[select.value]||'';
-  const chosen=linkSelect.value==='general'?general:linkSelect.value==='replica'?replica:null;
-  const linkLine=chosen?'\\n\\nPer approfondire, qui trova il mio riferimento: '+chosen.url:'';
-  output.value=base+linkLine;
-  recommendation.textContent=linkSelect.value==='general'?'Suggerimento: il sito generale mantiene la comunicazione sul benessere e sul metodo, senza presentare il marchio Zinzino.':linkSelect.value==='replica'?'Suggerimento: usa il sito replica quando la persona ha già manifestato interesse specifico per Zinzino.':'Nessun link inserito. Per i potenziali partner è spesso la scelta migliore nel primo messaggio.';
+ const professionalReference=detectedRole?'Considerando il suo ambito, ':'';
+ function buildDrafts(mode){
+  const partnerMode=mode==='partner',professionalMode=mode==='professional';
+  const topic=mode==='customer'?'un modo per conoscere meglio alcuni aspetti del benessere attraverso la misurazione, senza basarsi soltanto sulle impressioni':professionalMode?'strumenti di misurazione che possono affiancare il lavoro di chi si occupa di benessere e nutrizione':'un progetto professionale nel settore del benessere, con formazione, affiancamento e strumenti operativi';
+  let core='';
+  if(partnerMode){
+   const experienced=['networkers','ex_networkers','wellness_networker','other_networker','exnetworker'].includes(segment);
+   const intro=experienced?'Buongiorno, le scrivo per un possibile confronto tra persone che conoscono il network marketing. ':'Buongiorno, sto sviluppando un progetto professionale nel settore del benessere. ';
+   const lever=experienced
+    ?'Metto a disposizione formazione, affiancamento e strumenti digitali, incluso un Agente AI che può supportare la ricerca dei contatti, la preparazione delle comunicazioni e l’organizzazione dei follow-up. Non sostituisce il lavoro personale: aiuta a renderlo più strutturato.'
+    :'Il percorso comprende formazione e affiancamento, oltre a strumenti digitali e un Agente AI pensato per supportare la ricerca dei contatti, la preparazione delle comunicazioni e l’organizzazione dei follow-up. Non dovrà imparare tutto da solo né procurarsi autonomamente questi strumenti.';
+   core=intro+personalizedLine+lever+' Le interesserebbe capire come funziona e valutare se può essere in linea con i suoi obiettivi?';
+  }else if(professionalMode){
+   core='Buongiorno, ho visto il suo profilo e il lavoro che comunica. '+professionalReference+'Nel settore del benessere può essere utile affiancare alla propria esperienza strumenti che aiutino le persone a osservare e misurare alcuni parametri, creando occasioni di confronto più consapevoli. '+personalizedLine+'Sto approfondendo un approccio che potrebbe integrare il dialogo con i clienti senza sostituire le sue competenze professionali. Le andrebbe un confronto per capire se è pertinente alla sua attività?';
+  }else{
+   core='Buongiorno, ho visto il suo interesse per i temi del benessere. '+personalizedLine+'Le chiedo: quando si parla di benessere, quanto ritiene importante poter affiancare alle proprie sensazioni anche una misurazione e un riscontro nel tempo? Sto lavorando su un approccio che parte proprio da qui, senza promesse o soluzioni standard. Le farebbe piacere conoscerlo?';
+  }
+  return {
+   whatsapp:core,
+   facebook:'Buongiorno! '+core.replace(/^Buongiorno, /,''),
+   linkedin:partnerMode?'Buongiorno, le propongo un confronto professionale nel settore del benessere. '+personalizedLine+'Nel progetto sono previsti formazione, affiancamento e un Agente AI a supporto della ricerca, della comunicazione e dell’organizzazione dell’attività. Se il tema è pertinente ai suoi interessi, le andrebbe di approfondire?':professionalMode?'Buongiorno, sto entrando in contatto con professionisti del settore per un confronto su misurazione e strumenti a supporto del benessere. '+personalizedLine+'Potrebbe essere interessante valutare se questo approccio è coerente con la sua attività. Le andrebbe di parlarne?':'Buongiorno, sto approfondendo un approccio al benessere basato anche sulla misurazione e sul riscontro nel tempo. '+personalizedLine+'Se il tema è di suo interesse, mi farebbe piacere confrontarmi.',
+   instagram:'Buongiorno! '+core.replace(/^Buongiorno, /,''),
+   email:partnerMode?'Oggetto: Un possibile progetto professionale nel benessere\n\n'+core+'\n\nLa ringrazio per l’attenzione.':professionalMode?'Oggetto: Un confronto su strumenti per il benessere\n\n'+core+'\n\nLa ringrazio per l’attenzione.':'Oggetto: Un approccio al benessere basato sulla misurazione\n\n'+core+'\n\nLa ringrazio per l’attenzione.',
+   sms:partnerMode?'Buongiorno, sto sviluppando un progetto nel benessere con formazione, affiancamento e un Agente AI a supporto dell’attività. Le interesserebbe saperne di più?':professionalMode?'Buongiorno, sto approfondendo strumenti di misurazione che possono affiancare il lavoro nel settore benessere. Le andrebbe un breve confronto?':'Buongiorno, sto approfondendo un approccio al benessere basato anche sulla misurazione. Le interesserebbe conoscerlo?'
+  };
  }
- select.addEventListener('change',refresh);
+ [['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;channelSelect.append(option);});
+ const recommendation=document.createElement('p');recommendation.className='muted';
+ function refresh(){
+  const drafts=buildDrafts(approach.value);
+  const base=drafts[channelSelect.value||'whatsapp']||'';
+  const chosen=linkSelect.value==='general'?general:linkSelect.value==='replica'?replica:null;
+  const linkLine=chosen?'\n\nPer approfondire, qui trova il mio riferimento: '+chosen.url:'';
+  output.value=base+linkLine;
+  recommendation.textContent=linkSelect.value==='general'?'Il sito generale può essere condiviso per approfondire il metodo e il tema del benessere.':linkSelect.value==='replica'?'Condivida il sito replica quando la persona ha già manifestato interesse specifico per Zinzino.':'Nessun link inserito. Il primo messaggio punta ad aprire una conversazione.';
+ }
+ approach.addEventListener('change',refresh);
+ channelSelect.addEventListener('change',refresh);
  linkSelect.addEventListener('change',refresh);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);copy.textContent='Copiato';}catch(e){output.focus();output.select();copy.textContent='Seleziona e copia';}});
- box.append(heading,note,linkLabel,linkSelect,recommendation,select,output,copy);refresh();return box;
+ box.append(heading,note,approachLabel,approach,linkLabel,linkSelect,recommendation,channelSelect,output,copy);refresh();return box;
 }
 function assessProfessionalActivity(title,snippet,pageContent){
  const fields=[['Titolo della pagina',String(title||'')],['Descrizione del risultato',String(snippet||'')],['Contenuto estratto della pagina',String(pageContent||'')]];
