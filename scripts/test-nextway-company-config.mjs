@@ -49,6 +49,14 @@ assert.ok(searchHtml.includes('setWorkspaceCommercialStatus'));
 assert.ok(!searchHtml.includes("company_id:activeCompany?.id||'zinzino'"));
 assert.ok(searchHtml.includes('const companyTerms=activeCompany?.searchModifiers?.[seg]||[]'));
 assert.ok(searchHtml.includes('function createMessageDraftPanel('));
+assert.ok(searchHtml.includes('Come desideri approcciare questa persona?'),'The message panel must let the operator choose the commercial approach per prospect');
+assert.ok(searchHtml.includes("['customer','Come potenziale cliente']"));
+assert.ok(searchHtml.includes("['professional','Come professionista']"));
+assert.ok(searchHtml.includes("['partner','Come potenziale partner']"));
+assert.ok(searchHtml.includes('function buildDrafts(mode)'),'Draft content must be rebuilt from the selected approach');
+assert.ok(searchHtml.includes("approach.addEventListener('change',refresh)"),'Changing the approach must refresh the message draft');
+assert.ok(searchHtml.includes('un Agente AI a supporto della ricerca, della comunicazione e dell’organizzazione dell’attività'),'Partner messages must communicate the operational value of the AI Agent');
+
 assert.ok(searchHtml.includes('Sito da proporre (facoltativo)'));
 assert.ok(searchHtml.includes('Nessun link — consigliato per il primo contatto'));
 assert.ok(searchHtml.includes('Misura Test Benessere') || searchHtml.includes('generalWellnessWebsite'));
