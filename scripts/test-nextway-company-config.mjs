@@ -532,22 +532,24 @@ assert.ok(searchHtml.includes('qualificazione_commerciale'));
 const qualificationStart=searchHtml.indexOf('function qualifyCommercialProspect(');
 const qualificationEnd=searchHtml.indexOf('function buildProspectProfile(',qualificationStart);
 assert.ok(qualificationStart>=0&&qualificationEnd>qualificationStart,'Commercial qualification helper must be present');
-const qualificationContext={URL,safeUrl:value=>String(value||'')};
+const qualificationContext={URL,safeUrl:value=>String(value||''),assessCustomerIntent,assessOpportunityIntent};
 vm.runInNewContext(searchHtml.slice(qualificationStart,qualificationEnd)+';this.qualifyCommercialProspect=qualifyCommercialProspect;',qualificationContext);
 const qualify=qualificationContext.qualifyCommercialProspect;
 const personAssessment={individual:true,score:82,entityType:'Possibile profilo individuale'};
 const partnerTarget={kind:'partner',confidence:'media',reason:'Ruolo professionale dichiarato',segment:'wellness_pro'};
 const profile={name:'Mario Rossi'};
 const direct=qualify('Mario Rossi - Nutrizionista','Sono nutrizionista','Sono nutrizionista presso Studio Alfa','https://example.org/mario',{emails:['mario@example.org'],phones:[],whatsapp:[],socials:[]},personAssessment,partnerTarget,profile);
-assert.equal(direct.status,'Prospect con recapiti utilizzabili');
+assert.equal(direct.status,'Profilo professionale con recapito pubblico · interesse non dichiarato');
+assert.equal(direct.explicit_interest,false);
 assert.ok(direct.action.length>20);
 assert.ok(direct.reasons.some(reason=>reason.includes('recapito')));
 const highlyRelevant=qualify('Mario Rossi - Nutrizionista','Sono nutrizionista','Consulenze nutrizionali','https://example.org/mario',{emails:[],phones:[],whatsapp:[],socials:[]},{...personAssessment,score:78},partnerTarget,profile);
-assert.equal(highlyRelevant.status,'Prospect molto pertinente');
+assert.equal(highlyRelevant.status,'Profilo professionale coerente · interesse non dichiarato');
+assert.equal(highlyRelevant.explicit_interest,false);
 const interesting=qualify('Mario Rossi - Professionista','Profilo professionale','Esperienza professionale documentata','https://example.org/mario',{emails:[],phones:[],whatsapp:[],socials:[]},{individual:true,score:55,entityType:'Possibile profilo individuale'},{kind:'unknown',confidence:'bassa',reason:'Segmento da confermare'},profile);
-assert.equal(interesting.status,'Prospect interessante · da verificare');
+assert.equal(interesting.status,'Persona identificabile · segmento da confermare');
 const deepen=qualify('Profilo personale','Contenuti generici','Informazioni insufficienti','https://example.org/profilo',{emails:[],phones:[],whatsapp:[],socials:[]},{individual:false,score:25,entityType:'Identità individuale non confermata'},{kind:'unknown',confidence:'bassa',reason:'Nessun segnale diretto'},profile);
-assert.equal(deepen.status,'Da approfondire');
+assert.equal(deepen.status,'Da approfondire · identità non confermata');
 const discard=qualify('Elenco professionisti','Directory nutrizionisti','Elenco di professionisti','https://example.org/directory',{emails:['info@example.org'],phones:[],whatsapp:[],socials:[]},{individual:false,score:10,entityType:'Directory / articolo / annuncio'},{kind:'unknown',confidence:'bassa',reason:'Directory'},profile);
 assert.equal(discard.status,'Non adatto · da scartare');
 assert.ok([direct,highlyRelevant,interesting,deepen,discard].every(result=>result.action&&result.reasons.length));
@@ -606,13 +608,16 @@ assert.equal(customerFit.explicit_intent,'dichiarato');
 assert.equal(customerFit.priority_tier,'Alta pertinenza');
 assert.equal(customerFit.segment_match,true);
 assert.ok(customerFit.commercial_fit_score>customerFit.documentary_score);
-const professionalFit=assessFit('Mario Rossi - Nutrizionista','Sono nutrizionista','Consulenze nutrizionali','wellness_pro',{kind:'partner',segment:'wellness_pro',confidence:'media'}, {score:85},{emails:[],phones:[],whatsapp:[],socials:[]});
-assert.equal(professionalFit.prospect_type,'partner');
+const professionalFit=assessFit('Mario Rossi - Nutrizionista','Sono nutrizionista','Consulenze nutrizionali','wellness_pro',{kind:'partner',segment:'wellness_pro',confidence:'media'}, {individual:true,score:85,entityType:'Possibile profilo individuale'},{emails:[],phones:[],whatsapp:[],socials:[]});
+assert.equal(professionalFit.prospect_type,'profilo professionale');
 assert.equal(professionalFit.signal_strength,'debole');
 assert.equal(professionalFit.explicit_intent,'non dichiarato');
 assert.equal(professionalFit.segment_match,true);
-assert.ok(professionalFit.priority_score>0);
-assert.ok(professionalFit.reasons.some(reason=>reason.includes('non prova interesse')));
+assert.equal(professionalFit.priority_score,0,'A professional profile without explicit commercial intent must receive no commercial priority');
+assert.equal(professionalFit.priority_tier,'Bassa pertinenza');
+assert.equal(professionalFit.commercial_outcome,'generic_result');
+assert.equal(professionalFit.commercial_outcome_label,'Risultato pertinente · interesse non dichiarato');
+assert.ok(professionalFit.suggested_next_step.includes('Approfondire la fonte'));
 const opportunityFit=assessFit('Profilo personale','Cerco un lavoro extra part-time','', 'side_income',{kind:'partner',segment:'side_income',confidence:'media'}, {individual:true,score:45,entityType:'Possibile profilo individuale'},{emails:[],phones:[],whatsapp:[],socials:[]});
 assert.equal(opportunityFit.signal_strength,'forte');
 assert.equal(opportunityFit.explicit_intent,'dichiarato');
@@ -890,5 +895,32 @@ assert.ok(searchHtml.includes('id="run-bridge-test"')&&searchHtml.includes('id="
 assert.ok(searchHtml.includes('removeBridgeTestRecord()'),'The UI must provide a dedicated cleanup operation');
 assert.ok(archiveHtml.includes("x.is_test?' <span class=\"tag\">TEST TECNICO</span>':''"),'The archive must visibly label technical test records');
 assert.ok(archiveHtml.includes('data.filter(x=>!x.is_test)'),'Technical test records must remain excluded from archive counters');
+
+
+const falseNameProfile=crmTransfer2026VmContext.buildProspectProfile(
+ 'Gianluca Sasso','Sono sempre stato in contatto con professionisti del settore nutrizione','',
+ 'https://www.linkedin.com/in/gianluca-sasso-768889198',
+ {emails:[],phones:[],whatsapp:[],socials:[]},
+ {individual:true,score:85,role:'Professionista salute e benessere',entityType:'Possibile profilo individuale'},
+ {primary:'Professionista coerente · interesse non dichiarato',segment:'health_wellness',confidence:'media',role:'Professionista salute e benessere'}
+);
+assert.equal(falseNameProfile.name,'Gianluca Sasso','The source title must take precedence over a false “sono…” name extracted from a snippet');
+assert.equal(falseNameProfile.profession,'Professionista salute e benessere','Do not infer a specific qualification from a generic reference to the nutrition sector');
+const titleRoleProfile=crmTransfer2026VmContext.buildProspectProfile(
+ 'Matteo Mosca - Personal Trainer ISSA / Osteopata TCIO - Virgin Active Italia',
+ 'Contenuti e attività nel settore nutrizione','',
+ 'https://www.linkedin.com/in/matteo-mosca-202b7a200',
+ {emails:[],phones:[],whatsapp:[],socials:[]},
+ {individual:true,score:85,role:'Professionista salute e benessere',entityType:'Possibile profilo individuale'},
+ {primary:'Professionista coerente · interesse non dichiarato',segment:'health_wellness',confidence:'media',role:'Professionista salute e benessere'}
+);
+assert.equal(titleRoleProfile.name,'Matteo Mosca');
+assert.equal(titleRoleProfile.profession,'Personal trainer','Profession information in the page title must take precedence over unrelated snippet text');
+assert.ok(searchHtml.includes("'stato_identita'"));
+assert.ok(searchHtml.includes("'origine_nominativo'"));
+assert.ok(searchHtml.includes("'stato_contattabilita'"));
+assert.ok(searchHtml.includes("'recapiti_associati_persona'"));
+assert.ok(searchHtml.includes("'esito_commerciale'"));
+assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
 
 console.log('NEXTWAY search history persistence contract: PASS');
