@@ -132,7 +132,8 @@ assert.match(sql,/revoke all on function public\.nextway_get_workspace_commercia
 assert.doesNotMatch(sql,/\b(insert into|update public\.|delete from)\b/i);
 const searchHtml=fs.readFileSync('nextway-motore-ricerca.html','utf8');
 assert.ok(searchHtml.includes('<script src="/nextway-workspace-commercial-config.js"></script>'));
-assert.ok(searchHtml.includes("clientSession.rpc('nextway_get_workspace_commercial_config'"));
+assert.ok(searchHtml.includes("async function loadWorkspaceCommercialConfig(supabaseClient,workspaceId)"));
+assert.ok(searchHtml.includes("supabaseClient.rpc('nextway_get_workspace_commercial_config'"));
 assert.ok(searchHtml.includes('activeCompany?.searchQueries?.it?.[seg]'));
 assert.ok(searchHtml.includes('activeCompany?.searchQueries?.en?.[seg]'));
 assert.ok(searchHtml.includes('activeCompany?.brandTerms'));
