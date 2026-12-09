@@ -1509,7 +1509,7 @@ function extractPublicContacts(value){
  const unique=items=>[...new Set(items)].slice(0,5);
  const withoutUrls=text.replace(/https?:\/\/\S+/gi,' ');
  const emails=unique((text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase()));
- const whatsapp=unique((text.match(/https?:\/\/(?:wa\.me\/[^\s)\]]+|api\.whatsapp\.com\/[^\s)\]]+|web\.whatsapp\.com\/[^\s)\]]+)/gi)||[]).map(x=>x.replace(/[.,;]+$/,''));
+ const whatsapp=unique((text.match(/https?:\/\/(?:wa\.me\/[^\s)\]]+|api\.whatsapp\.com\/[^\s)\]]+|web\.whatsapp\.com\/[^\s)\]]+)/gi)||[]).map(x=>x.replace(/[.,;]+$/,'')));
  const whatsappNumbers=whatsapp.map(x=>x.replace(/\D/g,'')).filter(Boolean);
  const phoneCandidates=withoutUrls.match(/(?:\+|00)?(?:39[\s().-]*)?(?:0|3)[\d\s().-]{7,13}/g)||[];
  const phones=unique(phoneCandidates.map(x=>x.trim()).filter(x=>{
@@ -1518,7 +1518,7 @@ function extractPublicContacts(value){
   const italianNational=/^(?:0\d{8,10}|3\d{8,10})$/.test(digits);
   return digits.length>=9&&digits.length<=15&&(hasInternationalPrefix||italianNational)&&!whatsappNumbers.includes(digits);
  }));
- const socials=unique((text.match(/https?:\/\/(?:www\.)?(?:linkedin\.com\/(?:in|company)\/[^\s)\]]+|instagram\.com\/[^\s)\]]+|facebook\.com\/[^\s)\]]+|tiktok\.com\/@?[^\s)\]]+|youtube\.com\/(?:@|channel\/|c\/)[^\s)\]]+)/gi)||[]).map(x=>x.replace(/[.,;]+$/,''));
+ const socials=unique((text.match(/https?:\/\/(?:www\.)?(?:linkedin\.com\/(?:in|company)\/[^\s)\]]+|instagram\.com\/[^\s)\]]+|facebook\.com\/[^\s)\]]+|tiktok\.com\/@?[^\s)\]]+|youtube\.com\/(?:@|channel\/|c\/)[^\s)\]]+)/gi)||[]).map(x=>x.replace(/[.,;]+$/,'')));
  return {emails,phones,whatsapp,socials};
 }
 function assessProspectContactability(contacts,profile,sourceUrl,pageContent){
