@@ -31,4 +31,19 @@ assert.equal(empty.status,'nessun_recapito');
 assert.ok(empty.missing_evidence.includes('Identità individuale confermata'));
 assert.ok(empty.missing_evidence.includes('Recapito direttamente associato alla persona'));
 assert.ok(empty.missing_evidence.includes('Profilo social personale verificato'));
+
+
+const extractionStart=html.indexOf('function extractPublicContacts(');
+const extractionEnd=html.indexOf('function assessProspectContactability(',extractionStart);
+assert.ok(extractionStart>=0&&extractionEnd>extractionStart,'Public-contact extraction helper must be present');
+const extractionSandbox={};
+vm.runInNewContext(html.slice(extractionStart,extractionEnd)+';this.extractPublicContacts=extractPublicContacts;',extractionSandbox);
+const extractContacts=extractionSandbox.extractPublicContacts;
+const linkedinIdOnly=extractContacts('Profilo LinkedIn https://www.linkedin.com/in/gianluca-sasso-768889198');
+assert.deepEqual([...linkedinIdOnly.phones],[],'Numeric LinkedIn profile identifiers must never be treated as phone numbers');
+assert.ok(linkedinIdOnly.socials.some(value=>value.includes('/in/gianluca-sasso-768889198')));
+const genuineItalianMobile=extractContacts('Contatto pubblico: +39 333 123 4567');
+assert.ok(genuineItalianMobile.phones.some(value=>value.replace(/\D/g,'')==='393331234567'),'A formatted Italian mobile number should remain detectable');
+console.log('NEXTWAY public-contact URL/phone separation: 2 additional checks passed.');
+
 console.log('NEXTWAY prospect contactability evidence contract: 14 checks passed.');
