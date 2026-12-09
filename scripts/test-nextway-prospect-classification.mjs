@@ -36,6 +36,7 @@ assert.equal(opportunity('Mi piacerebbe guadagnare di più', '', '').status, 'no
 
 const classify = sandbox.classifyProspectTarget;
 assert.equal(classify('Mario Rossi | Nutrizionista', '', '', 'wellness_pro').segment, 'wellness_pro');
+assert.equal(classify('Mario Rossi | Nutrizionista', '', '', 'wellness_pro').primary, 'Professionista coerente · interesse non dichiarato', 'A professional profile without explicit interest must not be labelled as a potential partner');
 assert.equal(classify('Nutrizionisti Milano - elenco professionisti', '', '', 'wellness_pro').kind, 'unknown',
   'A generic directory title must not be promoted to an individual professional prospect');
 assert.equal(classify('Mario Rossi | Founder', '', '', 'entrepreneur').segment, 'entrepreneur');
