@@ -900,7 +900,7 @@ function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts)
  // Usa esclusivamente evidenze testuali restituite dalla pagina; non attribuire ruoli o interessi non documentati.
  const rolePatterns=[[/nutrizionist|dietist/i,'nutrizione'],[/naturopat/i,'naturopatia'],[/osteopat/i,'osteopatia'],[/fisioterap/i,'fisioterapia'],[/personal trainer/i,'personal training'],[/farmacist/i,'farmacia'],[/medic/i,'medicina'],[/network marketing|networker|vendita diretta/i,'network marketing'],[/imprenditor|founder|titolare/i,'attività imprenditoriale'],[/coach/i,'coaching']];
  const detectedRole=rolePatterns.find(([pattern])=>pattern.test(rawEvidence))?.[1]||'';
- const snippetText=String(snippet||'').replace(/\\s+/g,' ').trim();
+ const snippetText=String(snippet||'').replace(/\s+/g,' ').trim();
  const excerpt=snippetText.length>150?snippetText.slice(0,147).trimEnd()+'…':snippetText;
  const personalizedLine=detectedRole
    ? 'Ho notato i suoi contenuti relativi a '+detectedRole+'. '
@@ -908,13 +908,13 @@ function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts)
      ? 'Le scrivo dopo aver letto questo contenuto pubblico: «'+excerpt+'». '
      : '';
  const partnerSupport=isExperiencedNetworker
-   ? 'Nel progetto metto a disposizione formazione, affiancamento e strumenti digitali, incluso un Agente AI che supporta la ricerca dei contatti, la preparazione delle comunicazioni e l’organizzazione dei follow-up. Non lavora al posto tuo: ti aiuta a rendere il lavoro più strutturato.'
-   : 'Non saresti lasciato solo a capire come muoverti: sono previsti formazione, affiancamento e strumenti digitali, incluso un Agente AI pensato per supportare la ricerca dei contatti, la comunicazione e l’organizzazione dei follow-up.';
+   ? 'Nel progetto metto a disposizione formazione, affiancamento e strumenti digitali, incluso un Agente AI che può supportare la ricerca dei contatti, la preparazione delle comunicazioni e l’organizzazione dei follow-up. Non lavora al posto tuo: ti aiuta a rendere il lavoro più strutturato.'
+   : 'Non saresti lasciato solo a capire come muoverti: sono previsti formazione, affiancamento e strumenti digitali, incluso un Agente AI pensato per aiutarti nella ricerca dei contatti, nella comunicazione e nell’organizzazione dei follow-up.';
  const partnerQuestion=isExperiencedNetworker
    ? 'Ti andrebbe un confronto concreto per capire se questo supporto può integrarsi con il tuo modo di lavorare?'
    : 'Ti potrebbe interessare capire come funziona il percorso e vedere gli strumenti prima di valutare?';
  const partnerOpening=isExperiencedNetworker
-   ? 'Buongiorno, ho visto la sua presenza nel network marketing e le scrivo per un possibile confronto professionale. '
+   ? 'Buongiorno, se ha già esperienza nel network marketing, le scrivo per un possibile confronto professionale. '
    : 'Buongiorno, sto sviluppando un progetto professionale nel settore del benessere. ';
  const partnerMessage=partnerOpening+personalizedLine+partnerSupport+' '+partnerQuestion;
  const drafts={
@@ -922,7 +922,7 @@ function createMessageDraftPanel(title,snippet,pageContent,segment,url,contacts)
   facebook:isPartnerProspect?'Buongiorno! '+partnerMessage:'Buongiorno! Ho visto la sua pagina e mi ha colpito il lavoro che comunica. Sto approfondendo un progetto legato al benessere e '+topic+'. '+personalizedLine+'Mi piacerebbe presentarglielo in modo semplice, senza impegno, e capire se può esserci un punto di interesse comune. Le va di parlarne?',
   linkedin:isPartnerProspect?'Buongiorno, le scrivo per un possibile confronto professionale nel settore del benessere. '+personalizedLine+partnerSupport+' Se ritiene il tema pertinente, le andrebbe di approfondire?':'Buongiorno, sto entrando in contatto con '+audience+' per un confronto su '+topic+'. '+personalizedLine+'Se il tema è pertinente alla sua attività, mi farebbe piacere collegarmi.',
   instagram:isPartnerProspect?'Ciao! '+partnerMessage.replace(/^Buongiorno, /,''):'Ciao! Ho scoperto il tuo profilo attraverso i contenuti che condividi sul benessere. Sto conoscendo persone e professionisti con cui confrontarmi su '+topic+'. '+personalizedLine+'Se ti fa piacere, posso raccontarti in breve di cosa si tratta. Nessun problema se non è un tema in linea con i tuoi interessi.',
-  email:isPartnerProspect?'Oggetto: Un possibile progetto professionale nel benessere\\\\n\\\\nBuongiorno,\\\\n\\\\n'+partnerMessage+'\\\\n\\\\nLa ringrazio per l’attenzione.':'Oggetto: Un possibile confronto sul settore benessere\\\\n\\\\nBuongiorno,\\\\n\\\\nho consultato la sua presenza online e le scrivo perché sto sviluppando relazioni con '+audience+'. Vorrei proporle un breve confronto su '+topic+'.\\\\n\\\\n'+personalizedLine+'Se l’argomento è di suo interesse, posso inviarle una presentazione sintetica o concordare una breve telefonata, senza alcun impegno.\\\\n\\\\nLa ringrazio per l’attenzione e le auguro una buona giornata.',
+  email:isPartnerProspect?'Oggetto: Un possibile progetto professionale nel benessere\\n\\nBuongiorno,\\n\\n'+partnerMessage+'\\n\\nLa ringrazio per l’attenzione.':'Oggetto: Un possibile confronto sul settore benessere\\n\\nBuongiorno,\\n\\nho consultato la sua presenza online e le scrivo perché sto sviluppando relazioni con '+audience+'. Vorrei proporle un breve confronto su '+topic+'.\\n\\n'+personalizedLine+'Se l’argomento è di suo interesse, posso inviarle una presentazione sintetica o concordare una breve telefonata, senza alcun impegno.\\n\\nLa ringrazio per l’attenzione e le auguro una buona giornata.',
   sms:isPartnerProspect?'Buongiorno, sto sviluppando un progetto nel benessere con formazione, affiancamento e un Agente AI a supporto della ricerca, della comunicazione e dell’organizzazione. Le andrebbe di saperne qualcosa?':'Buongiorno, sto approfondendo un progetto sul benessere e mi farebbe piacere un breve confronto, se il tema è di suo interesse. '+personalizedLine+'Nessun problema se non lo è.'
  };
  const channels=[['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']];
