@@ -1507,7 +1507,7 @@ function classifyNetworkerStage(value){
 function extractPublicContacts(value){
  const text=String(value||'').slice(0,5000);
  const unique=items=>[...new Set(items)].slice(0,5);
- const withoutUrls=text.replace(/https?:\/\/[^\s<>"'\])}]+/gi,' ');
+ const withoutUrls=text.replace(/https?:\/\/\S+/gi,' ');
  const emails=unique((text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase()));
  const whatsapp=unique((text.match(/https?:\/\/(?:wa\.me\/[^\s)\]]+|api\.whatsapp\.com\/[^\s)\]]+|web\.whatsapp\.com\/[^\s)\]]+)/gi)||[]).map(x=>x.replace(/[.,;]+$/,''));
  const whatsappNumbers=whatsapp.map(x=>x.replace(/\D/g,'')).filter(Boolean);
