@@ -891,4 +891,31 @@ assert.ok(searchHtml.includes('removeBridgeTestRecord()'),'The UI must provide a
 assert.ok(archiveHtml.includes("x.is_test?' <span class=\"tag\">TEST TECNICO</span>':''"),'The archive must visibly label technical test records');
 assert.ok(archiveHtml.includes('data.filter(x=>!x.is_test)'),'Technical test records must remain excluded from archive counters');
 
+
+const falseNameProfile=crmTransfer2026VmContext.buildProspectProfile(
+ 'Gianluca Sasso','Sono sempre stato in contatto con professionisti del settore nutrizione','',
+ 'https://www.linkedin.com/in/gianluca-sasso-768889198',
+ {emails:[],phones:[],whatsapp:[],socials:[]},
+ {individual:true,score:85,role:'Professionista salute e benessere',entityType:'Possibile profilo individuale'},
+ {primary:'Professionista coerente · interesse non dichiarato',segment:'health_wellness',confidence:'media',role:'Professionista salute e benessere'}
+);
+assert.equal(falseNameProfile.name,'Gianluca Sasso','The source title must take precedence over a false “sono…” name extracted from a snippet');
+assert.equal(falseNameProfile.profession,'Nutrizionista');
+const titleRoleProfile=crmTransfer2026VmContext.buildProspectProfile(
+ 'Matteo Mosca - Personal Trainer ISSA / Osteopata TCIO - Virgin Active Italia',
+ 'Contenuti e attività nel settore nutrizione','',
+ 'https://www.linkedin.com/in/matteo-mosca-202b7a200',
+ {emails:[],phones:[],whatsapp:[],socials:[]},
+ {individual:true,score:85,role:'Professionista salute e benessere',entityType:'Possibile profilo individuale'},
+ {primary:'Professionista coerente · interesse non dichiarato',segment:'health_wellness',confidence:'media',role:'Professionista salute e benessere'}
+);
+assert.equal(titleRoleProfile.name,'Matteo Mosca');
+assert.equal(titleRoleProfile.profession,'Personal trainer','Profession information in the page title must take precedence over unrelated snippet text');
+assert.ok(searchHtml.includes("'stato_identita'"));
+assert.ok(searchHtml.includes("'origine_nominativo'"));
+assert.ok(searchHtml.includes("'stato_contattabilita'"));
+assert.ok(searchHtml.includes("'recapiti_associati_persona'"));
+assert.ok(searchHtml.includes("'esito_commerciale'"));
+assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
+
 console.log('NEXTWAY search history persistence contract: PASS');
