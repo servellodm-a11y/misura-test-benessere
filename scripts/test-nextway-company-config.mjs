@@ -258,10 +258,10 @@ assert.equal(assessCustomerIntent('Profilo personale','Non cerco un nutrizionist
 assert.equal(assessCustomerIntent('Profilo personale','Benessere e stile di vita',''),false,'Generic wellness content is not customer intent');
 assert.ok(searchHtml.includes('function assessOpportunityIntent('));
 const opportunityStart=searchHtml.indexOf('function assessOpportunityIntent(');
-const opportunityEnd=searchHtml.indexOf('function assessSearchEvidence(',opportunityStart);
+const commercialOpportunityEnd=searchHtml.indexOf('function assessSearchEvidence(',commercialOpportunityStart);
 assert.ok(opportunityStart>=0&&opportunityEnd>opportunityStart,'Explicit opportunity-intent helper must exist');
 const opportunityContext={};
-vm.runInNewContext(searchHtml.slice(opportunityStart,opportunityEnd)+';this.assessOpportunityIntent=assessOpportunityIntent;',opportunityContext);
+vm.runInNewContext(searchHtml.slice(commercialOpportunityStart,commercialOpportunityEnd)+';this.assessOpportunityIntent=assessOpportunityIntent;',opportunityContext);
 const assessOpportunityIntent=opportunityContext.assessOpportunityIntent;
 const seekingExtra=assessOpportunityIntent('Profilo personale','Cerco un lavoro extra part-time','');
 assert.equal(seekingExtra.status,'side_income');
@@ -535,10 +535,10 @@ assert.ok(qualificationStart>=0&&qualificationEnd>qualificationStart,'Commercial
 const intentContext={};
 const customerStart=searchHtml.indexOf('function assessCustomerIntent(');
 const customerEnd=searchHtml.indexOf('function assessOpportunityIntent(',customerStart);
-const opportunityStart=customerEnd;
-const opportunityEnd=searchHtml.indexOf('function assessSearchEvidence(',opportunityStart);
-assert.ok(customerStart>=0&&customerEnd>customerStart&&opportunityEnd>opportunityStart,'Commercial intent helpers must be present');
-vm.runInNewContext(searchHtml.slice(customerStart,customerEnd)+'\\n'+searchHtml.slice(opportunityStart,opportunityEnd)+';this.assessCustomerIntent=assessCustomerIntent;this.assessOpportunityIntent=assessOpportunityIntent;',intentContext);
+const commercialOpportunityStart=customerEnd;
+const commercialOpportunityEnd=searchHtml.indexOf('function assessSearchEvidence(',commercialOpportunityStart);
+assert.ok(customerStart>=0&&customerEnd>customerStart&&commercialOpportunityEnd>commercialOpportunityStart,'Commercial intent helpers must be present');
+vm.runInNewContext(searchHtml.slice(customerStart,customerEnd)+'\\n'+searchHtml.slice(commercialOpportunityStart,commercialOpportunityEnd)+';this.assessCustomerIntent=assessCustomerIntent;this.assessOpportunityIntent=assessOpportunityIntent;',intentContext);
 const qualificationContext={URL,safeUrl:value=>String(value||''),assessCustomerIntent:intentContext.assessCustomerIntent,assessOpportunityIntent:intentContext.assessOpportunityIntent};
 vm.runInNewContext(searchHtml.slice(qualificationStart,qualificationEnd)+';this.qualifyCommercialProspect=qualifyCommercialProspect;',qualificationContext);
 const qualify=qualificationContext.qualifyCommercialProspect;
