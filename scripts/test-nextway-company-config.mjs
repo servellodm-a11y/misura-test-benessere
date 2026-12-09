@@ -905,7 +905,7 @@ const falseNameProfile=crmTransfer2026VmContext.buildProspectProfile(
  {primary:'Professionista coerente · interesse non dichiarato',segment:'health_wellness',confidence:'media',role:'Professionista salute e benessere'}
 );
 assert.equal(falseNameProfile.name,'Gianluca Sasso','The source title must take precedence over a false “sono…” name extracted from a snippet');
-assert.equal(falseNameProfile.profession,'Nutrizionista');
+assert.equal(falseNameProfile.profession,'Professionista salute e benessere','Do not infer a specific qualification from a generic reference to the nutrition sector');
 const titleRoleProfile=crmTransfer2026VmContext.buildProspectProfile(
  'Matteo Mosca - Personal Trainer ISSA / Osteopata TCIO - Virgin Active Italia',
  'Contenuti e attività nel settore nutrizione','',
