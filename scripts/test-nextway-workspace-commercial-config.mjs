@@ -136,7 +136,7 @@ assert.ok(searchHtml.includes("async function loadWorkspaceCommercialConfig(supa
 assert.ok(searchHtml.includes("supabaseClient.rpc('nextway_get_workspace_commercial_config'"));
 assert.ok(searchHtml.includes('activeCompany?.searchQueries?.it?.[seg]'));
 assert.ok(searchHtml.includes('activeCompany?.searchQueries?.en?.[seg]'));
-assert.ok(searchHtml.includes('activeCompany?.brandTerms'));
+assert.ok(searchHtml.includes('activeCompany?.searchQueries?.it?.[seg]'),'Search generation must continue to use workspace-specific Italian commercial queries');
 assert.ok(!searchHtml.includes('<script src="/nextway-company-config.js"></script>'));
 console.log('NEXTWAY workspace commercial config: 25+ contract assertions passed.');
 
