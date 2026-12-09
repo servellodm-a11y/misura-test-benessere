@@ -57,4 +57,52 @@ assert.match(sandbox.classifyNetworkerStage('Ho lasciato il network marketing. O
 assert.equal(networkerActivity('','Sono un networker e lavoro nel network marketing.','').status,'dichiarazione_attivita_attuale');
 assert.equal(networkerActivity('','Ho lasciato il network marketing e non collaboro più.','').status,'possibile_attivita_passata');
 
+
+
+const fitStart=html.indexOf('function assessCommercialFit(');
+const fitEnd=html.indexOf('function assessSourceQuality(',fitStart);
+assert.ok(fitStart>=0&&fitEnd>fitStart,'Commercial-fit helper must be present and extractable');
+const fitSandbox={};
+vm.runInNewContext([
+  extract('function assessCustomerIntent(', 'function assessOpportunityIntent('),
+  extract('function assessOpportunityIntent(', 'function assessSearchEvidence('),
+  html.slice(fitStart,fitEnd)
+].join('\n')+';this.assessCommercialFit=assessCommercialFit;',fitSandbox);
+const profileOnlyTarget={kind:'partner',segment:'health_wellness',confidence:'media',primary:'Professionista coerente · interesse non dichiarato'};
+const profileOnlyFit=fitSandbox.assessCommercialFit(
+ 'Ilaria Di Lorenzo','Nutrizionista · professionista della salute e del benessere','',
+ 'health_wellness',profileOnlyTarget,{individual:true,score:85,entityType:'Possibile profilo individuale'},
+ {emails:[],phones:[],whatsapp:[],socials:['https://www.linkedin.com/in/ilaria-di-lorenzo']}
+);
+assert.equal(profileOnlyFit.prospect_type,'profilo professionale');
+assert.equal(profileOnlyFit.commercial_outcome,'generic_result');
+assert.equal(profileOnlyFit.explicit_intent,'non dichiarato');
+assert.equal(profileOnlyFit.priority_score,0,'A professional profile without explicit interest must not receive commercial priority');
+const declaredPartnerFit=fitSandbox.assessCommercialFit(
+ 'Mario Rossi | Nutrizionista','Cerco collaborazioni professionali nel settore benessere','',
+ 'health_wellness',{...profileOnlyTarget,primary:'Potenziale partner'},
+ {individual:true,score:85,entityType:'Possibile profilo individuale'},
+ {emails:[],phones:[],whatsapp:[],socials:[]}
+);
+assert.equal(declaredPartnerFit.prospect_type,'partner');
+assert.equal(declaredPartnerFit.commercial_outcome,'partner_potential');
+
+const qualifyStart=html.indexOf('function qualifyCommercialProspect(');
+const qualifyEnd=html.indexOf('function assessCommercialFit(',qualifyStart);
+const qualifySandbox={safeUrl:value=>String(value||''),assessOpportunityIntent:fitSandbox.assessOpportunityIntent,assessCustomerIntent:fitSandbox.assessCustomerIntent};
+vm.runInNewContext(html.slice(qualifyStart,qualifyEnd)+';this.qualifyCommercialProspect=qualifyCommercialProspect;',qualifySandbox);
+const profileOnlyQualification=qualifySandbox.qualifyCommercialProspect(
+ 'Ilaria Di Lorenzo','Nutrizionista','', 'https://www.linkedin.com/in/ilaria-di-lorenzo',
+ {emails:[],phones:[],whatsapp:[],socials:['https://www.linkedin.com/in/ilaria-di-lorenzo']},
+ {individual:true,score:85,entityType:'Possibile profilo individuale'},profileOnlyTarget,{name:'Ilaria Di Lorenzo'}
+);
+assert.equal(profileOnlyQualification.status,'Profilo professionale coerente · interesse non dichiarato');
+const contactOnlyQualification=qualifySandbox.qualifyCommercialProspect(
+ 'Ilaria Di Lorenzo','Nutrizionista','', 'https://www.linkedin.com/in/ilaria-di-lorenzo',
+ {emails:['info@example.it'],phones:[],whatsapp:[],socials:[]},
+ {individual:true,score:85,entityType:'Possibile profilo individuale'},profileOnlyTarget,{name:'Ilaria Di Lorenzo'}
+);
+assert.equal(contactOnlyQualification.status,'Profilo professionale con recapito pubblico · interesse non dichiarato');
+console.log('NEXTWAY explicit commercial-interest gate: 6 additional checks passed.');
+
 console.log('NEXTWAY prospect classification and activity-time contract: 16 checks passed.');
