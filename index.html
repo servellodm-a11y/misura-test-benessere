@@ -601,6 +601,74 @@ footer a:hover,.backtop:hover{color:#102B4E}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 
+
+/* REVISIONE IDENTITA' — superfici fredde e hero con presenza */
+:root{
+ --bg:#FFFFFF;--bg2:#EEF5FB;--ink:#102B4E;--dim:#425A73;--soft:#667D94;
+ --teal:#102B4E;--green:#C5A15B;--cyan:#55A9D6;--line:rgba(16,43,78,.16);--card:#FFFFFF;
+}
+body{background:#fff!important;color:#102B4E}
+section{background-color:#fff}
+section:nth-of-type(even){background-color:#F1F6FB}
+#curiosita,#problema,#sistema,#test,#dati,#chi-sono,#faq,#contatti{background-color:#fff}
+#problema,#dati,#faq{background-color:#F1F6FB}
+.eyebrow,.details-link,.path .tag,.card .num{color:#1C6394}
+.lead,.sec-head p,.card p,.test-card p,.step p,.path p,.path li,.metric span,.stat span,.details .body{color:#425A73}
+.card,.test-card,.path,.step,.metric,.stat,.details,.chip-row,.avatar,.detail-block,.modal-box{background:#fff!important;border-color:rgba(16,43,78,.16)!important}
+.stat,.detail-block{background:#F1F6FB!important}
+.hdr,.hdr.solid{background:#fff!important;border-bottom:1px solid #DCE7F0!important}
+.langsel-btn,.langsel-menu,.btn.ghost{background:#fff!important}
+.langsel-btn svg{stroke:#102B4E!important}
+.langsel-menu a:hover{background:#EAF3FA!important}
+.hero{
+ min-height: min(820px,100svh);height:auto;justify-content:flex-start;text-align:left;
+ padding:150px 0 120px;background:#102B4E!important;isolation:isolate;
+}
+.hero .veil{
+ background:linear-gradient(90deg,rgba(8,29,54,.96) 0%,rgba(16,43,78,.88) 48%,rgba(16,43,78,.58) 100%),
+ url('img/hero-abstract.jpg') center/cover no-repeat!important;
+}
+.hero-inner{width:100%;max-width:1160px;margin:0 auto}
+.hero-inner .eyebrow{color:#D8B96F;letter-spacing:.24em;margin-bottom:26px}
+.hero h1{max-width:900px;font-size:clamp(3rem,7vw,6.4rem);line-height:.98;letter-spacing:-.055em;margin:0 0 30px}
+.hero h1 .ln{display:block;margin-bottom:8px}
+.hero h1 .ln:nth-child(1){color:#fff!important}
+.hero h1 .ln:nth-child(2){color:#B9DDF2!important}
+.hero h1 .ln:nth-child(3){background:none!important;color:#D7B66B!important;-webkit-text-fill-color:#D7B66B}
+.hero-cta{justify-content:flex-start;margin-top:38px;gap:16px}
+.hero .btn.primary{background:#C5A15B!important;color:#102B4E!important;font-weight:800;padding:16px 30px}
+.hero .btn.ghost{background:transparent!important;color:#fff!important;border:1px solid rgba(255,255,255,.55)!important}
+.hero .btn.ghost:hover{background:#fff!important;color:#102B4E!important}
+.hero .hero-sub{color:#E5EDF4}
+.hero-spot,.hero-sweep,.hero-aurora,.grain,.hero canvas,#heroVideo{display:none!important}
+.hero-inner::before{display:none!important}
+.chips{margin-top:30px}
+.chip{background:#fff!important;color:#102B4E!important;border-color:#DCE7F0!important}
+.strip span{background:#fff!important;color:#1C6394!important}
+.btn.primary,.step .n,.chip-row .ic,.avatar .cap{background:#102B4E!important;color:#fff!important}
+.badge{background:#EAF3FA!important;border-color:#9ACBE7!important;color:#102B4E!important}
+.note,.claim.soft{background:#EEF5FB!important;border:1px solid #B9DDF2!important;color:#234B70!important}
+.claim{background:#102B4E!important;color:#fff!important}
+.modal{background:rgba(8,29,54,.72)!important}
+.modal-box{background:#fff!important}
+.modal-close{background:#EEF5FB!important;color:#102B4E!important}
+footer{background:#102B4E!important;color:#DCE7F0!important;border-top:4px solid #C5A15B!important}
+footer h4,footer .logo,footer a,footer p,footer .foot-bot{color:#fff!important}
+footer a:hover{color:#D7B66B!important}
+footer .backtop{border-color:rgba(255,255,255,.35)!important;color:#fff!important}
+footer .logo img{background:#fff!important}
+.quote{color:#425A73!important}
+#contatti .disc,#contatti .fine{color:#667D94!important}
+#contatti .card strong{color:#102B4E!important}
+svg[stroke="#b8431f"],svg[stroke="#c4551f"],svg[stroke="#fff7ee"]{stroke:#102B4E}
+@media(max-width:780px){
+ .hero{min-height:720px;padding:130px 0 90px;text-align:left}
+ .hero .veil{background:linear-gradient(180deg,rgba(8,29,54,.94),rgba(16,43,78,.82)),url('img/hero-abstract.jpg') center/cover no-repeat!important}
+ .hero h1{font-size:clamp(2.65rem,12vw,4.4rem)}
+ .hero-cta{align-items:stretch;flex-direction:column;max-width:340px}
+ .hero-cta .btn{width:100%}
+}
+
 </style>
 </head>
 <body>
