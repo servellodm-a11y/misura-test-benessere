@@ -608,7 +608,7 @@ assert.equal(customerFit.explicit_intent,'dichiarato');
 assert.equal(customerFit.priority_tier,'Alta pertinenza');
 assert.equal(customerFit.segment_match,true);
 assert.ok(customerFit.commercial_fit_score>customerFit.documentary_score);
-const professionalFit=assessFit('Mario Rossi - Nutrizionista','Sono nutrizionista','Consulenze nutrizionali','wellness_pro',{kind:'partner',segment:'wellness_pro',confidence:'media'}, {score:85},{emails:[],phones:[],whatsapp:[],socials:[]});
+const professionalFit=assessFit('Mario Rossi - Nutrizionista','Sono nutrizionista','Consulenze nutrizionali','wellness_pro',{kind:'partner',segment:'wellness_pro',confidence:'media'}, {individual:true,score:85,entityType:'Possibile profilo individuale'},{emails:[],phones:[],whatsapp:[],socials:[]});
 assert.equal(professionalFit.prospect_type,'profilo professionale');
 assert.equal(professionalFit.signal_strength,'debole');
 assert.equal(professionalFit.explicit_intent,'non dichiarato');
