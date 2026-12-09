@@ -195,43 +195,105 @@ function renderLeadMessageDraft(lead){
  const panel=document.createElement('section');panel.className='panel crm-message-draft';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid var(--border,#d8e0ea);border-radius:12px;background:#fff';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='btn alt';toggle.textContent='Prepara messaggio';
  const body=document.createElement('div');body.hidden=true;body.style.marginTop='12px';
- const note=document.createElement('p');note.className='small';note.textContent='Scegli il tipo di approccio e il canale. La bozza usa soltanto le informazioni già presenti nella scheda. Non viene inviata e non avvia ricerche o funzioni AI.';
- const approachLabel=document.createElement('label');approachLabel.textContent='Come desideri approcciare questa persona?';approachLabel.style.cssText='display:block;font-weight:700;margin:10px 0 5px';
- const approach=document.createElement('select');approach.className='input';approach.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';
- [['customer','Come potenziale cliente'],['professional','Come professionista'],['partner','Come potenziale partner']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;approach.append(option)});
+ const note=document.createElement('p');note.className='small';note.textContent='Scegli destinatario, approccio e canale. Le bozze utilizzano soltanto i dati già presenti nella scheda: nessuna ricerca, funzione AI o invio automatico.';
+ const makeLabel=(value)=>{const label=document.createElement('label');label.textContent=value;label.style.cssText='display:block;font-weight:700;margin:10px 0 5px';return label};
+ const makeSelect=(items)=>{const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';items.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)});return select};
+ const approach=makeSelect([['customer','Come potenziale cliente'],['professional','Come professionista'],['partner','Come potenziale partner']]);
  const partnerType=String(lead.partner_type||'').toLowerCase(),category=String(lead.category||'').toLowerCase();
  approach.value=category==='final_customer'?'customer':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs'].includes(partnerType)?'partner':'professional';
- const channelLabel=document.createElement('label');channelLabel.textContent='Canale';channelLabel.style.cssText='display:block;font-weight:700;margin:10px 0 5px';
- const channel=document.createElement('select');channel.className='input';channel.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';
- [['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']].forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;channel.append(option)});
+ const professionalAngle=makeSelect([
+  ['compare','Confronto professionale'],
+  ['client_value','Valore per i clienti'],
+  ['collaboration','Possibile collaborazione'],
+  ['curiosity','Curiosità e approfondimento']
+ ]);
+ const professionalAngleWrap=document.createElement('div');
+ const channel=makeSelect([['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']]);
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
  const status=document.createElement('span');status.className='small';status.style.marginLeft='8px';status.setAttribute('aria-live','polite');
  const raw=[lead.name,lead.profession,lead.evidence,lead.notes].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
- const rolePatterns=[[/nutrizionist|dietist/i,'nutrizione'],[/naturopat/i,'naturopatia'],[/osteopat/i,'osteopatia'],[/fisioterap/i,'fisioterapia'],[/personal trainer/i,'personal training'],[/farmacist/i,'farmacia'],[/network marketing|networker|vendita diretta/i,'network marketing'],[/imprenditor|founder|titolare/i,'attività imprenditoriale'],[/coach/i,'coaching']];
- const role=rolePatterns.find(([pattern])=>pattern.test(raw))?.[1]||String(lead.profession||'').trim();
- const name=String(lead.name||'').trim(),greeting='Buongiorno'+(name?' '+name:'')+', ';
- const personal=role?'Ho notato la sua attività nell’ambito di '+role+'. ':'Ho consultato le informazioni pubbliche associate al suo profilo. ';
+ const rolePatterns=[
+  [/nutrizionist|dietist/i,'nutrizionista','nutrizione e abitudini alimentari'],
+  [/naturopat/i,'naturopata','approccio naturopatico e accompagnamento della persona'],
+  [/osteopat/i,'osteopata','trattamento manuale e attenzione alla persona'],
+  [/fisioterap/i,'fisioterapista','recupero funzionale e percorso riabilitativo'],
+  [/personal trainer|fitness trainer/i,'personal trainer','allenamento e continuità del percorso'],
+  [/farmacist/i,'farmacista','consulenza e relazione quotidiana con le persone'],
+  [/palestr|fitness club|gym/i,'professionista fitness','attività fisica e fidelizzazione dei clienti'],
+  [/network marketing|networker|vendita diretta/i,'professionista del network marketing','sviluppo delle relazioni e attività commerciale'],
+  [/imprenditor|founder|titolare/i,'imprenditore','sviluppo e gestione dell’attività'],
+  [/coach/i,'coach','accompagnamento e crescita personale']
+ ];
+ const matchedRole=rolePatterns.find(([pattern])=>pattern.test(raw));
+ const role=matchedRole?.[1]||String(lead.profession||'professionista').trim();
+ const roleFocus=matchedRole?.[2]||'attività professionale e relazione con i clienti';
+ const name=String(lead.name||'').trim();
+ const greeting='Buongiorno'+(name?' '+name:'')+', ';
+ const channelStyle={
+  whatsapp:{opening:greeting,closing:'',max:0},
+  facebook:{opening:greeting,closing:'',max:0},
+  instagram:{opening:greeting,closing:'',max:0},
+  linkedin:{opening:'Buongiorno'+(name?' '+name:'')+'. ',closing:' Mi farebbe piacere confrontarmi con lei.',max:0},
+  email:{opening:greeting,closing:'\n\nLa ringrazio per l’attenzione.',max:0},
+  sms:{opening:'Buongiorno'+(name?' '+name:'')+', ',closing:'',max:250}
+ };
+ function professionalCore(angle){
+  const focus='Ho visto il suo profilo come '+role+' e mi ha colpito il suo lavoro su '+roleFocus+'. ';
+  const messages={
+   compare:focus+'Le propongo un confronto tra professionisti: sto approfondendo un sistema di misurazione del benessere che può aggiungere dati osservabili al dialogo con la persona, senza sostituire valutazioni o competenze professionali. Mi interessa capire come strumenti di questo tipo possano essere letti e utilizzati nel suo ambito. Le andrebbe uno scambio di idee?',
+   client_value:focus+'Nel lavoro con i clienti, spesso è utile affiancare agli obiettivi e alle sensazioni anche un punto di partenza misurabile e una verifica nel tempo. Sto approfondendo proprio questo approccio, come possibile supporto al percorso che il professionista già conduce. Pensa che possa avere interesse per le persone che segue?',
+   collaboration:focus+'Sto valutando collaborazioni con professionisti che desiderano approfondire strumenti di misurazione e monitoraggio del benessere, da proporre con chiarezza e nel rispetto del proprio ruolo. Non si tratta di sostituire il suo metodo, ma di capire se esiste un’integrazione sensata. Possiamo parlarne brevemente?',
+   curiosity:focus+'Le faccio una domanda: nel suo lavoro, quanto spazio riesce a dedicare alla verifica nel tempo dei cambiamenti percepiti dai clienti, oltre al confronto e agli obiettivi del percorso? Sto esplorando strumenti di misurazione che possono offrire ulteriori elementi di osservazione. Mi piacerebbe conoscere il suo punto di vista.'
+  };
+  return messages[angle]||messages.compare;
+ }
  function drafts(mode){
   const professional=mode==='professional',partner=mode==='partner';
-  let core='';
+  let core='',subject='';
   if(partner){
    const experienced=['networkers','ex_networkers'].includes(partnerType);
-   core=(experienced?'Le scrivo per un possibile confronto tra persone che conoscono il network marketing. ':'Sto sviluppando un progetto professionale nel settore del benessere. ')+personal+'Il percorso prevede formazione, affiancamento e strumenti digitali, incluso un Agente AI a supporto della ricerca dei contatti, della preparazione delle comunicazioni e dell’organizzazione dei follow-up. Non sostituisce il lavoro personale: aiuta a renderlo più strutturato. Le interesserebbe capire come funziona, senza impegno?';
+   core=(experienced?'Le scrivo perché mi interessa confrontarmi con chi conosce già il network marketing. ':'Sto sviluppando un progetto professionale nel settore del benessere. ')+(role?('Ho notato il suo percorso come '+role+'. '):'')+'Il progetto prevede formazione, affiancamento e strumenti digitali, incluso un Agente AI a supporto dell’organizzazione della ricerca contatti, delle comunicazioni e dei follow-up. Gli strumenti aiutano il lavoro, non lo sostituiscono. Le interesserebbe conoscere il modello e valutarlo con calma?';
+   subject='Un confronto su un progetto nel benessere';
   }else if(professional){
-   core='La contatto perché il suo lavoro è nell’ambito del benessere. '+personal+'Sto approfondendo strumenti di misurazione che possono affiancare il lavoro dei professionisti e offrire ai clienti ulteriori elementi di osservazione nel tempo, senza sostituire competenze o valutazioni professionali. Le andrebbe un breve confronto per capire se il tema è pertinente alla sua attività?';
+   core=professionalCore(professionalAngle.value);
+   subject=({
+    compare:'Un confronto tra professionisti su misurazione e benessere',
+    client_value:'Un possibile supporto al percorso dei suoi clienti',
+    collaboration:'Una possibile integrazione per la sua attività',
+    curiosity:'Una domanda sul suo approccio professionale'
+   })[professionalAngle.value]||'Un confronto professionale';
   }else{
-   core='Le scrivo perché mi occupo di un approccio al benessere che parte dalla misurazione e dal riscontro nel tempo. '+personal+'L’idea è affiancare alle sensazioni alcuni dati osservabili, senza promesse o soluzioni standard. Le farebbe piacere conoscerlo?';
+   core='Mi occupo di un approccio al benessere che parte dalla misurazione e dal riscontro nel tempo. L’idea è affiancare alle sensazioni alcuni dati osservabili, senza promesse o soluzioni standard. Le farebbe piacere conoscerlo?';
+   subject='Un approccio al benessere basato sulla misurazione';
   }
-  return {whatsapp:greeting+core,facebook:greeting+core,instagram:greeting+core,linkedin:greeting+core,email:(partner?'Oggetto: Un possibile confronto professionale nel benessere':professional?'Oggetto: Un confronto su strumenti per il benessere':'Oggetto: Un approccio al benessere basato sulla misurazione')+'\n\n'+greeting+core+'\n\nLa ringrazio per l’attenzione.',sms:partner?'Buongiorno, sto sviluppando un progetto nel benessere con formazione, affiancamento e strumenti digitali. Le interesserebbe saperne di più?':professional?'Buongiorno, sto approfondendo strumenti di misurazione che possono affiancare il lavoro nel benessere. Le andrebbe un breve confronto?':'Buongiorno, sto approfondendo un approccio al benessere basato anche sulla misurazione. Le interesserebbe conoscerlo?'};
+  const style=channelStyle[channel.value]||channelStyle.whatsapp;
+  let message=style.opening+core+style.closing;
+  if(channel.value==='email')message='Oggetto: '+subject+'\n\n'+message;
+  if(channel.value==='sms'){
+   if(professional)message=style.opening+({
+    compare:'mi piacerebbe un breve confronto su misurazione e benessere nel suo ambito professionale.',
+    client_value:'sto approfondendo strumenti di misurazione utili a osservare i percorsi dei clienti nel tempo.',
+    collaboration:'valuto collaborazioni su strumenti di misurazione del benessere, nel rispetto del ruolo professionale.',
+    curiosity:'nel suo lavoro, come verifica nel tempo i cambiamenti percepiti dai clienti?'
+   })[professionalAngle.value];
+   else message=style.opening+(partner?'sto sviluppando un progetto nel benessere con formazione, affiancamento e strumenti digitali. Le interessa saperne di più?':'sto approfondendo un approccio al benessere basato anche sulla misurazione. Le interessa conoscerlo?');
+   message=message.slice(0,250);
+  }
+  if(channel.value==='linkedin'&&professional)message=style.opening+core+style.closing;
+  return message;
  }
- function refresh(){output.value=drafts(approach.value)[channel.value]||'';status.textContent='';}
+ function refresh(){
+  professionalAngleWrap.hidden=approach.value!=='professional';
+  output.value=drafts(approach.value);
+  status.textContent='';
+ }
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
- approach.addEventListener('change',refresh);channel.addEventListener('change',refresh);
+ approach.addEventListener('change',refresh);professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);
+ professionalAngleWrap.append(makeLabel('Quale taglio vuoi dare al messaggio?'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,approachLabel,approach,channelLabel,channel,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,output,copy,status);panel.append(toggle,body);return panel;
 }
-
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);
  if(!profile.identity_status&&!profile.segment)return null;
