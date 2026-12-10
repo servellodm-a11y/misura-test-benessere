@@ -1,0 +1,103 @@
+name: NEXTWAY messaging contract
+
+on:
+  pull_request:
+    paths:
+      - "nextway-messaging.js"
+      - "nextway-messaging-crm.js"
+      - "nextway-messaging-persistence.js"
+      - "nextway-messaging-ui.js"
+      - "nextway-ai.html"
+      - "nextway-archive-recovery.html"
+      - "scripts/test-nextway-legacy-archive-recovery.mjs"
+      - "nextway-cloud.js"
+      - "nextway-setter.js"
+      - "scripts/test-nextway-cloud-workspace-autoload.mjs"
+      - "scripts/test-nextway-messaging-core.mjs"
+      - "scripts/test-nextway-messaging-crm.mjs"
+      - "scripts/test-nextway-messaging-persistence.mjs"
+      - "scripts/test-nextway-messaging-rpc-contract.mjs"
+      - "scripts/test-nextway-messaging-ui.mjs"
+      - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
+      - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "scripts/nextway-messaging-postgres-bootstrap.sql"
+      - "scripts/test-nextway-messaging-postgres.sql"
+      - "scripts/test-nextway-messaging-postgres.sh"
+      - "docs/nextway-messaging-automation-roadmap.md"
+      - "docs/nextway-messaging-persistence-contract.md"
+      - "docs/nextway-messaging-database-design.md"
+      - ".github/workflows/nextway-messaging-contract.yml"
+  push:
+    branches:
+      - "feat/nextway-messaging-automation-core-20261210"
+      - "feat/nextway-messaging-persistence-adapter-20261210"
+      - "feat/nextway-messaging-db-design-v2-20261210"
+      - "feat/nextway-messaging-rpc-layer-20261210"
+      - "fix/nextway-messaging-planner-rpc-contract-20261210"
+      - "fix/nextway-messaging-authorization-contract-20261210"
+      - "fix/nextway-messaging-revocation-scope-20261210"
+      - "fix/nextway-messaging-authorization-lock-20261210"
+      - "test/nextway-messaging-postgres-ci-20261210"
+      - "feat/nextway-messaging-crm-queue-ui-20261210"
+    paths:
+      - "nextway-messaging.js"
+      - "nextway-messaging-crm.js"
+      - "nextway-messaging-persistence.js"
+      - "nextway-messaging-ui.js"
+      - "nextway-ai.html"
+      - "scripts/test-nextway-messaging-core.mjs"
+      - "scripts/test-nextway-messaging-crm.mjs"
+      - "scripts/test-nextway-messaging-persistence.mjs"
+      - "scripts/test-nextway-messaging-rpc-contract.mjs"
+      - "scripts/test-nextway-messaging-ui.mjs"
+      - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
+      - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "scripts/nextway-messaging-postgres-bootstrap.sql"
+      - "scripts/test-nextway-messaging-postgres.sql"
+      - "scripts/test-nextway-messaging-postgres.sh"
+      - "docs/nextway-messaging-automation-roadmap.md"
+      - "docs/nextway-messaging-persistence-contract.md"
+      - "docs/nextway-messaging-database-design.md"
+      - ".github/workflows/nextway-messaging-contract.yml"
+
+jobs:
+  messaging-contract:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/nextway_test
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: nextway_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nextway_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate cloud archive startup and Setter workspace selection
+        run: node scripts/test-nextway-cloud-workspace-autoload.mjs
+      - name: Validate safe legacy archive recovery
+        run: node scripts/test-nextway-legacy-archive-recovery.mjs
+      - name: Validate messaging safety contract
+        run: node scripts/test-nextway-messaging-core.mjs
+      - name: Validate CRM bridge contract
+        run: node scripts/test-nextway-messaging-crm.mjs
+      - name: Validate persistence adapter contract
+        run: node scripts/test-nextway-messaging-persistence.mjs
+      - name: Validate SQL RPC security contract
+        run: node scripts/test-nextway-messaging-rpc-contract.mjs
+      - name: Validate messaging CRM UI contract
+        run: node scripts/test-nextway-messaging-ui.mjs
+      - name: Apply migrations and run PostgreSQL integration tests
+        run: bash scripts/test-nextway-messaging-postgres.sh

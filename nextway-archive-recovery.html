@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXTWAY · Recupero archivio precedente</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172033;background:#f4f7fb}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:22px max(20px,calc((100% - 900px)/2))}main{max-width:900px;margin:40px auto;padding:0 20px}.panel{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:24px;box-shadow:0 8px 24px rgba(20,40,70,.06)}h1{margin-top:0}p{line-height:1.55}.muted{color:#647187;font-size:14px}.status{padding:14px;background:#f4f7fb;border-radius:8px;margin:18px 0}.btn{display:inline-block;border:0;border-radius:8px;padding:12px 16px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer}.btn:disabled{opacity:.45;cursor:not-allowed}a{color:#2457d6}
+</style>
+</head>
+<body>
+<header><strong>NEXTWAY · Recupero archivio precedente</strong></header>
+<main><section class="panel">
+<h1>Recupera i vecchi Lead salvati in questo browser</h1>
+<p>Questo strumento controlla esclusivamente la vecchia chiave locale NEXTWAY non associata a un profilo. L'archivio può esistere soltanto nel browser e sul dominio che lo hanno creato: il sito pubblico e le anteprime Netlify hanno archivi separati.</p>
+<p>La procedura è di sola lettura. Non modifica, cancella, assegna a un account o sincronizza alcun record. Crea soltanto una copia JSON scaricabile.</p>
+<div id="status" class="status" role="status" aria-live="polite">Controllo archivio locale…</div>
+<button id="export" class="btn" type="button" disabled>Esporta copia JSON</button>
+<p class="muted">Dopo l'esportazione, apri NEXTWAY AI, accedi con il tuo account e usa «Ripristina backup JSON» → «Verifica backup» → «Unisci backup». L'importazione aggiunge soltanto i record validi e non sovrascrive quelli esistenti; le qualificazioni richiedono una nuova revisione.</p>
+<p><a href="/nextway-ai.html">Torna a NEXTWAY AI</a></p>
+</section></main>
+<script>
+'use strict';
+const LEGACY_KEY='nextway_ai_records_v1';
+const statusNode=document.getElementById('status');
+const exportButton=document.getElementById('export');
+function readLegacyArchive(){
+  const raw=localStorage.getItem(LEGACY_KEY);
+  if(!raw)return [];
+  const records=JSON.parse(raw);
+  if(!Array.isArray(records))throw new Error('Il contenuto trovato non è un archivio NEXTWAY valido.');
+  return records;
+}
+function refresh(){
+  try{
+    const records=readLegacyArchive();
+    statusNode.textContent=records.length
+      ? 'Archivio precedente rilevato: '+records.length+' record. Puoi esportarne una copia.'
+      : 'Nessun archivio precedente non associato a un profilo trovato su questo browser e dominio.';
+    exportButton.disabled=!records.length;
+  }catch(error){
+    statusNode.textContent='Archivio precedente presente ma non leggibile: '+error.message+' Nessun dato è stato modificato.';
+    exportButton.disabled=true;
+  }
+}
+exportButton.addEventListener('click',()=>{
+  try{
+    const records=readLegacyArchive();
+    if(!records.length){refresh();return;}
+    const backup={format:'NEXTWAY_BACKUP_V1',exported_at:new Date().toISOString(),records};
+    const url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download='nextway-archivio-precedente-'+new Date().toISOString().slice(0,10)+'.json';
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+    statusNode.textContent='Copia esportata: '+records.length+' record. L’archivio originale è rimasto invariato.';
+  }catch(error){
+    statusNode.textContent='Esportazione non riuscita: '+error.message+' Nessun dato è stato modificato.';
+  }
+});
+refresh();
+</script>
+</body>
+</html>
