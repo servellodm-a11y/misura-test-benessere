@@ -37,9 +37,14 @@ assert.equal(plan.jobs[0].scheduled_at, "2026-12-10T10:01:00.000Z");
 assert.equal(plan.jobs[1].scheduled_at, "2026-12-11T10:01:00.000Z");
 assert.equal(plan.jobs[2].scheduled_at, "2026-12-17T10:01:00.000Z");
 
+const persistedShape = globalThis.NEXTWAYMessagingPersistence.validateSequence(plan);
+assert.equal(persistedShape.jobs.length, 3);
+assert.equal(persistedShape.provider_dispatch_enabled, false);
+assert.equal(persistedShape.jobs[2].sequence_step, 3);
+
 assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYMessaging, {
   now, actor_id: "user", workspace_id: "workspace", lead_id: "lead", channel: "email",
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
-console.log("NEXTWAY messaging UI contract: PASS (15 assertions)");
+console.log("NEXTWAY messaging UI contract: PASS (18 assertions)");
