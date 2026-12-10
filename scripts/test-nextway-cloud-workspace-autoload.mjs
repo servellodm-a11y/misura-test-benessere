@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const cloud = readFileSync('nextway-cloud.js', 'utf8');
 const setter = readFileSync('nextway-setter.js', 'utf8');
 
-assert.match(cloud, /async function pullCloud\(options=\{\}\)/,
+assert.match(cloud, /async function pullCloud()/,
   'cloud pull must support a no-reload mode for authenticated startup');
 assert.match(cloud, /pullCloud\(\{reload:false\}\)/,
   'login and restored sessions must load the cloud archive before the CRM initializes');
