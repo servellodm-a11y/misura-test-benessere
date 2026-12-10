@@ -379,7 +379,7 @@ if(reviewRows.length){
   if(!selected.length){feedback.textContent='Seleziona almeno un nominativo da revisionare.';return;}
   const invalidCategory=selected.find(item=>item.identity.value==='confirmed'&&!item.category.value);
   if(invalidCategory){feedback.textContent='Per '+String(invalidCategory.x.name||'il nominativo selezionato')+' scegli anche la categoria CRM.';invalidCategory.category.focus();return;}
-  const fullNamePattern=/^[\\p{L}][\\p{L}'’.-]+(?:\\s+[\\p{L}][\\p{L}'’.-]+)+$/u;
+  const fullNamePattern=/^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
   const invalidName=selected.find(item=>item.identity.value==='confirmed'&&!fullNamePattern.test(String(item.nameInput.value||'').trim()));
   if(invalidName){feedback.textContent='Per confermare l’identità inserisci il nome e cognome effettivamente riportati nella fonte. Un titolo o una frase non sono un nominativo.';invalidName.nameInput.focus();return;}
   selected.forEach(({x,identity,category,nameInput})=>{
@@ -583,7 +583,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
   const renderEvents=events=>{
    list.replaceChildren();const sub=document.createElement('p');sub.className='small';sub.textContent=events.length+' attività registrate · massimo 100';list.append(sub);
    const latest=events.find(ev=>ev&&['call','message','email','meeting'].includes(ev.activity_type));
-   latestConversationContext=latest?[String(latest.subject||'').trim(),String(latest.details||'').replace(/^Esito(?: Zoom)? NEXTWAY: [^\\r\\n]+\\r?\\n?/,'').replace(/\\s+/g,' ').trim()].filter(Boolean).join(' — ').slice(0,220):'';
+   latestConversationContext=latest?[String(latest.subject||'').trim(),String(latest.details||'').replace(/^Esito(?: Zoom)? NEXTWAY: [^\\r\\n]+\\r?\\n?/,'').replace(/\s+/g,' ').trim()].filter(Boolean).join(' — ').slice(0,220):'';
    refreshZoomProposal();
    if(!events.length){const empty=document.createElement('p');empty.className='small';empty.textContent='Nessuna attività registrata per questo Lead.';list.append(empty);return;}
    events.forEach(ev=>{
