@@ -80,6 +80,6 @@ await assert.rejects(() => store.dispatch(), /provider_dispatch_disabled/);
 await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "email-provider", provider_event_key: "evt-2", event_type: "reply", occurred_at: "2026-12-10T09:01:00Z" }), /unverified_provider_event_source/);
 await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "manual", provider_event_key: "evt-3", event_type: "unknown", occurred_at: "2026-12-10T09:01:00Z" }), /inbound_event_type_unsupported/);
 await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "manual", provider_event_key: "evt-4", event_type: "reply" }), /inbound_event_occurred_at_invalid/);
-assert.equal(calls.length, 6);
+assert.equal(calls.length, 7);
 
-console.log("NEXTWAY messaging persistence contract: 30 assertions passed.");
+console.log("NEXTWAY messaging persistence contract: 34 assertions passed.");
