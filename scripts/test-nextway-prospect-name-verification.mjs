@@ -15,7 +15,7 @@ assert.match(review, /nameInput\.placeholder='Nome e cognome verificati nella fo
 assert.match(review, /const fullNamePattern=\/\^\[\\p\{L\}/, 'la conferma richiede un nome individuale composto');
 assert.match(review, /nameInput\.dataset\.manuallyReentered!=='true'/, 'la conferma richiede il reinserimento manuale dopo la lettura della fonte');
 assert.match(review, /Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome/, 'la UI esplicita il controllo umano obbligatorio');
-assert.match(review, /if\(identity\.value==='confirmed'\)x\.name=String\(nameInput\.value\)/, 'il nome viene aggiornato solo dopo la conferma');
+assert.match(review, /if\(identity\.value==='confirmed'\)x\.name=String\(nameInput\.value\|\|''\)\.trim\(\)/, 'il nome viene aggiornato solo dopo la conferma');
 assert.match(review, /Titolo originale della fonte:/, 'il titolo pagina è mostrato separatamente');
 
 const fullNamePattern = /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
