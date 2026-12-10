@@ -39,7 +39,7 @@ const leadUiScript = inlineScripts.join("\n");
 assert.ok(html.includes("const safeHttpUrl=value=>{try{const u=new URL(String(value??'').trim());"), "Lead UI must define strict HTTP(S) URL validation");
 assert.match(leadUiScript, /let activeOwnerId=null,data=\[\]/);
 assert.match(leadUiScript, /localStorage\.getItem\(KEY\+':'\+userId\)/);
-assert.match(leadUiScript, /localStorage\.setItem\(KEY\+':'\+activeOwnerId/);
+assert.match(leadUiScript, /const key=KEY\+':'\+activeOwnerId;[\s\S]*localStorage\.setItem\(key,serialized\)/);
 assert.match(leadUiScript, /if\(!activeOwnerId\)\{alert\('Accedi con il tuo account NEXTWAY prima di creare un Lead\.'/);
 assert.match(leadUiScript, /window\.NEXTWAY_LOCAL_ARCHIVE=\{\s*activate:activateLocalAccount,\s*clear:clearLocalAccount/);
 assert.doesNotMatch(leadUiScript, /localStorage\.(?:getItem|setItem)\(KEY(?:\)|,)/, "Lead UI must not read or write the unscoped legacy archive key");
