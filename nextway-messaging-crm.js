@@ -94,6 +94,8 @@
   }
 
   function init() {
+    // The full CRM workflow UI owns the panel when present; keep this module as its read-only data bridge.
+    if (root && root.NEXTWAYMessagingUI) return;
     if (document.getElementById("nw-messaging-crm")) return;
     const cloud = root && root.NEXTWAY_CLOUD;
     const anchor = document.querySelector(".layout") || document.querySelector("main") || document.body;
