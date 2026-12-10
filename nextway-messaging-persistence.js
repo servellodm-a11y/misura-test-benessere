@@ -49,24 +49,35 @@
 
   function validateSequence(input) {
     if (!input || typeof input !== "object") throw new Error("sequence_required");
-    requireText(input.workspace_id, "workspace_id");
-    requireText(input.lead_id, "lead_id");
-    requireText(input.sequence_key, "sequence_key");
+    if (input.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
     if (!Array.isArray(input.jobs) || input.jobs.length < 1 || input.jobs.length > 5) throw new Error("sequence_jobs_invalid");
+    const first = input.jobs[0];
+    const workspaceId = requireText(input.workspace_id || first?.workspace_id, "workspace_id");
+    const leadId = requireText(input.lead_id || first?.lead_id, "lead_id");
+    const sequenceKey = requireText(input.sequence_key || first?.sequence_key, "sequence_key");
     const keys = new Set();
-    input.jobs.forEach((job, index) => {
-      if (!job || job.workspace_id !== input.workspace_id || job.lead_id !== input.lead_id) throw new Error("sequence_job_scope_mismatch_" + index);
+    const steps = new Set();
+    const jobs = input.jobs.map((job, index) => {
+      if (!job || job.workspace_id !== workspaceId || job.lead_id !== leadId) throw new Error("sequence_job_scope_mismatch_" + index);
+      if (job.sequence_key && job.sequence_key !== sequenceKey) throw new Error("sequence_key_mismatch_" + index);
       requireText(job.idempotency_key, "idempotency_key");
       requireText(job.body, "message_body");
       requireDate(job.scheduled_at, "scheduled_at");
+      if (!Number.isInteger(job.sequence_step) || job.sequence_step < 1 || job.sequence_step > 5) throw new Error("sequence_step_invalid_" + index);
+      if (steps.has(job.sequence_step)) throw new Error("sequence_duplicate_step");
+      steps.add(job.sequence_step);
       if (!CHANNELS.includes(job.channel)) throw new Error("sequence_channel_unsupported_" + index);
       if (keys.has(job.idempotency_key)) throw new Error("sequence_duplicate_idempotency_key");
       keys.add(job.idempotency_key);
       if (job.approval?.approved !== true || !job.approval.approved_by) throw new Error("sequence_message_not_approved_" + index);
       requireDate(job.approval.approved_at, "sequence_approval_timestamp");
-      if (job.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
+      if (job.provider_dispatch_enabled !== undefined && job.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
+      return { ...job, provider_dispatch_enabled: false };
     });
-    return input;
+    return {
+      ...input, workspace_id: workspaceId, lead_id: leadId,
+      sequence_key: sequenceKey, conversation_id: input.conversation_id || null, jobs
+    };
   }
 
   async function call(client, name, args) {
