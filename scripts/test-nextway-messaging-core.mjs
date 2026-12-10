@@ -73,4 +73,38 @@ assert.deepEqual(messaging.summarize([first.job, due[0], blocked.job]), {
   scheduled: 1, simulated: 1, blocked: 1, cancelled: 0, suppressed: 0, failed: 0, sent: 0
 });
 
-console.log("NEXTWAY messaging core: PASS (21 safety assertions)");
+const sequence = messaging.planSequence({
+  workspace_id: "workspace-1", lead_id: "lead-1", recipient_key: "lead:lead-1",
+  channel: "email", sequence_key: "welcome-v1", start_at: "2026-12-10T10:00:00.000Z",
+  authorization: validJob.authorization,
+  messages: [
+    { body: "Primo contatto approvato.", delay_hours: 0, approved: true, approved_at: now, approved_by: "operator-1" },
+    { body: "Follow-up approvato.", delay_hours: 72, approved: true, approved_at: now, approved_by: "operator-1" }
+  ]
+}, [], now);
+assert.equal(sequence.accepted, true);
+assert.equal(sequence.jobs.length, 2);
+assert.equal(sequence.jobs[1].scheduled_at, "2026-12-13T10:00:00.000Z");
+assert.equal(sequence.jobs[0].approval.approved_by, "operator-1");
+assert.equal(sequence.provider_dispatch_enabled, false);
+assert.equal(sequence.persisted, false);
+
+const unapprovedSequence = messaging.planSequence({
+  workspace_id: "workspace-1", lead_id: "lead-1", recipient_key: "lead:lead-1",
+  channel: "email", sequence_key: "welcome-v2", start_at: "2026-12-10T10:00:00.000Z",
+  authorization: validJob.authorization,
+  messages: [{ body: "Bozza non approvata.", delay_hours: 0, approved: false }]
+}, [], now);
+assert.equal(unapprovedSequence.accepted, false);
+assert.ok(unapprovedSequence.errors.includes("message_not_human_approved_0"));
+
+const duplicateSequence = messaging.planSequence({
+  workspace_id: "workspace-1", lead_id: "lead-1", recipient_key: "lead:lead-1",
+  channel: "email", sequence_key: "welcome-v1", start_at: "2026-12-10T10:00:00.000Z",
+  authorization: validJob.authorization,
+  messages: [{ body: "Primo contatto approvato.", delay_hours: 0, approved: true, approved_at: now, approved_by: "operator-1" }]
+}, sequence.jobs, now);
+assert.equal(duplicateSequence.accepted, false);
+assert.equal(duplicateSequence.status, "duplicate");
+
+console.log("NEXTWAY messaging core: PASS (30 safety assertions)");
