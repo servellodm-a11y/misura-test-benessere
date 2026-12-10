@@ -23,6 +23,11 @@ assert.match(review, /professionInput\.value=String\(x\.profession\|\|''\)/, 'la
 assert.match(review, /partnerType\.value=String\(x\.partner_type\|\|''\)/, 'il profilo partner è modificabile nella revisione rapida');
 assert.match(review, /x\.profession=String\(professionInput\.value\|\|''\)/, 'la professione corretta viene salvata nel Lead');
 assert.match(review, /x\.partner_type=String\(partnerType\.value\|\|''\)/, 'il profilo partner corretto viene salvato nel Lead');
+assert.match(review, /category\.value=\['final_customer','potential_partner','wellness_professional','research_result'\]\.includes\(x\.category\)\?x\.category:''/, 'la categoria già presente viene preselezionata e conservata');
+assert.match(review, /const previousIdentity=x\.identity_check\|\|'pending'/, 'la revisione distingue una modifica esplicita dell’identità dallo stato già salvato');
+assert.doesNotMatch(review, /x\.qualification='Da approfondire'/, 'la revisione non azzera la qualificazione già presente');
+assert.doesNotMatch(review, /x\.manual_review_confirmed=false/, 'la revisione non cancella l’attestazione di revisione manuale');
+assert.doesNotMatch(review, /x\.(?:evidence|public_evidence)\s*=/, 'la revisione non modifica le descrizioni o le evidenze originali');
 
 const fullNamePattern = /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
 assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
