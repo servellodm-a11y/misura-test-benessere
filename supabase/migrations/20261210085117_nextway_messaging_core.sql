@@ -117,8 +117,8 @@ CREATE TABLE public.nextway_messaging_events (
   CONSTRAINT nextway_messaging_events_workspace_lead_fk
     FOREIGN KEY (workspace_id, lead_id)
     REFERENCES public.nextway_leads(workspace_id, id) ON DELETE RESTRICT,
-  CONSTRAINT nextway_messaging_events_provider_event_key
-    UNIQUE (provider, provider_event_key)
+  CONSTRAINT nextway_messaging_events_workspace_provider_event_key
+    UNIQUE (workspace_id, provider, provider_event_key)
 );
 
 CREATE TABLE public.nextway_messaging_audit (
