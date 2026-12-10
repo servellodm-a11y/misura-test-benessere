@@ -5,10 +5,10 @@ PG_CONTAINER="$(docker ps -q --filter "ancestor=postgres:17" | head -n1)"
 : "${PG_CONTAINER:?PostgreSQL service container not found}"
 PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_ERROR_STOP=1)
 
-"${PSQL[@]}" -f scripts/nextway-messaging-postgres-bootstrap.sql
-"${PSQL[@]}" -f supabase/migrations/20261210085117_nextway_messaging_core.sql
-"${PSQL[@]}" -f supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
-"${PSQL[@]}" -f scripts/test-nextway-messaging-postgres.sql
+"${PSQL[@]}" < scripts/nextway-messaging-postgres-bootstrap.sql
+"${PSQL[@]}" < supabase/migrations/20261210085117_nextway_messaging_core.sql
+"${PSQL[@]}" < supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
+"${PSQL[@]}" < scripts/test-nextway-messaging-postgres.sql
 
 # Add a test-only delay after the sequence row is inserted. This creates a real
 # two-session race window while enqueue still holds FOR SHARE on its authorization.
