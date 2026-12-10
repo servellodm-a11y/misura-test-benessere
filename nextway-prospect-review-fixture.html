@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXTWAY · Test isolato revisione prospect</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172033;background:#f5f7fb}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:18px max(18px,calc((100% - 900px)/2))}.wrap{max-width:900px;margin:26px auto;padding:0 18px}.panel{background:#fff;border:1px solid #d5deeb;border-radius:12px;padding:18px;margin:14px 0}.notice{padding:12px;border:1px solid #d8c58b;background:#fff8e6;border-radius:9px}.row{display:grid;grid-template-columns:24px minmax(0,1fr) repeat(2,minmax(130px,.7fr));gap:10px;align-items:start;padding:14px 0;border-top:1px solid #e5eaf1}.small{font-size:13px;color:#657187}.name{font-weight:700}.name-input,select{width:100%;padding:9px;border:1px solid #ccd5e2;border-radius:7px;font:inherit;margin:7px 0}.btn{border:0;border-radius:8px;padding:10px 14px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer}.result{margin-top:12px;padding:10px;background:#f4f7fc;border-radius:8px;min-height:42px}@media(max-width:650px){.row{grid-template-columns:24px minmax(0,1fr)}.row select{grid-column:2}}
+</style>
+</head>
+<body>
+<header><strong>NEXTWAY · Test isolato revisione prospect</strong></header>
+<main class="wrap">
+<h1>Revisione rapida · anteprima con dati fittizi</h1>
+<p class="notice"><strong>Ambiente di prova isolato.</strong> Il nominativo e la fonte qui sotto sono inventati. Questa pagina non legge né modifica l'archivio locale, non usa Supabase, non crea Lead e non invia messaggi. Il pulsante esegue soltanto un controllo nel browser.</p>
+<section class="panel">
+<h2>1 da controllare</h2>
+<p class="small">Controlla la fonte originale per ogni persona selezionata. Puoi confermare identità e categoria dopo aver verificato il nominativo.</p>
+<div class="row">
+<input id="selected" type="checkbox" aria-label="Seleziona prospect dimostrativo">
+<div>
+<div class="name">Prospect senza nome · da identificare</div>
+<label class="small" for="correctedName">Nome e cognome verificati nella fonte</label>
+<input class="name-input" id="correctedName" type="text" maxlength="120" placeholder="Nome e cognome verificati nella fonte">
+<p class="small">Professionista wellness · Italia · LinkedIn</p>
+<p class="small"><strong>Titolo originale della fonte:</strong> Dietista specializzata in nutrizione clinica e sportiva | Profilo professionale</p>
+<p class="small">Esempio dimostrativo: il titolo della pagina è mostrato separatamente e non viene utilizzato come nome della persona.</p>
+<a href="https://example.com/" target="_blank" rel="noopener noreferrer">Apri fonte dimostrativa</a>
+</div>
+<label class="small">Verifica identità
+<select id="identity"><option value="pending">Da verificare</option><option value="confirmed">Identità confermata</option><option value="uncertain">Identità incerta</option></select>
+</label>
+<label class="small">Categoria CRM
+<select id="category"><option value="">Seleziona categoria</option><option value="potential_partner">Partner</option><option value="final_customer">Cliente</option><option value="wellness_professional">Professionista benessere</option></select>
+</label>
+</div>
+<button class="btn" id="check" type="button">Prova controllo di conferma</button>
+<div class="result small" id="result" aria-live="polite">Nessuna operazione eseguita.</div>
+</section>
+<p class="small">Nota: questa pagina serve esclusivamente a controllare leggibilità e comportamento dei campi. La verifica effettiva del codice NEXTWAY resta coperta dai test automatici della PR #93; questa anteprima non sostituisce un test end-to-end nell'archivio CRM.</p>
+</main>
+<script>
+const selected=document.getElementById('selected'),name=document.getElementById('correctedName'),identity=document.getElementById('identity'),category=document.getElementById('category'),result=document.getElementById('result');
+document.getElementById('check').addEventListener('click',()=>{
+ if(!selected.checked){result.textContent='Seleziona il nominativo dimostrativo.';return;}
+ if(identity.value==='confirmed'&&!category.value){result.textContent='Per confermare l’identità devi scegliere anche la categoria CRM.';category.focus();return;}
+ const pattern=/^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
+ if(identity.value==='confirmed'&&!pattern.test(name.value.trim())){result.textContent='Apri la fonte, verifica il nominativo e riscrivi qui nome e cognome.';name.focus();return;}
+ result.textContent=identity.value==='confirmed'?'Controllo superato: nome composto e categoria presenti. Nessun dato è stato salvato.':'Test eseguito: nessuna conferma di identità registrata.';
+});
+</script>
+</body>
+</html>
