@@ -34,7 +34,7 @@
     if(!cloud||!planner||!crm||!persistenceApi||!anchor)return;
     const panel=document.createElement("section");panel.id="nw-messaging-workflow";
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
-    panel.innerHTML = \`
+    panel.innerHTML = `
       <style>
         #nw-messaging-workflow .nwm-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
         #nw-messaging-workflow .nwm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -97,7 +97,7 @@
         <p class="nwm-muted">Le risposte non vengono lette automaticamente da email, WhatsApp o social: fino all'attivazione di connettori e webhook autorizzati, vanno registrate qui.</p>
       </div>
       <div class="nwm-card"><h3 style="margin:0 0 6px">4. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
-    \`;
+    `;
     anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
     function setStatus(message){$("nwm-status").textContent=message;}
