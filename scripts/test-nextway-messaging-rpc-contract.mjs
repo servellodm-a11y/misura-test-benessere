@@ -40,7 +40,7 @@ assert.match(sql, /Serialize enqueue against consent revocation/);
 assert.match(sql, /v_step = ANY\(v_seen_steps\)/);
 assert.match(sql, /v_idempotency = ANY\(v_seen_idempotency_keys\)/);
 assert.match(sql, /status = 'suppressed'/);
-assert.match(sql, /s\\.authorization_id = p_authorization_id/);
+assert.match(sql, /s\.authorization_id = p_authorization_id/);
 assert.match(sql, /AND authorization_id = p_authorization_id/);
 assert.match(sql, /FOR UPDATE/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
