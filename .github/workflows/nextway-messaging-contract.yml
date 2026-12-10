@@ -7,11 +7,13 @@ on:
       - "nextway-messaging-crm.js"
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
+      - "scripts/test-nextway-messaging-persistence.mjs"
       - "docs/nextway-messaging-automation-roadmap.md"
       - ".github/workflows/nextway-messaging-contract.yml"
   push:
     branches:
       - "feat/nextway-messaging-automation-core-20261210"
+      - "feat/nextway-messaging-persistence-adapter-20261210"
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
@@ -34,3 +36,5 @@ jobs:
         run: node scripts/test-nextway-messaging-core.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
+      - name: Validate persistence adapter contract
+        run: node scripts/test-nextway-messaging-persistence.mjs
