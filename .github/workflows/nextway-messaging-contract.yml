@@ -6,6 +6,8 @@ on:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
       - "nextway-messaging-persistence.js"
+      - "nextway-messaging-ui.js"
+      - "nextway-ai.html"
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
@@ -31,6 +33,7 @@ on:
       - "fix/nextway-messaging-revocation-scope-20261210"
       - "fix/nextway-messaging-authorization-lock-20261210"
       - "test/nextway-messaging-postgres-ci-20261210"
+      - "feat/nextway-messaging-crm-queue-ui-20261210"
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
