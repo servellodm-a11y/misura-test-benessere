@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
-const migration = readFileSync("supabase/migrations/20261203100000_nextway_registration_approval.sql", "utf8");
+const migration = readFileSync("supabase/migrations/20261203114549_nextway_registration_approval.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const setter = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
 const search = readFileSync("supabase/functions/nextway-search/index.ts", "utf8");
