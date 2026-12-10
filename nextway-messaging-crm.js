@@ -35,7 +35,7 @@
     const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
     const { data: conversations, error: conversationError } = await client
       .from("nextway_setter_conversations")
-      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,display_name,status,archived_at,identity_check,verified_at,category,category_manual_confirmed,commercial_audience,source_name,source_url)")
+      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,display_name,status,archived_at,identity_check,verified_at,category,manual_reviewed_at,manual_reviewed_by,commercial_audience,source_name,source_url)")
       .order("created_at", { ascending: false })
       .limit(safeLimit);
     if (conversationError) throw conversationError;
