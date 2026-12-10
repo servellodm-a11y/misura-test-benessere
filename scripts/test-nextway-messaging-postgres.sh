@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "\${DATABASE_URL:?DATABASE_URL is required}"
+: "${DATABASE_URL:?DATABASE_URL is required}"
 PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
 
-"\${PSQL[@]}" -f scripts/nextway-messaging-postgres-bootstrap.sql
-"\${PSQL[@]}" -f supabase/migrations/20261210085117_nextway_messaging_core.sql
-"\${PSQL[@]}" -f supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
-"\${PSQL[@]}" -f scripts/test-nextway-messaging-postgres.sql
+"${PSQL[@]}" -f scripts/nextway-messaging-postgres-bootstrap.sql
+"${PSQL[@]}" -f supabase/migrations/20261210085117_nextway_messaging_core.sql
+"${PSQL[@]}" -f supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
+"${PSQL[@]}" -f scripts/test-nextway-messaging-postgres.sql
 
 # Add a test-only delay after the sequence row is inserted. This creates a real
 # two-session race window while enqueue still holds FOR SHARE on its authorization.
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 CREATE OR REPLACE FUNCTION public.test_delay_messaging_sequence_insert()
 RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
@@ -24,7 +24,7 @@ BEFORE INSERT ON public.nextway_messaging_sequences
 FOR EACH ROW EXECUTE FUNCTION public.test_delay_messaging_sequence_insert();
 SQL
 
-AUTH_ID=$("\${PSQL[@]}" -Atq <<'SQL'
+AUTH_ID=$("${PSQL[@]}" -Atq <<'SQL'
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
 SET test.workspace_role = 'workspace_owner';
@@ -41,7 +41,7 @@ SQL
 
 ENQUEUE_LOG="$(mktemp)"
 (
-  "\${PSQL[@]}" >"$ENQUEUE_LOG" <<'SQL'
+  "${PSQL[@]}" >"$ENQUEUE_LOG" <<'SQL'
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
 SET test.workspace_role = 'workspace_owner';
@@ -68,7 +68,7 @@ ENQUEUE_PID=$!
 
 sleep 0.3
 START=$(date +%s)
-"\${PSQL[@]}" <<SQL
+"${PSQL[@]}" <<SQL
 SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
 SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
 SET test.workspace_role = 'workspace_owner';
@@ -87,11 +87,11 @@ cat "$ENQUEUE_LOG"
 rm -f "$ENQUEUE_LOG"
 
 if (( ELAPSED < 1 )); then
-  echo "Expected revocation to wait for the in-flight enqueue lock; waited \${ELAPSED}s" >&2
+  echo "Expected revocation to wait for the in-flight enqueue lock; waited ${ELAPSED}s" >&2
   exit 1
 fi
 
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 DO $$
 DECLARE n integer;
 BEGIN
@@ -110,4 +110,4 @@ DROP TRIGGER test_delay_messaging_sequence_insert ON public.nextway_messaging_se
 DROP FUNCTION public.test_delay_messaging_sequence_insert();
 SQL
 
-echo "NEXTWAY PostgreSQL concurrency contract: PASS (revocation waited \${ELAPSED}s)"
+echo "NEXTWAY PostgreSQL concurrency contract: PASS (revocation waited ${ELAPSED}s)"
