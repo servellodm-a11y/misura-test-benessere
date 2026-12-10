@@ -8,6 +8,7 @@ on:
       - "nextway-messaging-persistence.js"
       - "nextway-messaging-ui.js"
       - "nextway-ai.html"
+      - "scripts/test-nextway-legacy-archive-recovery.mjs"
       - "nextway-cloud.js"
       - "nextway-setter.js"
       - "scripts/test-nextway-cloud-workspace-autoload.mjs"
@@ -85,6 +86,8 @@ jobs:
           node-version: 22
       - name: Validate cloud archive startup and Setter workspace selection
         run: node scripts/test-nextway-cloud-workspace-autoload.mjs
+      - name: Validate safe legacy archive recovery
+        run: node scripts/test-nextway-legacy-archive-recovery.mjs
       - name: Validate messaging safety contract
         run: node scripts/test-nextway-messaging-core.mjs
       - name: Validate CRM bridge contract
