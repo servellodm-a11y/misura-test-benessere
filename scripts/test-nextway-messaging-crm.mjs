@@ -33,4 +33,4 @@ assert.equal(snapshot.counts.candidates, 1);
 assert.equal(snapshot.counts.with_open_follow_up, 1);
 assert.equal(snapshot.dispatch_enabled, false);
 assert.equal(snapshot.records[0].persisted, false);
-console.log("NEXTWAY CRM bridge: 10 assertions passed.");
+console.log("NEXTWAY CRM bridge: 14 assertions passed.");
