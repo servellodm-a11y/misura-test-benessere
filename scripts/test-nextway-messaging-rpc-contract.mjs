@@ -20,7 +20,7 @@ for (const name of publicRpcs) {
   assert.match(sql, new RegExp("GRANT EXECUTE ON FUNCTION public\\." + name + "[^;]* TO authenticated"));
 }
 
-assert.equal((sql.match(/SECURITY INVOKER/g) || []).length, 5);
+assert.equal((sql.match(/^LANGUAGE sql SECURITY INVOKER/gm) || []).length, 5);
 assert.equal((sql.match(/SECURITY DEFINER/g) || []).length, 5);
 assert.equal((sql.match(/SET search_path = ''/g) || []).length, 10);
 assert.match(sql, /auth\.uid\(\)/);
