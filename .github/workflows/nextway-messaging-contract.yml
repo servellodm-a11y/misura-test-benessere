@@ -8,6 +8,7 @@ on:
       - "nextway-messaging-persistence.js"
       - "nextway-messaging-ui.js"
       - "nextway-ai.html"
+      - "nextway-archive-recovery.html"
       - "scripts/test-nextway-legacy-archive-recovery.mjs"
       - "nextway-cloud.js"
       - "nextway-setter.js"
