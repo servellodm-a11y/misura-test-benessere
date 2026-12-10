@@ -24,28 +24,28 @@
   }
 
   function init() {
-    if(!root.document||document.getElementById("nw-messaging-crm"))return;
+    if(!root.document||document.getElementById("nw-messaging-workflow"))return;
     const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence;
     const anchor=document.querySelector(".layout")||document.querySelector("main")||document.body;
     if(!cloud||!planner||!crm||!persistenceApi||!anchor)return;
-    const panel=document.createElement("section");panel.id="nw-messaging-crm";
+    const panel=document.createElement("section");panel.id="nw-messaging-workflow";
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
     panel.innerHTML = \`
       <style>
-        #nw-messaging-crm .nwm-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
-        #nw-messaging-crm .nwm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-        #nw-messaging-crm label{display:block;font-size:13px;font-weight:650;margin:8px 0}
-        #nw-messaging-crm input,#nw-messaging-crm select,#nw-messaging-crm textarea{display:block;width:100%;padding:9px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
-        #nw-messaging-crm textarea{min-height:74px}
-        #nw-messaging-crm button{border:0;border-radius:8px;padding:9px 12px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
-        #nw-messaging-crm button.secondary{background:#edf1f8;color:#263650}
-        #nw-messaging-crm button:disabled{opacity:.55;cursor:not-allowed}
-        #nw-messaging-crm .nwm-muted{color:#657187;font-size:12px}
-        #nw-messaging-crm .nwm-status{white-space:pre-wrap;padding:10px;background:#f4f7fb;border-radius:8px;margin:10px 0}
-        #nw-messaging-crm .nwm-row{border-top:1px solid #e5eaf1;padding:10px 0}
-        #nw-messaging-crm .nwm-check{display:flex;gap:8px;align-items:flex-start;font-weight:500}
-        #nw-messaging-crm .nwm-check input{width:auto;margin:2px 0}
-        @media(max-width:650px){#nw-messaging-crm .nwm-grid{grid-template-columns:1fr}}
+        #nw-messaging-workflow .nwm-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
+        #nw-messaging-workflow .nwm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+        #nw-messaging-workflow label{display:block;font-size:13px;font-weight:650;margin:8px 0}
+        #nw-messaging-workflow input,#nw-messaging-workflow select,#nw-messaging-workflow textarea{display:block;width:100%;padding:9px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
+        #nw-messaging-workflow textarea{min-height:74px}
+        #nw-messaging-workflow button{border:0;border-radius:8px;padding:9px 12px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:5px 5px 5px 0}
+        #nw-messaging-workflow button.secondary{background:#edf1f8;color:#263650}
+        #nw-messaging-workflow button:disabled{opacity:.55;cursor:not-allowed}
+        #nw-messaging-workflow .nwm-muted{color:#657187;font-size:12px}
+        #nw-messaging-workflow .nwm-status{white-space:pre-wrap;padding:10px;background:#f4f7fb;border-radius:8px;margin:10px 0}
+        #nw-messaging-workflow .nwm-row{border-top:1px solid #e5eaf1;padding:10px 0}
+        #nw-messaging-workflow .nwm-check{display:flex;gap:8px;align-items:flex-start;font-weight:500}
+        #nw-messaging-workflow .nwm-check input{width:auto;margin:2px 0}
+        @media(max-width:650px){#nw-messaging-workflow .nwm-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwm-card">
         <h2 style="margin:0 0 6px">NEXTWAY · Messaggistica e CRM</h2>
