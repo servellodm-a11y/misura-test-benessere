@@ -440,7 +440,7 @@ BEGIN
     v_workspace, v_lead, 'manual', v_event_key, v_event_type,
     v_occurred, pg_catalog.jsonb_build_object('capture_mode','manual')
   )
-  ON CONFLICT (provider, provider_event_key) DO NOTHING
+  ON CONFLICT (workspace_id, provider, provider_event_key) DO NOTHING
   RETURNING id INTO v_event_id;
 
   IF v_event_id IS NULL THEN
