@@ -11,6 +11,10 @@ on:
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "docs/nextway-messaging-automation-roadmap.md"
       - "docs/nextway-messaging-persistence-contract.md"
+      - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "scripts/test-nextway-messaging-rpc-contract.mjs"
+      - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "scripts/test-nextway-messaging-rpc-contract.mjs"
       - "docs/nextway-messaging-database-design.md"
       - ".github/workflows/nextway-messaging-contract.yml"
   push:
@@ -46,3 +50,5 @@ jobs:
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract
         run: node scripts/test-nextway-messaging-persistence.mjs
+      - name: Validate SQL RPC security contract
+        run: node scripts/test-nextway-messaging-rpc-contract.mjs
