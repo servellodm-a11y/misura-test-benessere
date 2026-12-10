@@ -36,7 +36,7 @@ assert.equal(calls.at(-1).args.p_sequence.sequence_key, "planner-sequence-1");
 assert.equal(calls.at(-1).args.p_sequence.jobs[0].provider_dispatch_enabled, false);
 assert.equal(calls.at(-1).args.p_sequence.jobs[0].sequence_step, 1);
 
-await store.saveAuthorization(planned.jobs[0].authorization);
+await store.saveAuthorization({ ...planned.jobs[0].authorization, workspace_id: planned.jobs[0].workspace_id, lead_id: planned.jobs[0].lead_id });
 assert.equal(calls.at(-1).name, persistence.RPC.saveAuthorization);
 assert.equal(calls.at(-1).args.p_authorization.legal_basis, "documented_permission");
 assert.equal(calls.at(-1).args.p_authorization.valid_until, null);
