@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import persistence from "../nextway-messaging-persistence.js";
+import messaging from "../nextway-messaging.js";
 
 let calls = [];
 const client = { rpc: async (name, args) => { calls.push({ name, args }); return { data: { ok: true }, error: null }; } };
@@ -18,6 +19,23 @@ const job = {
 };
 
 assert.equal(store.dispatchEnabled, false);
+
+const planned = messaging.planSequence({
+  workspace_id: "workspace-1", lead_id: "lead-1", recipient_key: "lead-1",
+  sequence_key: "planner-sequence-1", channel: "email",
+  start_at: "2026-12-11T09:00:00.000Z",
+  authorization: { status: "approved", basis: "documented_permission", purpose: "direct_marketing",
+    channels: ["email"], reviewed_at: "2026-12-10T09:00:00.000Z", evidence_ref: "evidence-1" },
+  messages: [{ body: "Messaggio generato dal pianificatore", approved: true,
+    approved_by: "user-1", approved_at: "2026-12-10T09:00:00.000Z", delay_hours: 0 }]
+}, [], "2026-12-10T10:00:00.000Z");
+assert.equal(planned.accepted, true);
+await store.enqueueSequence(planned);
+assert.equal(calls.at(-1).args.p_sequence.workspace_id, "workspace-1");
+assert.equal(calls.at(-1).args.p_sequence.sequence_key, "planner-sequence-1");
+assert.equal(calls.at(-1).args.p_sequence.jobs[0].provider_dispatch_enabled, false);
+assert.equal(calls.at(-1).args.p_sequence.jobs[0].sequence_step, 1);
+
 await store.saveAuthorization(authorization);
 assert.equal(calls.at(-1).name, persistence.RPC.saveAuthorization);
 assert.equal(calls.at(-1).args.p_dispatch_enabled, false);
@@ -25,7 +43,7 @@ assert.equal(calls.at(-1).args.p_authorization.legal_basis, "documented_permissi
 assert.equal("reviewed_by" in calls.at(-1).args.p_authorization, false);
 assert.equal("revoked_at" in calls.at(-1).args.p_authorization, false);
 
-await store.enqueueSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job] });
+await store.enqueueSequence({ provider_dispatch_enabled: false, workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job] });
 assert.equal(calls.at(-1).name, persistence.RPC.enqueueSequence);
 await store.revokeAuthorization({ workspace_id: "workspace-1", authorization_id: "auth-1", revoked_by: "forged-user-id", reason: "withdrawn" });
 assert.equal(calls.at(-1).name, persistence.RPC.revokeAuthorization);
@@ -43,11 +61,12 @@ assert.throws(() => persistence.validateAuthorization({ ...authorization, legal_
 assert.throws(() => persistence.validateAuthorization({ ...authorization, status: "pending" }), /authorization_not_approved/);
 assert.throws(() => persistence.validateAuthorization({ ...authorization, channels: ["unsupported"] }), /authorization_channel_unsupported/);
 assert.throws(() => persistence.validateAuthorization({ ...authorization, reviewed_at: "not-a-date" }), /authorization_reviewed_at_invalid/);
-assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, provider_dispatch_enabled: true }] }), /provider_dispatch_must_remain_disabled/);
+assert.throws(() => persistence.validateSequence({ provider_dispatch_enabled: true, workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job] }), /provider_dispatch_must_remain_disabled/);
+assert.throws(() => persistence.validateSequence({ provider_dispatch_enabled: false, workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, provider_dispatch_enabled: true }] }), /provider_dispatch_must_remain_disabled/);
 assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, approval: { approved: false } }] }), /sequence_message_not_approved_0/);
 assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job, job] }), /sequence_duplicate_idempotency_key/);
-assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, channel: "unknown" }] }), /sequence_channel_unsupported_0/);
-assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, scheduled_at: "invalid" }] }), /scheduled_at_invalid/);
+assert.throws(() => persistence.validateSequence({ provider_dispatch_enabled: false, workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, channel: "unknown" }] }), /sequence_channel_unsupported_0/);
+assert.throws(() => persistence.validateSequence({ provider_dispatch_enabled: false, workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, scheduled_at: "invalid" }] }), /scheduled_at_invalid/);
 await assert.rejects(() => store.claimDueJobs(), /dispatcher_disabled/);
 await assert.rejects(() => store.dispatch(), /provider_dispatch_disabled/);
 await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "email-provider", provider_event_key: "evt-2", event_type: "unknown", occurred_at: "2026-12-10T09:01:00Z" }), /inbound_event_type_unsupported/);
