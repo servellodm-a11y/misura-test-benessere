@@ -38,7 +38,7 @@ SELECT public.nextway_messaging_save_authorization(jsonb_build_object(
   'status','approved'
 ),false)->>'authorization_id';
 SQL
-")
+)
 
 ENQUEUE_LOG="$(mktemp)"
 (
