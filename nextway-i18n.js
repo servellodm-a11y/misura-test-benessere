@@ -174,6 +174,7 @@
     "Carica prossimi follow-up": "Load upcoming follow-ups",
     "Esporta CSV": "Export CSV",
     "Backup completo JSON": "Full JSON backup",
+    "Recupera un eventuale archivio locale precedente": "Recover a possible previous local archive",
     "Scarica modello CSV": "Download CSV template",
     "Elimina tutti i test tecnici": "Delete all technical tests",
     "Svuota archivio": "Clear archive",
