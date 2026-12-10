@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+const coreSql = readFileSync(new URL("../supabase/migrations/20261210085117_nextway_messaging_core.sql", import.meta.url), "utf8");
 
 const sql = readFileSync(
   new URL("../supabase/migrations/20261210085740_nextway_messaging_rpcs.sql", import.meta.url),
@@ -32,6 +32,7 @@ assert.match(sql, /v_approval ->> 'approved_by' <> v_actor::text/);
 assert.match(sql, /identity_check = 'confirmed'/);
 assert.match(sql, /manual_reviewed_at IS NOT NULL/);
 assert.match(sql, /ON CONFLICT \(provider, provider_event_key\) DO NOTHING/);
+assert.match(coreSql, /UNIQUE \\(workspace_id, provider, provider_event_key\\)/);
 assert.match(sql, /status\x27, \x27duplicate\x27/);
 assert.match(sql, /existing\.idempotency_key = requested\.value ->> \x27idempotency_key\x27/);
 assert.match(sql, /The Lead row is locked above/);
