@@ -39,6 +39,12 @@ Ogni job deve includere un oggetto authorization con:
 
 Questi campi sono un gate tecnico prudenziale, non una valutazione automatica della liceità. La base giuridica, l'informativa, le regole ePrivacy/GDPR, il contesto B2B/B2C, i diritti dell'interessato e le policy del singolo canale dovranno essere verificati prima di abilitare qualsiasi provider.
 
+## Collegamento CRM e pianificazione sequenze — fase successiva inclusa nella PR
+
+Il bridge nextway-messaging-crm.js legge in sola consultazione le conversazioni e le attività CRM. La candidatura richiede workspace, conversazione attiva, Lead non archiviato, identità confermata, categoria CRM valida, data di verifica e revisione umana persistita (manual_reviewed_at e manual_reviewed_by). Non scrive sul CRM e non crea automaticamente messaggi.
+
+Il motore espone planSequence per pianificare un primo contatto e fino a quattro follow-up. Ogni singolo testo deve avere approvazione umana esplicita, data e autore; ogni job deve superare il gate di autorizzazione del canale. La pianificazione rifiuta in modo atomico i duplicati, usa chiavi idempotenti ed è solo simulata. La coda resta in memoria e non è persistente: questa funzione è un contratto di pianificazione, non un dispatcher operativo.
+
 ## Regole di arresto
 
 Una risposta, una richiesta di non essere più contattati, un esito negativo, un appuntamento, una sospensione manuale, l'archiviazione o la disqualifica del Lead annullano tutti i job non terminali della stessa persona e workspace.
