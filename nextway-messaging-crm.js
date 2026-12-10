@@ -23,10 +23,11 @@
     if (lead.archived_at) return { eligible: false, reason: "lead_archived" };
     if (EXCLUDED_LEAD_STATES.has(String(lead.status || ""))) return { eligible: false, reason: "lead_status_excluded" };
     if (lead.identity_check !== "confirmed") return { eligible: false, reason: "identity_not_confirmed" };
-    if (lead.category_manual_confirmed !== true || !lead.category || lead.category === "research_result") {
+    if (!["potential_partner", "final_customer", "wellness_professional"].includes(lead.category)) {
       return { eligible: false, reason: "crm_category_not_confirmed" };
     }
     if (!lead.verified_at) return { eligible: false, reason: "lead_not_verified" };
+    if (!lead.manual_reviewed_at || !lead.manual_reviewed_by) return { eligible: false, reason: "manual_review_missing" };
     return { eligible: true, reason: "awaiting_authorization_and_approved_draft" };
   }
 
