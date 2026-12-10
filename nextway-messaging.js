@@ -63,6 +63,72 @@
     return { accepted: true, status: "scheduled", job: queuedJob };
   }
 
+  function planSequence(input, existingJobs, now) {
+    const timestamp = now || new Date().toISOString();
+    if (!input || typeof input !== "object") return { accepted: false, status: "blocked", errors: ["sequence_missing"], jobs: [] };
+    const messages = Array.isArray(input.messages) ? input.messages : [];
+    const errors = [];
+    if (!nonEmpty(input.workspace_id)) errors.push("workspace_id_missing");
+    if (!nonEmpty(input.lead_id)) errors.push("lead_id_missing");
+    if (!nonEmpty(input.recipient_key)) errors.push("recipient_key_missing");
+    if (!nonEmpty(input.sequence_key)) errors.push("sequence_key_missing");
+    if (!CHANNELS.includes(input.channel)) errors.push("channel_unsupported");
+    if (!validDate(input.start_at) || Date.parse(input.start_at) < Date.parse(timestamp)) errors.push("sequence_start_invalid");
+    if (messages.length < 1 || messages.length > 5) errors.push("sequence_message_count_invalid");
+    if (errors.length) return { accepted: false, status: "blocked", errors, jobs: [] };
+
+    const planned = [];
+    let previousDelay = -1;
+    for (let index = 0; index < messages.length; index += 1) {
+      const message = messages[index] || {};
+      const delay = Number(message.delay_hours);
+      if (!nonEmpty(message.body)) errors.push("message_body_missing_" + index);
+      if (message.approved !== true || !validDate(message.approved_at) || !nonEmpty(message.approved_by)) {
+        errors.push("message_not_human_approved_" + index);
+      }
+      if (!Number.isFinite(delay) || delay < 0 || (index === 0 && delay !== 0) || (index > 0 && delay <= previousDelay)) {
+        errors.push("sequence_delay_invalid_" + index);
+      }
+      previousDelay = delay;
+      const scheduledAt = new Date(Date.parse(input.start_at) + delay * 60 * 60 * 1000).toISOString();
+      planned.push({
+        id: input.sequence_key + ":" + (index + 1),
+        workspace_id: input.workspace_id,
+        lead_id: input.lead_id,
+        recipient_key: input.recipient_key,
+        channel: input.channel,
+        body: message.body,
+        idempotency_key: input.workspace_id + ":" + input.lead_id + ":" + input.sequence_key + ":step-" + (index + 1),
+        scheduled_at: scheduledAt,
+        authorization: input.authorization,
+        approval: { approved: true, approved_at: message.approved_at, approved_by: message.approved_by },
+        sequence_key: input.sequence_key,
+        sequence_step: index + 1
+      });
+    }
+    if (errors.length) return { accepted: false, status: "blocked", errors, jobs: [] };
+
+    let queue = Array.isArray(existingJobs) ? existingJobs.slice() : [];
+    const accepted = [];
+    for (const job of planned) {
+      const result = enqueue(job, queue, timestamp);
+      if (!result.accepted) {
+        return { accepted: false, status: result.status, errors: result.errors || ["sequence_job_rejected"], jobs: accepted, rejected_job: result.job || null };
+      }
+      queue.push(result.job);
+      accepted.push(result.job);
+    }
+    return {
+      accepted: true,
+      status: "scheduled",
+      jobs: accepted,
+      summary: summarize(accepted),
+      simulated_only: true,
+      provider_dispatch_enabled: false,
+      persisted: false
+    };
+  }
+
   function simulateDue(jobs, now) {
     const timestamp = now || new Date().toISOString();
     return (Array.isArray(jobs) ? jobs : []).map((job) => {
@@ -105,6 +171,7 @@
     STOP_EVENTS,
     validateJob,
     enqueue,
+    planSequence,
     simulateDue,
     applyConversationEvent,
     summarize,
