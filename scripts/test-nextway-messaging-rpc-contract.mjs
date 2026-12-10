@@ -28,7 +28,7 @@ assert.match(sql, /public\.nextway_has_workspace_access/);
 assert.match(sql, /provider_dispatch_disabled/);
 assert.match(sql, /provider_dispatch_enabled', false/);
 assert.match(sql, /v_provider <> 'manual'/);
-assert.match(sql, /v_job ->> 'approved_by' <> v_actor::text/);
+assert.match(sql, /v_approval ->> 'approved_by' <> v_actor::text/);
 assert.match(sql, /identity_check = 'confirmed'/);
 assert.match(sql, /manual_reviewed_at IS NOT NULL/);
 assert.match(sql, /ON CONFLICT \(provider, provider_event_key\) DO NOTHING/);
