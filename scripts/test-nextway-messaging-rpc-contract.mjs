@@ -23,18 +23,18 @@ for (const name of publicRpcs) {
 assert.equal((sql.match(/SECURITY INVOKER/g) || []).length, 5);
 assert.equal((sql.match(/SECURITY DEFINER/g) || []).length, 5);
 assert.equal((sql.match(/SET search_path = ''/g) || []).length, 10);
-assert.match(sql, /auth\\.uid\\(\\)/);
-assert.match(sql, /public\\.nextway_has_workspace_access/);
+assert.match(sql, /auth\.uid\(\)/);
+assert.match(sql, /public\.nextway_has_workspace_access/);
 assert.match(sql, /provider_dispatch_disabled/);
 assert.match(sql, /provider_dispatch_enabled', false/);
 assert.match(sql, /v_provider <> 'manual'/);
 assert.match(sql, /v_job ->> 'approved_by' <> v_actor::text/);
 assert.match(sql, /identity_check = 'confirmed'/);
 assert.match(sql, /manual_reviewed_at IS NOT NULL/);
-assert.match(sql, /ON CONFLICT \\(provider, provider_event_key\\) DO NOTHING/);
+assert.match(sql, /ON CONFLICT \(provider, provider_event_key\) DO NOTHING/);
 assert.match(sql, /status = 'suppressed'/);
 assert.match(sql, /FOR UPDATE/);
-assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\\.nextway_messaging_claim_due_jobs/);
-assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\\.nextway_messaging_dispatch/);
+assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
+assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_dispatch/);
 
 console.log("NEXTWAY messaging RPC SQL contract: PASS (static safety assertions)");
