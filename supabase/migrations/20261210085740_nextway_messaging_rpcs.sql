@@ -239,6 +239,35 @@ BEGIN
       AND c.lead_id = v_lead AND c.status NOT IN ('closed','archived')
   ) THEN RAISE EXCEPTION 'conversation_not_available_in_workspace'; END IF;
 
+  -- The Lead row is locked above, so retries for the same Lead serialize here.
+  -- Return a controlled duplicate result instead of raising a unique-constraint error.
+  IF EXISTS (
+    SELECT 1 FROM public.nextway_messaging_sequences s
+    WHERE s.workspace_id = v_workspace AND s.lead_id = v_lead
+      AND s.sequence_key = v_sequence_key
+  ) THEN
+    RETURN pg_catalog.jsonb_build_object(
+      'accepted', false, 'status', 'duplicate',
+      'workspace_id', v_workspace, 'lead_id', v_lead,
+      'sequence_key', v_sequence_key, 'jobs_created', 0,
+      'provider_dispatch_enabled', false
+    );
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM pg_catalog.jsonb_array_elements(p_sequence -> 'jobs') AS requested(value)
+    JOIN public.nextway_messaging_jobs existing
+      ON existing.workspace_id = v_workspace
+     AND existing.idempotency_key = requested.value ->> 'idempotency_key'
+  ) THEN
+    RETURN pg_catalog.jsonb_build_object(
+      'accepted', false, 'status', 'duplicate',
+      'workspace_id', v_workspace, 'lead_id', v_lead,
+      'sequence_key', v_sequence_key, 'jobs_created', 0,
+      'provider_dispatch_enabled', false
+    );
+  END IF;
+
   -- Validate every job before writing any row. The entire function is one transaction.
   FOR v_job IN SELECT value FROM pg_catalog.jsonb_array_elements(p_sequence -> 'jobs') AS j(value)
   LOOP
