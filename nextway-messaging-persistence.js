@@ -54,11 +54,15 @@
     requireText(input.sequence_key, "sequence_key");
     if (!Array.isArray(input.jobs) || input.jobs.length < 1 || input.jobs.length > 5) throw new Error("sequence_jobs_invalid");
     const keys = new Set();
+    const steps = new Set();
     input.jobs.forEach((job, index) => {
       if (!job || job.workspace_id !== input.workspace_id || job.lead_id !== input.lead_id) throw new Error("sequence_job_scope_mismatch_" + index);
       requireText(job.idempotency_key, "idempotency_key");
       requireText(job.body, "message_body");
       requireDate(job.scheduled_at, "scheduled_at");
+      if (!Number.isInteger(job.sequence_step) || job.sequence_step < 1 || job.sequence_step > 5) throw new Error("sequence_step_invalid_" + index);
+      if (steps.has(job.sequence_step)) throw new Error("sequence_duplicate_step");
+      steps.add(job.sequence_step);
       if (!CHANNELS.includes(job.channel)) throw new Error("sequence_channel_unsupported_" + index);
       if (keys.has(job.idempotency_key)) throw new Error("sequence_duplicate_idempotency_key");
       keys.add(job.idempotency_key);
@@ -115,6 +119,7 @@
         requireText(input?.workspace_id, "workspace_id");
         requireText(input?.lead_id, "lead_id");
         requireText(input?.provider, "provider");
+        if (input.provider !== "manual") throw new Error("unverified_provider_event_source");
         requireText(input?.provider_event_key, "provider_event_key");
         requireText(input?.event_type, "event_type");
         if (!EVENT_TYPES.includes(input.event_type)) throw new Error("inbound_event_type_unsupported");
