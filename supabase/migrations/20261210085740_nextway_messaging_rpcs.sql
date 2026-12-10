@@ -3,6 +3,15 @@
 -- Public RPC wrappers are SECURITY INVOKER. Privileged table writes are isolated
 -- in a non-exposed schema and every helper revalidates auth.uid() and workspace access.
 
+-- A sequence key is unique per Lead/workspace; each sequence has at most one job per step.
+ALTER TABLE public.nextway_messaging_sequences
+  ADD CONSTRAINT nextway_messaging_sequences_workspace_lead_key
+  UNIQUE (workspace_id, lead_id, sequence_key);
+
+ALTER TABLE public.nextway_messaging_jobs
+  ADD CONSTRAINT nextway_messaging_jobs_workspace_sequence_step_key
+  UNIQUE (workspace_id, sequence_id, step);
+
 CREATE SCHEMA IF NOT EXISTS nextway_private;
 REVOKE ALL ON SCHEMA nextway_private FROM PUBLIC, anon;
 GRANT USAGE ON SCHEMA nextway_private TO authenticated;
@@ -242,6 +251,7 @@ BEGIN
 
     IF v_step IS NULL OR v_step < 1 OR v_step > 5
        OR v_body = '' OR v_idempotency = '' OR v_scheduled IS NULL
+       OR v_job_channel IS NULL
        OR v_job_channel NOT IN ('email','whatsapp','facebook_messenger','instagram_direct','linkedin','sms','manual')
        OR (v_job ->> 'provider_dispatch_enabled') IS DISTINCT FROM 'false' THEN
       RAISE EXCEPTION 'sequence_job_invalid';
