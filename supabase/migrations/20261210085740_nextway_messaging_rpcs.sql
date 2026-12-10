@@ -144,15 +144,24 @@ BEGIN
       revoked_by = v_actor, revocation_reason = pg_catalog.btrim(p_reason)
   WHERE id = p_authorization_id AND workspace_id = p_workspace_id;
 
-  UPDATE public.nextway_messaging_jobs
+  -- Revoke only the sequences created under this authorization. Other independently
+  -- authorized channels for the same Lead must remain scheduled.
+  UPDATE public.nextway_messaging_jobs j
   SET status = 'suppressed', updated_at = pg_catalog.now()
-  WHERE workspace_id = p_workspace_id AND lead_id = v_lead
-    AND status IN ('scheduled','paused');
+  WHERE j.workspace_id = p_workspace_id AND j.lead_id = v_lead
+    AND j.status IN ('scheduled','paused')
+    AND EXISTS (
+      SELECT 1 FROM public.nextway_messaging_sequences s
+      WHERE s.workspace_id = j.workspace_id
+        AND s.id = j.sequence_id
+        AND s.authorization_id = p_authorization_id
+    );
   GET DIAGNOSTICS v_jobs = ROW_COUNT;
 
   UPDATE public.nextway_messaging_sequences
   SET status = 'suppressed', updated_at = pg_catalog.now()
   WHERE workspace_id = p_workspace_id AND lead_id = v_lead
+    AND authorization_id = p_authorization_id
     AND status IN ('draft','scheduled','paused');
   GET DIAGNOSTICS v_sequences = ROW_COUNT;
 
