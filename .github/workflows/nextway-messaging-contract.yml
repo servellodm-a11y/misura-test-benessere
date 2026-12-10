@@ -24,6 +24,7 @@ on:
       - "fix/nextway-messaging-planner-rpc-contract-20261210"
       - "fix/nextway-messaging-authorization-contract-20261210"
       - "fix/nextway-messaging-revocation-scope-20261210"
+      - "fix/nextway-messaging-authorization-lock-20261210"
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
