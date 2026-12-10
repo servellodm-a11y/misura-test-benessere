@@ -1,0 +1,113 @@
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  if (root) root.NEXTWAYMessagingPersistence = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const RPC = Object.freeze({
+    saveAuthorization: "nextway_messaging_save_authorization",
+    revokeAuthorization: "nextway_messaging_revoke_authorization",
+    enqueueSequence: "nextway_messaging_enqueue_sequence",
+    recordInboundEvent: "nextway_messaging_record_inbound_event",
+    queueSnapshot: "nextway_messaging_queue_snapshot"
+  });
+
+  function requireText(value, field) {
+    if (typeof value !== "string" || !value.trim()) throw new Error(field + "_required");
+    return value.trim();
+  }
+
+  function requireClient(client) {
+    if (!client || typeof client.rpc !== "function") throw new Error("supabase_rpc_unavailable");
+  }
+
+  function validateAuthorization(input) {
+    if (!input || typeof input !== "object") throw new Error("authorization_required");
+    requireText(input.workspace_id, "workspace_id");
+    requireText(input.lead_id, "lead_id");
+    requireText(input.purpose, "purpose");
+    requireText(input.basis, "basis");
+    requireText(input.evidence_ref, "evidence_ref");
+    if (!Array.isArray(input.channels) || !input.channels.length) throw new Error("authorization_channels_required");
+    if (input.status !== "approved") throw new Error("authorization_not_approved");
+    if (input.revoked_at) throw new Error("authorization_revoked");
+    if (!input.reviewed_at || !Number.isFinite(Date.parse(input.reviewed_at))) throw new Error("authorization_review_timestamp_invalid");
+    return input;
+  }
+
+  function validateSequence(input) {
+    if (!input || typeof input !== "object") throw new Error("sequence_required");
+    requireText(input.workspace_id, "workspace_id");
+    requireText(input.lead_id, "lead_id");
+    requireText(input.sequence_key, "sequence_key");
+    if (!Array.isArray(input.jobs) || input.jobs.length < 1 || input.jobs.length > 5) throw new Error("sequence_jobs_invalid");
+    const keys = new Set();
+    input.jobs.forEach((job, index) => {
+      if (!job || job.workspace_id !== input.workspace_id || job.lead_id !== input.lead_id) throw new Error("sequence_job_scope_mismatch_" + index);
+      requireText(job.idempotency_key, "idempotency_key");
+      requireText(job.body, "message_body");
+      if (keys.has(job.idempotency_key)) throw new Error("sequence_duplicate_idempotency_key");
+      keys.add(job.idempotency_key);
+      if (job.approval?.approved !== true || !job.approval.approved_by || !job.approval.approved_at) throw new Error("sequence_message_not_approved_" + index);
+      if (job.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
+    });
+    return input;
+  }
+
+  async function call(client, name, args) {
+    const result = await client.rpc(name, args);
+    if (result && result.error) throw result.error;
+    return result ? result.data : null;
+  }
+
+  function create(client) {
+    requireClient(client);
+    return Object.freeze({
+      dispatchEnabled: false,
+      async saveAuthorization(input) {
+        const authorization = validateAuthorization(input);
+        return call(client, RPC.saveAuthorization, { p_authorization: authorization, p_dispatch_enabled: false });
+      },
+      async revokeAuthorization(input) {
+        requireText(input?.workspace_id, "workspace_id");
+        requireText(input?.authorization_id, "authorization_id");
+        requireText(input?.revoked_by, "revoked_by");
+        requireText(input?.reason, "reason");
+        return call(client, RPC.revokeAuthorization, {
+          p_workspace_id: input.workspace_id,
+          p_authorization_id: input.authorization_id,
+          p_revoked_by: input.revoked_by,
+          p_reason: input.reason,
+          p_dispatch_enabled: false
+        });
+      },
+      async enqueueSequence(input) {
+        const sequence = validateSequence(input);
+        return call(client, RPC.enqueueSequence, { p_sequence: sequence, p_dispatch_enabled: false });
+      },
+      async recordInboundEvent(input) {
+        requireText(input?.workspace_id, "workspace_id");
+        requireText(input?.lead_id, "lead_id");
+        requireText(input?.provider_event_key, "provider_event_key");
+        requireText(input?.event_type, "event_type");
+        if (!["reply", "opt_out", "negative", "appointment", "bounce", "delivery_failure"].includes(input.event_type)) {
+          throw new Error("inbound_event_type_unsupported");
+        }
+        return call(client, RPC.recordInboundEvent, { p_event: input, p_dispatch_enabled: false });
+      },
+      async queueSnapshot(input) {
+        requireText(input?.workspace_id, "workspace_id");
+        return call(client, RPC.queueSnapshot, { p_workspace_id: input.workspace_id });
+      },
+      async claimDueJobs() {
+        throw new Error("dispatcher_disabled_no_jobs_can_be_claimed");
+      },
+      async dispatch() {
+        throw new Error("provider_dispatch_disabled");
+      }
+    });
+  }
+
+  return Object.freeze({ RPC, validateAuthorization, validateSequence, create, dispatchEnabled: false });
+});
