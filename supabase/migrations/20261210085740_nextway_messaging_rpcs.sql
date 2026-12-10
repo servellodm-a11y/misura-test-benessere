@@ -44,7 +44,7 @@ BEGIN
      OR pg_catalog.btrim(coalesce(p_authorization ->> 'evidence_ref','')) = '' THEN
     RAISE EXCEPTION 'authorization_evidence_required';
   END IF;
-  IF p_authorization ->> 'status' <> 'approved' OR p_authorization ? 'revoked_at' THEN
+  IF p_authorization ->> 'status' IS DISTINCT FROM 'approved' OR p_authorization ? 'revoked_at' THEN
     RAISE EXCEPTION 'authorization_not_approved';
   END IF;
   IF pg_catalog.jsonb_typeof(p_authorization -> 'channels') <> 'array' THEN
@@ -186,6 +186,7 @@ DECLARE
   v_scheduled timestamptz;
   v_approved_at timestamptz;
   v_job_channel text;
+  v_first_channel text;
 BEGIN
   IF p_dispatch_enabled IS DISTINCT FROM false THEN RAISE EXCEPTION 'provider_dispatch_disabled'; END IF;
   IF v_actor IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;
@@ -240,10 +241,15 @@ BEGIN
     v_approval := v_job -> 'approval';
 
     IF v_step IS NULL OR v_step < 1 OR v_step > 5
-       OR v_body = '' OR v_idempotency = ''
+       OR v_body = '' OR v_idempotency = '' OR v_scheduled IS NULL
        OR v_job_channel NOT IN ('email','whatsapp','facebook_messenger','instagram_direct','linkedin','sms','manual')
        OR (v_job ->> 'provider_dispatch_enabled') IS DISTINCT FROM 'false' THEN
       RAISE EXCEPTION 'sequence_job_invalid';
+    END IF;
+    IF v_first_channel IS NULL THEN
+      v_first_channel := v_job_channel;
+    ELSIF v_job_channel IS DISTINCT FROM v_first_channel THEN
+      RAISE EXCEPTION 'sequence_channel_mismatch';
     END IF;
     IF pg_catalog.jsonb_typeof(v_approval) <> 'object'
        OR v_approval ->> 'approved' <> 'true'
@@ -273,11 +279,8 @@ BEGIN
   FROM public.nextway_messaging_authorizations a
   WHERE a.workspace_id = v_workspace AND a.lead_id = v_lead
     AND a.status = 'approved' AND a.purpose = 'direct_marketing'
+    AND a.channels @> ARRAY[v_first_channel]::text[]
     AND (a.valid_until IS NULL OR a.valid_until > pg_catalog.now())
-    AND EXISTS (
-      SELECT 1 FROM pg_catalog.jsonb_array_elements(p_sequence -> 'jobs') j(value)
-      WHERE a.channels @> ARRAY[j.value ->> 'channel']::text[]
-    )
   ORDER BY a.created_at DESC
   LIMIT 1
   RETURNING id, authorization_id INTO v_sequence_id, v_authorization_id;
@@ -351,7 +354,8 @@ BEGIN
 
   -- Until a signed provider webhook exists, accept only events explicitly entered by a workspace user.
   IF v_provider <> 'manual' THEN RAISE EXCEPTION 'unverified_provider_event_source'; END IF;
-  IF v_event_key = '' OR v_event_type NOT IN ('reply','opt_out','negative','appointment','bounce','delivery_failure')
+  IF v_event_key = '' OR v_event_type IS NULL
+     OR v_event_type NOT IN ('reply','opt_out','negative','appointment','bounce','delivery_failure')
      OR v_occurred IS NULL THEN RAISE EXCEPTION 'event_fields_invalid'; END IF;
   IF NOT public.nextway_has_workspace_access(
     v_workspace, ARRAY['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
