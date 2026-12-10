@@ -174,8 +174,7 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object(
     'authorization_id', p_authorization_id, 'status', 'revoked',
-    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences,
-    'revoked_authorizations', v_authorizations
+    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences
   );
 END;
 $function$;
@@ -486,7 +485,8 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object(
     'accepted', true, 'status', 'recorded', 'event_id', v_event_id,
-    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences
+    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences,
+    'revoked_authorizations', v_authorizations
   );
 END;
 $function$;
