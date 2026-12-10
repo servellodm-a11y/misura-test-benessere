@@ -1,0 +1,30 @@
+name: NEXTWAY messaging contract
+
+on:
+  pull_request:
+    paths:
+      - "nextway-messaging.js"
+      - "scripts/test-nextway-messaging-core.mjs"
+      - "docs/nextway-messaging-automation-roadmap.md"
+      - ".github/workflows/nextway-messaging-contract.yml"
+  push:
+    branches:
+      - "feat/nextway-messaging-automation-core-20261210"
+    paths:
+      - "nextway-messaging.js"
+      - "scripts/test-nextway-messaging-core.mjs"
+      - "docs/nextway-messaging-automation-roadmap.md"
+      - ".github/workflows/nextway-messaging-contract.yml"
+
+jobs:
+  messaging-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate messaging safety contract
+        run: node scripts/test-nextway-messaging-core.mjs
