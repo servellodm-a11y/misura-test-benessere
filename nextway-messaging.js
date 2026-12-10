@@ -109,6 +109,10 @@
     if (errors.length) return { accepted: false, status: "blocked", errors, jobs: [] };
 
     let queue = Array.isArray(existingJobs) ? existingJobs.slice() : [];
+    const duplicate = planned.find(job => queue.some(item => item && item.workspace_id === job.workspace_id && item.idempotency_key === job.idempotency_key));
+    if (duplicate) {
+      return { accepted: false, status: "duplicate", errors: ["sequence_duplicate"], duplicate_job_id: duplicate.id || null, duplicate_step: duplicate.sequence_step, jobs: [] };
+    }
     const accepted = [];
     for (const job of planned) {
       const result = enqueue(job, queue, timestamp);
