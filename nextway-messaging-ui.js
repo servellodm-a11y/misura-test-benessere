@@ -11,7 +11,11 @@
     const delays=[0,24,72,168,336];
     const steps=[{body:firstBody,delay_hours:0},...followUps.map((value,index)=>({body:String(value||"").trim(),delay_hours:delays[index+1]})).filter(step=>step.body)];
     if(steps.length>5)throw new Error("messaging_sequence_max_five_steps");
-    const sequenceKey=String(input.sequence_key||("nw-"+leadId+"-"+Date.parse(now)));
+    const stableText=channel+"\\n"+steps.map(step=>step.delay_hours+":"+step.body).join("\\n");
+    let stableHash=2166136261;
+    for(let i=0;i<stableText.length;i++){stableHash^=stableText.charCodeAt(i);stableHash=Math.imul(stableHash,16777619);}
+    const day=now.slice(0,10).replace(/-/g,"");
+    const sequenceKey=String(input.sequence_key||("nw-"+leadId+"-"+day+"-"+(stableHash>>>0).toString(36)));
     const authorization={purpose:"direct_marketing",basis,status:"approved",channels:[channel],reviewed_at:now,evidence_ref:evidenceRef,expires_at:input.valid_until||null};
     const messages=steps.map(step=>({body:step.body,delay_hours:step.delay_hours,approved:true,approved_at:now,approved_by:actorId}));
     const planned=planner.planSequence({
