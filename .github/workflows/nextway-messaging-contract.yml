@@ -22,6 +22,7 @@ on:
       - "feat/nextway-messaging-db-design-v2-20261210"
       - "feat/nextway-messaging-rpc-layer-20261210"
       - "fix/nextway-messaging-planner-rpc-contract-20261210"
+      - "fix/nextway-messaging-authorization-contract-20261210"
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
