@@ -95,7 +95,7 @@
   function init() {
     if (document.getElementById("nw-messaging-crm")) return;
     const cloud = root && root.NEXTWAY_CLOUD;
-    const anchor = document.getElementById("nw-setter") || document.getElementById("nw-cloud");
+    const anchor = document.querySelector(".layout") || document.querySelector("main") || document.body;
     if (!cloud || !anchor || !root.NEXTWAYMessaging) return;
     const panel = document.createElement("section");
     panel.id = "nw-messaging-crm";
