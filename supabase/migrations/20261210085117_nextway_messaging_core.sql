@@ -36,7 +36,7 @@ CREATE TABLE public.nextway_messaging_authorizations (
     REFERENCES public.nextway_leads(workspace_id, id) ON DELETE RESTRICT,
   CONSTRAINT nextway_messaging_authorizations_revocation_check
     CHECK (
-      (status = 'revoked' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL)
+      (status = 'revoked' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL AND revocation_reason IS NOT NULL AND length(btrim(revocation_reason)) > 0)
       OR
       (status <> 'revoked' AND revoked_at IS NULL AND revoked_by IS NULL AND revocation_reason IS NULL)
     ),
