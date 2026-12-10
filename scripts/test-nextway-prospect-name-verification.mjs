@@ -17,6 +17,10 @@ assert.match(review, /nameInput\.dataset\.manuallyReentered!=='true'/, 'la confe
 assert.match(review, /Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome/, 'la UI esplicita il controllo umano obbligatorio');
 assert.match(review, /if\(identity\.value==='confirmed'\)x\.name=String\(nameInput\.value\|\|''\)\.trim\(\)/, 'il nome viene aggiornato solo dopo la conferma');
 assert.match(review, /Titolo originale della fonte:/, 'il titolo pagina è mostrato separatamente');
+assert.match(review, /professionInput\.value=String\(x\.profession\|\|''\)/, 'la professione è modificabile nella revisione rapida');
+assert.match(review, /partnerType\.value=String\(x\.partner_type\|\|''\)/, 'il profilo partner è modificabile nella revisione rapida');
+assert.match(review, /x\.profession=String\(professionInput\.value\|\|''\)/, 'la professione corretta viene salvata nel Lead');
+assert.match(review, /x\.partner_type=String\(partnerType\.value\|\|''\)/, 'il profilo partner corretto viene salvato nel Lead');
 
 const fullNamePattern = /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
 assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
