@@ -146,14 +146,38 @@ BEGIN
   ),false);
   IF v_result->>'status' <> 'duplicate' THEN RAISE EXCEPTION 'same_workspace_event_not_deduplicated'; END IF;
 
-  -- A manual opt-out suppresses all remaining scheduled follow-ups for this Lead.
-  PERFORM public.nextway_messaging_record_inbound_event(jsonb_build_object(
+  -- A manual opt-out suppresses pending follow-ups and durably revokes every active channel.
+  v_result := public.nextway_messaging_record_inbound_event(jsonb_build_object(
     'workspace_id',v_workspace,'lead_id',v_lead,'provider','manual',
     'provider_event_key','optout-key','event_type','opt_out','occurred_at',to_jsonb(now())
   ),false);
+  IF (v_result->>'revoked_authorizations')::integer <> 1 THEN
+    RAISE EXCEPTION 'opt_out_did_not_revoke_active_authorization: %',v_result;
+  END IF;
   SELECT count(*) INTO v_count FROM public.nextway_messaging_jobs
   WHERE workspace_id=v_workspace AND lead_id=v_lead AND status='scheduled';
   IF v_count<>0 THEN RAISE EXCEPTION 'opt_out_did_not_suppress_pending_jobs'; END IF;
+  SELECT count(*) INTO v_count FROM public.nextway_messaging_authorizations
+  WHERE workspace_id=v_workspace AND lead_id=v_lead AND status='approved';
+  IF v_count<>0 THEN RAISE EXCEPTION 'opt_out_left_active_authorizations'; END IF;
+
+  -- A later enqueue must fail after the durable opt-out, even with a new sequence key.
+  v_payload := jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id',v_lead,'sequence_key','after-optout-sequence',
+    'jobs',jsonb_build_array(jsonb_build_object(
+      'sequence_step',1,'body','Must never be queued','channel','sms',
+      'idempotency_key','after-optout-job','scheduled_at',to_jsonb(now()+interval '10 minutes'),
+      'provider_dispatch_enabled',false,
+      'approval',jsonb_build_object('approved',true,'approved_by',v_actor,'approved_at',to_jsonb(now()))
+    ))
+  );
+  v_failed := false;
+  BEGIN
+    PERFORM public.nextway_messaging_enqueue_sequence(v_payload,false);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('active_channel_authorization_required' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'enqueue_allowed_after_opt_out'; END IF;
 
   -- An unsigned external provider event must be rejected.
   v_failed := false;
