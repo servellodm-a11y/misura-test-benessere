@@ -13,6 +13,7 @@ on:
       - "nextway-cloud.js"
       - "nextway-setter.js"
       - "scripts/test-nextway-cloud-workspace-autoload.mjs"
+      - "scripts/test-nextway-prospect-name-verification.mjs"
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
@@ -89,6 +90,8 @@ jobs:
         run: node scripts/test-nextway-cloud-workspace-autoload.mjs
       - name: Validate safe legacy archive recovery
         run: node scripts/test-nextway-legacy-archive-recovery.mjs
+      - name: Validate prospect name extraction and human review
+        run: node scripts/test-nextway-prospect-name-verification.mjs
       - name: Validate messaging safety contract
         run: node scripts/test-nextway-messaging-core.mjs
       - name: Validate CRM bridge contract

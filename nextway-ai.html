@@ -166,9 +166,10 @@ function normalizeSearchProspectProfile(quality,title){
   return !text||/^(?:non rilevat[oa](?: con certezza)?|non confermat[oa]|identità individuale non confermata)$/i.test(text)?fallback:text;
  };
  return {
-  name:field(source.name,String(title||'Prospect da verificare').trim().slice(0,160)),
+  name:field(source.name,'Prospect senza nome · da identificare'),
   name_candidate:field(source.name_candidate,''),
   name_source:field(source.name_source,''),
+  source_title:field(title,''),
   profession:field(source.profession,''),
   company_brand:field(source.organization,''),
   location:field(source.location,''),
@@ -359,7 +360,7 @@ if(reviewRows.length){
  reviewRows.slice(0,100).forEach(x=>{
   const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:24px minmax(0,1fr) repeat(2,minmax(95px,.8fr));gap:8px;align-items:center;padding:9px 0;border-top:1px solid #e5eaf1';
   const check=document.createElement('input');check.type='checkbox';check.setAttribute('aria-label','Seleziona '+String(x.name||'prospect'));
-  const info=document.createElement('div');const name=document.createElement('strong');name.textContent=String(x.name||'Nome non disponibile');const meta=document.createElement('p');meta.className='small';meta.textContent=[x.profession,x.location,x.source].filter(Boolean).join(' · ')||'Fonte da controllare';info.append(name,meta);
+  const info=document.createElement('div');const name=document.createElement('strong');name.textContent=String(x.name||'Nome non disponibile');const nameInput=document.createElement('input');nameInput.type='text';nameInput.value=String(x.name||'');nameInput.placeholder='Nome e cognome verificati nella fonte';nameInput.maxLength=120;nameInput.setAttribute('aria-label','Nome corretto per '+String(x.name||'prospect'));nameInput.dataset.manuallyReentered='false';nameInput.addEventListener('input',()=>{nameInput.dataset.manuallyReentered='true'});nameInput.style.cssText='width:100%;margin:5px 0;padding:7px;border:1px solid #ccd5e2;border-radius:6px';const meta=document.createElement('p');meta.className='small';meta.textContent=[x.profession,x.location,x.source].filter(Boolean).join(' · ')||'Fonte da controllare';info.append(name, nameInput, meta);const originalTitle=String(x.evidence_quality?.prospect_profile?.source_title||'').trim();if(originalTitle){const titleLine=document.createElement('p');titleLine.className='small';titleLine.textContent='Titolo originale della fonte: '+originalTitle;info.append(titleLine);}
   if(x.evidence){const evidence=document.createElement('p');evidence.className='small';evidence.textContent=String(x.evidence).slice(0,220)+(String(x.evidence).length>220?'…':'');info.append(evidence);}
   const suggested=document.createElement('p');suggested.className='small';suggested.textContent='Suggerimento automatico: '+({potential_partner:'Partner',final_customer:'Cliente',wellness_professional:'Professionista benessere'}[x.suggested_category]||'Nessuno');
   if(x.url){const link=document.createElement('a');link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte';link.className='small';info.append(suggested,link);}else info.append(suggested);
@@ -368,7 +369,7 @@ if(reviewRows.length){
   const category=document.createElement('select');category.setAttribute('aria-label','Categoria CRM per '+String(x.name||'prospect'));
   [['','Seleziona categoria'],['final_customer','Cliente'],['potential_partner','Partner'],['wellness_professional','Professionista benessere']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);});
   category.value='';identity.style.width='100%';category.style.width='100%';
-  row.append(check,info,identity,category);queue.append(row);items.push({x,check,identity,category});
+  row.append(check,info,identity,category);queue.append(row);items.push({x,check,identity,category,nameInput});
  });
  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
  const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Salva revisione selezionati';
@@ -376,9 +377,13 @@ if(reviewRows.length){
  save.addEventListener('click',()=>{
   const selected=items.filter(item=>item.check.checked);
   if(!selected.length){feedback.textContent='Seleziona almeno un nominativo da revisionare.';return;}
-  const invalid=selected.find(item=>item.identity.value==='confirmed'&&!item.category.value);
-  if(invalid){feedback.textContent='Per '+String(invalid.x.name||'il nominativo selezionato')+' scegli anche la categoria CRM.';invalid.category.focus();return;}
-  selected.forEach(({x,identity,category})=>{
+  const invalidCategory=selected.find(item=>item.identity.value==='confirmed'&&!item.category.value);
+  if(invalidCategory){feedback.textContent='Per '+String(invalidCategory.x.name||'il nominativo selezionato')+' scegli anche la categoria CRM.';invalidCategory.category.focus();return;}
+  const fullNamePattern=/^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
+  const invalidName=selected.find(item=>item.identity.value==='confirmed'&&(item.nameInput.dataset.manuallyReentered!=='true'||!fullNamePattern.test(String(item.nameInput.value||'').trim())));
+  if(invalidName){feedback.textContent='Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome. La conferma non accetta automaticamente il testo estratto.';invalidName.nameInput.focus();return;}
+  selected.forEach(({x,identity,category,nameInput})=>{
+   if(identity.value==='confirmed')x.name=String(nameInput.value||'').trim();
    x.identity_check=identity.value;
    if(identity.value==='confirmed'){
     x.category=category.value;
@@ -578,7 +583,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
   const renderEvents=events=>{
    list.replaceChildren();const sub=document.createElement('p');sub.className='small';sub.textContent=events.length+' attività registrate · massimo 100';list.append(sub);
    const latest=events.find(ev=>ev&&['call','message','email','meeting'].includes(ev.activity_type));
-   latestConversationContext=latest?[String(latest.subject||'').trim(),String(latest.details||'').replace(/^Esito(?: Zoom)? NEXTWAY: [^\\r\\n]+\\r?\\n?/,'').replace(/\\s+/g,' ').trim()].filter(Boolean).join(' — ').slice(0,220):'';
+   latestConversationContext=latest?[String(latest.subject||'').trim(),String(latest.details||'').replace(/^Esito(?: Zoom)? NEXTWAY: [^\\r\\n]+\\r?\\n?/,'').replace(/\s+/g,' ').trim()].filter(Boolean).join(' — ').slice(0,220):'';
    refreshZoomProposal();
    if(!events.length){const empty=document.createElement('p');empty.className='small';empty.textContent='Nessuna attività registrata per questo Lead.';list.append(empty);return;}
    events.forEach(ev=>{
