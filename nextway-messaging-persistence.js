@@ -35,16 +35,20 @@
     if (!input || typeof input !== "object") throw new Error("authorization_required");
     requireText(input.workspace_id, "workspace_id");
     requireText(input.lead_id, "lead_id");
-    requireText(input.purpose, "purpose");
-    requireText(input.legal_basis, "legal_basis");
+    if (input.purpose !== "direct_marketing") throw new Error("authorization_purpose_invalid");
+    // The planner uses basis/expires_at; the database contract uses legal_basis/valid_until.
+    // Normalize both shapes here so one reviewed authorization can flow into persistence.
+    const legalBasis = input.legal_basis || input.basis;
+    const validUntil = input.valid_until || input.expires_at || null;
+    requireText(legalBasis, "legal_basis");
     requireText(input.evidence_ref, "evidence_ref");
     if (!Array.isArray(input.channels) || !input.channels.length) throw new Error("authorization_channels_required");
     if (input.channels.some(channel => !CHANNELS.includes(channel))) throw new Error("authorization_channel_unsupported");
     if (input.status !== "approved") throw new Error("authorization_not_approved");
     if (input.revoked_at) throw new Error("authorization_revoked");
     requireDate(input.reviewed_at, "authorization_reviewed_at");
-    if (input.valid_until && !Number.isFinite(Date.parse(input.valid_until))) throw new Error("authorization_valid_until_invalid");
-    return input;
+    if (validUntil && !Number.isFinite(Date.parse(validUntil))) throw new Error("authorization_valid_until_invalid");
+    return { ...input, legal_basis: legalBasis, valid_until: validUntil };
   }
 
   function validateSequence(input) {
