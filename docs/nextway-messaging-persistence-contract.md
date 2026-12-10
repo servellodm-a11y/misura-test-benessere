@@ -10,13 +10,20 @@ La coda non deve essere scritta con una sequenza di insert client-side: sequenza
 
 L'adapter `nextway-messaging-persistence.js` usa questi nomi, che **non esistono ancora nel database** e non vengono invocati dall'interfaccia:
 
-- `nextway_messaging_save_authorization(p_authorization jsonb, p_dispatch_enabled boolean)`: registra una prova di autorizzazione versionata, con workspace, Lead, scopo, base, canali, provenienza, data revisione, scadenza e stato.
-- `nextway_messaging_revoke_authorization(p_workspace_id uuid, p_authorization_id uuid, p_revoked_by uuid, p_reason text, p_dispatch_enabled boolean)`: revoca senza cancellare la storia e sopprime i job non terminali collegati.
+- `nextway_messaging_save_authorization(p_authorization jsonb, p_dispatch_enabled boolean)`: registra una prova di autorizzazione versionata. Il server ricava `reviewed_by` da `auth.uid()`; il client non può attribuire la revisione a un altro utente.
+- `nextway_messaging_revoke_authorization(p_workspace_id uuid, p_authorization_id uuid, p_reason text, p_dispatch_enabled boolean)`: revoca senza cancellare la storia. Il server ricava `revoked_by` da `auth.uid()` e sopprime i job non terminali collegati.
 - `nextway_messaging_enqueue_sequence(p_sequence jsonb, p_dispatch_enabled boolean)`: valida approvazione umana per ogni testo, verifica autorizzazione attiva e scope workspace/Lead, quindi inserisce sequenza e job in modo atomico/idempotente.
 - `nextway_messaging_record_inbound_event(p_event jsonb, p_dispatch_enabled boolean)`: deduplica il provider event key, registra risposta/opt-out/bounce e annulla i follow-up non terminali nella stessa transazione.
 - `nextway_messaging_queue_snapshot(p_workspace_id uuid)`: restituisce un riepilogo filtrato dal workspace e dai permessi dell'utente.
-  
+
 Un futuro `nextway_messaging_claim_due_jobs` non è esposto dall'adapter in questa fase. Il claim dovrà restare server-side, con `FOR UPDATE SKIP LOCKED`, lease, tentativi limitati e dead-letter state. Nessun client browser deve poter reclamare job o inviarli.
+
+## Validazione client e confini di fiducia
+
+- Il client verifica i campi obbligatori, i canali ammessi, i timestamp, l'idempotenza locale e l'approvazione umana dichiarata.
+- Il client elimina sempre `reviewed_by` e `revoked_by` dai payload: l'identità deve provenire dalla sessione autenticata nel database.
+- La validazione client è soltanto ergonomica. Le RPC devono ripetere tutte le verifiche di sicurezza, identità, ruolo, stato del Lead, autorizzazione e idempotenza nel database.
+- Ogni RPC riceve `p_dispatch_enabled=false`; le funzioni devono rifiutare qualsiasi valore diverso da false.
 
 ## Modello dati proposto
 
@@ -50,4 +57,4 @@ Eseguire con Node 22:
 node scripts/test-nextway-messaging-persistence.mjs
 ```
 
-I test usano un client RPC simulato e verificano validazione, revoca, deduplicazione lato contratto, approvazione umana e blocco assoluto del dispatcher. Non richiedono crediti, provider o servizi a pagamento.
+I test usano un client RPC simulato e verificano validazione, provenienza dell'identità lato server, revoca, deduplicazione lato contratto, approvazione umana e blocco assoluto del dispatcher. Non richiedono crediti, provider o servizi a pagamento.
