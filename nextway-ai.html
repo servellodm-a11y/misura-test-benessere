@@ -367,8 +367,8 @@ if(reviewRows.length){
   const identity=document.createElement('select');identity.setAttribute('aria-label','Verifica identità per '+String(x.name||'prospect'));
   [['pending','Da verificare'],['confirmed','Identità confermata'],['uncertain','Identità incerta']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;identity.append(o);});identity.value=x.identity_check==='confirmed'?'confirmed':x.identity_check==='uncertain'?'uncertain':'pending';
   const category=document.createElement('select');category.setAttribute('aria-label','Categoria CRM per '+String(x.name||'prospect'));
-  [['','Seleziona categoria'],['final_customer','Cliente'],['potential_partner','Partner'],['wellness_professional','Professionista benessere']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);});
-  category.value='';identity.style.width='100%';category.style.width='100%';
+  [['','Seleziona categoria'],['final_customer','Cliente'],['potential_partner','Partner'],['wellness_professional','Professionista benessere'],['research_result','Da classificare / ricerca']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);});
+  category.value='';if(x.category_manual_confirmed===true&&['final_customer','potential_partner','wellness_professional','research_result'].includes(x.category))category.value=x.category;identity.style.width='100%';category.style.width='100%';
   row.append(check,info,identity,category);queue.append(row);items.push({x,check,identity,category,nameInput,professionInput,partnerType});
  });
  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
@@ -377,12 +377,13 @@ if(reviewRows.length){
  save.addEventListener('click',()=>{
   const selected=items.filter(item=>item.check.checked);
   if(!selected.length){feedback.textContent='Seleziona almeno un nominativo da revisionare.';return;}
-  const invalidCategory=selected.find(item=>item.identity.value==='confirmed'&&!item.category.value);
+  const invalidCategory=selected.find(item=>item.identity.value==='confirmed'&&!['final_customer','potential_partner','wellness_professional'].includes(item.category.value));
   if(invalidCategory){feedback.textContent='Per '+String(invalidCategory.x.name||'il nominativo selezionato')+' scegli anche la categoria CRM.';invalidCategory.category.focus();return;}
   const fullNamePattern=/^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
   const invalidName=selected.find(item=>item.identity.value==='confirmed'&&(item.nameInput.dataset.manuallyReentered!=='true'||!fullNamePattern.test(String(item.nameInput.value||'').trim())));
   if(invalidName){feedback.textContent='Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome. La conferma non accetta automaticamente il testo estratto.';invalidName.nameInput.focus();return;}
   selected.forEach(({x,identity,category,nameInput,professionInput,partnerType})=>{
+   const previousIdentity=x.identity_check||'pending';
    if(identity.value==='confirmed')x.name=String(nameInput.value||'').trim();
    x.profession=String(professionInput.value||'').trim().slice(0,120);
    x.partner_type=String(partnerType.value||'').trim();
@@ -392,14 +393,13 @@ if(reviewRows.length){
     x.category_manual_confirmed=true;
     x.verified_at=new Date().toISOString().slice(0,10);
     x.status='Verificato';
-   }else{
-    x.category='research_result';
+   }else if(identity.value!==previousIdentity){
     x.category_manual_confirmed=false;
     x.verified_at='';
     x.status='Da verificare';
    }
-   x.qualification='Da approfondire';
-   x.manual_review_confirmed=false;
+   // Preserve qualification, manual-review attestations and source descriptions.
+   // This action reviews identity/classification only; it must not rewrite them.
    x.local_dirty=true;
    x.updated=new Date().toISOString();
   });
