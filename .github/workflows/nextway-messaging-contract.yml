@@ -4,7 +4,10 @@ on:
   pull_request:
     paths:
       - "nextway-messaging.js"
+      - "nextway-messaging-crm.js"
+      - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-core.mjs"
+      - "scripts/test-nextway-messaging-crm.mjs"
       - "docs/nextway-messaging-automation-roadmap.md"
       - ".github/workflows/nextway-messaging-contract.yml"
   push:
@@ -28,3 +31,5 @@ jobs:
           node-version: 22
       - name: Validate messaging safety contract
         run: node scripts/test-nextway-messaging-core.mjs
+      - name: Validate CRM bridge contract
+        run: node scripts/test-nextway-messaging-crm.mjs
