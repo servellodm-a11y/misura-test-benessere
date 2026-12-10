@@ -6,11 +6,13 @@ const client = { rpc: async (name, args) => { calls.push({ name, args }); return
 const store = persistence.create(client);
 const authorization = {
   workspace_id: "workspace-1", lead_id: "lead-1", purpose: "direct_marketing",
-  basis: "documented_permission", evidence_ref: "evidence-1", channels: ["email"],
-  status: "approved", reviewed_at: "2026-12-10T09:00:00.000Z", revoked_at: null
+  legal_basis: "documented_permission", evidence_ref: "evidence-1", channels: ["email"],
+  status: "approved", reviewed_at: "2026-12-10T09:00:00.000Z", valid_until: "2027-12-10T09:00:00.000Z",
+  reviewed_by: "forged-user-id", revoked_at: null
 };
 const job = {
-  workspace_id: "workspace-1", lead_id: "lead-1", idempotency_key: "w1:l1:s1:step-1",
+  workspace_id: "workspace-1", lead_id: "lead-1", channel: "email",
+  idempotency_key: "w1:l1:s1:step-1", scheduled_at: "2026-12-11T09:00:00.000Z",
   body: "Messaggio approvato", approval: { approved: true, approved_by: "user-1", approved_at: "2026-12-10T09:00:00.000Z" },
   provider_dispatch_enabled: false
 };
@@ -19,22 +21,37 @@ assert.equal(store.dispatchEnabled, false);
 await store.saveAuthorization(authorization);
 assert.equal(calls.at(-1).name, persistence.RPC.saveAuthorization);
 assert.equal(calls.at(-1).args.p_dispatch_enabled, false);
+assert.equal(calls.at(-1).args.p_authorization.legal_basis, "documented_permission");
+assert.equal("reviewed_by" in calls.at(-1).args.p_authorization, false);
+assert.equal("revoked_at" in calls.at(-1).args.p_authorization, false);
+
 await store.enqueueSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job] });
 assert.equal(calls.at(-1).name, persistence.RPC.enqueueSequence);
-await store.revokeAuthorization({ workspace_id: "workspace-1", authorization_id: "auth-1", revoked_by: "user-1", reason: "withdrawn" });
+await store.revokeAuthorization({ workspace_id: "workspace-1", authorization_id: "auth-1", revoked_by: "forged-user-id", reason: "withdrawn" });
 assert.equal(calls.at(-1).name, persistence.RPC.revokeAuthorization);
-await store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider_event_key: "evt-1", event_type: "opt_out" });
+assert.equal("p_revoked_by" in calls.at(-1).args, false);
+
+await store.recordInboundEvent({
+  workspace_id: "workspace-1", lead_id: "lead-1", provider: "email-provider",
+  provider_event_key: "evt-1", event_type: "opt_out", occurred_at: "2026-12-10T09:01:00.000Z"
+});
 assert.equal(calls.at(-1).name, persistence.RPC.recordInboundEvent);
 await store.queueSnapshot({ workspace_id: "workspace-1" });
 assert.equal(calls.at(-1).name, persistence.RPC.queueSnapshot);
 
+assert.throws(() => persistence.validateAuthorization({ ...authorization, legal_basis: "" }), /legal_basis_required/);
 assert.throws(() => persistence.validateAuthorization({ ...authorization, status: "pending" }), /authorization_not_approved/);
-assert.throws(() => persistence.validateAuthorization({ ...authorization, revoked_at: "2026-12-10T09:01:00Z" }), /authorization_revoked/);
+assert.throws(() => persistence.validateAuthorization({ ...authorization, channels: ["unsupported"] }), /authorization_channel_unsupported/);
+assert.throws(() => persistence.validateAuthorization({ ...authorization, reviewed_at: "not-a-date" }), /authorization_reviewed_at_invalid/);
 assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, provider_dispatch_enabled: true }] }), /provider_dispatch_must_remain_disabled/);
 assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, approval: { approved: false } }] }), /sequence_message_not_approved_0/);
 assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [job, job] }), /sequence_duplicate_idempotency_key/);
+assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, channel: "unknown" }] }), /sequence_channel_unsupported_0/);
+assert.throws(() => persistence.validateSequence({ workspace_id: "workspace-1", lead_id: "lead-1", sequence_key: "s1", jobs: [{ ...job, scheduled_at: "invalid" }] }), /scheduled_at_invalid/);
 await assert.rejects(() => store.claimDueJobs(), /dispatcher_disabled/);
 await assert.rejects(() => store.dispatch(), /provider_dispatch_disabled/);
-await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider_event_key: "evt-2", event_type: "unknown" }), /inbound_event_type_unsupported/);
+await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "email-provider", provider_event_key: "evt-2", event_type: "unknown", occurred_at: "2026-12-10T09:01:00Z" }), /inbound_event_type_unsupported/);
+await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider: "email-provider", provider_event_key: "evt-3", event_type: "reply" }), /inbound_event_occurred_at_invalid/);
 assert.equal(calls.length, 5);
-console.log("NEXTWAY messaging persistence contract: 15 assertions passed.");
+
+console.log("NEXTWAY messaging persistence contract: 22 assertions passed.");
