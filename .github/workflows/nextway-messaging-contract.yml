@@ -10,6 +10,7 @@ on:
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
+      - "scripts/test-nextway-messaging-ui.mjs"
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
       - "scripts/nextway-messaging-postgres-bootstrap.sql"
@@ -81,5 +82,7 @@ jobs:
         run: node scripts/test-nextway-messaging-persistence.mjs
       - name: Validate SQL RPC security contract
         run: node scripts/test-nextway-messaging-rpc-contract.mjs
+      - name: Validate messaging CRM UI contract
+        run: node scripts/test-nextway-messaging-ui.mjs
       - name: Apply migrations and run PostgreSQL integration tests
         run: bash scripts/test-nextway-messaging-postgres.sh
