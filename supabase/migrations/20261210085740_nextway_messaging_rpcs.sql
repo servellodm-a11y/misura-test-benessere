@@ -328,12 +328,9 @@ BEGIN
     ) THEN RAISE EXCEPTION 'active_channel_authorization_required'; END IF;
   END LOOP;
 
-  INSERT INTO public.nextway_messaging_sequences (
-    workspace_id, lead_id, conversation_id, authorization_id,
-    sequence_key, status, created_by
-  )
-  SELECT v_workspace, v_lead, v_conversation, a.id,
-         v_sequence_key, 'scheduled', v_actor
+  -- Serialize enqueue against consent revocation. FOR SHARE conflicts with the
+  -- revocation UPDATE lock and remains held until this transaction commits.
+  SELECT a.id INTO v_authorization_id
   FROM public.nextway_messaging_authorizations a
   WHERE a.workspace_id = v_workspace AND a.lead_id = v_lead
     AND a.status = 'approved' AND a.purpose = 'direct_marketing'
@@ -341,9 +338,18 @@ BEGIN
     AND (a.valid_until IS NULL OR a.valid_until > pg_catalog.now())
   ORDER BY a.created_at DESC
   LIMIT 1
-  RETURNING id, authorization_id INTO v_sequence_id, v_authorization_id;
+  FOR SHARE;
 
-  IF v_sequence_id IS NULL THEN RAISE EXCEPTION 'active_authorization_not_found'; END IF;
+  IF v_authorization_id IS NULL THEN RAISE EXCEPTION 'active_authorization_not_found'; END IF;
+
+  INSERT INTO public.nextway_messaging_sequences (
+    workspace_id, lead_id, conversation_id, authorization_id,
+    sequence_key, status, created_by
+  ) VALUES (
+    v_workspace, v_lead, v_conversation, v_authorization_id,
+    v_sequence_key, 'scheduled', v_actor
+  )
+  RETURNING id INTO v_sequence_id;
 
   FOR v_job IN SELECT value FROM pg_catalog.jsonb_array_elements(p_sequence -> 'jobs') AS j(value)
   LOOP
