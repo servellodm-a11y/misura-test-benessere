@@ -20,7 +20,7 @@ assert.match(page, /format:'NEXTWAY_BACKUP_V1',[\s\S]*?records\}/,
   'the legacy export must use the existing additive backup format');
 
 const handlerStart = page.indexOf("exportButton.addEventListener");
-const handlerEnd = page.indexOf("refresh();", handlerStart);
+const handlerEnd = page.indexOf("\n});\nrefresh();", handlerStart);
 assert.ok(handlerStart >= 0 && handlerEnd > handlerStart,
   'the export handler must be present');
 const handler = page.slice(handlerStart, handlerEnd);
