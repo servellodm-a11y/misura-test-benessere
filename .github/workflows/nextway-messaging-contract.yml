@@ -5,21 +5,29 @@ on:
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
+      - "nextway-messaging-persistence.js"
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "docs/nextway-messaging-automation-roadmap.md"
+      - "docs/nextway-messaging-persistence-contract.md"
+      - "docs/nextway-messaging-database-design.md"
       - ".github/workflows/nextway-messaging-contract.yml"
   push:
     branches:
       - "feat/nextway-messaging-automation-core-20261210"
       - "feat/nextway-messaging-persistence-adapter-20261210"
+      - "feat/nextway-messaging-db-design-20261210"
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-crm.js"
+      - "nextway-messaging-persistence.js"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-core.mjs"
+      - "scripts/test-nextway-messaging-persistence.mjs"
       - "docs/nextway-messaging-automation-roadmap.md"
+      - "docs/nextway-messaging-persistence-contract.md"
+      - "docs/nextway-messaging-database-design.md"
       - ".github/workflows/nextway-messaging-contract.yml"
 
 jobs:
