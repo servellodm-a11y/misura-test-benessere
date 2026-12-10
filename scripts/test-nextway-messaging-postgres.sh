@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "${DATABASE_URL:?DATABASE_URL is required}"
-PSQL=(psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1)
+PG_CONTAINER="$(docker ps -q --filter "ancestor=postgres:17" | head -n1)"
+: "${PG_CONTAINER:?PostgreSQL service container not found}"
+PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_ERROR_STOP=1)
 
 "${PSQL[@]}" -f scripts/nextway-messaging-postgres-bootstrap.sql
 "${PSQL[@]}" -f supabase/migrations/20261210085117_nextway_messaging_core.sql
