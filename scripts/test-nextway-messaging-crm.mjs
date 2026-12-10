@@ -6,11 +6,11 @@ const bridge = require("../nextway-messaging-crm.js");
 const valid = {
   id: "conversation-1", lead_id: "lead-1", status: "open", channel: "email", objective: "first_contact",
   lead: { id: "lead-1", workspace_id: "workspace-1", status: "Da verificare", identity_check: "confirmed",
-    verified_at: "2026-12-09", category: "potential_partner", category_manual_confirmed: true }
+    verified_at: "2026-12-09", category: "potential_partner", manual_reviewed_at: "2026-12-09T12:00:00Z", manual_reviewed_by: "operator-1" }
 };
 assert.equal(bridge.isCandidate(valid).eligible, true);
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, identity_check: "pending"}}).reason, "identity_not_confirmed");
-assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, category_manual_confirmed: false}}).reason, "crm_category_not_confirmed");
+assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, category: "research_result"}}).reason, "crm_category_not_confirmed");\nassert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, manual_reviewed_at: null}}).reason, "manual_review_missing");
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, archived_at: "2026-12-10"}}).reason, "lead_archived");
 assert.equal(bridge.isCandidate({...valid, status: "closed"}).reason, "conversation_not_active");
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, workspace_id: null}}).reason, "workspace_missing");
