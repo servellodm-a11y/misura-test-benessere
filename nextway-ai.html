@@ -368,7 +368,7 @@ if(reviewRows.length){
   [['pending','Da verificare'],['confirmed','Identità confermata'],['uncertain','Identità incerta']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;identity.append(o);});identity.value=x.identity_check==='confirmed'?'confirmed':x.identity_check==='uncertain'?'uncertain':'pending';
   const category=document.createElement('select');category.setAttribute('aria-label','Categoria CRM per '+String(x.name||'prospect'));
   [['','Seleziona categoria'],['final_customer','Cliente'],['potential_partner','Partner'],['wellness_professional','Professionista benessere'],['research_result','Da classificare / ricerca']].forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;category.append(o);});
-  category.value=x.category_manual_confirmed===true&&['final_customer','potential_partner','wellness_professional','research_result'].includes(x.category)?x.category:'';identity.style.width='100%';category.style.width='100%';
+  category.value='';if(x.category_manual_confirmed===true&&['final_customer','potential_partner','wellness_professional','research_result'].includes(x.category))category.value=x.category;identity.style.width='100%';category.style.width='100%';
   row.append(check,info,identity,category);queue.append(row);items.push({x,check,identity,category,nameInput,professionInput,partnerType});
  });
  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
