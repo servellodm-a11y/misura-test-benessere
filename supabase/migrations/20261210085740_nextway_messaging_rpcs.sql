@@ -174,7 +174,8 @@ BEGIN
 
   RETURN pg_catalog.jsonb_build_object(
     'authorization_id', p_authorization_id, 'status', 'revoked',
-    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences
+    'suppressed_jobs', v_jobs, 'suppressed_sequences', v_sequences,
+    'revoked_authorizations', v_authorizations
   );
 END;
 $function$;
@@ -403,6 +404,7 @@ DECLARE
   v_inserted integer := 0;
   v_jobs integer := 0;
   v_sequences integer := 0;
+  v_authorizations integer := 0;
   v_occurred timestamptz;
 BEGIN
   IF p_dispatch_enabled IS DISTINCT FROM false THEN RAISE EXCEPTION 'provider_dispatch_disabled'; END IF;
@@ -459,6 +461,20 @@ BEGIN
     WHERE workspace_id = v_workspace AND lead_id = v_lead
       AND status IN ('draft','scheduled','paused');
     GET DIAGNOSTICS v_sequences = ROW_COUNT;
+  END IF;
+
+  -- A global opt-out is a durable stop condition, not only a queue cleanup.
+  -- Revoke every active direct-marketing authorization for this Lead so no
+  -- later enqueue can restart contact through another channel.
+  IF v_event_type = 'opt_out' THEN
+    UPDATE public.nextway_messaging_authorizations
+    SET status = 'revoked',
+        revoked_at = pg_catalog.now(),
+        revoked_by = v_actor,
+        revocation_reason = 'Manual opt-out event: ' || v_event_key
+    WHERE workspace_id = v_workspace AND lead_id = v_lead
+      AND status = 'approved';
+    GET DIAGNOSTICS v_authorizations = ROW_COUNT;
   END IF;
 
   INSERT INTO public.nextway_messaging_audit (
