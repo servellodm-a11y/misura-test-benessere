@@ -37,4 +37,4 @@ await assert.rejects(() => store.claimDueJobs(), /dispatcher_disabled/);
 await assert.rejects(() => store.dispatch(), /provider_dispatch_disabled/);
 await assert.rejects(() => store.recordInboundEvent({ workspace_id: "workspace-1", lead_id: "lead-1", provider_event_key: "evt-2", event_type: "unknown" }), /inbound_event_type_unsupported/);
 assert.equal(calls.length, 5);
-console.log("NEXTWAY messaging persistence contract: 14 assertions passed.");
+console.log("NEXTWAY messaging persistence contract: 15 assertions passed.");
