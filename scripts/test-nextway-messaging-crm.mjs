@@ -10,7 +10,8 @@ const valid = {
 };
 assert.equal(bridge.isCandidate(valid).eligible, true);
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, identity_check: "pending"}}).reason, "identity_not_confirmed");
-assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, category: "research_result"}}).reason, "crm_category_not_confirmed");\nassert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, manual_reviewed_at: null}}).reason, "manual_review_missing");
+assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, category: "research_result"}}).reason, "crm_category_not_confirmed");
+assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, manual_reviewed_at: null}}).reason, "manual_review_missing");
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, archived_at: "2026-12-10"}}).reason, "lead_archived");
 assert.equal(bridge.isCandidate({...valid, status: "closed"}).reason, "conversation_not_active");
 assert.equal(bridge.isCandidate({...valid, lead: {...valid.lead, workspace_id: null}}).reason, "workspace_missing");
