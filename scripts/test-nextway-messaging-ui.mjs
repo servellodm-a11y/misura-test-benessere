@@ -42,4 +42,4 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
-console.log("NEXTWAY messaging UI contract: PASS (17 assertions)");
+console.log("NEXTWAY messaging UI contract: PASS (15 assertions)");
