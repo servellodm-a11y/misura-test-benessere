@@ -9,7 +9,7 @@
 - `nextway_lead_activities` è il registro attività CRM già presente.
 - `nextway_workspace_memberships` contiene `workspace_id`, `user_id`, `workspace_role`, `membership_status`, `activated_at`; gli stati ammessi sono `invited`, `active`, `suspended`; i ruoli ammessi sono `workspace_owner`, `workspace_admin`, `workspace_manager`, `workspace_member`, `workspace_viewer`. La coppia workspace/utente è univoca.
 - `nextway_workspace_memberships.user_id` punta a `auth.users(id)`. `public.profiles.id` punta a `auth.users(id)`; i campi applicativi denominati `owner_profile_id` delle tabelle Lead e conversazioni puntano a `public.profiles(id)`.
-- Il controllo workspace esistente usa `nextway_has_workspace_access(uuid, text[])`; le policy attuali riconoscono i cinque ruoli sopra elencati. Prima di riutilizzarlo nelle nuove policy va verificato che consideri soltanto membership attive.
+- Il controllo workspace esistente usa `nextway_has_workspace_access(uuid, text[])`; la definizione verificata richiede `auth.uid()`, profilo attivo, workspace attivo, membership `active` e ruolo ammesso. Riconosce i cinque ruoli sopra elencati.
 - Sono già presenti helper `nextway_is_profile_active()` e `nextway_is_platform_admin()`. I tre helper verificati sono `SECURITY DEFINER`: non copiarne automaticamente il modello per le nuove funzioni.
 
 ## 2. Modello relazionale proposto
