@@ -8,11 +8,12 @@
     const evidenceRef=String(input.evidence_ref||"").trim(),firstBody=String(input.first_message||"").trim();
     if(!actorId||!workspaceId||!leadId||!channel||!basis||!evidenceRef||!firstBody)throw new Error("messaging_approval_fields_required");
     const followUps=Array.isArray(input.follow_ups)?input.follow_ups:[];
-    const bodies=[firstBody,...followUps.map(value=>String(value||"").trim()).filter(Boolean)];
-    if(bodies.length>5)throw new Error("messaging_sequence_max_five_steps");
-    const delays=[0,24,72,168,336],sequenceKey=String(input.sequence_key||("nw-"+leadId+"-"+Date.parse(now)));
+    const delays=[0,24,72,168,336];
+    const steps=[{body:firstBody,delay_hours:0},...followUps.map((value,index)=>({body:String(value||"").trim(),delay_hours:delays[index+1]})).filter(step=>step.body)];
+    if(steps.length>5)throw new Error("messaging_sequence_max_five_steps");
+    const sequenceKey=String(input.sequence_key||("nw-"+leadId+"-"+Date.parse(now)));
     const authorization={purpose:"direct_marketing",basis,status:"approved",channels:[channel],reviewed_at:now,evidence_ref:evidenceRef,expires_at:input.valid_until||null};
-    const messages=bodies.map((body,index)=>({body,delay_hours:delays[index],approved:true,approved_at:now,approved_by:actorId}));
+    const messages=steps.map(step=>({body:step.body,delay_hours:step.delay_hours,approved:true,approved_at:now,approved_by:actorId}));
     const planned=planner.planSequence({
       workspace_id:workspaceId,lead_id:leadId,recipient_key:leadId,sequence_key:sequenceKey,channel,
       start_at:new Date(Date.parse(now)+60*1000).toISOString(),authorization,messages
