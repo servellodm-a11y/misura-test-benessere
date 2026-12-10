@@ -74,10 +74,7 @@
       if (job.provider_dispatch_enabled !== undefined && job.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
       return { ...job, provider_dispatch_enabled: false };
     });
-    return {
-      ...input, workspace_id: workspaceId, lead_id: leadId,
-      sequence_key: sequenceKey, conversation_id: input.conversation_id || null, jobs
-    };
+    return { ...input, workspace_id: workspaceId, lead_id: leadId, sequence_key: sequenceKey, conversation_id: input.conversation_id || null, jobs };
   }
 
   async function call(client, name, args) {
@@ -126,6 +123,7 @@
         requireText(input?.workspace_id, "workspace_id");
         requireText(input?.lead_id, "lead_id");
         requireText(input?.provider, "provider");
+        if (input.provider !== "manual") throw new Error("unverified_provider_event_source");
         requireText(input?.provider_event_key, "provider_event_key");
         requireText(input?.event_type, "event_type");
         if (!EVENT_TYPES.includes(input.event_type)) throw new Error("inbound_event_type_unsupported");
