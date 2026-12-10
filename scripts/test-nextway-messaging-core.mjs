@@ -107,4 +107,4 @@ const duplicateSequence = messaging.planSequence({
 assert.equal(duplicateSequence.accepted, false);
 assert.equal(duplicateSequence.status, "duplicate");
 
-console.log("NEXTWAY messaging core: PASS (30 safety assertions)");
+console.log("NEXTWAY messaging core: PASS (33 safety assertions)");
