@@ -81,9 +81,5 @@ jobs:
         run: node scripts/test-nextway-messaging-persistence.mjs
       - name: Validate SQL RPC security contract
         run: node scripts/test-nextway-messaging-rpc-contract.mjs
-      - name: Install PostgreSQL client
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes postgresql-client
       - name: Apply migrations and run PostgreSQL integration tests
         run: bash scripts/test-nextway-messaging-postgres.sh
