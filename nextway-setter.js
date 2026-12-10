@@ -298,18 +298,21 @@
         .order('name', { ascending: true });
       if (error) throw error;
 
+      const workspaces = Array.isArray(data) ? data : [];
       select.replaceChildren(new Option(
-        'Nessun workspace — solo platform_admin',
+        workspaces.length ? 'Seleziona il workspace operativo' : 'Nessun workspace — solo platform_admin',
         ''
       ));
-      (data || []).forEach(workspace => {
+      workspaces.forEach(workspace => {
         const label = workspace.name + ' · ' + workspace.workspace_key;
         select.add(new Option(label, workspace.id));
       });
-      if (selected && (data || []).some(workspace => workspace.id === selected)) {
+      if (selected && workspaces.some(workspace => workspace.id === selected)) {
         select.value = selected;
+      } else if (workspaces.length === 1) {
+        select.value = workspaces[0].id;
       }
-      if (!(data || []).length) {
+      if (!workspaces.length) {
         say('Nessun workspace attivo accessibile. Solo platform_admin può creare record centrali non assegnati.');
       }
     }
