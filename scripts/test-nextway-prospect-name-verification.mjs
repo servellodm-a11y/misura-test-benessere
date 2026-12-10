@@ -12,6 +12,8 @@ const reviewStart = html.indexOf("const reviewRows=");
 const reviewEnd = html.indexOf("if(!rows.length)", reviewStart);
 const review = html.slice(reviewStart, reviewEnd);
 assert.match(review, /nameInput\.placeholder='Nome e cognome verificati nella fonte'/, 'la revisione consente di correggere il nominativo');
+assert.match(review, /nameLabel\.textContent='Nome e cognome'/, 'il campo per correggere il nominativo ha un’etichetta visibile');
+assert.match(review, /info\.append\(name, nameLabel, nameInput, meta/, 'l’etichetta è mostrata direttamente sopra il campo nome');
 assert.match(review, /const fullNamePattern=\/\^\[\\p\{L\}/, 'la conferma richiede un nome individuale composto');
 assert.match(review, /nameInput\.dataset\.manuallyReentered!=='true'/, 'la conferma richiede il reinserimento manuale dopo la lettura della fonte');
 assert.match(review, /Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome/, 'la UI esplicita il controllo umano obbligatorio');
