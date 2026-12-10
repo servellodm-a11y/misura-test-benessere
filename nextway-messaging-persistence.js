@@ -12,10 +12,19 @@
     recordInboundEvent: "nextway_messaging_record_inbound_event",
     queueSnapshot: "nextway_messaging_queue_snapshot"
   });
+  const CHANNELS = Object.freeze(["email", "whatsapp", "facebook_messenger", "instagram_direct", "linkedin", "sms", "manual"]);
+  const EVENT_TYPES = Object.freeze(["reply", "opt_out", "negative", "appointment", "bounce", "delivery_failure"]);
 
   function requireText(value, field) {
     if (typeof value !== "string" || !value.trim()) throw new Error(field + "_required");
     return value.trim();
+  }
+
+  function requireDate(value, field) {
+    if (typeof value !== "string" || !value.trim() || !Number.isFinite(Date.parse(value))) {
+      throw new Error(field + "_invalid");
+    }
+    return value;
   }
 
   function requireClient(client) {
@@ -27,12 +36,14 @@
     requireText(input.workspace_id, "workspace_id");
     requireText(input.lead_id, "lead_id");
     requireText(input.purpose, "purpose");
-    requireText(input.basis, "basis");
+    requireText(input.legal_basis, "legal_basis");
     requireText(input.evidence_ref, "evidence_ref");
     if (!Array.isArray(input.channels) || !input.channels.length) throw new Error("authorization_channels_required");
+    if (input.channels.some(channel => !CHANNELS.includes(channel))) throw new Error("authorization_channel_unsupported");
     if (input.status !== "approved") throw new Error("authorization_not_approved");
     if (input.revoked_at) throw new Error("authorization_revoked");
-    if (!input.reviewed_at || !Number.isFinite(Date.parse(input.reviewed_at))) throw new Error("authorization_review_timestamp_invalid");
+    requireDate(input.reviewed_at, "authorization_reviewed_at");
+    if (input.valid_until && !Number.isFinite(Date.parse(input.valid_until))) throw new Error("authorization_valid_until_invalid");
     return input;
   }
 
@@ -47,9 +58,12 @@
       if (!job || job.workspace_id !== input.workspace_id || job.lead_id !== input.lead_id) throw new Error("sequence_job_scope_mismatch_" + index);
       requireText(job.idempotency_key, "idempotency_key");
       requireText(job.body, "message_body");
+      requireDate(job.scheduled_at, "scheduled_at");
+      if (!CHANNELS.includes(job.channel)) throw new Error("sequence_channel_unsupported_" + index);
       if (keys.has(job.idempotency_key)) throw new Error("sequence_duplicate_idempotency_key");
       keys.add(job.idempotency_key);
-      if (job.approval?.approved !== true || !job.approval.approved_by || !job.approval.approved_at) throw new Error("sequence_message_not_approved_" + index);
+      if (job.approval?.approved !== true || !job.approval.approved_by) throw new Error("sequence_message_not_approved_" + index);
+      requireDate(job.approval.approved_at, "sequence_approval_timestamp");
       if (job.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
     });
     return input;
@@ -67,17 +81,28 @@
       dispatchEnabled: false,
       async saveAuthorization(input) {
         const authorization = validateAuthorization(input);
-        return call(client, RPC.saveAuthorization, { p_authorization: authorization, p_dispatch_enabled: false });
+        // The database RPC must derive reviewed_by from auth.uid(), never from client input.
+        const safeAuthorization = {
+          workspace_id: authorization.workspace_id,
+          lead_id: authorization.lead_id,
+          purpose: authorization.purpose,
+          legal_basis: authorization.legal_basis,
+          channels: authorization.channels.slice(),
+          evidence_ref: authorization.evidence_ref,
+          status: "approved",
+          reviewed_at: authorization.reviewed_at,
+          valid_until: authorization.valid_until || null
+        };
+        return call(client, RPC.saveAuthorization, { p_authorization: safeAuthorization, p_dispatch_enabled: false });
       },
       async revokeAuthorization(input) {
         requireText(input?.workspace_id, "workspace_id");
         requireText(input?.authorization_id, "authorization_id");
-        requireText(input?.revoked_by, "revoked_by");
         requireText(input?.reason, "reason");
+        // The database RPC must derive revoked_by from auth.uid(), never from client input.
         return call(client, RPC.revokeAuthorization, {
           p_workspace_id: input.workspace_id,
           p_authorization_id: input.authorization_id,
-          p_revoked_by: input.revoked_by,
           p_reason: input.reason,
           p_dispatch_enabled: false
         });
@@ -89,11 +114,11 @@
       async recordInboundEvent(input) {
         requireText(input?.workspace_id, "workspace_id");
         requireText(input?.lead_id, "lead_id");
+        requireText(input?.provider, "provider");
         requireText(input?.provider_event_key, "provider_event_key");
         requireText(input?.event_type, "event_type");
-        if (!["reply", "opt_out", "negative", "appointment", "bounce", "delivery_failure"].includes(input.event_type)) {
-          throw new Error("inbound_event_type_unsupported");
-        }
+        if (!EVENT_TYPES.includes(input.event_type)) throw new Error("inbound_event_type_unsupported");
+        requireDate(input.occurred_at, "inbound_event_occurred_at");
         return call(client, RPC.recordInboundEvent, { p_event: input, p_dispatch_enabled: false });
       },
       async queueSnapshot(input) {
@@ -109,5 +134,5 @@
     });
   }
 
-  return Object.freeze({ RPC, validateAuthorization, validateSequence, create, dispatchEnabled: false });
+  return Object.freeze({ RPC, CHANNELS, EVENT_TYPES, validateAuthorization, validateSequence, create, dispatchEnabled: false });
 });
