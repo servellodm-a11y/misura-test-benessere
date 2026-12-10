@@ -35,6 +35,8 @@ assert.match(sql, /ON CONFLICT \(provider, provider_event_key\) DO NOTHING/);
 assert.match(sql, /status\x27, \x27duplicate\x27/);
 assert.match(sql, /existing\.idempotency_key = requested\.value ->> \x27idempotency_key\x27/);
 assert.match(sql, /The Lead row is locked above/);
+assert.match(sql, /v_step = ANY\(v_seen_steps\)/);
+assert.match(sql, /v_idempotency = ANY\(v_seen_idempotency_keys\)/);
 assert.match(sql, /status = 'suppressed'/);
 assert.match(sql, /FOR UPDATE/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
