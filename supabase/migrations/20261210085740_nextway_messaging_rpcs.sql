@@ -196,6 +196,8 @@ DECLARE
   v_approved_at timestamptz;
   v_job_channel text;
   v_first_channel text;
+  v_seen_steps integer[] := ARRAY[]::integer[];
+  v_seen_idempotency_keys text[] := ARRAY[]::text[];
 BEGIN
   IF p_dispatch_enabled IS DISTINCT FROM false THEN RAISE EXCEPTION 'provider_dispatch_disabled'; END IF;
   IF v_actor IS NULL THEN RAISE EXCEPTION 'authentication_required'; END IF;
@@ -285,6 +287,14 @@ BEGIN
        OR (v_job ->> 'provider_dispatch_enabled') IS DISTINCT FROM 'false' THEN
       RAISE EXCEPTION 'sequence_job_invalid';
     END IF;
+    IF v_step = ANY(v_seen_steps) THEN
+      RAISE EXCEPTION 'sequence_duplicate_step';
+    END IF;
+    v_seen_steps := pg_catalog.array_append(v_seen_steps, v_step);
+    IF v_idempotency = ANY(v_seen_idempotency_keys) THEN
+      RAISE EXCEPTION 'sequence_duplicate_idempotency_key';
+    END IF;
+    v_seen_idempotency_keys := pg_catalog.array_append(v_seen_idempotency_keys, v_idempotency);
     IF v_first_channel IS NULL THEN
       v_first_channel := v_job_channel;
     ELSIF v_job_channel IS DISTINCT FROM v_first_channel THEN
