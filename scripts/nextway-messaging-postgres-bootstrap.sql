@@ -29,17 +29,13 @@ CREATE TABLE public.nextway_leads (
   verified_at timestamptz,
   manual_reviewed_at timestamptz,
   manual_reviewed_by uuid REFERENCES public.profiles(id),
-  category text NOT NULL,
-  UNIQUE (workspace_id, id)
+  category text NOT NULL
 );
 CREATE TABLE public.nextway_setter_conversations (
   id uuid PRIMARY KEY,
   workspace_id uuid NOT NULL REFERENCES public.nextway_workspaces(id),
   lead_id uuid NOT NULL,
-  status text NOT NULL,
-  UNIQUE (workspace_id, id),
-  FOREIGN KEY (workspace_id, lead_id)
-    REFERENCES public.nextway_leads(workspace_id, id)
+  status text NOT NULL
 );
 
 CREATE OR REPLACE FUNCTION public.nextway_has_workspace_access(
