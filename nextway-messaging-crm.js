@@ -92,5 +92,50 @@
     };
   }
 
-  return Object.freeze({ normalizeRelation, isCandidate, loadSnapshot });
+  function init() {
+    if (document.getElementById("nw-messaging-crm")) return;
+    const cloud = root && root.NEXTWAY_CLOUD;
+    const anchor = document.getElementById("nw-setter") || document.getElementById("nw-cloud");
+    if (!cloud || !anchor || !root.NEXTWAYMessaging) return;
+    const panel = document.createElement("section");
+    panel.id = "nw-messaging-crm";
+    panel.style.cssText = "max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
+    panel.innerHTML = '<div style="background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px"><h2 style="margin:0 0 6px">NEXTWAY · Motore messaggistica collegato al CRM</h2><p style="color:#657187;font-size:12px">Lettura in sola consultazione di conversazioni e attività CRM. Nessuna modifica o invio.</p><button id="nwm-refresh" type="button" style="border:0;border-radius:8px;padding:9px 12px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer">Leggi CRM e verifica sequenze</button><p id="nwm-status" role="status" style="white-space:pre-wrap;color:#39465b"></p><div id="nwm-results"></div></div>';
+    anchor.insertAdjacentElement("afterend", panel);
+    const button = panel.querySelector("#nwm-refresh");
+    const status = panel.querySelector("#nwm-status");
+    const results = panel.querySelector("#nwm-results");
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      status.textContent = "Lettura in sola consultazione delle conversazioni e delle attività CRM…";
+      results.replaceChildren();
+      try {
+        const { c } = await cloud.active();
+        const snapshot = await loadSnapshot(c, 50);
+        const summary = document.createElement("p");
+        summary.style.cssText = "font-weight:700;white-space:pre-wrap";
+        summary.textContent = "Conversazioni lette: " + snapshot.counts.conversations + " · Candidate alla revisione: " + snapshot.counts.candidates + " · Escluse: " + snapshot.counts.excluded + " · Promemoria aperti: " + snapshot.counts.with_open_follow_up;
+        results.append(summary);
+        snapshot.records.forEach(record => {
+          const item = document.createElement("article");
+          item.style.cssText = "border-top:1px solid #e5eaf1;padding:10px 0";
+          const heading = document.createElement("strong");
+          heading.textContent = record.lead_name + " · " + record.objective + " · " + record.channel;
+          const detail = document.createElement("p");
+          detail.style.cssText = "margin:5px 0;color:#657187;font-size:12px";
+          detail.textContent = "Conversazione: " + record.conversation_status + " · Attività CRM: " + record.activities.length + " · " + (record.eligibility === "candidate" ? "Idoneità anagrafica verificata; invio BLOCCATO finché non risultano autorizzazione al canale e bozza approvata." : "Esclusa: " + record.reason);
+          item.append(heading, detail);
+          results.append(item);
+        });
+        status.textContent = "Lettura completata. Nessuna scrittura effettuata. Dispatch abilitato: " + String(root.NEXTWAYMessaging.dispatchEnabled) + ".";
+      } catch (error) {
+        status.textContent = "CRM non letto: " + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
+  return Object.freeze({ normalizeRelation, isCandidate, loadSnapshot, init });
 });
