@@ -943,6 +943,7 @@ assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be cle
 assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
 assert.ok(archiveHtml.includes("Questa è una dimostrazione isolata di NEXTWAY."), 'Demo mode must replace account and archive instructions with a demo-specific notice.');
 assert.ok(archiveHtml.includes("url:''"), 'The fictional demo lead must not contain a navigable source URL.');
+assert.ok(archiveHtml.includes("recordsWithUrl.length-new Set(recordsWithUrl.map(x=>x.url.trim().toLowerCase())).size"), 'The duplicate URL counter must ignore records without a URL.');
 assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio'"), 'Demo lead source must be presented as fictional text, not as a real source link.');
 
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
