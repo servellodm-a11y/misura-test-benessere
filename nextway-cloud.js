@@ -223,6 +223,22 @@ async function getLeadForConflict(cloudId){
   if(!data)throw new Error('Lead non trovato o non autorizzato.');
   return {record:fromCloud(data),updated_at:data.updated_at};
  }
+ async function getVerifiedLeadPublicEvidence(workspaceId,leadId){
+  if(!workspaceId||!leadId)throw new Error('Workspace o Lead mancante per la lettura delle evidenze.');
+  const {c}=await active();
+  const {data,error}=await c.from('nextway_lead_public_evidence')
+   .select('id,source_label,source_url,published_at,excerpt,signal_type,confidence,reviewed_at')
+   .eq('workspace_id',workspaceId).eq('lead_id',leadId)
+   .eq('review_status','verified').eq('sensitive_data_excluded',true)
+   .order('published_at',{ascending:false,nullsFirst:false})
+   .order('reviewed_at',{ascending:false}).limit(8);
+  if(error)throw error;
+  return (data||[]).filter(item=>typeof item.excerpt==='string'&&item.excerpt.trim()).map(item=>({
+   id:item.id,title:String(item.source_label||'Contenuto pubblico').slice(0,180),
+   excerpt:String(item.excerpt||'').trim().slice(0,1200),url:item.source_url||'',
+   published_at:item.published_at||null,signal_type:item.signal_type||'',confidence:item.confidence||''
+  }));
+ }
  async function getLeadActivities(cloudId){
   if(!cloudId)throw new Error('Lead non collegato al cloud.');
   const {c}=await active();
@@ -404,7 +420,7 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
- window.NEXTWAY_CLOUD={active,getConfig,getLocalSearchArchiveIndex,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,resolveLeadConflict};
+ window.NEXTWAY_CLOUD={active,getConfig,getLocalSearchArchiveIndex,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
  function fromCloud(r){return {id:r.id,cloud_id:r.id,owner_profile_id:r.owner_profile_id,workspace_id:r.workspace_id||null,is_test:isTechnicalTestLead(r),name:r.display_name,profession:r.profession||'',company_brand:r.company_brand||'',location:r.location||'',category:r.category,commercial_audience:r.commercial_audience||'',partner_type:r.partner_type||'',mode:r.discovery_mode||'',signal_type:r.public_signal||'',source:r.source_name,url:r.source_url,evidence:r.public_evidence,verified_at:r.verified_at||'',identity_check:r.identity_check,qualification:r.qualification,manual_reviewed_at:r.manual_reviewed_at||null,manual_reviewed_by:r.manual_reviewed_by||null,fit:r.score_fit,activity:r.score_activity,presence:r.score_presence,interest:r.score_interest,approach:r.score_approach,status:r.status,notes:r.notes||'',created:r.created_at,archived_at:r.archived_at||null,archive_reason:r.archive_reason||'',cloud_updated_at:r.updated_at,local_dirty:false};}
  function canonicalMemoryUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function updateLocalAcquisitionHistory(userId,sourceUrl,acquiredAt){
