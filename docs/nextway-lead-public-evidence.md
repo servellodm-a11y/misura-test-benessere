@@ -34,18 +34,24 @@ Riferimenti ufficiali consultati:
 - Google Custom Search JSON API: https://developers.google.com/custom-search/v1/overview
 - Ritiro Bing Search APIs: https://learn.microsoft.com/en-us/lifecycle/announcements/bing-search-api-retirement
 
-## Percorso automatico gratuito valutabile
+## Importazione RSS/Atom pubblica — prima versione
 
-La prossima implementazione automatica, se tecnicamente e legalmente sostenibile, dovrà essere limitata a feed RSS/Atom pubblici:
-1. partire da un sito o feed pubblico già noto e associato al Lead;
-2. verificare che il feed sia raggiungibile senza login e senza API key;
-3. leggere soltanto un numero limitato di elementi recenti;
-4. conservare URL, titolo, data, estratto e fonte originale;
-5. inserire ogni elemento come `pending`, mai direttamente come `verified`;
-6. usare regole deterministiche e non AI per suggerire il tipo di segnale;
-7. lasciare la revisione umana prima che un contenuto possa alimentare il Setter.
+La pagina `nextway-evidenze.html` ora consente di inserire l'URL di un feed RSS/Atom pubblico e, su richiesta esplicita dell'utente, leggerne gli ultimi elementi:
+1. l'utente seleziona il Lead e inserisce l'URL del feed;
+2. il browser accetta soltanto URL HTTPS senza credenziali, porte personalizzate o host locali/IP letterali; sono esclusi anche alcuni domini comunemente usati per DNS rebinding;
+3. la richiesta è eseguita dal browser con CORS, senza cookie/credenziali, senza redirect e senza inviare il referrer;
+4. la lettura è limitata a 9 secondi e 1 MB;
+5. vengono considerati al massimo 10 elementi recenti;
+6. NEXTWAY conserva titolo, data, estratto e link alla fonte;
+7. gli elementi importati sono marcati `pending`, con attendibilità iniziale bassa e segnale generico `other_public_context`: il sistema non deduce automaticamente intenzioni o bisogni;
+8. una deduplicazione per URL o titolo/data evita gli inserimenti ripetuti più comuni;
+9. soltanto dopo la revisione umana un'evidenza può diventare disponibile al Setter.
 
-Prima di implementare il fetch server-side occorre progettare e testare protezioni SSRF, DNS/IP privati, redirect, dimensione massima, timeout, tipi MIME, limiti di frequenza e deduplicazione. Non si deve consentire a un URL arbitrario di raggiungere servizi interni o metadati cloud. Se queste protezioni non sono garantibili, la funzione non va attivata.
+### Limiti reali
+
+Questa è un'importazione da un feed il cui URL è già noto, non un motore che scopre automaticamente i feed o cerca in tutti i social. Funziona solo se il sito espone un RSS/Atom pubblico e consente la lettura cross-origin (CORS). Molti siti non lo consentono: in quel caso NEXTWAY mostra un errore e resta disponibile l'inserimento manuale.
+
+La richiesta parte soltanto quando l'utente preme il pulsante. Il fetch è client-side: non è stato aggiunto un endpoint server che accetti URL arbitrari e non è stata introdotta una funzione di scraping. I controlli sull'host riducono i rischi ma non costituiscono una garanzia assoluta contro ogni forma di DNS rebinding; per questo non è previsto un fetch server-side generalizzato. Non caricare feed di cui non si conosce la provenienza.
 
 Il motore di ricerca generale NEXTWAY attualmente usa il provider Tavily e richiede `TAVILY_API_KEY`; non viene riutilizzato perché le ricerche esterne possono consumare crediti. Non vengono aggiunti provider a pagamento, chiavi API o chiamate AI per la raccolta.
 
