@@ -10,6 +10,11 @@ assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS nextway_leads_workspa
 assert.match(migration, /FOREIGN KEY \(workspace_id, lead_id\)[\s\S]*?REFERENCES public\.nextway_leads\(workspace_id, id\)/i);
 assert.match(migration, /CREATE TABLE public\.nextway_lead_public_evidence/i);
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
+assert.match(migration, /GRANT SELECT ON TABLE public\.nextway_lead_public_evidence TO service_role/i);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.nextway_reset_lead_evidence_review/i);
+assert.match(migration, /OLD\.review_status = 'verified'[\s\S]*?NEW\.review_status := 'pending'/i);
+assert.match(migration, /review_status IN \('verified','rejected'\).*reviewed_by IS NOT NULL/s);
+assert.match(migration, /review_status IN \('verified','rejected'\) AND reviewed_by = \(SELECT auth\.uid\(\)\)/i);
 assert.match(migration, /nextway_has_workspace_access/i);
 assert.match(migration, /review_status IN \('pending','verified','rejected'\)/);
 assert.match(migration, /created_by = \(SELECT auth\.uid\(\)\)/i);
@@ -39,6 +44,9 @@ assert.match(page, /review_status:'pending'/);
 assert.match(page, /signal_type:'other_public_context'/);
 assert.match(page, /confidence:'low'/);
 assert.match(page, /non sono ancora utilizzabili dal Setter/);
+assert.match(page, /Rifiuta evidenza/);
+assert.match(page, /review_status:'rejected'/);
+assert.match(page, /function feedItemUrl\(item,feedUrl\)/);
 assert.match(crm, /nextway-evidenze\.html/);
 
 assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
