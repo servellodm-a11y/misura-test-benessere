@@ -105,6 +105,10 @@ CREATE POLICY nextway_lead_public_evidence_workspace_update
         workspace_id, ARRAY['workspace_owner','workspace_admin','workspace_manager']::text[]
       )
     )
+    AND (
+      (review_status = 'verified' AND reviewed_by = (SELECT auth.uid()) AND reviewed_at IS NOT NULL)
+      OR (review_status <> 'verified' AND reviewed_by IS NULL AND reviewed_at IS NULL)
+    )
   );
 
 CREATE POLICY nextway_lead_public_evidence_workspace_delete
