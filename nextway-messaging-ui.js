@@ -27,12 +27,24 @@
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
   }
 
+  function providerStatus(registry) {
+    if (!registry || typeof registry.list !== "function") return [];
+    return registry.list().map(item => ({
+      channel: item.channel,
+      implemented: item.implemented === true,
+      available: item.available === true && item.registered === true,
+      registered: item.registered === true,
+      mode: item.mode || "provider_pending",
+      can_send: false
+    }));
+  }
+
   function init() {
     if(!root.document||document.getElementById("nw-messaging-workflow"))return;
-    const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence;
+    const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence,adaptersApi=root.NEXTWAYMessagingAdapters;
     const anchor=document.querySelector(".layout")||document.querySelector("main")||document.body;
-    if(!cloud||!planner||!crm||!persistenceApi||!anchor)return;
-    const panel=document.createElement("section");panel.id="nw-messaging-workflow";
+    if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!anchor)return;
+    const registry=adaptersApi.createRegistry();\n    const panel=document.createElement("section");panel.id="nw-messaging-workflow";
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
     panel.innerHTML = `
       <style>
@@ -55,6 +67,11 @@
         <h2 style="margin:0 0 6px">NEXTWAY · Messaggistica e CRM</h2>
         <p class="nwm-muted">Registra un'autorizzazione documentata, approva personalmente i testi e accodali nel CRM. <strong>La coda non invia messaggi:</strong> invio provider, WhatsApp, social ed email automatici sono disabilitati.</p>
         <button id="nwm-refresh" type="button">Carica conversazioni e coda</button>
+        <div class="nwm-row">
+          <h3 style="margin:8px 0">Canali e collegamenti disponibili</h3>
+          <div id="nwm-provider-status" aria-live="polite"></div>
+          <p class="nwm-muted">Solo la modalità manuale è attiva: prepara bozze senza trasmetterle. Gmail in sola lettura richiederà in futuro una connessione OAuth esplicita. Nessun account è collegato.</p>
+        </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
         <div class="nwm-grid">
           <label>Conversazione / Lead idoneo
@@ -98,9 +115,21 @@
       </div>
       <div class="nwm-card"><h3 style="margin:0 0 6px">4. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
     `;
-    anchor.insertAdjacentElement("afterend",panel);
+    anchor.insertAdjacentElement("afterend",panel);\n    renderProviderStatus();
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
     function setStatus(message){$("nwm-status").textContent=message;}
+    function renderProviderStatus(){
+      const target=$("nwm-provider-status");target.replaceChildren();
+      providerStatus(registry).forEach(item=>{
+        const row=document.createElement("div");row.className="nwm-row";
+        const title=document.createElement("strong");
+        const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
+        title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+        const detail=document.createElement("p");detail.className="nwm-muted";
+        detail.textContent=item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.";
+        row.append(title,detail);target.append(row);
+      });
+    }
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     function renderQueue(snapshot){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs:[];
@@ -176,5 +205,5 @@
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);
