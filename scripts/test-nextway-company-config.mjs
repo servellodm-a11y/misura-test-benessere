@@ -942,3 +942,8 @@ assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'De
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
 assert.ok(fs.readFileSync('nextway-cloud.js', 'utf8').includes("get('nextway_demo')==='1'"), 'Cloud authentication and synchronization must be bypassed in the isolated demo mode.');
+
+assert.ok(archiveHtml.includes("identity_status:'Identità confermata · dato fittizio'"), 'Demo lead identity status must match the verified identity displayed in the card.');
+assert.ok(archiveHtml.includes("segment:'health_wellness'"), 'Demo lead prospect segment must match the wellness professional category.');
+assert.ok(archiveHtml.includes("priority:'Verifica alta'"), 'Demo lead verification priority must match its high documentary quality.');
+assert.ok(archiveHtml.includes("Scheda dimostrativa: cronologia, attività, archiviazione, conversione e altre azioni sono disabilitate."), 'Demo-only action notice must not imply actions can be enabled by cloud sync.');
