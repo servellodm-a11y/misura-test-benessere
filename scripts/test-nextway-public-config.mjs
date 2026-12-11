@@ -52,7 +52,7 @@ const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.
 assert.equal(productionPagesConfig.environment, 'production');
 assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
 assert.ok(cloud.includes('const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview'));
-assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\.parse\\(localStorage\.getItem\\(CFG\\)/);
+assert.ok(cloud.includes('const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)'), 'La Preview deve ignorare la configurazione salvata nel localStorage.');
 assert.match(cloud, /publicConfig\.environment!=='preview'/);
 assert.match(cloud, /nw-url'\\)\.readOnly=true/);
 assert.match(cloud, /nw-key'\\)\.readOnly=true/);
