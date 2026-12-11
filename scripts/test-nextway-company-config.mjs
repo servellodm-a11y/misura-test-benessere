@@ -400,7 +400,7 @@ assert.ok(archiveHtml.includes("'commercialQualificationFilter','prospectQuality
 assert.ok(archiveHtml.includes("sort==='commercial_priority'"));
 const commercialStart=archiveHtml.indexOf('function getCommercialQualification(x)');
 const commercialEnd=archiveHtml.indexOf('function getVerificationPriority(x)',commercialStart);
-const commercialContext={readProspectMetadata:()=>({})};
+const commercialContext={readProspectMetadata:()=>({}),getLeadPublicContacts:()=>({emails:[],phones:['+39 333 123 4567'],whatsapp:[],socials:[]})};
 vm.runInNewContext(archiveHtml.slice(commercialStart,commercialEnd)+';this.getCommercialQualification=getCommercialQualification;this.getCommercialPriority=getCommercialPriority;',commercialContext);
 const qualificationLead=status=>({evidence_quality:{commercial_qualification:{status,action:'Verificare il profilo',reasons:['Evidenza pubblica'],direct_contact_count:1}}});
 assert.equal(commercialContext.getCommercialQualification(qualificationLead('Prospect molto pertinente')).status,'Prospect molto pertinente');
