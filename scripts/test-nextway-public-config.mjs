@@ -30,7 +30,7 @@ assert.ok(cloudScript && cloudScript[0].includes('defer'), 'Il client cloud deve
 assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supabase deve essere eseguito prima del client cloud.');
 
 
-assert.match(config, /isCloudflarePreview=host\\.endsWith\\('\\.misura-test-benessere\\.pages\\.dev'\\)/);
+assert.match(config, /isCloudflarePreview=host\.endsWith\\('\.misura-test-benessere\.pages\.dev'\\)/);
 assert.match(config, /environment:'preview'/);
 assert.match(config, /isNetlifyDeployPreview=\\/\\^deploy-preview-/);
 assert.match(config, /environment:'production'/);
@@ -52,11 +52,11 @@ const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.
 assert.equal(productionPagesConfig.environment, 'production');
 assert.match(cloud, /const isNetlifyDeployPreview=\\/\\^deploy-preview-/);
 assert.match(cloud, /const isIsolatedPreview=isCloudflarePreview\\|\\|isNetlifyDeployPreview/);
-assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\\.parse\\(localStorage\\.getItem\\(CFG\\)/);
-assert.match(cloud, /publicConfig\\.environment!=='preview'/);
-assert.match(cloud, /nw-url'\\)\\.readOnly=true/);
-assert.match(cloud, /nw-key'\\)\\.readOnly=true/);
-assert.match(cloud, /nw-config'\\)\\.disabled=true/);
+assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\.parse\\(localStorage\.getItem\\(CFG\\)/);
+assert.match(cloud, /publicConfig\.environment!=='preview'/);
+assert.match(cloud, /nw-url'\\)\.readOnly=true/);
+assert.match(cloud, /nw-key'\\)\.readOnly=true/);
+assert.match(cloud, /nw-config'\\)\.disabled=true/);
 for (const [pageName, page] of [['Ricerca Lead', search], ['Motore multi-ricerca', multiSearch]]) {
   assert.ok(page.indexOf('/nextway-public-config.js') >= 0 && page.indexOf('/nextway-public-config.js') < page.indexOf('/nextway-cloud.js'),
     pageName + ' deve caricare la configurazione runtime prima del client cloud.');
