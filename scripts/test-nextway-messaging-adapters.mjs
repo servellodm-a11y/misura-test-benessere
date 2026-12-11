@@ -74,4 +74,4 @@ const source = await readFile(new URL("../nextway-messaging-adapters.js", import
 assert.doesNotMatch(source, /fetch\s*\(|XMLHttpRequest|WebSocket|https?:\/\//);
 assert.doesNotMatch(source, /process\.env|localStorage|sessionStorage/);
 
-console.log("NEXTWAY messaging adapters: PASS (31 assertions)");
+console.log("NEXTWAY messaging adapters: PASS (32 assertions)");
