@@ -28,28 +28,36 @@
 <script src="/nextway-company-config.js"></script>
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
-const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app';
-function createDemoLead(){return {
- id:'nextway-demo-only-001',
- name:'Martina Rossi · LEAD DIMOSTRATIVO',
- profession:'Nutrizionista',
- company_brand:'Studio dimostrativo',
- location:'Milano (dato fittizio)',
- category:'wellness_professional',
- partner_type:'health_wellness',
- commercial_audience:'partner',
- source:'Nessuna fonte reale · dato fittizio',
- url:'',
- evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale e non contiene dati personali.',
- status:'Verificato',
- identity_check:'confirmed',
- qualification:'Da approfondire',
- verified_at:'2026-12-11',
- category_manual_confirmed:true,
- fit:0,activity:0,presence:0,interest:0,approach:0,
- notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
- evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.'],prospect_profile:{identity_status:'Identità confermata · dato fittizio',entity_type:'Possibile profilo individuale',segment:'health_wellness',confidence:'alta · dato dimostrativo',priority:'Verifica alta',priority_reason:'Scheda fittizia: priorità documentale alta per simulare una ricerca completa; non indica interesse commerciale.'},target_classification:{role:'Professionista wellness',primary:'health_wellness',segment:'health_wellness'}}
-};}
+const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app';
+function createDemoLead(){
+ const lead={
+  id:'nextway-demo-only-001',
+  name:'Martina Rossi · LEAD DIMOSTRATIVO',
+  profession:'Nutrizionista',
+  company_brand:'Studio dimostrativo',
+  location:'Milano (dato fittizio)',
+  category:'wellness_professional',
+  partner_type:'health_wellness',
+  commercial_audience:'partner',
+  source:'Nessuna fonte reale · dato fittizio',
+  url:'',
+  evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale. Il numero 277082236 compare soltanto nello slug della fonte dimostrativa e non è un recapito telefonico.',
+  status:'Verificato',
+  identity_check:'confirmed',
+  qualification:'Da approfondire',
+  verified_at:'2026-12-11',
+  category_manual_confirmed:true,
+  fit:0,activity:0,presence:0,interest:0,approach:0,
+  notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
+  evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.'],prospect_profile:{identity_status:'Identità confermata · dato fittizio',entity_type:'Possibile profilo individuale',segment:'health_wellness',confidence:'alta · dato dimostrativo',priority:'Verifica alta',priority_reason:'Scheda fittizia: priorità documentale alta per simulare una ricerca completa; non indica interesse commerciale.'},target_classification:{role:'Professionista wellness',primary:'health_wellness',segment:'health_wellness'}}
+ };
+ writeProspectMetadata(lead,{
+  sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236',title:'Fonte dimostrativa non reale',evidence:'URL riservato .invalid; il numero finale è un identificativo dello slug, non un telefono.'}],
+  public_contacts:{emails:[],phones:['277082236'],whatsapp:[],socials:[]},
+  commercial_qualification:{status:'Prospect con recapiti utilizzabili',action:'Verificare il recapito prima di qualsiasi contatto.',reasons:['Recapito diretto rilevato nella fonte iniziale.'],direct_contact_count:1,social_profile_count:0}
+ });
+ return lead;
+}
 
 const NEXTWAY_CALENDLY_URL='https://calendly.com/mimmo_servello';
 function activateLocalAccount(userId){
@@ -205,7 +213,22 @@ function normalizeSearchProspectProfile(quality,title){
   priority_reason:field(source.priority_reason,'Verificare la fonte originale.')
  };
 }
-function getCommercialQualification(x){const meta=readProspectMetadata(x);const value=x?.evidence_quality?.commercial_qualification||meta.commercial_qualification;if(!value||typeof value!=='object'||typeof value.status!=='string')return null;return {status:String(value.status).slice(0,100),action:String(value.action||'').slice(0,1000),reasons:Array.isArray(value.reasons)?value.reasons.filter(v=>typeof v==='string').slice(0,8):[],direct_contact_count:Math.max(0,Number(value.direct_contact_count)||0),social_profile_count:Math.max(0,Number(value.social_profile_count)||0),commercial_fit:value.commercial_fit&&typeof value.commercial_fit==='object'?value.commercial_fit:null};}
+function getCommercialQualification(x){
+ const meta=readProspectMetadata(x);
+ const value=x?.evidence_quality?.commercial_qualification||meta.commercial_qualification;
+ if(!value||typeof value!=='object'||typeof value.status!=='string')return null;
+ const contacts=getLeadPublicContacts(x);
+ const directContactCount=contacts.emails.length+contacts.phones.length+contacts.whatsapp.length;
+ const socialProfileCount=contacts.socials.length;
+ let status=String(value.status).slice(0,100);
+ let reasons=Array.isArray(value.reasons)?value.reasons.filter(v=>typeof v==='string').slice(0,8):[];
+ if(status==='Prospect con recapiti utilizzabili'&&directContactCount===0){
+  status=socialProfileCount?'Prospect interessante · da verificare':'Da approfondire';
+  reasons=reasons.filter(reason=>!/recapito.*diretto/i.test(reason));
+  reasons.push('Nessun recapito diretto valido rilevato dopo il controllo dei dati pubblicati; verificare la fonte prima di un contatto.');
+ }
+ return {status,action:String(value.action||'').slice(0,1000),reasons,direct_contact_count:directContactCount,social_profile_count:socialProfileCount,commercial_fit:value.commercial_fit&&typeof value.commercial_fit==='object'?value.commercial_fit:null};
+}
 function getCommercialPriority(x){const q=getCommercialQualification(x);const order=['Prospect con recapiti utilizzabili','Prospect molto pertinente','Prospect interessante · da verificare','Da approfondire','Non adatto · da scartare'];return q?order.indexOf(q.status):order.length;}
 function getProspectReviewProfile(lead){
  const meta=readProspectMetadata(lead);
@@ -325,15 +348,19 @@ function renderLeadProspectAssessment(lead){
  if(!profile.identity_status&&!profile.segment)return null;
  const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#fbfcff;border-left:4px solid #718096';
  const heading=document.createElement('strong');heading.textContent='Profilo prospect · revisione umana';
- const identity=document.createElement('p');identity.textContent='Identità: '+profile.identity_status;
+ const crmConfirmed=String(lead?.identity_check||'').toLowerCase()==='confirmed';
+ const identity=document.createElement('p');
+ identity.textContent=crmConfirmed?'Identità nel CRM: Confermata manualmente':'Identità nel CRM: '+String(lead?.identity_check||'Da verificare');
+ const automatic=document.createElement('p');automatic.className='small';
+ automatic.textContent='Valutazione automatica originaria della ricerca: '+profile.identity_status+'.';
  const segment=document.createElement('p');segment.textContent='Categoria: '+profile.segment_label+(profile.target_role?' · Ruolo rilevato: '+profile.target_role:'');
  const priority=document.createElement('p');priority.textContent='Priorità di verifica: '+profile.priority+' · Affidabilità indicativa: '+profile.confidence;
  const reason=document.createElement('p');reason.textContent='Motivazione: '+profile.priority_reason;
- panel.append(heading,identity,segment,priority,reason);
+ panel.append(heading,identity,automatic,segment,priority,reason);
  if(profile.name_candidate&&/non attribuito/i.test(profile.name_source)){
   const candidate=document.createElement('p');candidate.className='small';candidate.textContent='Nome citato nella fonte, non attribuito al prospect: '+profile.name_candidate;panel.append(candidate);
  }
- const note=document.createElement('p');note.className='small';note.textContent='Classificazione automatica da verificare. Non dimostra da sola interesse commerciale, disponibilità a collaborare o intenzione di acquistare.';
+ const note=document.createElement('p');note.className='small';note.textContent=crmConfirmed?'La conferma manuale registrata nel CRM prevale sulla valutazione automatica iniziale. Restano da verificare qualifica, attività attuale, interesse e recapiti.':'La classificazione automatica non conferma l’identità. Verificare la persona e la fonte prima di procedere.';
  panel.append(note);
  return panel;
 }
@@ -344,7 +371,9 @@ function getLeadPublicContacts(lead){
  const extract=prefix=>lines.filter(line=>line.startsWith(prefix+':')).map(line=>line.slice(prefix.length+1).trim()).filter(Boolean);
  const unique=items=>[...new Set(items)].slice(0,5);
  const emails=unique([...(Array.isArray(raw.emails)?raw.emails:[]),...extract('Email pubblicata')]).filter(v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v));
- const phones=unique([...(Array.isArray(raw.phones)?raw.phones:[]),...extract('Telefono pubblicato')]).filter(v=>{const n=v.replace(/\D/g,'');return n.length>=9&&n.length<=15;});
+ const sourceUrls=[lead?.url,...(Array.isArray(meta.sources)?meta.sources.map(source=>source?.url):[]),...(Array.isArray(raw.socials)?raw.socials:[])];
+ const urlNumericIds=new Set(sourceUrls.flatMap(value=>{try{return new URL(String(value)).pathname.split(/[/-]/).filter(part=>/^\d{7,15}$/.test(part));}catch{return [];}}));
+ const phones=unique([...(Array.isArray(raw.phones)?raw.phones:[]),...extract('Telefono pubblicato')]).filter(v=>{const n=v.replace(/\D/g,'');return n.length>=9&&n.length<=15&&!urlNumericIds.has(n);});
  const whatsapp=unique([...(Array.isArray(raw.whatsapp)?raw.whatsapp:[]),...extract('Link WhatsApp pubblicato')]).map(safeHttpUrl).filter(v=>{try{return ['wa.me','api.whatsapp.com','web.whatsapp.com'].includes(new URL(v).hostname)}catch{return false}});
  const socials=unique([...(Array.isArray(raw.socials)?raw.socials:[]),...extract('Profilo social pubblicato')]).map(safeHttpUrl).filter(Boolean);
  return {emails,phones,whatsapp,socials};
