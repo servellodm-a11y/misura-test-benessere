@@ -121,6 +121,7 @@
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
+      const gmailState=gmailApi.status();
       const target=$("nwm-provider-status");target.replaceChildren();
       providerStatus(registry).forEach(item=>{
         const row=document.createElement("div");row.className="nwm-row";
@@ -128,7 +129,7 @@
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
         title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.channel==="email"?"Sola lettura predisposta; OAuth non collegato. Scope previsto: gmail.readonly.":item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.";
+        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura.":"Preparazione sola lettura; OAuth non collegato. Scope previsto: gmail.readonly."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
       });
     }
