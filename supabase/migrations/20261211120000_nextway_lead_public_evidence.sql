@@ -2,6 +2,12 @@
 -- Stores only public/professional context; sensitive health traits are not a signal type.
 -- No crawler, external provider, AI call, or message dispatch is enabled by this migration.
 
+-- PostgreSQL requires a unique key over the referenced composite columns.
+-- Lead id remains globally unique; this index additionally supports enforcing
+-- that each evidence row's workspace matches the workspace assigned to its Lead.
+CREATE UNIQUE INDEX IF NOT EXISTS nextway_leads_workspace_id_id_uidx
+  ON public.nextway_leads (workspace_id, id);
+
 CREATE TABLE public.nextway_lead_public_evidence (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES public.nextway_workspaces(id) ON DELETE RESTRICT,
