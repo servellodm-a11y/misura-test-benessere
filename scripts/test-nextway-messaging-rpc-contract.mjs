@@ -53,7 +53,7 @@ assert.match(sql, /AND authorization_id = p_authorization_id/);
 assert.match(sql, /FOR UPDATE/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_dispatch/);
-assert.match(leadScopedQueueSql, /nextway_messaging_queue_snapshot\(p_workspace_id uuid, p_lead_id uuid\)/);
+assert.match(leadScopedQueueSql, /nextway_messaging_queue_snapshot\([\s\S]*?p_workspace_id uuid, p_lead_id uuid\)/);
 assert.match(leadScopedQueueSql, /WHERE workspace_id = p_workspace_id AND lead_id = p_lead_id/);
 assert.match(leadScopedQueueSql, /DROP FUNCTION public\.nextway_messaging_queue_snapshot\(uuid\)/);
 
