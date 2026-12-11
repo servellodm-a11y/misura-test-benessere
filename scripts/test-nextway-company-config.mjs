@@ -377,7 +377,7 @@ assert.ok(archiveHtml.includes('prospect_relevance_score:evidenceQuality.relevan
 assert.ok(archiveHtml.includes('prospect_evidence_score:evidenceQuality.evidenceScore'));
 assert.ok(archiveHtml.includes('function getProspectQuality(x)'));
 assert.ok(archiveHtml.includes('PUNTEGGIO DOCUMENTALE:'));
-assert.ok(archiveHtml.includes('Qualità ricerca:'));
+assert.ok(archiveHtml.includes('Qualità documentale della ricerca:'));
 assert.ok(archiveHtml.includes('id="prospectQualityFilter"'));
 assert.ok(archiveHtml.includes('id="entityTypeFilter"'));
 assert.ok(archiveHtml.includes('value="prospect_quality"'));
@@ -936,3 +936,22 @@ assert.ok(searchHtml.includes("'esito_commerciale'"));
 assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
 
 console.log('NEXTWAY search history persistence contract: PASS');
+
+assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #98 Netlify preview host.');
+assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
+assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
+assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
+assert.ok(archiveHtml.includes("Questa è una dimostrazione isolata di NEXTWAY."), 'Demo mode must replace account and archive instructions with a demo-specific notice.');
+assert.ok(archiveHtml.includes("id=\"nextwayFooter\""), 'The footer must be replaceable in demo mode.');
+assert.ok(archiveHtml.includes("Nessun account, archivio locale, database cloud o servizio AI viene utilizzato."), 'The demo footer must not imply real account, cloud, or AI activity.');
+assert.ok(archiveHtml.includes("url:''"), 'The fictional demo lead must not contain a navigable source URL.');
+assert.ok(archiveHtml.includes("recordsWithUrl.length-new Set(recordsWithUrl.map(x=>x.url.trim().toLowerCase())).size"), 'The duplicate URL counter must ignore records without a URL.');
+assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio'"), 'Demo lead source must be presented as fictional text, not as a real source link.');
+
+assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
+assert.ok(fs.readFileSync('nextway-cloud.js', 'utf8').includes("get('nextway_demo')==='1'"), 'Cloud authentication and synchronization must be bypassed in the isolated demo mode.');
+
+assert.ok(archiveHtml.includes("identity_status:'Identità confermata · dato fittizio'"), 'Demo lead identity status must match the verified identity displayed in the card.');
+assert.ok(archiveHtml.includes("segment:'health_wellness'"), 'Demo lead prospect segment must match the wellness professional category.');
+assert.ok(archiveHtml.includes("priority:'Verifica alta'"), 'Demo lead verification priority must match its high documentary quality.');
+assert.ok(archiveHtml.includes("Scheda dimostrativa: cronologia, attività, archiviazione, conversione e altre azioni sono disabilitate."), 'Demo-only action notice must not imply actions can be enabled by cloud sync.');
