@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import "../nextway-messaging.js";
 import "../nextway-messaging-persistence.js";
-import "../nextway-messaging-adapters.js";\nimport "../nextway-messaging-ui.js";
+import "../nextway-messaging-adapters.js";
+import "../nextway-messaging-ui.js";
 
 const now = "2026-12-10T10:00:00.000Z";
 const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYMessaging, {
