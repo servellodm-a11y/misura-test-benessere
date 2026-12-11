@@ -59,10 +59,46 @@ CREATE INDEX nextway_lead_public_evidence_lead_time_idx
 CREATE INDEX nextway_lead_public_evidence_review_idx
   ON public.nextway_lead_public_evidence (workspace_id, lead_id, review_status, confidence);
 
+-- Any edit to source content invalidates a prior human verification.
+-- The modified record must be reviewed again before the Setter can consume it.
+CREATE OR REPLACE FUNCTION public.nextway_reset_lead_evidence_review()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $
+BEGIN
+  IF OLD.review_status = 'verified'
+    AND ROW(
+      NEW.source_type, NEW.source_url, NEW.source_label, NEW.published_at,
+      NEW.excerpt, NEW.signal_type, NEW.relevance_note, NEW.confidence
+    ) IS DISTINCT FROM ROW(
+      OLD.source_type, OLD.source_url, OLD.source_label, OLD.published_at,
+      OLD.excerpt, OLD.signal_type, OLD.relevance_note, OLD.confidence
+    )
+  THEN
+    NEW.review_status := 'pending';
+    NEW.reviewed_by := NULL;
+    NEW.reviewed_at := NULL;
+    NEW.sensitive_data_excluded := FALSE;
+  END IF;
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$;
+
+REVOKE ALL ON FUNCTION public.nextway_reset_lead_evidence_review() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.nextway_reset_lead_evidence_review() TO authenticated, service_role;
+
+CREATE TRIGGER nextway_lead_evidence_review_reset
+BEFORE UPDATE ON public.nextway_lead_public_evidence
+FOR EACH ROW EXECUTE FUNCTION public.nextway_reset_lead_evidence_review();
+
 ALTER TABLE public.nextway_lead_public_evidence ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON TABLE public.nextway_lead_public_evidence FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.nextway_lead_public_evidence TO authenticated;
+-- The AI Setter Edge Function uses the service role and only needs read access.
+GRANT SELECT ON TABLE public.nextway_lead_public_evidence TO service_role;
 
 CREATE POLICY nextway_lead_public_evidence_workspace_read
   ON public.nextway_lead_public_evidence
