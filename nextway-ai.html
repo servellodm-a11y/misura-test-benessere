@@ -28,28 +28,36 @@
 <script src="/nextway-company-config.js"></script>
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
-const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app';
-function createDemoLead(){return {
- id:'nextway-demo-only-001',
- name:'Martina Rossi · LEAD DIMOSTRATIVO',
- profession:'Nutrizionista',
- company_brand:'Studio dimostrativo',
- location:'Milano (dato fittizio)',
- category:'wellness_professional',
- partner_type:'health_wellness',
- commercial_audience:'partner',
- source:'Nessuna fonte reale · dato fittizio',
- url:'',
- evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale e non contiene dati personali.',
- status:'Verificato',
- identity_check:'confirmed',
- qualification:'Da approfondire',
- verified_at:'2026-12-11',
- category_manual_confirmed:true,
- fit:0,activity:0,presence:0,interest:0,approach:0,
- notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
- evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.'],prospect_profile:{identity_status:'Identità confermata · dato fittizio',entity_type:'Possibile profilo individuale',segment:'health_wellness',confidence:'alta · dato dimostrativo',priority:'Verifica alta',priority_reason:'Scheda fittizia: priorità documentale alta per simulare una ricerca completa; non indica interesse commerciale.'},target_classification:{role:'Professionista wellness',primary:'health_wellness',segment:'health_wellness'}}
-};}
+const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app';
+function createDemoLead(){
+ const lead={
+  id:'nextway-demo-only-001',
+  name:'Martina Rossi · LEAD DIMOSTRATIVO',
+  profession:'Nutrizionista',
+  company_brand:'Studio dimostrativo',
+  location:'Milano (dato fittizio)',
+  category:'wellness_professional',
+  partner_type:'health_wellness',
+  commercial_audience:'partner',
+  source:'Nessuna fonte reale · dato fittizio',
+  url:'',
+  evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale. Il numero 277082236 compare soltanto nello slug della fonte dimostrativa e non è un recapito telefonico.',
+  status:'Verificato',
+  identity_check:'confirmed',
+  qualification:'Da approfondire',
+  verified_at:'2026-12-11',
+  category_manual_confirmed:true,
+  fit:0,activity:0,presence:0,interest:0,approach:0,
+  notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
+  evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.'],prospect_profile:{identity_status:'Identità confermata · dato fittizio',entity_type:'Possibile profilo individuale',segment:'health_wellness',confidence:'alta · dato dimostrativo',priority:'Verifica alta',priority_reason:'Scheda fittizia: priorità documentale alta per simulare una ricerca completa; non indica interesse commerciale.'},target_classification:{role:'Professionista wellness',primary:'health_wellness',segment:'health_wellness'}}
+ };
+ writeProspectMetadata(lead,{
+  sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236',title:'Fonte dimostrativa non reale',evidence:'URL riservato .invalid; il numero finale è un identificativo dello slug, non un telefono.'}],
+  public_contacts:{emails:[],phones:['277082236'],whatsapp:[],socials:[]},
+  commercial_qualification:{status:'Prospect con recapiti utilizzabili',action:'Verificare il recapito prima di qualsiasi contatto.',reasons:['Recapito diretto rilevato nella fonte iniziale.'],direct_contact_count:1,social_profile_count:0}
+ });
+ return lead;
+}
 
 const NEXTWAY_CALENDLY_URL='https://calendly.com/mimmo_servello';
 function activateLocalAccount(userId){
