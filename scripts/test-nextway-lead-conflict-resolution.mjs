@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const cloud = readFileSync('nextway-cloud.js', 'utf8');
-  const readinessStart = cloud.indexOf('function leadSyncReadiness(x){');
+  const readinessStart = cloud.indexOf('function hasValidVerificationDate(value){');
   const readinessEnd = cloud.indexOf('function leadPayload(x){', readinessStart);
   assert.ok(readinessStart >= 0 && readinessEnd > readinessStart, 'leadSyncReadiness must exist');
   const readinessCode = cloud.slice(readinessStart, readinessEnd);
