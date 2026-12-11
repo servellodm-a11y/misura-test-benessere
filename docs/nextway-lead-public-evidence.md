@@ -45,7 +45,9 @@ La pagina `nextway-evidenze.html` ora consente di inserire l'URL di un feed RSS/
 6. NEXTWAY conserva titolo, data, estratto e link alla fonte;
 7. gli elementi importati sono marcati `pending`, con attendibilità iniziale bassa e segnale generico `other_public_context`: il sistema non deduce automaticamente intenzioni o bisogni;
 8. una deduplicazione per URL o titolo/data evita gli inserimenti ripetuti più comuni;
-9. soltanto dopo la revisione umana un'evidenza può diventare disponibile al Setter.
+9. soltanto dopo la revisione umana un'evidenza può diventare disponibile al Setter;
+10. l'utente può rifiutare un contenuto non pertinente: il rifiuto viene tracciato con revisore e data;
+11. se un contenuto già verificato viene modificato, un trigger DB lo riporta automaticamente a `pending`, azzera l'attestazione e richiede una nuova revisione.
 
 ### Limiti reali
 
@@ -97,5 +99,7 @@ Prima di usare la pagina:
 3. verificare l'esposizione della tabella al Supabase Data API: per i progetti soggetti alla modifica del 2026-10-30, le nuove tabelle nello schema `public` non vengono esposte automaticamente;
 4. deployare la Edge Function aggiornata solo dopo i test;
 5. provare inserimento, revisione e lettura con account workspace di test.
+
+La Edge Function AI Setter usa il ruolo `service_role` in sola lettura sulla tabella evidenze; gli utenti autenticati mantengono le operazioni previste dalle policy RLS. Le modifiche ai contenuti verificati invalidano la verifica precedente e riportano il record in revisione.
 
 La pagina `nextway-evidenze.html` usa la sessione Supabase già presente nel browser e non crea una nuova modalità di autenticazione.
