@@ -202,7 +202,7 @@ async function importSelectedFeedItem(){
   const existing=await client.from('nextway_lead_public_evidence').select('source_url,source_label,published_at').eq('workspace_id',previewWorkspaceId).eq('lead_id',leadId).limit(500);
   if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
   const duplicate=(existing.data||[]).some(x=>item.url?x.source_url===item.url:(!x.source_url&&x.source_label===item.title&&(x.published_at||null)===(item.publishedAt||null)));
-  if(duplicate){$('feedStatus').textContent='Questo elemento risulta già archiviato. Nessun record creato.';return}
+  if(duplicate){$('feedStatus').textContent='Questo elemento risulta già archiviato. Nessun record creato.';button.disabled=false;return}
   const payload={workspace_id:previewWorkspaceId,lead_id:leadId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title,published_at:item.publishedAt,excerpt:item.excerpt,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'};
   const saved=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();
   if(saved.error)throw saved.error;
