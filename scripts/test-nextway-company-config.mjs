@@ -377,7 +377,7 @@ assert.ok(archiveHtml.includes('prospect_relevance_score:evidenceQuality.relevan
 assert.ok(archiveHtml.includes('prospect_evidence_score:evidenceQuality.evidenceScore'));
 assert.ok(archiveHtml.includes('function getProspectQuality(x)'));
 assert.ok(archiveHtml.includes('PUNTEGGIO DOCUMENTALE:'));
-assert.ok(archiveHtml.includes('Qualità ricerca:'));
+assert.ok(archiveHtml.includes('Qualità documentale della ricerca:'));
 assert.ok(archiveHtml.includes('id="prospectQualityFilter"'));
 assert.ok(archiveHtml.includes('id="entityTypeFilter"'));
 assert.ok(archiveHtml.includes('value="prospect_quality"'));
