@@ -125,7 +125,20 @@ Gli eventi non verificati o inseriti manualmente devono essere etichettati come 
 7. I test usano esclusivamente Lead e messaggi sintetici.
 8. Nessun account reale viene collegato durante i test.
 
-## 9. Esclusioni di questa PR
+## 9. Storico conversazioni per Lead — prima tranche implementata
+
+La UI riunisce in una timeline le fonti già disponibili, senza introdurre nuove tabelle o migrazioni:
+- messaggi in coda, mostrati come **programmati · non inviati**;
+- eventi della tabella `nextway_messaging_events`, distinti come inserimenti manuali non verificati;
+- attività CRM da `nextway_lead_activities`, incluse telefonate, messaggi, email, incontri e note;
+- filtri per canale e direzione, con ordinamento cronologico decrescente;
+- inserimento manuale di un'interazione o chiamata, associata al Lead selezionato e al suo proprietario CRM.
+
+Le chiamate sono soltanto registrazioni manuali: nessun accesso al registro del telefono, nessuna registrazione audio. Le attività manuali riportano nel dettaglio il canale, la direzione e l'etichetta **non verificato**. Gli eventi inbound già presenti non vengono arricchiti con contenuti inventati. Le voci di coda non vengono mai presentate come inviate.
+
+La lettura resta limitata ai Lead caricati dal CRM e alle policy RLS già esistenti. La registrazione manuale riusa le policy di inserimento già presenti su `nextway_lead_activities`. Nessun nuovo schema o RPC viene introdotto in questa tranche.
+
+## 10. Esclusioni di questa PR
 
 - Nessuna migrazione o scrittura Supabase.
 - Nessuna modifica o distribuzione di Edge Function.
