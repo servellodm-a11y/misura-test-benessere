@@ -103,3 +103,8 @@ Prima di usare la pagina:
 La Edge Function AI Setter usa il ruolo `service_role` in sola lettura sulla tabella evidenze; gli utenti autenticati mantengono le operazioni previste dalle policy RLS. Qualsiasi modifica ai contenuti sorgente invalida l'eventuale revisione precedente e riporta il record in `pending`.
 
 La pagina `nextway-evidenze.html` usa la sessione Supabase già presente nel browser e non crea una nuova modalità di autenticazione.
+
+
+## Integrazione con l'isolamento Preview
+
+La configurazione di isolamento Preview della PR #100 è stata integrata in `main` prima di questa tranche. La pagina Evidenze utilizza la stessa configurazione runtime: le Preview puntano a `nextway-test`, mentre il dominio pubblico principale mantiene il progetto production. Nessun segreto service-role è esposto al browser.
