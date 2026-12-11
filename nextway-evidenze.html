@@ -44,8 +44,14 @@ function node(tag,text,className){const el=document.createElement(tag);if(text!=
 async function boot(){
  try{
   const cfg=window.NEXTWAY_PUBLIC_CONFIG||{};
-  if(!cfg.url||!cfg.key||!window.supabase?.createClient)throw new Error('Configurazione Supabase non disponibile. Ricarica la pagina.');
-  client=window.supabase.createClient(cfg.url,cfg.key);
+  const host=location.hostname.toLowerCase();
+  const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
+  const isNetlifyPreview=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(host);
+  if((isCloudflarePreview||isNetlifyPreview)&&cfg.environment!=='preview')throw new Error('Anteprima non isolata: accesso al database disabilitato. Attendi la configurazione Preview isolata.');
+  const supabaseUrl=cfg.supabaseUrl||cfg.url;
+  const supabaseKey=cfg.supabasePublishableKey||cfg.key;
+  if(!supabaseUrl||!supabaseKey||!window.supabase?.createClient)throw new Error('Configurazione Supabase non disponibile. Ricarica la pagina.');
+  client=window.supabase.createClient(supabaseUrl,supabaseKey);
   const auth=await client.auth.getSession();session=auth.data.session;
   if(!session)throw new Error('Accedi prima a NEXTWAY. Apri Gestione Lead ed effettua il login.');
   const profile=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
