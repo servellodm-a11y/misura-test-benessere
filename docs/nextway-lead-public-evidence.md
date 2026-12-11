@@ -9,7 +9,7 @@ Questa tranche introduce:
 - uso delle evidenze verificate nella bozza Setter, senza invio automatico;
 - test statico del contratto dati e dei principali guardrail.
 
-Non introduce ancora un crawler o un motore di ricerca automatico dei social. Non esiste un metodo universale, gratuito e autorizzato per leggere post e commenti da tutte le piattaforme: API, login, limiti anti-automazione e condizioni d'uso variano. Non si deve simulare una raccolta automatica né aggirare le protezioni. L'acquisizione automatica va aggiunta per singole fonti solo dopo aver verificato accessibilità pubblica, permessi, costi e stabilità.
+Non introduce ancora un crawler o un motore di ricerca automatico dei social. Non esiste un metodo universale, gratuito e autorizzato per leggere post e commenti da tutte le piattaforme: API, login, limiti anti-automazione e condizioni d'uso variano. Non si deve simulare una raccolta automatica né aggirare le protezioni. L'acquisizione automatica va aggiunta per singole fonti solo dopo aver verificato accessibilità pubblica, permessi, costi e stabilità. Il motore di ricerca generale NEXTWAY attualmente usa il provider Tavily e richiede `TAVILY_API_KEY`; non viene riutilizzato per questa funzione perché le ricerche esterne possono consumare crediti.
 
 ## Schema
 
