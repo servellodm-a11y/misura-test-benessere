@@ -951,7 +951,7 @@ assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato f
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
 const cloudSource=fs.readFileSync('nextway-cloud.js', 'utf8');
 assert.ok(cloudSource.includes("get('nextway_demo')==='1'")&&cloudSource.includes("location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app'"), 'Cloud authentication and synchronization must be bypassed only on the PR #99 preview in demo mode.');
-assert.ok(archiveHtml.includes("url:'https://example.invalid/profilo/martina-rossi-277082236'")===false, 'The fictional source URL must remain in metadata, not in the primary Lead URL.');
+assert.ok(archiveHtml.includes("url:'',")&&archiveHtml.includes("sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236'"), 'The demo must keep its primary Lead URL empty and store the non-resolving test source only as metadata.');
 
 const contactValidationContext={
  readProspectMetadata:lead=>lead.demoMetadata||{},
