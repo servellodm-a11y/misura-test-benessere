@@ -8,6 +8,7 @@
   const CHANNELS = Object.freeze([
     "email", "whatsapp", "facebook_messenger", "instagram_direct", "linkedin", "sms", "manual"
   ]);
+  const INBOUND_EVENT_TYPES = Object.freeze(["reply", "opt_out", "negative", "appointment", "bounce", "delivery_failure"]);
 
   const PROVIDERS = Object.freeze({
     manual: Object.freeze({
@@ -59,13 +60,14 @@
         const leadId = requireText(input.lead_id, "lead_id");
         const body = requireText(input.body, "message_body");
         const idempotencyKey = requireText(input.idempotency_key, "idempotency_key");
-        if (input.channel !== "manual") throw new Error("manual_adapter_channel_mismatch");
+        const channel = input.channel || "manual";
+        if (!CHANNELS.includes(channel)) throw new Error("manual_adapter_channel_mismatch");
         if (input.provider_dispatch_enabled !== false) throw new Error("provider_dispatch_must_remain_disabled");
         return {
           accepted: true,
           status: "draft_ready_for_operator",
           provider: "manual",
-          channel: "manual",
+          channel,
           workspace_id: workspaceId,
           lead_id: leadId,
           body,
@@ -82,6 +84,10 @@
         const leadId = requireText(input.lead_id, "lead_id");
         const eventKey = requireText(input.event_key, "event_key");
         const body = requireText(input.body, "inbound_body");
+        const channel = input.channel || "manual";
+        const eventType = input.event_type || "reply";
+        if (!CHANNELS.includes(channel)) throw new Error("manual_adapter_channel_mismatch");
+        if (!INBOUND_EVENT_TYPES.includes(eventType)) throw new Error("inbound_event_type_unsupported");
         const occurredAt = requireText(input.occurred_at, "occurred_at");
         if (!Number.isFinite(Date.parse(occurredAt))) throw new Error("occurred_at_invalid");
         return {
@@ -89,7 +95,8 @@
           lead_id: leadId,
           provider: "manual",
           provider_event_key: eventKey,
-          event_type: "operator_entered_message",
+          channel,
+          event_type: eventType,
           direction: "inbound",
           body,
           occurred_at: occurredAt,
@@ -138,6 +145,7 @@
 
   return Object.freeze({
     CHANNELS,
+    INBOUND_EVENT_TYPES,
     PROVIDERS,
     createManualAdapter,
     createRegistry,
