@@ -586,7 +586,6 @@ Deno.serve(async (req) => {
     const verifiedPublicEvidence = (publicEvidenceRows || []).map((item) => ({
       source_type: sanitizeModelText(item.source_type, 40),
       source_label: sanitizeModelText(item.source_label, 180),
-      source_url: sanitizeModelText(item.source_url, 500),
       published_at: item.published_at,
       captured_at: item.captured_at,
       excerpt: sanitizeModelText(item.excerpt, 1200),
