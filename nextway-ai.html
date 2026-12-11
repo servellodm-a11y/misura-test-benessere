@@ -833,16 +833,17 @@ if(NEXTWAY_DEMO_MODE){
   notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
   evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.']}
  }];
- draw();
  const banner=document.createElement('div');
  banner.className='notice';
  banner.style.cssText='border-color:#b8c8e8;background:#edf4ff;color:#172033;font-weight:650';
  banner.textContent='MODALITÀ DIMOSTRATIVA · Un solo Lead fittizio, non salvato. Tutti i controlli sono disabilitati: nessuna modifica locale o cloud è possibile.';
  document.querySelector('main.wrap').prepend(banner);
+}
+draw();
+if(NEXTWAY_DEMO_MODE){
  document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});
  const demoCard=document.querySelector('#records .lead');
  if(demoCard)demoCard.scrollIntoView({block:'center'});
 }
-draw();
 </script><script src="/nextway-public-config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('nextway:supabase-ready'))"></script><script defer src="/nextway-cloud.js"></script><script defer src="/nextway-messaging.js"></script><script defer src="/nextway-messaging-persistence.js"></script><script defer src="/nextway-setter.js"></script><script defer src="/nextway-messaging-crm.js"></script><script defer src="/nextway-messaging-ui.js"></script><script defer src="/nextway-i18n.js"></script>
 </body></html>
