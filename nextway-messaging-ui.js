@@ -194,7 +194,7 @@
     async function loadSelected(){
       const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);return;}
       await loadAuthorizations(record);
-      try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
+      try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
     }
     async function refresh(){
@@ -246,7 +246,7 @@
         const {c,s}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
         const authorization={workspace_id:record.workspace_id,lead_id:record.lead_id,purpose:"direct_marketing",legal_basis:basis,basis,channels:[$("nwm-channel").value],evidence_ref:evidence,status:"approved",reviewed_at:now,valid_until:validDate,expires_at:validDate};
         const planned=buildApprovedPlan(planner,{actor_id:s.user.id,workspace_id:record.workspace_id,lead_id:record.lead_id,conversation_id:record.conversation_id,channel:$("nwm-channel").value,legal_basis:basis,evidence_ref:evidence,valid_until:validDate,first_message:firstMessage,follow_ups:[$("nwm-message-2").value,$("nwm-message-3").value,$("nwm-message-4").value,$("nwm-message-5").value],now});
-        const beforeQueue=await persistence.queueSnapshot({workspace_id:record.workspace_id});
+        const beforeQueue=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});
         if((beforeQueue.sequences||[]).some(sequence=>sequence.lead_id===record.lead_id&&sequence.sequence_key===planned.sequence_key))
           throw new Error("sequence_already_queued_no_new_authorization_saved");
         await persistence.saveAuthorization(authorization);
