@@ -59,6 +59,10 @@ assert.match(crm, /nextway-evidenze\.html/);
 assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
 assert.match(setter, /\.eq\("review_status", "verified"\)/);
 assert.match(setter, /verified_public_evidence: verifiedPublicEvidence/);
+assert.doesNotMatch(setter, /public_signal,\\s*public_evidence,/);
+assert.doesNotMatch(setter, /public_signal: sanitizeModelText\\(lead\\.public_signal/);
+assert.doesNotMatch(setter, /public_evidence: sanitizeModelText\\(lead\\.public_evidence/);
+assert.match(setter, /\.eq\\("review_status", "verified"\\)/);
 assert.match(setter, /Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale/);
 
 
