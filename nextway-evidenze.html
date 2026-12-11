@@ -16,6 +16,13 @@
 <p class="muted">Registra fonti pubbliche verificabili e collega ogni evidenza al Lead corretto. I contenuti inseriti restano in revisione finché non li confermi.</p>
 <div class="notice"><b>Uso responsabile:</b> inserisci soltanto contenuti pubblici pertinenti all'attività professionale o a interessi commerciali dichiarati. Non registrare diagnosi, sintomi, condizioni di salute o altre informazioni personali sensibili. Nessun contenuto viene pubblicato o inviato. Questa pagina non effettua scraping né chiamate AI.</div>
 <section class="panel">
+<h2>Importa contenuti da un feed pubblico</h2>
+<p class="muted">Se il sito del Lead pubblica un feed RSS/Atom leggibile dal browser, NEXTWAY può importare gli ultimi elementi senza servizi esterni o AI. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
+<div class="field"><label for="feedUrl">Indirizzo del feed RSS/Atom (HTTPS) *</label><input id="feedUrl" type="url" maxlength="2048" placeholder="https://esempio.it/feed/"></div>
+<div class="row"><button class="btn" id="importFeed" disabled>Leggi e importa fino a 10 contenuti</button><span class="small" id="feedStatus" role="status">Disponibile dopo il controllo accesso.</span></div>
+<p class="small">Funziona soltanto con feed pubblici che consentono la lettura cross-origin (CORS), senza login e senza redirect. Massimo 1 MB e 10 elementi. Se il sito blocca la lettura dal browser, usa l'inserimento manuale qui sotto. Nessun contenuto viene confermato automaticamente.</p>
+</section>
+<section class="panel">
 <h2>Aggiungi un'evidenza</h2>
 <div class="field"><label for="lead">Lead *</label><select id="lead"><option value="">Caricamento Lead...</option></select></div>
 <div class="grid">
@@ -65,9 +72,96 @@ async function boot(){
    if(leads.error)throw new Error('Lettura Lead non riuscita: '+leads.error.message);
    if(leads.data?.length){const group=document.createElement('optgroup');group.label=w.workspace_name||'Workspace';for(const lead of leads.data){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=w.workspace_id;group.append(option)}leadSelect.append(group)}
   }
-  $('save').disabled=false;$('refresh').disabled=false;status('Accesso verificato. Nessuna ricerca o chiamata AI è stata avviata.');
+  $('save').disabled=false;$('refresh').disabled=false;$('importFeed').disabled=false;status('Accesso verificato. Nessuna chiamata AI è stata avviata.');
   await loadEvidence();
  }catch(error){status(error.message);$('save').disabled=true}
+}
+function safeFeedUrl(value){
+ try{
+  const u=new URL(value);
+  const host=u.hostname.toLowerCase();
+  const ipLiteral=/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)||host.includes(':');
+  const blockedSuffix=['.localhost','.local','.internal','.test','.invalid','.example','.onion'];
+  if(u.protocol!=='https:'||u.username||u.password||u.port&&u.port!=='443'||ipLiteral||!host.includes('.')||blockedSuffix.some(s=>host.endsWith(s))||host==='localhost')return null;
+  return u.href;
+ }catch{return null}
+}
+function directChildText(element,names){
+ const wanted=names.map(x=>x.toLowerCase());
+ const child=Array.from(element.children||[]).find(x=>wanted.includes((x.localName||'').toLowerCase()));
+ return child?.textContent?.trim()||'';
+}
+function feedItemUrl(item){
+ const link=Array.from(item.children||[]).find(x=>(x.localName||'').toLowerCase()==='link');
+ if(!link)return null;
+ const raw=link.getAttribute('href')||link.textContent?.trim()||'';
+ return safeUrl(raw);
+}
+function plainFeedText(value){
+ const parsed=new DOMParser().parseFromString(String(value||''),'text/html');
+ parsed.querySelectorAll('script,style,noscript,iframe,object').forEach(x=>x.remove());
+ return (parsed.body.textContent||'').replace(/\\s+/g,' ').trim().slice(0,3000);
+}
+function parsePublicFeed(xmlText,feedUrl){
+ const doc=new DOMParser().parseFromString(xmlText,'application/xml');
+ if(doc.querySelector('parsererror'))throw new Error('Il contenuto ricevuto non è un XML RSS/Atom valido.');
+ const rssItems=Array.from(doc.getElementsByTagName('item'));
+ const atomItems=rssItems.length?[]:Array.from(doc.getElementsByTagNameNS('*','entry'));
+ const elements=rssItems.length?rssItems:atomItems;
+ if(!elements.length)throw new Error('Il feed non contiene elementi RSS item o Atom entry.');
+ return elements.slice(0,50).map(item=>{
+  const title=directChildText(item,['title'])||'Contenuto pubblico senza titolo';
+  const rawLink=feedItemUrl(item)||safeUrl(directChildText(item,['link']));
+  const rawDate=directChildText(item,['pubDate','published','updated','date']);
+  const date=rawDate&&Number.isFinite(Date.parse(rawDate))?new Date(rawDate).toISOString():null;
+  const rawDescription=directChildText(item,['description','encoded','summary','content']);
+  const excerpt=plainFeedText(rawDescription)||title;
+  return {title:title.slice(0,180),url:rawLink,excerpt,publishedAt:date};
+ }).filter(x=>x.excerpt);
+}
+async function readFeedLimited(url){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),9000);
+ try{
+  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9'}});
+  if(!response.ok)throw new Error('Il feed ha risposto con HTTP '+response.status+'.');
+  const type=(response.headers.get('content-type')||'').toLowerCase();
+  if(type&&!/(xml|rss|atom|text\\/plain)/.test(type))throw new Error('La fonte non ha restituito un tipo di contenuto XML/RSS.');
+  const declared=Number(response.headers.get('content-length')||0);
+  if(declared>1_048_576)throw new Error('Il feed supera il limite di 1 MB.');
+  if(!response.body)throw new Error('Risposta del feed vuota.');
+  const reader=response.body.getReader(),chunks=[];let total=0;
+  while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>1_048_576){await reader.cancel();throw new Error('Il feed supera il limite di 1 MB.');}chunks.push(value)}
+  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
+  return new TextDecoder('utf-8',{fatal:false}).decode(bytes);
+ }catch(error){
+  if(error?.name==='AbortError')throw new Error('Tempo massimo di lettura superato (9 secondi).');
+  if(error instanceof TypeError)throw new Error('Il sito non consente la lettura dal browser (CORS o rete). Usa l’inserimento manuale.');
+  if(String(error?.message||'').toLowerCase().includes('redirect'))throw new Error('Il feed ha tentato un redirect, non consentito per sicurezza.');
+  throw error;
+ }finally{clearTimeout(timeout)}
+}
+async function importPublicFeed(){
+ const leadId=$('lead').value,option=$('lead').selectedOptions[0],feedUrl=safeFeedUrl($('feedUrl').value.trim());
+ if(!leadId||!option?.dataset.workspace){$('feedStatus').textContent='Seleziona prima un Lead.';return}
+ if(!feedUrl){$('feedStatus').textContent='Inserisci un URL HTTPS pubblico valido, senza credenziali o porte personalizzate.';return}
+ const button=$('importFeed');button.disabled=true;$('feedStatus').textContent='Lettura del feed in corso...';
+ try{
+  const xml=await readFeedLimited(feedUrl);
+  const parsed=parsePublicFeed(xml,feedUrl).sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0)).slice(0,10);
+  if(!parsed.length)throw new Error('Nessun elemento utile trovato nel feed.');
+  const existing=await client.from('nextway_lead_public_evidence').select('source_url,source_label,published_at').eq('workspace_id',option.dataset.workspace).eq('lead_id',leadId).limit(500);
+  if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
+  const keys=new Set((existing.data||[]).map(x=>x.source_url?'url:'+x.source_url:'title:'+x.source_label+'|'+(x.published_at||'')));
+  const fresh=parsed.filter(x=>{const key=x.url?'url:'+x.url:'title:'+x.title+'|'+(x.publishedAt||'');if(keys.has(key))return false;keys.add(key);return true});
+  if(!fresh.length){$('feedStatus').textContent='Feed letto: nessun nuovo contenuto. Gli elementi risultano già archiviati.';return}
+  const payload=fresh.map(item=>({workspace_id:option.dataset.workspace,lead_id:leadId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title, published_at:item.publishedAt,excerpt:item.excerpt,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'}));
+  const saved=await client.from('nextway_lead_public_evidence').insert(payload).select('id');
+  if(saved.error)throw saved.error;
+  $('feedStatus').textContent='Importati '+saved.data.length+' nuovi contenuti. Sono tutti in revisione e non sono ancora utilizzabili dal Setter.';
+  await loadEvidence();
+ }catch(error){$('feedStatus').textContent='Importazione non riuscita: '+error.message}
+ finally{button.disabled=false}
 }
 async function loadEvidence(){
  const leadId=$('lead').value,option=$('lead').selectedOptions[0];
@@ -94,7 +188,7 @@ async function loadEvidence(){
   list.append(card)
  }
 }
-$('lead').addEventListener('change',loadEvidence);$('refresh').addEventListener('click',loadEvidence);
+$('lead').addEventListener('change',loadEvidence);$('refresh').addEventListener('click',loadEvidence);$('importFeed').addEventListener('click',importPublicFeed);
 $('save').addEventListener('click',async()=>{
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],label=$('sourceLabel').value.trim(),excerpt=$('excerpt').value.trim(),url=$('sourceUrl').value.trim();
  if(!leadId||!option?.dataset.workspace){status('Seleziona un Lead.');return}
