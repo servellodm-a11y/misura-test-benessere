@@ -360,8 +360,6 @@ Deno.serve(async (req) => {
         commercial_audience,
         partner_type,
         discovery_mode,
-        public_signal,
-        public_evidence,
         source_name,
         source_url,
         is_test,
@@ -382,8 +380,7 @@ Deno.serve(async (req) => {
     // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
     const technicalTestLead = lead.is_test === true || (
       String(lead.source_name || "").trim().toUpperCase() === "TEST TECNICO NEXTWAY" &&
-      String(lead.source_url || "").trim() === "https://example.com/nextway-test" &&
-      String(lead.public_evidence || "").includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")
+      String(lead.source_url || "").trim() === "https://example.com/nextway-test"
     );
     if (technicalTestLead) {
       return respond({ error: "Record tecnico di test: escluso dalla generazione AI. Nessuna chiamata o prenotazione è stata avviata." }, 409, responseOrigin);
@@ -606,8 +603,6 @@ Deno.serve(async (req) => {
         commercial_audience: lead.commercial_audience,
         partner_type: sanitizeModelText(lead.partner_type, 120),
         discovery_mode: sanitizeModelText(lead.discovery_mode, 120),
-        public_signal: sanitizeModelText(lead.public_signal, 1000),
-        public_evidence: sanitizeModelText(lead.public_evidence, 2000),
         verified_public_evidence: verifiedPublicEvidence,
         identity_check: lead.identity_check,
         qualification: lead.qualification,
