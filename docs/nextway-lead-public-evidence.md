@@ -47,7 +47,7 @@ La pagina `nextway-evidenze.html` ora consente di inserire l'URL di un feed RSS/
 8. una deduplicazione per URL o titolo/data evita gli inserimenti ripetuti più comuni;
 9. soltanto dopo la revisione umana un'evidenza può diventare disponibile al Setter;
 10. l'utente può rifiutare un contenuto non pertinente: il rifiuto viene tracciato con revisore e data;
-11. se un contenuto già verificato viene modificato, un trigger DB lo riporta automaticamente a `pending`, azzera l'attestazione e richiede una nuova revisione.
+11. se cambia qualsiasi contenuto sorgente (anche di un record pending o rejected), un trigger DB lo riporta a `pending`, azzera l'eventuale attestazione e richiede una nuova revisione.
 
 ### Limiti reali
 
@@ -100,6 +100,6 @@ Prima di usare la pagina:
 4. deployare la Edge Function aggiornata solo dopo i test;
 5. provare inserimento, revisione e lettura con account workspace di test.
 
-La Edge Function AI Setter usa il ruolo `service_role` in sola lettura sulla tabella evidenze; gli utenti autenticati mantengono le operazioni previste dalle policy RLS. Le modifiche ai contenuti verificati invalidano la verifica precedente e riportano il record in revisione.
+La Edge Function AI Setter usa il ruolo `service_role` in sola lettura sulla tabella evidenze; gli utenti autenticati mantengono le operazioni previste dalle policy RLS. Qualsiasi modifica ai contenuti sorgente invalida l'eventuale revisione precedente e riporta il record in `pending`.
 
 La pagina `nextway-evidenze.html` usa la sessione Supabase già presente nel browser e non crea una nuova modalità di autenticazione.
