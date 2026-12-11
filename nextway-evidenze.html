@@ -80,7 +80,7 @@ function safeFeedUrl(value){
  try{
   const u=new URL(value);
   const host=u.hostname.toLowerCase();
-  const ipLiteral=/^(?:\d{1,3}\\.){3}\d{1,3}$/.test(host)||host.includes(':');
+  const ipLiteral=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(':');
   const blockedSuffix=['.localhost','.local','.internal','.test','.invalid','.example','.onion'];
   if(u.protocol!=='https:'||u.username||u.password||u.port&&u.port!=='443'||ipLiteral||!host.includes('.')||blockedSuffix.some(s=>host.endsWith(s))||host==='localhost')return null;
   return u.href;
