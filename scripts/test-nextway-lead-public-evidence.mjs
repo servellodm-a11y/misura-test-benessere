@@ -1,0 +1,30 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync("supabase/migrations/20261211120000_nextway_lead_public_evidence.sql", "utf8");
+const page = readFileSync("nextway-evidenze.html", "utf8");
+const setter = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
+const crm = readFileSync("nextway-ai.html", "utf8");
+
+assert.match(migration, /CREATE TABLE public\.nextway_lead_public_evidence/i);
+assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
+assert.match(migration, /nextway_has_workspace_access/i);
+assert.match(migration, /review_status IN \('pending','verified','rejected'\)/);
+assert.match(migration, /created_by = \(SELECT auth\.uid\(\)\)/i);
+assert.match(migration, /health conditions, symptoms, diagnoses/i);
+assert.doesNotMatch(migration, /CREATE POLICY[\s\S]*?TO anon/i);
+
+assert.match(page, /nextway_lead_public_evidence/);
+assert.match(page, /review_status:'pending'/);
+assert.match(page, /review_status:'verified'/);
+assert.match(page, /source_url/);
+assert.match(page, /nextway_list_accessible_workspaces/);
+assert.match(page, /nessuna ricerca o chiamata AI/i);
+assert.match(crm, /nextway-evidenze\.html/);
+
+assert.match(setter, /\.from\('nextway_lead_public_evidence'\)/);
+assert.match(setter, /\.eq\("review_status", "verified"\)/);
+assert.match(setter, /verified_public_evidence: verifiedPublicEvidence/);
+assert.match(setter, /Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale/);
+
+console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, human review, Setter verified-only context, health-safety guardrails).");
