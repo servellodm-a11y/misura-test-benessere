@@ -17,7 +17,7 @@
     "Registra contatti e prossime azioni": "Record contacts and next actions.",
     "Ripristina prima il Lead": "Restore the Lead first.",
     "Porta prima il Lead nello stato In valutazione": "Move the Lead to the Under evaluation status first.",
-    "Crea una richiesta di conversione sottoposta a revisione amministrativa": "Create a conversion request for administrative review."
+    "Crea una richiesta di conversione sottoposta a revisione amministrativa": "Create a conversion request for administrative review.",
     "Motore multi-ricerca": "Multi-search engine",
     "Apri modulo Ricerca Lead": "Open Lead search",
     "Analisi e prequalificazione": "Lead analysis and prequalification",
