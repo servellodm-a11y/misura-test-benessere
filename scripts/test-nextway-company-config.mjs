@@ -941,3 +941,4 @@ assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-98--misura-t
 assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
+assert.ok(fs.readFileSync('nextway-cloud.js', 'utf8').includes("get('nextway_demo')==='1'"), 'Cloud authentication and synchronization must be bypassed in the isolated demo mode.');
