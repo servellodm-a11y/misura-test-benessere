@@ -36,7 +36,7 @@
     const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
     const { data: conversations, error: conversationError } = await client
       .from("nextway_setter_conversations")
-      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,display_name,status,archived_at,identity_check,verified_at,category,manual_reviewed_at,manual_reviewed_by,commercial_audience,source_name,source_url)")
+      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,owner_profile_id,display_name,status,archived_at,identity_check,verified_at,category,manual_reviewed_at,manual_reviewed_by,commercial_audience,source_name,source_url)")
       .order("created_at", { ascending: false })
       .limit(safeLimit);
     if (conversationError) throw conversationError;
@@ -54,6 +54,23 @@
       activities = result.data || [];
     }
 
+    let events = [];
+    if (leadIds.length) {
+      const result = await client.from("nextway_messaging_events")
+        .select("id,workspace_id,lead_id,provider,provider_event_key,event_type,occurred_at,received_at,normalized_payload")
+        .in("lead_id", leadIds)
+        .order("occurred_at", { ascending: false })
+        .limit(500);
+      if (result.error) throw result.error;
+      events = result.data || [];
+    }
+
+    const eventsByLead = new Map();
+    events.forEach(event => {
+      if (!eventsByLead.has(event.lead_id)) eventsByLead.set(event.lead_id, []);
+      eventsByLead.get(event.lead_id).push(event);
+    });
+
     const activityByLead = new Map();
     activities.forEach(activity => {
       if (!activityByLead.has(activity.lead_id)) activityByLead.set(activity.lead_id, []);
@@ -68,12 +85,14 @@
         lead_id: row.lead_id,
         workspace_id: lead && lead.workspace_id || null,
         lead_name: lead && lead.display_name || "Lead senza nome",
+        lead_owner_profile_id: lead && lead.owner_profile_id || null,
         channel: row.channel || "manual",
         objective: row.objective || "non specificato",
         conversation_status: row.status || "non specificato",
         eligibility: eligibility.eligible ? "candidate" : "excluded",
         reason: eligibility.reason,
         activities: activityByLead.get(row.lead_id) || [],
+        events: eventsByLead.get(row.lead_id) || [],
         dispatch_enabled: false,
         persisted: false
       };
