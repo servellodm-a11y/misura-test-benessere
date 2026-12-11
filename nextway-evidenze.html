@@ -80,7 +80,7 @@ function safeFeedUrl(value){
  try{
   const u=new URL(value);
   const host=u.hostname.toLowerCase();
-  const ipLiteral=/^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(host)||host.includes(':');
+  const ipLiteral=/^(?:\d{1,3}\\.){3}\d{1,3}$/.test(host)||host.includes(':');
   const blockedSuffix=['.localhost','.local','.internal','.test','.invalid','.example','.onion'];
   if(u.protocol!=='https:'||u.username||u.password||u.port&&u.port!=='443'||ipLiteral||!host.includes('.')||blockedSuffix.some(s=>host.endsWith(s))||host==='localhost')return null;
   return u.href;
@@ -100,7 +100,7 @@ function feedItemUrl(item){
 function plainFeedText(value){
  const parsed=new DOMParser().parseFromString(String(value||''),'text/html');
  parsed.querySelectorAll('script,style,noscript,iframe,object').forEach(x=>x.remove());
- return (parsed.body.textContent||'').replace(/\\s+/g,' ').trim().slice(0,3000);
+ return (parsed.body.textContent||'').replace(/\s+/g,' ').trim().slice(0,3000);
 }
 function parsePublicFeed(xmlText,feedUrl){
  const doc=new DOMParser().parseFromString(xmlText,'application/xml');
@@ -126,7 +126,7 @@ async function readFeedLimited(url){
   const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9'}});
   if(!response.ok)throw new Error('Il feed ha risposto con HTTP '+response.status+'.');
   const type=(response.headers.get('content-type')||'').toLowerCase();
-  if(type&&!/(xml|rss|atom|text\\/plain)/.test(type))throw new Error('La fonte non ha restituito un tipo di contenuto XML/RSS.');
+  if(type&&!/(xml|rss|atom|text\/plain)/.test(type))throw new Error('La fonte non ha restituito un tipo di contenuto XML/RSS.');
   const declared=Number(response.headers.get('content-length')||0);
   if(declared>1_048_576)throw new Error('Il feed supera il limite di 1 MB.');
   if(!response.body)throw new Error('Risposta del feed vuota.');
