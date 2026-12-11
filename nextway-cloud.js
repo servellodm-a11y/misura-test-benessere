@@ -45,7 +45,9 @@ function init(){
  let client=null,clientConfig='',session=null,authListenerBound=false;
  const publicConfig=window.NEXTWAY_PUBLIC_CONFIG||{};
  const host=String(window.location.hostname||'').toLowerCase();
- const isIsolatedPreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
+ const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
+ const isNetlifyDeployPreview=/^deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(host);
+ const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview;
  try{
   const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)||'{}');
   $('nw-url').value=isIsolatedPreview?(publicConfig.environment==='preview'?publicConfig.supabaseUrl:''):(cfg.url||publicConfig.supabaseUrl||'');
