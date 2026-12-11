@@ -46,7 +46,7 @@ function init(){
  const publicConfig=window.NEXTWAY_PUBLIC_CONFIG||{};
  const host=String(window.location.hostname||'').toLowerCase();
  const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
- const isNetlifyDeployPreview=/^deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(host);
+ const isNetlifyDeployPreview=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(host);
  const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview;
  try{
   const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)||'{}');
@@ -287,7 +287,7 @@ async function getLeadForConflict(cloudId){
   const email=String(request?.email||'').trim().toLowerCase();
   const phone=String(request?.phone||'').trim();
   if(fullName.length<2||fullName.length>160)throw new Error('Inserisci nome e cognome (2-160 caratteri).');
-  if(email.length>254||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))throw new Error('Indirizzo email non valido.');
+  if(email.length>254||!/^[^\\s@]+@[^\\s@]+\.[^\\s@]+$/.test(email))throw new Error('Indirizzo email non valido.');
   if(phone.length>40)throw new Error('Numero di telefono troppo lungo.');
   const {c}=await active();
   const {data:requestId,error}=await c.rpc('nextway_create_lead_conversion_request',{
