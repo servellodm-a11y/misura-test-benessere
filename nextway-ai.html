@@ -404,8 +404,7 @@ if(reviewRows.length){
    x.local_dirty=true;
    x.updated=new Date().toISOString();
   });
-  try{
-   let result;try{result=persist({redraw:false})}catch(error){
+  let result;try{result=persist({redraw:false})}catch(error){
    let storageRestored=true;try{const current=localStorage.getItem(archiveKey);if(current!==previousStoredArchive){if(previousStoredArchive===null)localStorage.removeItem(archiveKey);else localStorage.setItem(archiveKey,previousStoredArchive)}}catch(restoreStorageError){storageRestored=false}
    try{data=JSON.parse(previousArchive)}catch(restoreError){feedback.textContent='ERRORE CRITICO: salvataggio non verificato e ripristino in memoria non riuscito. Non ricaricare la pagina; contatta l’assistenza.';return;}
    draw();const errorFeedback=document.getElementById('nw-review-feedback');if(errorFeedback)errorFeedback.textContent='SALVATAGGIO NON RIUSCITO: '+(error?.message||'errore di archiviazione')+'. '+(storageRestored?'I valori precedenti sono stati ripristinati.':'ATTENZIONE: non è stato possibile ripristinare l’archivio precedente; non ricaricare la pagina e richiedi assistenza.');return;
