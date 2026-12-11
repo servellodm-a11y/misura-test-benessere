@@ -54,9 +54,9 @@ assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
 assert.ok(cloud.includes('const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview'));
 assert.ok(cloud.includes('const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)'), 'La Preview deve ignorare la configurazione salvata nel localStorage.');
 assert.match(cloud, /publicConfig\.environment!=='preview'/);
-assert.match(cloud, /nw-url'\\)\.readOnly=true/);
-assert.match(cloud, /nw-key'\\)\.readOnly=true/);
-assert.match(cloud, /nw-config'\\)\.disabled=true/);
+assert.ok(cloud.includes("$('nw-url').readOnly=true"), 'La URL Supabase deve essere bloccata in Preview.');
+assert.ok(cloud.includes("$('nw-key').readOnly=true"), 'La chiave Supabase deve essere bloccata in Preview.');
+assert.ok(cloud.includes("$('nw-config').disabled=true"), 'La configurazione deve essere disabilitata in Preview.');
 for (const [pageName, page] of [['Ricerca Lead', search], ['Motore multi-ricerca', multiSearch]]) {
   assert.ok(page.indexOf('/nextway-public-config.js') >= 0 && page.indexOf('/nextway-public-config.js') < page.indexOf('/nextway-cloud.js'),
     pageName + ' deve caricare la configurazione runtime prima del client cloud.');
