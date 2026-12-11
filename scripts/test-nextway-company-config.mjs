@@ -940,6 +940,11 @@ console.log('NEXTWAY search history persistence contract: PASS');
 assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #98 Netlify preview host.');
 assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
+assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
+assert.ok(archiveHtml.includes("Questa è una dimostrazione isolata di NEXTWAY."), 'Demo mode must replace account and archive instructions with a demo-specific notice.');
+assert.ok(archiveHtml.includes("url:''"), 'The fictional demo lead must not contain a navigable source URL.');
+assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio'"), 'Demo lead source must be presented as fictional text, not as a real source link.');
+
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
 assert.ok(fs.readFileSync('nextway-cloud.js', 'utf8').includes("get('nextway_demo')==='1'"), 'Cloud authentication and synchronization must be bypassed in the isolated demo mode.');
 
