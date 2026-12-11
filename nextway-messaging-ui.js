@@ -75,6 +75,7 @@
           <p class="nwm-muted">Solo la modalità manuale è attiva: prepara bozze senza trasmetterle. Gmail in sola lettura richiederà in futuro una connessione OAuth esplicita. Nessun account è collegato.</p>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
+        <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
         <div class="nwm-grid">
           <label>Conversazione / Lead idoneo
             <select id="nwm-candidate"><option value="">Carica prima le conversazioni</option></select>
@@ -197,11 +198,49 @@
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
     }
+    function renderExcluded(excludedRecords){
+      const target=$("nwm-excluded");target.replaceChildren();
+      if(!excludedRecords.length){target.textContent="Nessuna conversazione esclusa.";return;}
+      const labels={
+        lead_relation_missing:"Collegamento al Lead mancante",
+        lead_id_mismatch:"Identificativo del Lead non coerente",
+        workspace_missing:"Lead non associato a un workspace",
+        conversation_not_active:"Conversazione non attiva",
+        lead_archived:"Lead archiviato",
+        lead_status_excluded:"Stato del Lead escluso dal flusso",
+        identity_not_confirmed:"Identità del Lead non confermata",
+        crm_category_not_confirmed:"Categoria CRM non confermata",
+        lead_not_verified:"Lead non ancora verificato",
+        manual_review_missing:"Revisione manuale non completata"
+      };
+      const actions={
+        lead_relation_missing:"Verificare il collegamento tra conversazione e Lead nel CRM.",
+        lead_id_mismatch:"Verificare che conversazione e Lead abbiano lo stesso identificativo.",
+        workspace_missing:"Verificare l'associazione del Lead al workspace corretto.",
+        conversation_not_active:"La conversazione deve risultare aperta o in lavorazione.",
+        lead_archived:"Il Lead archiviato non viene proposto per il contatto.",
+        lead_status_excluded:"Controllare lo stato CRM; non riattivarlo senza una valutazione umana.",
+        identity_not_confirmed:"Completare la verifica dell'identità nel CRM, se supportata da evidenze.",
+        crm_category_not_confirmed:"Confermare una categoria CRM ammessa, se corretta.",
+        lead_not_verified:"Completare la verifica del Lead prima di valutarne il contatto.",
+        manual_review_missing:"Completare la revisione manuale del Lead prima di valutarne il contatto."
+      };
+      excludedRecords.forEach(record=>{
+        const row=document.createElement("article");row.className="nwm-row";
+        const heading=document.createElement("strong");heading.textContent=String(record.lead_name||"Lead senza nome")+" · "+String(record.objective||"obiettivo non specificato");
+        const reason=document.createElement("p");reason.style.cssText="margin:5px 0";reason.textContent="Motivo: "+(labels[record.reason]||"Criterio di idoneità non soddisfatto ("+String(record.reason||"non specificato")+")");
+        const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Conversazione: "+String(record.conversation_status||"stato non specificato")+" · Canale: "+String(record.channel||"non specificato");
+        const action=document.createElement("p");action.className="nwm-muted";action.textContent="Verifica suggerita: "+(actions[record.reason]||"Controllare i dati CRM e la motivazione tecnica prima di intervenire.");
+        row.append(heading,reason,detail,action);target.append(row);
+      });
+    }
     async function refresh(){
       $("nwm-refresh").disabled=true;$("nwm-candidate").disabled=true;setStatus("Lettura CRM e caricamento della coda…");
       try{
         const {c}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
-        const snapshot=await crm.loadSnapshot(c,100);records=snapshot.records.filter(record=>record.eligibility==="candidate");
+        const snapshot=await crm.loadSnapshot(c,100);records=snapshot.records;
+        renderExcluded(records.filter(record=>record.eligibility==="excluded"));
+        records=records.filter(record=>record.eligibility==="candidate");
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
