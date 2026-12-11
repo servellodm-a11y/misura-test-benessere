@@ -105,7 +105,7 @@ $('save').addEventListener('click',async()=>{
  const button=$('save');button.disabled=true;
  try{const result=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();if(result.error)throw result.error;$('sourceLabel').value='';$('sourceUrl').value='';$('publishedAt').value='';$('excerpt').value='';$('relevance').value='';$('confidence').value='unreviewed';status('Evidenza salvata in revisione. Non è ancora utilizzabile dal Setter.');await loadEvidence()}catch(error){status('Salvataggio non riuscito: '+error.message)}finally{button.disabled=false}
 });
-boot();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
 </script>
 </body></html>
