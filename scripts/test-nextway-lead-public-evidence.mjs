@@ -38,7 +38,7 @@ assert.match(page, /restoreLeadSelection\(\);[\s\S]*?await loadEvidence\(\)/);
 assert.match(page, /rememberLeadSelection\(\);clearFeedPreview\([\s\S]*?loadEvidence\(\)/);
 assert.match(page, /DOMContentLoaded/);
 assert.match(page, /non effettua scraping né chiamate AI/i);
-assert.match(page, /id="importFeed"/);
+assert.doesNotMatch(page, /id="importFeed"/);
 assert.match(page, /function safeFeedUrl/);
 assert.match(page, /u\.protocol!=='https:'/);
 assert.match(page, /u\.username\|\|u\.password/);
