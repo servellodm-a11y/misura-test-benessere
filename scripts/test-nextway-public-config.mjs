@@ -51,7 +51,7 @@ assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabas
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
 assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
-assert.match(cloud, /const isIsolatedPreview=isCloudflarePreview\\|\\|isNetlifyDeployPreview/);
+assert.ok(cloud.includes('const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview'));
 assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\.parse\\(localStorage\.getItem\\(CFG\\)/);
 assert.match(cloud, /publicConfig\.environment!=='preview'/);
 assert.match(cloud, /nw-url'\\)\.readOnly=true/);
