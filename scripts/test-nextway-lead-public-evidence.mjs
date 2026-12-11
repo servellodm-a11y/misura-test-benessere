@@ -61,7 +61,6 @@ assert.match(setter, /\.eq\("review_status", "verified"\)/);
 assert.match(setter, /verified_public_evidence: verifiedPublicEvidence/);
 assert.match(setter, /Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale/);
 
-console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, human review, Setter verified-only context, health-safety guardrails).");
 
 assert.match(page, /id="previewFeed"/);
 assert.match(page, /id="feedPreview"/);
@@ -75,3 +74,5 @@ assert.match(page, /Importato 1 contenuto/);
 assert.match(page, /slice\(0,10\)/);
 assert.doesNotMatch(page, /id="importFeed"/);
 assert.doesNotMatch(page, /async function importPublicFeed\(\)/);
+
+console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, review, Setter guardrails, RSS preview and single-item import).");
