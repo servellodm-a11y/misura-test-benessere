@@ -38,7 +38,7 @@
     (record.activities || []).forEach(item => {
       const details = String(item.details || "");
       const channelMatch = details.match(/Canale: ([^ ·]+)/);
-      const directionMatch = details.match(/Direzione: ([^ ·\\]]+)/);
+      const directionMatch = details.match(/Direzione: ([^ ·\]]+)/);
       entries.push({
         id: item.id, lead_id: item.lead_id, at: item.occurred_at || item.created_at,
         channel: channelMatch ? channelMatch[1] : (item.activity_type === "call" ? "telephone" : item.activity_type === "email" ? "email" : "manual"),
