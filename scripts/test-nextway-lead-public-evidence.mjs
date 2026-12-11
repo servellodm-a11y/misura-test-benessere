@@ -22,6 +22,7 @@ assert.match(migration, /sensitive_data_excluded IS TRUE/);
 assert.match(page, /review_status:'verified'/);
 assert.match(page, /source_url/);
 assert.match(page, /nextway_list_accessible_workspaces/);
+assert.match(page, /DOMContentLoaded/);
 assert.match(page, /nessuna ricerca o chiamata AI/i);
 assert.match(crm, /nextway-evidenze\.html/);
 
