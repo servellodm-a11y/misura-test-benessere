@@ -65,7 +65,7 @@ CREATE OR REPLACE FUNCTION public.nextway_reset_lead_evidence_review()
 RETURNS trigger
 LANGUAGE plpgsql
 SET search_path = pg_catalog, public
-AS $
+AS $fn$
 BEGIN
   IF ROW(
       NEW.source_type, NEW.source_url, NEW.source_label, NEW.published_at,
@@ -83,7 +83,7 @@ BEGIN
   NEW.updated_at := now();
   RETURN NEW;
 END;
-$;
+$fn$;
 
 REVOKE ALL ON FUNCTION public.nextway_reset_lead_evidence_review() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.nextway_reset_lead_evidence_review() TO authenticated, service_role;
