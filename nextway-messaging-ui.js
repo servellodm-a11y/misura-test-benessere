@@ -43,8 +43,10 @@
     if(!root.document||document.getElementById("nw-messaging-workflow"))return;
     const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence,adaptersApi=root.NEXTWAYMessagingAdapters;
     const anchor=document.querySelector(".layout")||document.querySelector("main")||document.body;
-    if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!anchor)return;
-    const registry=adaptersApi.createRegistry();\n    const panel=document.createElement("section");panel.id="nw-messaging-workflow";
+    if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!gmailApi||!anchor)return;
+    const registry=adaptersApi.createRegistry();
+    const gmailApi=root.NEXTWAYMessagingGmailReadOnly;
+    const panel=document.createElement("section");panel.id="nw-messaging-workflow";
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
     panel.innerHTML = `
       <style>
@@ -115,7 +117,7 @@
       </div>
       <div class="nwm-card"><h3 style="margin:0 0 6px">4. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
     `;
-    anchor.insertAdjacentElement("afterend",panel);\n    renderProviderStatus();
+    anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
@@ -126,10 +128,11 @@
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
         title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.";
+        detail.textContent=item.channel==="email"?"Sola lettura predisposta; OAuth non collegato. Scope previsto: gmail.readonly.":item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.";
         row.append(title,detail);target.append(row);
       });
     }
+    renderProviderStatus();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     function renderQueue(snapshot){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs:[];
