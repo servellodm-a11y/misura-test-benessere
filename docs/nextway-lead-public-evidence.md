@@ -30,7 +30,7 @@ Non sono previsti tipi di segnale per diagnosi, sintomi o condizioni di salute. 
 
 ## Revisione e Setter
 
-Un record appena inserito è sempre `pending`. Un membro autorizzato del workspace deve controllare la fonte e confermarlo. L'AI Setter recupera soltanto record `verified`, fino a 8 evidenze recenti, e deve:
+Un record appena inserito è sempre `pending`. Un membro autorizzato del workspace deve controllare la fonte, attestare esplicitamente che l'estratto non contiene dati sanitari personali o altre informazioni sensibili e poi confermarlo. Il database rifiuta la verifica se manca questa attestazione. L'AI Setter recupera soltanto record `verified`, fino a 8 evidenze recenti, e deve:
 - riferirsi solo a dettagli effettivamente documentati;
 - non inferire bisogni o intenzioni da un commento su un argomento;
 - non usare condizioni di salute o vulnerabilità come leva commerciale;
