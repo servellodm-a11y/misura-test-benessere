@@ -32,7 +32,7 @@ assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supab
 
 assert.match(config, /isCloudflarePreview=host\.endsWith\\('\.misura-test-benessere\.pages\.dev'\\)/);
 assert.match(config, /environment:'preview'/);
-assert.match(config, /isNetlifyDeployPreview=\\/\\^deploy-preview-/);
+assert.ok(config.includes('isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(config, /environment:'production'/);
 function resolveRuntimeConfig(hostname) {
   const context = { window: { location: { hostname } } };
@@ -50,7 +50,7 @@ assert.equal(productionConfig.environment, 'production');
 assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
-assert.match(cloud, /const isNetlifyDeployPreview=\\/\\^deploy-preview-/);
+assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(cloud, /const isIsolatedPreview=isCloudflarePreview\\|\\|isNetlifyDeployPreview/);
 assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\.parse\\(localStorage\.getItem\\(CFG\\)/);
 assert.match(cloud, /publicConfig\.environment!=='preview'/);
