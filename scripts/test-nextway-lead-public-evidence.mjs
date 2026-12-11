@@ -25,7 +25,7 @@ assert.match(page, /review_status:'verified'/);
 assert.match(page, /source_url/);
 assert.match(page, /nextway_list_accessible_workspaces/);
 assert.match(page, /DOMContentLoaded/);
-assert.match(page, /nessuna ricerca o chiamata AI/i);
+assert.match(page, /non effettua scraping né chiamate AI/i);
 assert.match(page, /id="importFeed"/);
 assert.match(page, /function safeFeedUrl/);
 assert.match(page, /u\.protocol!=='https:'/);
