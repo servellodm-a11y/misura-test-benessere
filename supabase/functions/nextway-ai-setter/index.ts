@@ -380,8 +380,7 @@ Deno.serve(async (req) => {
     // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
     const technicalTestLead = lead.is_test === true || (
       String(lead.source_name || "").trim().toUpperCase() === "TEST TECNICO NEXTWAY" &&
-      String(lead.source_url || "").trim() === "https://example.com/nextway-test" &&
-      String(lead.public_evidence || "").includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")
+      String(lead.source_url || "").trim() === "https://example.com/nextway-test"
     );
     if (technicalTestLead) {
       return respond({ error: "Record tecnico di test: escluso dalla generazione AI. Nessuna chiamata o prenotazione è stata avviata." }, 409, responseOrigin);
