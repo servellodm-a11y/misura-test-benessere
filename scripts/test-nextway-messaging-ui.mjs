@@ -69,5 +69,6 @@ assert.match(uiSource, /Registra un'interazione o una chiamata/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
+assert.match(uiSource, /queueSnapshot\(\{workspace_id:record\.workspace_id,lead_id:record\.lead_id\}\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
 console.log("NEXTWAY messaging UI contract: PASS (25 assertions)");
