@@ -12,6 +12,7 @@ assert.match(migration, /CREATE TABLE public\.nextway_lead_public_evidence/i);
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
 assert.match(migration, /GRANT SELECT ON TABLE public\.nextway_lead_public_evidence TO service_role/i);
 assert.match(migration, /CREATE OR REPLACE FUNCTION public\.nextway_reset_lead_evidence_review/i);
+assert.match(migration, /AS \$\$[\s\S]*?END;\s*\$\$;/i);
 assert.match(migration, /IF ROW\([\s\S]*?IS DISTINCT FROM ROW\([\s\S]*?NEW\.review_status := 'pending'/i);
 assert.match(migration, /review_status IN \('verified','rejected'\).*reviewed_by IS NOT NULL/s);
 assert.match(migration, /review_status IN \('verified','rejected'\) AND reviewed_by = \(SELECT auth\.uid\(\)\)/i);
