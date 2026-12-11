@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import "../nextway-messaging.js";
 import "../nextway-messaging-persistence.js";
-import "../nextway-messaging-ui.js";
+import "../nextway-messaging-adapters.js";\nimport "../nextway-messaging-ui.js";
 
 const now = "2026-12-10T10:00:00.000Z";
 const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYMessaging, {
@@ -17,6 +17,17 @@ const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYM
   follow_ups: ["Follow-up 1", "", "Follow-up 3"],
   sequence_key: "ui-sequence-1"
 });
+
+const registry = globalThis.NEXTWAYMessagingAdapters.createRegistry();
+const statuses = globalThis.NEXTWAYMessagingUI.providerStatus(registry);
+assert.equal(statuses.length, 7);
+assert.equal(statuses.find(item => item.channel === "manual").available, true);
+assert.equal(statuses.find(item => item.channel === "manual").can_send, false);
+assert.equal(statuses.find(item => item.channel === "email").available, false);
+assert.equal(statuses.find(item => item.channel === "email").implemented, false);
+assert.equal(statuses.find(item => item.channel === "whatsapp").available, false);
+assert.equal(statuses.find(item => item.channel === "linkedin").available, false);
+assert.ok(statuses.every(item => item.can_send === false));
 
 assert.equal(plan.accepted, true);
 assert.equal(plan.jobs.length, 3);
@@ -62,4 +73,4 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
-console.log("NEXTWAY messaging UI contract: PASS (19 assertions)");
+console.log("NEXTWAY messaging UI contract: PASS (26 assertions)");
