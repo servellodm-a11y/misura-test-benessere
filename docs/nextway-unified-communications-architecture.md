@@ -63,9 +63,9 @@ Il canale `manual` resta sempre disponibile come modalità di ripiego: NEXTWAY p
 ### Fase A — fondazioni senza provider
 - definire il modello comune di conversazione e messaggio;
 - definire il registro degli adapter e le capacità dichiarate;
-- implementare un adapter manuale/mock che non effettua chiamate di rete;
-- testare blocchi, idempotenza, deduplicazione eventi e arresto sequenze;
-- mantenere il dispatcher globale disabilitato.
+- implementato `nextway-messaging-adapters.js` con registro provider e adapter manuale/mock senza chiamate di rete;
+- aggiunto `scripts/test-nextway-messaging-adapters.mjs` per verificare preparazione bozze, eventi manuali non verificati e blocco dell'invio;
+- mantenere il dispatcher globale disabilitato (vincolo verificato da test dedicati).
 
 ### Fase B — Gmail in sola lettura
 - verificare i requisiti OAuth e gli scope minimi;
