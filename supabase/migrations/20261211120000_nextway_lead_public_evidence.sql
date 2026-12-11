@@ -49,8 +49,8 @@ CREATE TABLE public.nextway_lead_public_evidence (
     CHECK (review_status <> 'verified' OR sensitive_data_excluded IS TRUE),
   CONSTRAINT nextway_lead_public_evidence_review_check
     CHECK (
-      (review_status = 'verified' AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
-      OR (review_status <> 'verified' AND reviewed_by IS NULL AND reviewed_at IS NULL)
+      (review_status IN ('verified','rejected') AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
+      OR (review_status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
     )
 );
 
@@ -152,8 +152,8 @@ CREATE POLICY nextway_lead_public_evidence_workspace_update
       )
     )
     AND (
-      (review_status = 'verified' AND reviewed_by = (SELECT auth.uid()) AND reviewed_at IS NOT NULL)
-      OR (review_status <> 'verified' AND reviewed_by IS NULL AND reviewed_at IS NULL)
+      (review_status IN ('verified','rejected') AND reviewed_by = (SELECT auth.uid()) AND reviewed_at IS NOT NULL)
+      OR (review_status = 'pending' AND reviewed_by IS NULL AND reviewed_at IS NULL)
     )
     AND (review_status <> 'verified' OR sensitive_data_excluded IS TRUE)
   );
