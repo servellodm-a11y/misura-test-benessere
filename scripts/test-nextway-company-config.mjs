@@ -937,7 +937,7 @@ assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
 
 console.log('NEXTWAY search history persistence contract: PASS');
 
-assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #98 Netlify preview host.');
+assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #99 Netlify preview host.');
 assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
 assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
@@ -949,8 +949,23 @@ assert.ok(archiveHtml.includes("recordsWithUrl.length-new Set(recordsWithUrl.map
 assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio'"), 'Demo lead source must be presented as fictional text, not as a real source link.');
 
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
-assert.ok(fs.readFileSync('nextway-cloud.js', 'utf8').includes("get('nextway_demo')==='1'"), 'Cloud authentication and synchronization must be bypassed in the isolated demo mode.');
+const cloudSource=fs.readFileSync('nextway-cloud.js', 'utf8');
+assert.ok(cloudSource.includes("get('nextway_demo')==='1'")&&cloudSource.includes("location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app'"), 'Cloud authentication and synchronization must be bypassed only on the PR #99 preview in demo mode.');
+assert.ok(archiveHtml.includes("url:'https://example.invalid/profilo/martina-rossi-277082236'")===false, 'The fictional source URL must remain in metadata, not in the primary Lead URL.');
 
+const contactValidationContext={
+ readProspectMetadata:lead=>lead.demoMetadata||{},
+ mergeLeadPublicContactSets:(...sets)=>{const result={emails:[],phones:[],whatsapp:[],socials:[]};for(const set of sets){if(!set||typeof set!=='object')continue;for(const key of Object.keys(result)){if(Array.isArray(set[key]))result[key].push(...set[key]);}}return result;},
+ safeHttpUrl:value=>{try{const url=new URL(String(value));return ['http:','https:'].includes(url.protocol)?url.href:'';}catch{return '';}},
+ URL
+};
+const contactsStart=archiveHtml.indexOf('function getLeadPublicContacts(lead)');
+const contactsEnd=archiveHtml.indexOf('function renderLeadSources(lead)',contactsStart);
+assert.ok(contactsStart>=0&&contactsEnd>contactsStart,'Public contact validation helper must be available for isolated regression testing.');
+vm.runInNewContext(archiveHtml.slice(contactsStart,contactsEnd)+';this.getLeadPublicContacts=getLeadPublicContacts;',contactValidationContext);
+const contactValidationLead={public_contacts:{emails:[],phones:['277082236','+39 333 123 4567'],whatsapp:[],socials:[]},demoMetadata:{sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236'}]}};
+const validatedContacts=contactValidationContext.getLeadPublicContacts(contactValidationLead);
+assert.deepEqual([...validatedContacts.phones],['+39 333 123 4567'],'A numeric identifier embedded in a source URL must never be treated as a phone number.');
 assert.ok(archiveHtml.includes("identity_status:'Identità confermata · dato fittizio'"), 'Demo lead identity status must match the verified identity displayed in the card.');
 assert.ok(archiveHtml.includes("segment:'health_wellness'"), 'Demo lead prospect segment must match the wellness professional category.');
 assert.ok(archiveHtml.includes("priority:'Verifica alta'"), 'Demo lead verification priority must match its high documentary quality.');
