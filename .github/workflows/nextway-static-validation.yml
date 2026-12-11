@@ -286,7 +286,9 @@ jobs:
         run: node scripts/test-nextway-setter-knowledge-context.mjs
       - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
         run: node scripts/test-nextway-ai-budget-guard.mjs
-      - name: Validate NEXTWAY public Lead evidence archive and Setter context\n        run: node scripts/test-nextway-lead-public-evidence.mjs\n      - name: Validate NEXTWAY AI Setter upstream error handling
+      - name: Validate NEXTWAY public Lead evidence archive and Setter context
+        run: node scripts/test-nextway-lead-public-evidence.mjs
+      - name: Validate NEXTWAY AI Setter upstream error handling
         run: node scripts/test-nextway-setter-upstream-errors.mjs
       - name: Validate NEXTWAY platform admin UI contract
         run: node scripts/test-nextway-admin-ui.mjs
