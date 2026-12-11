@@ -11,6 +11,7 @@ assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
 assert.match(migration, /nextway_has_workspace_access/i);
 assert.match(migration, /review_status IN \('pending','verified','rejected'\)/);
 assert.match(migration, /created_by = \(SELECT auth\.uid\(\)\)/i);
+assert.match(migration, /reviewed_by = \\(SELECT auth\\.uid\\(\\)\\)/i);
 assert.match(migration, /health conditions, symptoms, diagnoses/i);
 assert.doesNotMatch(migration, /CREATE POLICY[\s\S]*?TO anon/i);
 
