@@ -936,3 +936,8 @@ assert.ok(searchHtml.includes("'esito_commerciale'"));
 assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
 
 console.log('NEXTWAY search history persistence contract: PASS');
+
+assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #98 Netlify preview host.');
+assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
+assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
+assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
