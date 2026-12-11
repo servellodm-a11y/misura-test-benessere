@@ -24,13 +24,15 @@ assert.equal(manual.connectivityStatus().connected, false);
 const draft = manual.prepareOutbound({
   workspace_id: "workspace-fixture",
   lead_id: "lead-fixture",
-  channel: "manual",
+  channel: "whatsapp",
   body: "Messaggio sintetico non inviato.",
   idempotency_key: "fixture:manual:1",
   provider_dispatch_enabled: false
 });
 assert.equal(draft.accepted, true);
 assert.equal(draft.status, "draft_ready_for_operator");
+assert.equal(draft.provider, "manual");
+assert.equal(draft.channel, "whatsapp");
 assert.equal(draft.dispatch_attempted, false);
 assert.equal(draft.sent, false);
 assert.equal(draft.delivered, false);
@@ -38,7 +40,7 @@ assert.equal(draft.provider_dispatch_enabled, false);
 assert.equal(draft.body, "Messaggio sintetico non inviato.");
 
 assert.throws(() => manual.prepareOutbound({
-  workspace_id: "workspace-fixture", lead_id: "lead-fixture", channel: "email",
+  workspace_id: "workspace-fixture", lead_id: "lead-fixture", channel: "carrier_pigeon",
   body: "No", idempotency_key: "x", provider_dispatch_enabled: false
 }), /manual_adapter_channel_mismatch/);
 assert.throws(() => manual.prepareOutbound({
@@ -54,11 +56,15 @@ const inbound = manual.normalizeInbound({
   workspace_id: "workspace-fixture",
   lead_id: "lead-fixture",
   event_key: "operator-entry-1",
+  channel: "whatsapp",
+  event_type: "reply",
   body: "Risposta inserita manualmente per collaudo.",
   occurred_at: "2026-12-11T10:00:00.000Z"
 });
 assert.equal(inbound.provider, "manual");
 assert.equal(inbound.direction, "inbound");
+assert.equal(inbound.channel, "whatsapp");
+assert.equal(inbound.event_type, "reply");
 assert.equal(inbound.provider_verified, false);
 assert.equal(inbound.webhook_verified, false);
 assert.equal(inbound.verification_status, "operator_entered");
@@ -74,4 +80,4 @@ const source = await readFile(new URL("../nextway-messaging-adapters.js", import
 assert.doesNotMatch(source, /fetch\s*\(|XMLHttpRequest|WebSocket|https?:\/\//);
 assert.doesNotMatch(source, /process\.env|localStorage|sessionStorage/);
 
-console.log("NEXTWAY messaging adapters: PASS (32 assertions)");
+console.log("NEXTWAY messaging adapters: PASS (36 assertions)");
