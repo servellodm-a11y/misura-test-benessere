@@ -166,26 +166,11 @@
     function renderHistory(record, snapshot){
       const target=$("nwm-history");target.replaceChildren();
       if(!record){target.textContent="Seleziona un Lead per consultare lo storico.";return;}
-      const entries=[];
-      (record.activities||[]).forEach(item=>{
-        const details=String(item.details||"");
-        const channelMatch=details.match(/Canale: ([^ ·]+)/);
-        const directionMatch=details.match(/Direzione: ([^ ·]+)/);
-        entries.push({at:item.occurred_at||item.created_at,channel:channelMatch?channelMatch[1]:(item.activity_type==="call"?"telephone":item.activity_type==="email"?"email":"manual"),
-          direction:directionMatch?directionMatch[1]:"note",title:item.subject||item.activity_type,body:details.replace(/^\[Inserimento manuale[^\]]*\]\s*/,""),
-          status:"Inserimento manuale · non verificato",source:"activity"});
+      const entries=crm.buildTimeline(record,snapshot&&snapshot.jobs,{
+        channel:$("nwm-history-channel").value,direction:$("nwm-history-direction").value
       });
-      (record.events||[]).forEach(item=>entries.push({at:item.occurred_at,channel:item.provider==="manual"?"manual":item.provider,
-        direction:"inbound",title:"Evento: "+String(item.event_type||"evento"),body:"Evento registrato senza contenuto del messaggio.",
-        status:"Inserimento manuale · non verificato",source:"event"}));
-      (snapshot&&snapshot.jobs||[]).filter(job=>job.lead_id===record.lead_id).forEach(job=>entries.push({at:job.scheduled_at,channel:job.channel,
-        direction:"outbound",title:"Messaggio in coda",body:String(job.body||""),status:job.status==="scheduled"?"Programmato · non inviato":String(job.status||"stato non disponibile"),source:"job"}));
-      entries.sort((a,b)=>Date.parse(b.at||0)-Date.parse(a.at||0));
-      const channelFilter=$("nwm-history-channel").value,directionFilter=$("nwm-history-direction").value;
-      const filtered=entries.filter(item=>(channelFilter==="all"||item.channel===channelFilter)&&
-        (directionFilter==="all"||item.direction===directionFilter));
-      if(!filtered.length){target.textContent="Nessuna voce corrisponde ai filtri selezionati.";return;}
-      filtered.forEach(item=>{
+      if(!entries.length){target.textContent="Nessuna voce corrisponde ai filtri selezionati.";return;}
+      entries.forEach(item=>{
         const row=document.createElement("article");row.className="nwm-row";
         const title=document.createElement("strong");title.textContent=String(item.title)+" · "+String(item.channel)+" · "+String(item.direction==="inbound"?"in entrata":item.direction==="outbound"?"in uscita":"nota");
         const date=document.createElement("p");date.className="nwm-muted";date.textContent=(item.at?new Date(item.at).toLocaleString("it-IT"):"Data non disponibile")+" · "+item.status;
