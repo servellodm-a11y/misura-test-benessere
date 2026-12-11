@@ -60,8 +60,11 @@ await store.recordInboundEvent({
   provider_event_key: "evt-1", event_type: "opt_out", occurred_at: "2026-12-10T09:01:00.000Z"
 });
 assert.equal(calls.at(-1).name, persistence.RPC.recordInboundEvent);
-await store.queueSnapshot({ workspace_id: "workspace-1" });
+await store.queueSnapshot({ workspace_id: "workspace-1", lead_id: "lead-1" });
 assert.equal(calls.at(-1).name, persistence.RPC.queueSnapshot);
+assert.equal(calls.at(-1).args.p_workspace_id, "workspace-1");
+assert.equal(calls.at(-1).args.p_lead_id, "lead-1");
+await assert.rejects(() => store.queueSnapshot({ workspace_id: "workspace-1" }), /lead_id_required/);
 
 assert.throws(() => persistence.validateAuthorization({ ...authorization, legal_basis: "" }), /legal_basis_required/);
 assert.throws(() => persistence.validateAuthorization({ ...authorization, status: "pending" }), /authorization_not_approved/);
