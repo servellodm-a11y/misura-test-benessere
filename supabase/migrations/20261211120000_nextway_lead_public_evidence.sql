@@ -67,8 +67,7 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog, public
 AS $
 BEGIN
-  IF OLD.review_status = 'verified'
-    AND ROW(
+  IF ROW(
       NEW.source_type, NEW.source_url, NEW.source_label, NEW.published_at,
       NEW.excerpt, NEW.signal_type, NEW.relevance_note, NEW.confidence
     ) IS DISTINCT FROM ROW(
