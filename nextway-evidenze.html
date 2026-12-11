@@ -19,8 +19,10 @@
 <h2>Importa contenuti da un feed pubblico</h2>
 <p class="muted">Se il sito del Lead pubblica un feed RSS/Atom leggibile dal browser, NEXTWAY può importare gli ultimi elementi senza servizi esterni o AI. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
 <div class="field"><label for="feedUrl">Indirizzo del feed RSS/Atom (HTTPS) *</label><input id="feedUrl" type="url" maxlength="2048" placeholder="https://esempio.it/feed/"></div>
-<div class="row"><button class="btn" id="importFeed" disabled>Leggi e importa fino a 10 contenuti</button><span class="small" id="feedStatus" role="status">Disponibile dopo il controllo accesso.</span></div>
-<p class="small">Funziona soltanto con feed pubblici che consentono la lettura cross-origin (CORS), senza login e senza redirect. Massimo 1 MB e 10 elementi. Se il sito blocca la lettura dal browser, usa l'inserimento manuale qui sotto. Nessun contenuto viene confermato automaticamente.</p>
+<div class="row"><button class="btn" id="previewFeed" disabled>Anteprima feed (senza salvare)</button><span class="small" id="feedStatus" role="status">Disponibile dopo il controllo accesso.</span></div>
+<div id="feedPreview" class="empty" aria-live="polite" style="margin-top:12px">L'anteprima non salva dati nell'archivio.</div>
+<div class="row" style="margin-top:10px"><button class="btn" id="importPreview" disabled>Importa 1 elemento selezionato</button><span class="small">Puoi importare un solo elemento per volta; resterà in revisione.</span></div>
+<p class="small">Funziona soltanto con feed pubblici che consentono la lettura cross-origin (CORS), senza login e senza redirect. Massimo 1 MB e 10 elementi mostrati in anteprima. La lettura non salva nulla. L'importazione richiede una selezione esplicita e crea un solo record pending.</p>
 </section>
 <section class="panel">
 <h2>Aggiungi un'evidenza</h2>
@@ -85,7 +87,7 @@ async function boot(){
    if(leads.data?.length){const group=document.createElement('optgroup');group.label=w.workspace_name||'Workspace';for(const lead of leads.data){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=w.workspace_id;group.append(option)}leadSelect.append(group)}
   }
   restoreLeadSelection();
-  $('save').disabled=false;$('refresh').disabled=false;$('importFeed').disabled=false;status('Accesso verificato. Nessuna chiamata AI è stata avviata.');
+  $('save').disabled=false;$('refresh').disabled=false;$('previewFeed').disabled=false;status('Accesso verificato. Nessuna chiamata AI è stata avviata.');
   await loadEvidence();
  }catch(error){status(error.message);$('save').disabled=true}
 }
@@ -155,27 +157,59 @@ async function readFeedLimited(url){
   throw error;
  }finally{clearTimeout(timeout)}
 }
-async function importPublicFeed(){
+let previewItems=[],previewLeadId=null,previewWorkspaceId=null;
+function clearFeedPreview(message='L\'anteprima non salva dati nell\'archivio.'){
+ previewItems=[];previewLeadId=null;previewWorkspaceId=null;
+ $('feedPreview').replaceChildren();$('feedPreview').className='empty';$('feedPreview').textContent=message;
+ $('importPreview').disabled=true;
+}
+async function previewPublicFeed(){
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],feedUrl=safeFeedUrl($('feedUrl').value.trim());
  if(!leadId||!option?.dataset.workspace){$('feedStatus').textContent='Seleziona prima un Lead.';return}
  if(!feedUrl){$('feedStatus').textContent='Inserisci un URL HTTPS pubblico valido, senza credenziali o porte personalizzate.';return}
- const button=$('importFeed');button.disabled=true;$('feedStatus').textContent='Lettura del feed in corso...';
+ const button=$('previewFeed');button.disabled=true;$('importPreview').disabled=true;$('feedStatus').textContent='Lettura del feed in corso: nessun dato verrà salvato...';
+ clearFeedPreview('Lettura del feed in corso...');
  try{
   const xml=await readFeedLimited(feedUrl);
   const parsed=parsePublicFeed(xml,feedUrl).sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0)).slice(0,10);
   if(!parsed.length)throw new Error('Nessun elemento utile trovato nel feed.');
-  const existing=await client.from('nextway_lead_public_evidence').select('source_url,source_label,published_at').eq('workspace_id',option.dataset.workspace).eq('lead_id',leadId).limit(500);
-  if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
-  const keys=new Set((existing.data||[]).map(x=>x.source_url?'url:'+x.source_url:'title:'+x.source_label+'|'+(x.published_at||'')));
-  const fresh=parsed.filter(x=>{const key=x.url?'url:'+x.url:'title:'+x.title+'|'+(x.publishedAt||'');if(keys.has(key))return false;keys.add(key);return true});
-  if(!fresh.length){$('feedStatus').textContent='Feed letto: nessun nuovo contenuto. Gli elementi risultano già archiviati.';return}
-  const payload=fresh.map(item=>({workspace_id:option.dataset.workspace,lead_id:leadId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title, published_at:item.publishedAt,excerpt:item.excerpt,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'}));
-  const saved=await client.from('nextway_lead_public_evidence').insert(payload).select('id');
-  if(saved.error)throw saved.error;
-  $('feedStatus').textContent='Importati '+saved.data.length+' nuovi contenuti. Sono tutti in revisione e non sono ancora utilizzabili dal Setter.';
-  await loadEvidence();
- }catch(error){$('feedStatus').textContent='Importazione non riuscita: '+error.message}
+  previewItems=parsed;previewLeadId=leadId;previewWorkspaceId=option.dataset.workspace;
+  const container=$('feedPreview');container.replaceChildren();container.className='';
+  container.append(node('p',parsed.length+' elementi mostrati. Selezionane uno solo per l’importazione.'));
+  parsed.forEach((item,index)=>{
+   const card=node('article',undefined,'item');
+   const label=node('label','');label.style.display='block';label.style.cursor='pointer';
+   const radio=node('input');radio.type='radio';radio.name='feedPreviewSelection';radio.value=String(index);radio.style.marginRight='8px';
+   radio.addEventListener('change',()=>{$('importPreview').disabled=!radio.checked});
+   label.append(radio,document.createTextNode(item.title));card.append(label);
+   if(item.publishedAt)card.append(node('p','Pubblicato: '+item.publishedAt.slice(0,10),'small'));
+   card.append(node('p',item.excerpt));
+   if(item.url){const a=node('a','Apri fonte originale');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
+   container.append(card);
+  });
+  $('feedStatus').textContent='Anteprima pronta. Nessun record è stato creato.';
+ }catch(error){clearFeedPreview('Anteprima non disponibile. Nessun record è stato creato.');$('feedStatus').textContent='Lettura non riuscita: '+error.message}
  finally{button.disabled=false}
+}
+async function importSelectedFeedItem(){
+ const selected=document.querySelector('input[name="feedPreviewSelection"]:checked');
+ const index=selected?Number(selected.value):-1;
+ const item=Number.isInteger(index)?previewItems[index]:null;
+ const leadId=$('lead').value,option=$('lead').selectedOptions[0];
+ if(!item||!leadId||leadId!==previewLeadId||option?.dataset.workspace!==previewWorkspaceId){$('feedStatus').textContent='Anteprima non più valida. Ripeti prima la lettura del feed.';clearFeedPreview('Anteprima scaduta. Rileggi il feed.');return}
+ const button=$('importPreview');button.disabled=true;$('feedStatus').textContent='Verifica duplicati e preparazione di un solo elemento...';
+ try{
+  const existing=await client.from('nextway_lead_public_evidence').select('source_url,source_label,published_at').eq('workspace_id',previewWorkspaceId).eq('lead_id',leadId).limit(500);
+  if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
+  const duplicate=(existing.data||[]).some(x=>item.url?x.source_url===item.url:(!x.source_url&&x.source_label===item.title&&(x.published_at||null)===(item.publishedAt||null)));
+  if(duplicate){$('feedStatus').textContent='Questo elemento risulta già archiviato. Nessun record creato.';button.disabled=false;return}
+  const payload={workspace_id:previewWorkspaceId,lead_id:leadId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title,published_at:item.publishedAt,excerpt:item.excerpt,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'};
+  const saved=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();
+  if(saved.error)throw saved.error;
+  $('feedStatus').textContent='Importato 1 contenuto. È in revisione e non è utilizzabile dal Setter.';
+  clearFeedPreview('Importazione completata. Per un altro elemento, esegui una nuova anteprima.');
+  await loadEvidence();
+ }catch(error){$('feedStatus').textContent='Importazione non riuscita: '+error.message;button.disabled=false}
 }
 async function loadEvidence(options={}){
  const manual=options.manual===true,refresh=$('refresh'),refreshStatus=$('refreshStatus'),list=$('evidenceList');
@@ -218,7 +252,7 @@ async function loadEvidence(options={}){
   if(manual){refresh.disabled=false;refresh.textContent='Aggiorna'}
  }
 }
-$('lead').addEventListener('change',()=>{rememberLeadSelection();loadEvidence()});$('refresh').addEventListener('click',()=>loadEvidence({manual:true}));$('importFeed').addEventListener('click',importPublicFeed);
+$('lead').addEventListener('change',()=>{rememberLeadSelection();clearFeedPreview('Lead modificato: esegui una nuova anteprima.');loadEvidence()});$('refresh').addEventListener('click',()=>loadEvidence({manual:true}));$('previewFeed').addEventListener('click',previewPublicFeed);$('importPreview').addEventListener('click',importSelectedFeedItem);
 $('save').addEventListener('click',async()=>{
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],label=$('sourceLabel').value.trim(),excerpt=$('excerpt').value.trim(),url=$('sourceUrl').value.trim();
  if(!leadId||!option?.dataset.workspace){status('Seleziona un Lead.');return}
