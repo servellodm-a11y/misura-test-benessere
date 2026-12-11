@@ -23,6 +23,7 @@ check(block.includes('senza sovrappormi alle valutazioni o alle indicazioni sani
 check(block.includes('proposalText.rows=8') && block.includes('proposalText.maxLength=4000'), 'generated draft must remain editable and length-limited');
 check(block.includes('navigator.clipboard.writeText(content)'), 'copy action must use the clipboard');
 check(block.includes('nessun messaggio è stato inviato'), 'UI must state that no message was sent');
-check(!['fetch(', 'XMLHttpRequest', 'sendBeacon', 'NEXTWAY_CLOUD', 'addLeadActivity', 'persist('].some(token => block.includes(token)), 'proposal generation must not call network, CRM, activity or persistence functions');
+check(!['fetch(', 'XMLHttpRequest', 'sendBeacon', 'addLeadActivity', 'setLeadActivityStatus', 'persist('].some(token => block.includes(token)), 'proposal generation must not call external network, CRM write, activity or persistence functions');
+check(block.includes('api.getVerifiedLeadPublicEvidence(x.workspace_id,x.cloud_id)') && [...block.matchAll(/api\\.([A-Za-z_$][\\w$]*)/g)].every(match => match[1] === 'getVerifiedLeadPublicEvidence'), 'proposal generation may read only verified public evidence through the read-only cloud API');
 
 console.log('NEXTWAY commercial proposal drafts: ' + checks + ' safety assertions passed.');
