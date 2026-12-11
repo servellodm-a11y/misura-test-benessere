@@ -826,7 +826,7 @@
     "Acquisizione sospesa: il salvataggio della memoria condivisa non è stato confermato.": "Capture paused: saving to shared memory was not confirmed.",
     "Definisci tono, obiettivi, limiti, domande e comportamento dell'assistente.": "Define the assistant's tone, objectives, limits, questions and behavior.",
     "Attivare il workspace Alpha?": "Activate workspace Alpha?",
-    "Approvare il documento Policy? Sarà disponibile alla ricerca nel workspace.": "Approve document Policy? It will become available in workspace search.",
+    "Approvare il documento Policy? Sarà disponibile alla ricerca nel workspace.": "Approve document Policy? It will be available in workspace search.",
     "Confermi di creare l’account e inviare l’invito al partner? L’operazione non è reversibile dalla coda conversioni.": "Confirm create the account and send the Partner invitation? This operation cannot be reversed from the conversion queue.",
     "Confermi di ": "Confirm ",
     "creare l’account e inviare l’invito al partner": "create the account and send the Partner invitation",
