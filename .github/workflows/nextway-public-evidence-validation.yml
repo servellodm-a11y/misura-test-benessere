@@ -1,0 +1,44 @@
+name: NEXTWAY public Lead evidence validation
+
+on:
+  pull_request:
+    paths:
+      - "nextway-evidenze.html"
+      - "nextway-ai.html"
+      - "supabase/functions/nextway-ai-setter/**"
+      - "supabase/migrations/20261211120000_nextway_lead_public_evidence.sql"
+      - "scripts/test-nextway-lead-public-evidence.mjs"
+      - ".github/workflows/nextway-public-evidence-validation.yml"
+  push:
+    branches:
+      - feat/nextway-lead-public-evidence-20261211
+    paths:
+      - "nextway-evidenze.html"
+      - "nextway-ai.html"
+      - "supabase/functions/nextway-ai-setter/**"
+      - "supabase/migrations/20261211120000_nextway_lead_public_evidence.sql"
+      - "scripts/test-nextway-lead-public-evidence.mjs"
+      - ".github/workflows/nextway-public-evidence-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate public Lead evidence contract
+        run: node scripts/test-nextway-lead-public-evidence.mjs
+      - name: Syntax-check public evidence page
+        run: |
+          node --input-type=module -e "import fs from 'node:fs'; const html=fs.readFileSync('nextway-evidenze.html','utf8'); for (const match of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/gi)) new Function(match[1]);"
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check AI Setter Edge Function
+        run: deno check supabase/functions/nextway-ai-setter/index.ts

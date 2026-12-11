@@ -3,7 +3,7 @@
  'use strict';
  const host=String(window.location.hostname||'').toLowerCase();
  const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
- const isNetlifyDeployPreview=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(host);
+ const isNetlifyDeployPreview=/^deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(host);
  const production={
   environment:'production',
   supabaseUrl:"https://obqwbtlltxjfeirstsya.supabase.co",

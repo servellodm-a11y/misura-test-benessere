@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const migration = readFileSync("supabase/migrations/20261211120000_nextway_lead_public_evidence.sql", "utf8");
+const page = readFileSync("nextway-evidenze.html", "utf8");
+const setter = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
+const crm = readFileSync("nextway-ai.html", "utf8");
+
+assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS nextway_leads_workspace_id_id_uidx[\s\S]*?ON public\.nextway_leads \(workspace_id, id\)/i);
+assert.match(migration, /FOREIGN KEY \(workspace_id, lead_id\)[\s\S]*?REFERENCES public\.nextway_leads\(workspace_id, id\)/i);
+assert.match(migration, /CREATE TABLE public\.nextway_lead_public_evidence/i);
+assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
+assert.match(migration, /GRANT SELECT ON TABLE public\.nextway_lead_public_evidence TO service_role/i);
+assert.match(migration, /CREATE OR REPLACE FUNCTION public\.nextway_reset_lead_evidence_review/i);
+assert.match(migration, /AS \$fn\$[\s\S]*?END;\s*\$fn\$;/i);
+assert.match(migration, /IF ROW\([\s\S]*?IS DISTINCT FROM ROW\([\s\S]*?NEW\.review_status := 'pending'/i);
+assert.match(migration, /review_status IN \('verified','rejected'\).*reviewed_by IS NOT NULL/s);
+assert.match(migration, /review_status IN \('verified','rejected'\) AND reviewed_by = \(SELECT auth\.uid\(\)\)/i);
+assert.match(migration, /nextway_has_workspace_access/i);
+assert.match(migration, /review_status IN \('pending','verified','rejected'\)/);
+assert.match(migration, /created_by = \(SELECT auth\.uid\(\)\)/i);
+assert.match(migration, /reviewed_by = \(SELECT auth\.uid\(\)\)/i);
+assert.match(migration, /health conditions, symptoms, diagnoses/i);
+assert.doesNotMatch(migration, /CREATE POLICY[\s\S]*?TO anon/i);
+
+assert.match(page, /nextway_lead_public_evidence/);
+assert.match(page, /review_status:'pending'/);
+assert.match(page, /sensitive_data_excluded:true/);
+assert.match(migration, /sensitive_data_excluded IS TRUE/);
+assert.match(page, /review_status:'verified'/);
+assert.match(page, /source_url/);
+assert.match(page, /nextway_list_accessible_workspaces/);
+assert.match(page, /DOMContentLoaded/);
+assert.match(page, /non effettua scraping né chiamate AI/i);
+assert.match(page, /id="importFeed"/);
+assert.match(page, /function safeFeedUrl/);
+assert.match(page, /u\.protocol!=='https:'/);
+assert.match(page, /u\.username\|\|u\.password/);
+assert.match(page, /credentials:'omit'/);
+assert.match(page, /redirect:'error'/);
+assert.match(page, /mode:'cors'/);
+assert.match(page, /1_048_576/);
+assert.match(page, /slice\(0,10\)/);
+assert.match(page, /review_status:'pending'/);
+assert.match(page, /signal_type:'other_public_context'/);
+assert.match(page, /confidence:'low'/);
+assert.match(page, /non sono ancora utilizzabili dal Setter/);
+assert.match(page, /Rifiuta evidenza/);
+assert.match(page, /review_status:'rejected'/);
+assert.match(page, /function feedItemUrl\(item,feedUrl\)/);
+assert.match(crm, /nextway-evidenze\.html/);
+
+assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
+assert.match(setter, /\.eq\("review_status", "verified"\)/);
+assert.match(setter, /verified_public_evidence: verifiedPublicEvidence/);
+assert.match(setter, /Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale/);
+
+console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, human review, Setter verified-only context, health-safety guardrails).");
