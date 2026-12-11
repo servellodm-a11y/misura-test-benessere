@@ -6,7 +6,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
