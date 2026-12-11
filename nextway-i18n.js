@@ -21,6 +21,7 @@
     "Motore multi-ricerca": "Multi-search engine",
     "Apri modulo Ricerca Lead": "Open Lead search",
     "Analisi e prequalificazione": "Lead analysis and prequalification",
+    "Evidenze pubbliche Lead": "Public Lead evidence",
     "Dashboard": "Dashboard",
     "AI Setter": "AI Setter",
     "Amministrazione NEXTWAY": "NEXTWAY administration",
