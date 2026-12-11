@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXTWAY · Evidenze pubbliche Lead</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#172033;background:#f5f7fb}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:18px max(18px,calc((100% - 1040px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center}header a{color:#d7e1ff}.wrap{max-width:1040px;margin:26px auto;padding:0 16px}.panel,.item{background:#fff;border:1px solid #dfe5ef;border-radius:12px;padding:16px;margin:14px 0}.notice{background:#fff6df;border:1px solid #efd99d;border-radius:10px;padding:12px;margin:14px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{margin:10px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:4px}.field input,.field select,.field textarea{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit}.field textarea{min-height:110px}.btn{border:0;border-radius:8px;padding:10px 14px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer}.btn.alt{background:#edf1f8;color:#263650}.btn:disabled{opacity:.5;cursor:not-allowed}.muted,.small{color:#657187}.small{font-size:12px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.item h3{margin:0 0 6px;font-size:16px}.item p{white-space:pre-wrap;overflow-wrap:anywhere}.item a{color:#2457d6}.tag{display:inline-block;background:#eef2f8;border-radius:20px;padding:3px 8px;font-size:12px;margin-right:5px}.empty{padding:22px;text-align:center;border:1px dashed #cbd5e1;border-radius:10px;color:#657187}@media(max-width:700px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+</style>
+<script src="/nextway-public-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header><div><strong>NEXTWAY AI</strong><div class="small" style="color:#cbd5e1">Archivio evidenze pubbliche</div></div><a href="/nextway-ai.html">Torna a Gestione Lead</a></header>
+<main class="wrap">
+<h1>Contenuti e segnali pubblici del Lead</h1>
+<p class="muted">Registra fonti pubbliche verificabili e collega ogni evidenza al Lead corretto. I contenuti inseriti restano in revisione finché non li confermi.</p>
+<div class="notice"><b>Uso responsabile:</b> inserisci soltanto contenuti pubblici pertinenti all'attività professionale o a interessi commerciali dichiarati. Non registrare diagnosi, sintomi, condizioni di salute o altre informazioni personali sensibili. Nessun contenuto viene pubblicato o inviato. Questa pagina non effettua scraping né chiamate AI.</div>
+<section class="panel">
+<h2>Aggiungi un'evidenza</h2>
+<div class="field"><label for="lead">Lead *</label><select id="lead"><option value="">Caricamento Lead...</option></select></div>
+<div class="grid">
+<div class="field"><label for="sourceType">Tipo di fonte *</label><select id="sourceType"><option value="public_post">Post pubblico</option><option value="public_comment">Commento pubblico</option><option value="public_profile">Profilo pubblico</option><option value="public_article">Articolo pubblico</option><option value="manual_note">Nota manuale (non verificata)</option></select></div>
+<div class="field"><label for="signal">Segnale rilevato *</label><select id="signal"><option value="professional_activity">Attività professionale</option><option value="product_or_service_promotion">Promozione di prodotti o servizi</option><option value="collaboration_interest">Interesse per collaborazioni</option><option value="career_or_income_interest">Ricerca di opportunità professionali o seconda entrata dichiarata</option><option value="business_development">Sviluppo attività / ampliamento team</option><option value="topic_engagement">Interazione pubblica su un argomento</option><option value="other_public_context">Altro contesto pubblico</option></select></div>
+</div>
+<div class="field"><label for="sourceLabel">Titolo o descrizione della fonte *</label><input id="sourceLabel" maxlength="180" placeholder="Es. Post LinkedIn sulla ricerca di collaboratori"></div>
+<div class="field"><label for="sourceUrl">Link pubblico alla fonte</label><input id="sourceUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+<div class="grid">
+<div class="field"><label for="publishedAt">Data di pubblicazione (se nota)</label><input id="publishedAt" type="date"></div>
+<div class="field"><label for="confidence">Attendibilità iniziale</label><select id="confidence"><option value="unreviewed">Da valutare</option><option value="low">Bassa</option><option value="medium">Media</option><option value="high">Alta</option></select></div>
+</div>
+<div class="field"><label for="excerpt">Estratto breve del contenuto *</label><textarea id="excerpt" maxlength="3000" placeholder="Riporta solo il passaggio pubblico strettamente pertinente."></textarea><p class="small">Massimo 3.000 caratteri. Non inserire recapiti privati, informazioni sanitarie o dati non necessari.</p></div>
+<div class="field"><label for="relevance">Perché è pertinente (facoltativo)</label><input id="relevance" maxlength="500" placeholder="Es. Dichiara di voler ampliare la propria rete professionale"></div>
+<div class="row"><button class="btn" id="save" disabled>Salva evidenza in revisione</button><span class="small" id="status" role="status">Verifica accesso in corso...</span></div>
+</section>
+<section class="panel"><div class="row"><h2 style="margin-right:auto">Evidenze del Lead selezionato</h2><button class="btn alt" id="refresh" disabled>Aggiorna</button></div><div id="evidenceList" class="empty">Seleziona un Lead per consultare le evidenze.</div></section>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id);
+let client=null,session=null,activeUser=null;
+const status=(message)=>{$('status').textContent=message};
+const safeUrl=value=>{if(!value)return null;try{const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:null}catch{return null}};
+function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
+async function boot(){
+ try{
+  const cfg=window.NEXTWAY_PUBLIC_CONFIG||{};
+  if(!cfg.url||!cfg.key||!window.supabase?.createClient)throw new Error('Configurazione Supabase non disponibile. Ricarica la pagina.');
+  client=window.supabase.createClient(cfg.url,cfg.key);
+  const auth=await client.auth.getSession();session=auth.data.session;
+  if(!session)throw new Error('Accedi prima a NEXTWAY. Apri Gestione Lead ed effettua il login.');
+  const profile=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
+  if(profile.error||profile.data?.active!==true)throw new Error('Account non attivo o stato account non verificabile.');
+  activeUser=session.user;
+  const workspaces=await client.rpc('nextway_list_accessible_workspaces');
+  if(workspaces.error||!Array.isArray(workspaces.data))throw new Error('Workspace autorizzati non disponibili.');
+  const leadSelect=$('lead');leadSelect.replaceChildren(new Option('Seleziona un Lead',''));
+  for(const w of workspaces.data){
+   const leads=await client.from('nextway_leads').select('id,display_name,profession,workspace_id').eq('workspace_id',w.workspace_id).is('archived_at',null).order('display_name').limit(1000);
+   if(leads.error)throw new Error('Lettura Lead non riuscita: '+leads.error.message);
+   if(leads.data?.length){const group=document.createElement('optgroup');group.label=w.workspace_name||'Workspace';for(const lead of leads.data){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=w.workspace_id;group.append(option)}leadSelect.append(group)}
+  }
+  $('save').disabled=false;$('refresh').disabled=false;status('Accesso verificato. Nessuna ricerca o chiamata AI è stata avviata.');
+  await loadEvidence();
+ }catch(error){status(error.message);$('save').disabled=true}
+}
+async function loadEvidence(){
+ const leadId=$('lead').value,option=$('lead').selectedOptions[0];
+ if(!leadId||!option?.dataset.workspace){$('evidenceList').className='empty';$('evidenceList').textContent='Seleziona un Lead per consultare le evidenze.';return}
+ const {data,error}=await client.from('nextway_lead_public_evidence').select('*').eq('workspace_id',option.dataset.workspace).eq('lead_id',leadId).order('captured_at',{ascending:false}).limit(30);
+ const list=$('evidenceList');list.replaceChildren();list.className='';
+ if(error){list.className='empty';list.textContent='Archivio non disponibile: '+error.message+'. Verifica che la migrazione sia stata applicata e che la tabella sia esposta al Data API.';return}
+ if(!data?.length){list.className='empty';list.textContent='Nessuna evidenza registrata per questo Lead.';return}
+ for(const item of data){
+  const card=node('article',undefined,'item');card.append(node('h3',item.source_label));
+  const meta=node('p',undefined,'small');meta.append(node('span',item.signal_type,'tag'),node('span',item.review_status,'tag'),node('span','Attendibilità: '+item.confidence,'tag'));card.append(meta);
+  card.append(node('p',item.excerpt));
+  if(item.relevance_note)card.append(node('p','Pertinenza: '+item.relevance_note,'small'));
+  const url=safeUrl(item.source_url);if(url){const a=node('a','Apri fonte originale');a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
+  if(item.published_at)card.append(node('p','Pubblicato: '+item.published_at.slice(0,10),'small'));
+  if(item.review_status==='pending'){
+   const verify=node('button','Conferma evidenza','btn');verify.type='button';verify.addEventListener('click',async()=>{verify.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'verified',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),confidence:item.confidence==='unreviewed'?'medium':item.confidence}).eq('id',item.id).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){verify.disabled=false;status('Conferma non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza confermata. Sarà disponibile al Setter alla prossima generazione autorizzata.');await loadEvidence()});card.append(verify)
+  }
+  list.append(card)
+ }
+}
+$('lead').addEventListener('change',loadEvidence);$('refresh').addEventListener('click',loadEvidence);
+$('save').addEventListener('click',async()=>{
+ const leadId=$('lead').value,option=$('lead').selectedOptions[0],label=$('sourceLabel').value.trim(),excerpt=$('excerpt').value.trim(),url=$('sourceUrl').value.trim();
+ if(!leadId||!option?.dataset.workspace){status('Seleziona un Lead.');return}
+ if(!label||!excerpt){status('Titolo/descrizione ed estratto sono obbligatori.');return}
+ const cleanUrl=safeUrl(url);if(url&&!cleanUrl){status('Il link deve essere un URL pubblico http o https.');return}
+ if(!activeUser){status('Sessione non disponibile.');return}
+ const payload={workspace_id:option.dataset.workspace,lead_id:leadId,created_by:activeUser.id,source_type:$('sourceType').value,source_url:cleanUrl,source_label:label,published_at:$('publishedAt').value?new Date($('publishedAt').value+'T12:00:00Z').toISOString():null,excerpt,signal_type:$('signal').value,relevance_note:$('relevance').value.trim()||null,confidence:$('confidence').value,review_status:'pending'};
+ const button=$('save');button.disabled=true;
+ try{const result=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();if(result.error)throw result.error;$('sourceLabel').value='';$('sourceUrl').value='';$('publishedAt').value='';$('excerpt').value='';$('relevance').value='';$('confidence').value='unreviewed';status('Evidenza salvata in revisione. Non è ancora utilizzabile dal Setter.');await loadEvidence()}catch(error){status('Salvataggio non riuscito: '+error.message)}finally{button.disabled=false}
+});
+boot();
+})();
+</script>
+</body></html>
