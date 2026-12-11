@@ -31,6 +31,7 @@ CREATE TABLE public.nextway_lead_public_evidence (
     CHECK (confidence IN ('unreviewed','low','medium','high')),
   review_status text NOT NULL DEFAULT 'pending'
     CHECK (review_status IN ('pending','verified','rejected')),
+  sensitive_data_excluded boolean NOT NULL DEFAULT false,
   reviewed_by uuid REFERENCES public.profiles(id) ON DELETE RESTRICT,
   reviewed_at timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
@@ -38,6 +39,8 @@ CREATE TABLE public.nextway_lead_public_evidence (
   CONSTRAINT nextway_lead_public_evidence_workspace_lead_fk
     FOREIGN KEY (workspace_id, lead_id)
     REFERENCES public.nextway_leads(workspace_id, id) ON DELETE CASCADE,
+  CONSTRAINT nextway_lead_public_evidence_sensitivity_check
+    CHECK (review_status <> 'verified' OR sensitive_data_excluded IS TRUE),
   CONSTRAINT nextway_lead_public_evidence_review_check
     CHECK (
       (review_status = 'verified' AND reviewed_by IS NOT NULL AND reviewed_at IS NOT NULL)
@@ -73,6 +76,7 @@ CREATE POLICY nextway_lead_public_evidence_workspace_insert
     AND review_status = 'pending'
     AND reviewed_by IS NULL
     AND reviewed_at IS NULL
+    AND sensitive_data_excluded IS FALSE
     AND public.nextway_has_workspace_access(
       workspace_id,
       ARRAY['workspace_owner','workspace_admin','workspace_manager','workspace_member']::text[]
@@ -109,6 +113,7 @@ CREATE POLICY nextway_lead_public_evidence_workspace_update
       (review_status = 'verified' AND reviewed_by = (SELECT auth.uid()) AND reviewed_at IS NOT NULL)
       OR (review_status <> 'verified' AND reviewed_by IS NULL AND reviewed_at IS NULL)
     )
+    AND (review_status <> 'verified' OR sensitive_data_excluded IS TRUE)
   );
 
 CREATE POLICY nextway_lead_public_evidence_workspace_delete
