@@ -50,7 +50,7 @@ assert.match(page, /slice\(0,10\)/);
 assert.match(page, /review_status:'pending'/);
 assert.match(page, /signal_type:'other_public_context'/);
 assert.match(page, /confidence:'low'/);
-assert.match(page, /non sono ancora utilizzabili dal Setter/);
+assert.match(page, /non è utilizzabile dal Setter/i);
 assert.match(page, /Rifiuta evidenza/);
 assert.match(page, /review_status:'rejected'/);
 assert.match(page, /function feedItemUrl\(item,feedUrl\)/);
