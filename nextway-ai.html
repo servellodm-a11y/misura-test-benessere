@@ -28,6 +28,7 @@
 <script src="/nextway-company-config.js"></script>
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
+const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app';
 const NEXTWAY_CALENDLY_URL='https://calendly.com/mimmo_servello';
 function activateLocalAccount(userId){
  if(typeof userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))throw new Error('Profilo autenticato non valido: archivio locale non aperto.');
@@ -809,6 +810,39 @@ el('confirmImport').addEventListener('click',()=>{
  data=[...importRows,...data];const count=importRows.length;importRows=[];persist();
  el('confirmImport').disabled=true;el('importReport').textContent='Importazione completata: '+count+' Lead aggiunti all’archivio locale.';
 });
-el('deleteTests').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}let n=data.filter(x=>x.is_test).length;if(!n){alert('Non ci sono test tecnici da eliminare.');return}if(confirm('Eliminare '+n+' record TEST TECNICO? I Lead reali resteranno invariati.')){data=data.filter(x=>!x.is_test);persist()}});el('wipe').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}if(confirm('Confermi la cancellazione di tutto l’archivio locale?')){data=[];persist()}});draw();
+el('deleteTests').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}let n=data.filter(x=>x.is_test).length;if(!n){alert('Non ci sono test tecnici da eliminare.');return}if(confirm('Eliminare '+n+' record TEST TECNICO? I Lead reali resteranno invariati.')){data=data.filter(x=>!x.is_test);persist()}});el('wipe').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}if(confirm('Confermi la cancellazione di tutto l’archivio locale?')){data=[];persist()}});
+if(NEXTWAY_DEMO_MODE){
+ data=[{
+  id:'nextway-demo-only-001',
+  name:'Martina Rossi · LEAD DIMOSTRATIVO',
+  profession:'Nutrizionista',
+  company_brand:'Studio dimostrativo',
+  location:'Milano (dato fittizio)',
+  category:'wellness_professional',
+  partner_type:'health_wellness',
+  commercial_audience:'partner',
+  source:'Esempio dimostrativo · nessuna fonte reale',
+  url:'https://example.com/profilo-dimostrativo',
+  evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale e non contiene dati personali.',
+  status:'Verificato',
+  identity_check:'confirmed',
+  qualification:'Da approfondire',
+  verified_at:'2026-12-11',
+  category_manual_confirmed:true,
+  fit:0,activity:0,presence:0,interest:0,approach:0,
+  notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
+  evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.']}
+ }];
+ draw();
+ const banner=document.createElement('div');
+ banner.className='notice';
+ banner.style.cssText='border-color:#b8c8e8;background:#edf4ff;color:#172033;font-weight:650';
+ banner.textContent='MODALITÀ DIMOSTRATIVA · Un solo Lead fittizio, non salvato. Tutti i controlli sono disabilitati: nessuna modifica locale o cloud è possibile.';
+ document.querySelector('main.wrap').prepend(banner);
+ document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});
+ const demoCard=document.querySelector('#records .lead');
+ if(demoCard)demoCard.scrollIntoView({block:'center'});
+}
+draw();
 </script><script src="/nextway-public-config.js"></script><script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" onload="window.dispatchEvent(new Event('nextway:supabase-ready'))"></script><script defer src="/nextway-cloud.js"></script><script defer src="/nextway-messaging.js"></script><script defer src="/nextway-messaging-persistence.js"></script><script defer src="/nextway-setter.js"></script><script defer src="/nextway-messaging-crm.js"></script><script defer src="/nextway-messaging-ui.js"></script><script defer src="/nextway-i18n.js"></script>
 </body></html>
