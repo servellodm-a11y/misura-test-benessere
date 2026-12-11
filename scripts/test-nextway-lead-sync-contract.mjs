@@ -6,8 +6,25 @@ const payloadStart = cloud.indexOf('const CRM_LEAD_CATEGORIES=');
 const payloadEnd = cloud.indexOf('async function resolveLeadConflict(', payloadStart);
 assert.ok(payloadStart >= 0 && payloadEnd > payloadStart, 'CRM category and sync guards must exist');
 const payloadSource = cloud.slice(payloadStart, payloadEnd).trim();
-const helpers = new Function(`${payloadSource}; return {leadPayload,leadSyncReadiness};`)();
-const {leadPayload,leadSyncReadiness}=helpers;
+const helpers = new Function(`${payloadSource}; return {leadPayload,leadSyncReadiness,hasValidVerificationDate};`)();
+const {leadPayload,leadSyncReadiness,hasValidVerificationDate}=helpers;
+const fromCloudStart=cloud.indexOf('function fromCloud(r){');
+const fromCloudEnd=cloud.indexOf('function canonicalMemoryUrl(',fromCloudStart);
+assert.ok(fromCloudStart>=0&&fromCloudEnd>fromCloudStart,'fromCloud mapper must exist');
+const fromCloudSource=cloud.slice(fromCloudStart,fromCloudEnd);
+const fromCloud=new Function('isTechnicalTestLead','CRM_LEAD_CATEGORIES','hasValidVerificationDate',`${fromCloudSource}; return fromCloud;`)(()=>false,['potential_partner','final_customer','wellness_professional'],hasValidVerificationDate);
+const restoredCloudLead=fromCloud({id:'cloud-1',display_name:'Lead sintetico',category:'potential_partner',identity_check:'confirmed',verified_at:'2026-12-11'});
+assert.equal(restoredCloudLead.category_manual_confirmed,true,
+  'a cloud Lead with a valid manually verified CRM category must restore its category confirmation locally');
+const unverifiedCloudLead=fromCloud({id:'cloud-2',display_name:'Lead sintetico',category:'potential_partner',identity_check:'pending',verified_at:'2026-12-11'});
+assert.equal(unverifiedCloudLead.category_manual_confirmed,false,
+  'a cloud Lead without confirmed identity must not regain the manual category confirmation');
+const researchCloudLead=fromCloud({id:'cloud-3',display_name:'Lead sintetico',category:'research_result',identity_check:'confirmed',verified_at:'2026-12-11'});
+assert.equal(researchCloudLead.category_manual_confirmed,false,
+  'research-only cloud records must never regain a CRM category confirmation');
+const invalidDateCloudLead=fromCloud({id:'cloud-4',display_name:'Lead sintetico',category:'final_customer',identity_check:'confirmed',verified_at:'2026-02-31'});
+assert.equal(invalidDateCloudLead.category_manual_confirmed,false,
+  'calendar-invalid cloud verification dates must not restore category confirmation');
 for (const category of ['potential_partner', 'final_customer', 'wellness_professional']) {
   assert.equal(leadPayload({ category }).category, category,
     `CRM sync must preserve the ${category} category`);
@@ -27,6 +44,9 @@ assert.equal(leadSyncReadiness(verifiedLead),'ready',
   'a manually categorized and identity-confirmed prospect may sync before commercial qualification');
 assert.equal(leadSyncReadiness({...verifiedLead,category_manual_confirmed:false}),'category_requires_manual_review',
   'an AI-suggested category must not satisfy the explicit manual category gate');
+assert.equal(hasValidVerificationDate('2026-12-11'),true,'valid ISO verification dates must be recognized');
+assert.equal(hasValidVerificationDate('2026-02-31'),false,'calendar-impossible dates must be rejected');
+assert.equal(hasValidVerificationDate('11/12/2026'),false,'non-ISO dates must be rejected');
 assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'not-a-date'}),'identity_verification_required',
   'an invalid verification date must block CRM synchronization');
 assert.equal(leadSyncReadiness({...verifiedLead,verified_at:'2026-02-31'}),'identity_verification_required',
