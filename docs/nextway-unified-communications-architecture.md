@@ -68,10 +68,10 @@ Il canale `manual` resta sempre disponibile come modalità di ripiego: NEXTWAY p
 - mantenere il dispatcher globale disabilitato (vincolo verificato da test dedicati).
 
 ### Fase B — Gmail in sola lettura
-- verificare i requisiti OAuth e gli scope minimi;
-- progettare il collegamento esplicito dell'account;
-- leggere e associare messaggi al Lead solo con corrispondenze verificabili;
-- preparare bozze senza inviarle.
+- aggiunto `nextway-messaging-gmail-readonly.js` come contratto preparatorio, senza connessione o chiamate di rete;
+- dichiarato come scope minimo previsto `gmail.readonly`; stato sempre `oauth_pending_read_only` finché l’utente non autorizza il collegamento;
+- il modulo rifiuta lettura senza account autorizzato, creazione bozze e invio; non gestisce né conserva token;
+- restano da realizzare OAuth esplicito e lettura effettiva, con successiva autorizzazione dell’utente.
 
 L'attivazione OAuth richiederà una successiva autorizzazione specifica e l'intervento dell'utente sul consenso Google.
 
