@@ -29,15 +29,38 @@
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
 const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-98--misura-test-benessere.netlify.app';
+function createDemoLead(){return {
+ id:'nextway-demo-only-001',
+ name:'Martina Rossi · LEAD DIMOSTRATIVO',
+ profession:'Nutrizionista',
+ company_brand:'Studio dimostrativo',
+ location:'Milano (dato fittizio)',
+ category:'wellness_professional',
+ partner_type:'health_wellness',
+ commercial_audience:'partner',
+ source:'Esempio dimostrativo · nessuna fonte reale',
+ url:'https://example.com/profilo-dimostrativo',
+ evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale e non contiene dati personali.',
+ status:'Verificato',
+ identity_check:'confirmed',
+ qualification:'Da approfondire',
+ verified_at:'2026-12-11',
+ category_manual_confirmed:true,
+ fit:0,activity:0,presence:0,interest:0,approach:0,
+ notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
+ evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.']}
+};}
+
 const NEXTWAY_CALENDLY_URL='https://calendly.com/mimmo_servello';
 function activateLocalAccount(userId){
+ if(NEXTWAY_DEMO_MODE){activeOwnerId=null;data=[createDemoLead()];draw();return;}
  if(typeof userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))throw new Error('Profilo autenticato non valido: archivio locale non aperto.');
  if(activeOwnerId===userId)return;
  activeOwnerId=userId;
  try{const saved=JSON.parse(localStorage.getItem(KEY+':'+userId)||'[]');data=Array.isArray(saved)?saved:[]}catch(e){data=[]}
  draw();
 }
-function clearLocalAccount(){activeOwnerId=null;data=[];draw()}
+function clearLocalAccount(){if(NEXTWAY_DEMO_MODE){activeOwnerId=null;data=[createDemoLead()];draw();return;}activeOwnerId=null;data=[];draw()}
 const PROSPECT_META_MARKER='[NEXTWAY_PROSPECT_METADATA_V1]';
 function readProspectMetadata(lead){const notes=String(lead?.notes||''),i=notes.lastIndexOf(PROSPECT_META_MARKER);if(i<0)return {};try{const value=JSON.parse(notes.slice(i+PROSPECT_META_MARKER.length).trim());return value&&typeof value==='object'?value:{}}catch{return {}}}
 function visibleLeadNotes(lead){const notes=String(lead?.notes||''),i=notes.lastIndexOf(PROSPECT_META_MARKER);return (i<0?notes:notes.slice(0,i)).trim()}
@@ -346,8 +369,8 @@ function renderLeadPublicContacts(lead){
  groups.forEach(([label,items,type])=>{if(!items.length)return;const group=document.createElement('div');group.style.cssText='margin-top:9px';const title=document.createElement('div');title.className='small';title.style.fontWeight='700';title.textContent=label;group.append(title);items.forEach(value=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0';const shown=document.createElement('span');shown.style.cssText='font-size:13px;overflow-wrap:anywhere';shown.textContent=value;row.append(shown);const action=document.createElement('button');action.className='btn alt';action.type='button';action.textContent='Copia';action.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);action.textContent='Copiato';}catch{action.textContent='Copia non disponibile';}});row.append(action);const link=document.createElement('a');link.className='btn alt';link.textContent=type==='email'?'Apri email':type==='phone'?'Chiama':type==='whatsapp'?'Apri WhatsApp':'Apri profilo';if(type==='email')link.href='mailto:'+value;else if(type==='phone')link.href='tel:'+value.replace(/[^+\d]/g,'');else link.href=value;if(type==='whatsapp'||type==='social'){link.target='_blank';link.rel='noopener noreferrer';}row.append(link);group.append(row);});panel.append(group);});
  return panel;
 }
-function persist(options={}){if(!activeOwnerId)throw new Error('Accedi con il tuo account NEXTWAY prima di modificare l’archivio.');const key=KEY+':'+activeOwnerId;const serialized=JSON.stringify(data);localStorage.setItem(key,serialized);const saved=localStorage.getItem(key);if(saved!==serialized)throw new Error('Verifica del salvataggio non riuscita: i dati riletti non corrispondono a quelli appena registrati. Le modifiche non sono confermate.');if(options.redraw!==false)draw();return {saved:true,recordCount:data.length,key}}
-window.addEventListener('storage',event=>{if(!activeOwnerId||event.key!==KEY+':'+activeOwnerId)return;try{const rows=JSON.parse(event.newValue||'[]');data=Array.isArray(rows)?rows:[];draw()}catch(error){console.warn('Aggiornamento archivio da altra scheda non riuscito.',error)}});
+function persist(options={}){if(NEXTWAY_DEMO_MODE)throw new Error('Modalità dimostrativa: salvataggi disabilitati.');if(!activeOwnerId)throw new Error('Accedi con il tuo account NEXTWAY prima di modificare l’archivio.');const key=KEY+':'+activeOwnerId;const serialized=JSON.stringify(data);localStorage.setItem(key,serialized);const saved=localStorage.getItem(key);if(saved!==serialized)throw new Error('Verifica del salvataggio non riuscita: i dati riletti non corrispondono a quelli appena registrati. Le modifiche non sono confermate.');if(options.redraw!==false)draw();return {saved:true,recordCount:data.length,key}}
+window.addEventListener('storage',event=>{if(NEXTWAY_DEMO_MODE)return;if(!activeOwnerId||event.key!==KEY+':'+activeOwnerId)return;try{const rows=JSON.parse(event.newValue||'[]');data=Array.isArray(rows)?rows:[];draw()}catch(error){console.warn('Aggiornamento archivio da altra scheda non riuscito.',error)}});
 function isTechnicalTestLead(x){return !!x&&(x.is_test===true||(String(x.source||x.source_name||'').trim().toUpperCase()==='TEST TECNICO NEXTWAY'&&String(x.url||x.source_url||'').trim()==='https://example.com/nextway-test'&&String(x.evidence||x.public_evidence||'').includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")));}
 function draw(){const visible=data.filter(x=>!isTechnicalTestLead(x));el('count').textContent=visible.filter(x=>!x.archived_at).length;el('todo').textContent=visible.filter(x=>!x.archived_at&&x.status==='Da verificare').length;el('top').textContent=visible.filter(x=>!x.archived_at&&points(x)>=80&&x.status!=='Escluso').length;el('dupes').textContent=visible.length-new Set(visible.filter(x=>x.url).map(x=>x.url.toLowerCase())).size;const active=visible.filter(x=>!x.archived_at);const verificationCounts={high:0,medium:0,low:0,missing:0};active.forEach(x=>verificationCounts[getVerificationPriority(x)]++);el('verifyHigh').textContent=verificationCounts.high;el('verifyMedium').textContent=verificationCounts.medium;el('verifyLow').textContent=verificationCounts.low;el('verifyMissing').textContent=verificationCounts.missing;el('stageContacted').textContent=active.filter(x=>['Contattato','In follow-up','In valutazione','Convertito cliente','Convertito partner'].includes(x.status)).length;el('stageFollowup').textContent=active.filter(x=>x.status==='In follow-up').length;el('stageEvaluation').textContent=active.filter(x=>x.status==='In valutazione').length;el('stageConverted').textContent=active.filter(x=>['Convertito cliente','Convertito partner'].includes(x.status)).length;
 let q=el('query').value.trim().toLocaleLowerCase('it'),c=el('cat').value,s=el('state').value,af=el('archiveFilter').value,sort=el('sort').value,qualification=el('qualificationFilter').value,partner=el('partnerFilter').value,qualityFilter=el('prospectQualityFilter').value,entityFilter=el('entityTypeFilter').value,commercialFilter=el('commercialQualificationFilter').value;let rows=visible.filter(x=>{const quality=getProspectQuality(x),score=quality?Number(quality.score):null,commercial=getCommercialQualification(x);const commercialMatch=!commercialFilter||(commercial?.status===commercialFilter);const qualityMatch=!qualityFilter||(qualityFilter==='missing'?!quality:qualityFilter==='high'?score>=80:qualityFilter==='medium'?score>=50&&score<80:score<50);return (af==='all'||(af==='archived'?!!x.archived_at:!x.archived_at))&&(!q||[x.name,x.profession,x.company_brand,x.location,x.source,x.url,x.evidence,x.notes,x.partner_type].join(' ').toLocaleLowerCase('it').includes(q))&&(!c||x.category===c)&&(!s||x.status===s)&&(!qualification||x.qualification===qualification)&&(!partner||x.partner_type===partner)&&commercialMatch&&qualityMatch&&(!entityFilter||(quality?.entityType||'Identità individuale non confermata')===entityFilter)});rows.sort((a,b)=>sort==='commercial_priority'?getCommercialPriority(a)-getCommercialPriority(b)||Number(getProspectQuality(b)?.score??-1)-Number(getProspectQuality(a)?.score??-1):sort==='recent'?new Date(b.created||0)-new Date(a.created||0):sort==='oldest'?new Date(a.created||0)-new Date(b.created||0):sort==='name'?String(a.name||'').localeCompare(String(b.name||''),'it',{sensitivity:'base'}):sort==='prospect_quality'?(Number(getProspectQuality(b)?.score??-1)-Number(getProspectQuality(a)?.score??-1))||points(b)-points(a):points(b)-points(a));let root=el('records');root.replaceChildren();
@@ -812,27 +835,7 @@ el('confirmImport').addEventListener('click',()=>{
 });
 el('deleteTests').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}let n=data.filter(x=>x.is_test).length;if(!n){alert('Non ci sono test tecnici da eliminare.');return}if(confirm('Eliminare '+n+' record TEST TECNICO? I Lead reali resteranno invariati.')){data=data.filter(x=>!x.is_test);persist()}});el('wipe').addEventListener('click',()=>{if(!activeOwnerId){alert('Accedi con il tuo account NEXTWAY.');return;}if(confirm('Confermi la cancellazione di tutto l’archivio locale?')){data=[];persist()}});
 if(NEXTWAY_DEMO_MODE){
- data=[{
-  id:'nextway-demo-only-001',
-  name:'Martina Rossi · LEAD DIMOSTRATIVO',
-  profession:'Nutrizionista',
-  company_brand:'Studio dimostrativo',
-  location:'Milano (dato fittizio)',
-  category:'wellness_professional',
-  partner_type:'health_wellness',
-  commercial_audience:'partner',
-  source:'Esempio dimostrativo · nessuna fonte reale',
-  url:'https://example.com/profilo-dimostrativo',
-  evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale e non contiene dati personali.',
-  status:'Verificato',
-  identity_check:'confirmed',
-  qualification:'Da approfondire',
-  verified_at:'2026-12-11',
-  category_manual_confirmed:true,
-  fit:0,activity:0,presence:0,interest:0,approach:0,
-  notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
-  evidence_quality:{score:100,identityScore:40,relevanceScore:40,evidenceScore:20,entityType:'Possibile profilo individuale',identity:'Dato dimostrativo',reasons:['Valori fittizi usati solo per il controllo visivo.']}
- }];
+ data=[createDemoLead()];
  const banner=document.createElement('div');
  banner.className='notice';
  banner.style.cssText='border-color:#b8c8e8;background:#edf4ff;color:#172033;font-weight:650';
