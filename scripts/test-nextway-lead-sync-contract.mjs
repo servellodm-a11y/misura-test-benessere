@@ -129,4 +129,4 @@ assert.match(conflict, /reviewError.*?Il Lead resta "Da approfondire"/s,
 assert.match(conflict, /record\.manual_review_confirmed=false/,
   'successful conflict resolution must clear the transient local review checkbox state');
 
-console.log('NEXTWAY Lead sync contract: 36 checks passed.');
+console.log('NEXTWAY Lead sync contract: original checks plus 7 cloud-restoration regression assertions passed.');
