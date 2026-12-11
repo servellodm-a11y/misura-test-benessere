@@ -22,7 +22,7 @@ assert.match(page, /nextway_list_accessible_workspaces/);
 assert.match(page, /nessuna ricerca o chiamata AI/i);
 assert.match(crm, /nextway-evidenze\.html/);
 
-assert.match(setter, /\.from\('nextway_lead_public_evidence'\)/);
+assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
 assert.match(setter, /\.eq\("review_status", "verified"\)/);
 assert.match(setter, /verified_public_evidence: verifiedPublicEvidence/);
 assert.match(setter, /Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale/);
