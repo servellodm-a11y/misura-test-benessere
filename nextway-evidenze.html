@@ -39,7 +39,7 @@
 <div class="field"><label for="relevance">Perché è pertinente (facoltativo)</label><input id="relevance" maxlength="500" placeholder="Es. Dichiara di voler ampliare la propria rete professionale"></div>
 <div class="row"><button class="btn" id="save" disabled>Salva evidenza in revisione</button><span class="small" id="status" role="status">Verifica accesso in corso...</span></div>
 </section>
-<section class="panel"><div class="row"><h2 style="margin-right:auto">Evidenze del Lead selezionato</h2><button class="btn alt" id="refresh" disabled>Aggiorna</button></div><div id="evidenceList" class="empty">Seleziona un Lead per consultare le evidenze.</div></section>
+<section class="panel"><div class="row"><h2 style="margin-right:auto">Evidenze del Lead selezionato</h2><button class="btn alt" id="refresh" disabled>Aggiorna</button><span class="small" id="refreshStatus" role="status" aria-live="polite"></span></div><div id="evidenceList" class="empty">Seleziona un Lead per consultare le evidenze.</div></section>
 </main>
 <script>
 (()=>{'use strict';
@@ -164,14 +164,21 @@ async function importPublicFeed(){
  }catch(error){$('feedStatus').textContent='Importazione non riuscita: '+error.message}
  finally{button.disabled=false}
 }
-async function loadEvidence(){
+async function loadEvidence(options={}){
+ const manual=options.manual===true,refresh=$('refresh'),refreshStatus=$('refreshStatus'),list=$('evidenceList');
  const leadId=$('lead').value,option=$('lead').selectedOptions[0];
- if(!leadId||!option?.dataset.workspace){$('evidenceList').className='empty';$('evidenceList').textContent='Seleziona un Lead per consultare le evidenze.';return}
- const {data,error}=await client.from('nextway_lead_public_evidence').select('*').eq('workspace_id',option.dataset.workspace).eq('lead_id',leadId).order('captured_at',{ascending:false}).limit(30);
- const list=$('evidenceList');list.replaceChildren();list.className='';
- if(error){list.className='empty';list.textContent='Archivio non disponibile: '+error.message+'. Verifica che la migrazione sia stata applicata e che la tabella sia esposta al Data API.';return}
- if(!data?.length){list.className='empty';list.textContent='Nessuna evidenza registrata per questo Lead.';return}
- for(const item of data){
+ if(manual){refresh.disabled=true;refresh.textContent='Aggiornamento…';refreshStatus.textContent='Lettura archivio in corso…'}
+ if(!leadId||!option?.dataset.workspace){
+  list.className='empty';list.textContent='Seleziona un Lead per consultare le evidenze.';
+  if(manual){refresh.disabled=false;refresh.textContent='Aggiorna';refreshStatus.textContent='Seleziona prima un Lead.'}
+  return;
+ }
+ try{
+  const {data,error}=await client.from('nextway_lead_public_evidence').select('*').eq('workspace_id',option.dataset.workspace).eq('lead_id',leadId).order('captured_at',{ascending:false}).limit(30);
+  if(error)throw error;
+  list.replaceChildren();list.className='';
+  if(!data?.length){list.className='empty';list.textContent='Nessuna evidenza registrata per questo Lead.'}
+  else for(const item of data){
   const card=node('article',undefined,'item');card.append(node('h3',item.source_label));
   const meta=node('p',undefined,'small');meta.append(node('span',item.signal_type,'tag'),node('span',item.review_status,'tag'),node('span','Attendibilità: '+item.confidence,'tag'));card.append(meta);
   card.append(node('p',item.excerpt));
@@ -190,8 +197,15 @@ async function loadEvidence(){
   }
   list.append(card)
  }
+  if(manual)refreshStatus.textContent='Elenco aggiornato: '+new Date().toLocaleTimeString('it-IT');
+ }catch(error){
+  list.className='empty';list.textContent='Aggiornamento non riuscito: '+(error.message||'errore di lettura archivio');
+  if(manual)refreshStatus.textContent='Aggiornamento non riuscito. Riprova.';
+ }finally{
+  if(manual){refresh.disabled=false;refresh.textContent='Aggiorna'}
+ }
 }
-$('lead').addEventListener('change',loadEvidence);$('refresh').addEventListener('click',loadEvidence);$('importFeed').addEventListener('click',importPublicFeed);
+$('lead').addEventListener('change',loadEvidence);$('refresh').addEventListener('click',()=>loadEvidence({manual:true}));$('importFeed').addEventListener('click',importPublicFeed);
 $('save').addEventListener('click',async()=>{
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],label=$('sourceLabel').value.trim(),excerpt=$('excerpt').value.trim(),url=$('sourceUrl').value.trim();
  if(!leadId||!option?.dataset.workspace){status('Seleziona un Lead.');return}
