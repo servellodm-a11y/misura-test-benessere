@@ -184,7 +184,9 @@ async function loadEvidence(){
    attestation.append(checked,document.createTextNode('Ho controllato il contenuto: non contiene dati sanitari personali né altre informazioni sensibili.'));
    const verify=node('button','Conferma evidenza','btn');verify.type='button';verify.disabled=true;checked.addEventListener('change',()=>{verify.disabled=!checked.checked});
    verify.addEventListener('click',async()=>{if(!checked.checked)return;verify.disabled=true;checked.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'verified',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),sensitive_data_excluded:true,confidence:item.confidence==='unreviewed'?'medium':item.confidence}).eq('id',item.id).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){verify.disabled=false;checked.disabled=false;status('Conferma non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza confermata. Sarà disponibile al Setter alla prossima generazione autorizzata.');await loadEvidence()});
-   card.append(attestation,verify)
+   const reject=node('button','Rifiuta evidenza','btn alt');reject.type='button';
+   reject.addEventListener('click',async()=>{if(!confirm('Rifiutare questa evidenza? Non sarà utilizzata dal Setter.'))return;reject.disabled=true;verify.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'rejected',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),sensitive_data_excluded:false}).eq('id',item.id).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){reject.disabled=false;verify.disabled=false;status('Rifiuto non riuscito: '+(result.error?.message||'record già modificato'));return}status('Evidenza rifiutata. Non sarà inviata al Setter.');await loadEvidence()});
+   card.append(attestation,verify,reject)
   }
   list.append(card)
  }
