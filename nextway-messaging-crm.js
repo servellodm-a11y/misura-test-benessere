@@ -44,7 +44,7 @@
         channel: channelMatch ? channelMatch[1] : (item.activity_type === "call" ? "telephone" : item.activity_type === "email" ? "email" : "manual"),
         direction: directionMatch ? directionMatch[1] : "note",
         title: item.subject || item.activity_type,
-        body: details.replace(/^\\[Inserimento manuale[^\\]]*\\]\\s*/, ""),
+        body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
         status: "Inserimento manuale · non verificato", source: "activity"
       });
     });
