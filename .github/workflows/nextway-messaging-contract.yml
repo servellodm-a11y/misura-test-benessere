@@ -5,6 +5,7 @@ on:
     paths:
       - "nextway-messaging.js"
       - "nextway-messaging-adapters.js"
+      - "nextway-messaging-gmail-readonly.js"
       - "nextway-messaging-crm.js"
       - "nextway-messaging-persistence.js"
       - "nextway-messaging-ui.js"
@@ -17,6 +18,7 @@ on:
       - "scripts/test-nextway-prospect-name-verification.mjs"
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-adapters.mjs"
+      - "scripts/test-nextway-messaging-gmail-readonly.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
@@ -98,6 +100,8 @@ jobs:
         run: node scripts/test-nextway-messaging-core.mjs
       - name: Validate messaging provider adapters safety
         run: node scripts/test-nextway-messaging-adapters.mjs
+      - name: Validate Gmail read-only scaffold
+        run: node scripts/test-nextway-messaging-gmail-readonly.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract
