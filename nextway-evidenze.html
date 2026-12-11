@@ -91,12 +91,12 @@ function directChildText(element,names){
  const child=Array.from(element.children||[]).find(x=>wanted.includes((x.localName||'').toLowerCase()));
  return child?.textContent?.trim()||'';
 }
-function feedItemUrl(item){
+function feedItemUrl(item,feedUrl){
  const links=Array.from(item.children||[]).filter(x=>(x.localName||'').toLowerCase()==='link');
  const link=links.find(x=>!x.getAttribute('rel')||x.getAttribute('rel')==='alternate')||links[0];
  if(!link)return null;
  const raw=link.getAttribute('href')||link.textContent?.trim()||'';
- return safeUrl(raw);
+ try{return safeUrl(new URL(raw,feedUrl).href)}catch{return null}
 }
 function plainFeedText(value){
  const parsed=new DOMParser().parseFromString(String(value||''),'text/html');
@@ -112,7 +112,7 @@ function parsePublicFeed(xmlText,feedUrl){
  if(!elements.length)throw new Error('Il feed non contiene elementi RSS item o Atom entry.');
  return elements.slice(0,50).map(item=>{
   const title=directChildText(item,['title'])||'Contenuto pubblico senza titolo';
-  const rawLink=feedItemUrl(item)||safeUrl(directChildText(item,['link']));
+  const rawLink=feedItemUrl(item,feedUrl)||safeUrl(directChildText(item,['link']));
   const rawDate=directChildText(item,['pubDate','published','updated','date']);
   const date=rawDate&&Number.isFinite(Date.parse(rawDate))?new Date(rawDate).toISOString():null;
   const rawDescription=directChildText(item,['description','encoded','summary','content']);
