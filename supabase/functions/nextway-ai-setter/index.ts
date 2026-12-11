@@ -565,6 +565,36 @@ Deno.serve(async (req) => {
       throw new Error("Lettura storico non riuscita");
     }
 
+    // Usa soltanto evidenze pubbliche già verificate da una persona.
+    // Nessuna ricerca esterna o chiamata AI aggiuntiva viene eseguita qui.
+    const { data: publicEvidenceRows, error: publicEvidenceError } = await supabase
+      .from("nextway_lead_public_evidence")
+      .select("source_type, source_url, source_label, published_at, captured_at, excerpt, signal_type, relevance_note, confidence")
+      .eq("workspace_id", conversation.workspace_id)
+      .eq("lead_id", conversation.lead_id)
+      .eq("review_status", "verified")
+      .order("captured_at", { ascending: false })
+      .limit(8);
+
+    if (publicEvidenceError) {
+      logSafeFailure("Verified public Lead evidence read failed", publicEvidenceError);
+      return respond({
+        error: "Archivio delle evidenze pubbliche temporaneamente non disponibile. Generazione sospesa per evitare messaggi basati su informazioni incomplete.",
+      }, 503, responseOrigin);
+    }
+
+    const verifiedPublicEvidence = (publicEvidenceRows || []).map((item) => ({
+      source_type: sanitizeModelText(item.source_type, 40),
+      source_label: sanitizeModelText(item.source_label, 180),
+      source_url: sanitizeModelText(item.source_url, 500),
+      published_at: item.published_at,
+      captured_at: item.captured_at,
+      excerpt: sanitizeModelText(item.excerpt, 1200),
+      signal_type: sanitizeModelText(item.signal_type, 60),
+      relevance_note: sanitizeModelText(item.relevance_note, 400),
+      confidence: sanitizeModelText(item.confidence, 20),
+    }));
+
     // Allowlist esplicita e minimizzazione: non inviare note libere,
     // recapiti, URL o numeri telefonici al provider AI.
     const context = {
@@ -579,6 +609,7 @@ Deno.serve(async (req) => {
         discovery_mode: sanitizeModelText(lead.discovery_mode, 120),
         public_signal: sanitizeModelText(lead.public_signal, 1000),
         public_evidence: sanitizeModelText(lead.public_evidence, 2000),
+        verified_public_evidence: verifiedPublicEvidence,
         identity_check: lead.identity_check,
         qualification: lead.qualification,
       },
@@ -757,6 +788,10 @@ REGOLE:
 11. Se mancano informazioni, privilegia
     un messaggio semplice e non invasivo.
 12. Rispetta sempre il percorso commerciale esplicito (Cliente oppure Partner).
+13. Usa le evidenze pubbliche verificate per collegare il messaggio a temi e interessi effettivamente espressi, citando un dettaglio concreto solo se pertinente.
+14. Non attribuire intenzioni, bisogni o esperienze non dichiarate; distingui sempre un commento su un tema da un interesse personale.
+15. Non usare condizioni di salute, sintomi, diagnosi o vulnerabilità personali come leva commerciale e non proporre prodotti come soluzione a problemi di salute.
+16. Se le evidenze sono assenti, vecchie o poco pertinenti, non fingere di aver consultato contenuti recenti e torna a un approccio professionale neutro.
 13. Nel percorso Cliente usa soltanto Shop, Premier Kit e programmi Cliente.
 14. Nel percorso Partner usa soltanto Partner Kit e materiali Partner.
 15. Non confondere acquisto di prodotti e opportunità di collaborazione.
