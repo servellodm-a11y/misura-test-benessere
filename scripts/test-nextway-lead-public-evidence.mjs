@@ -35,7 +35,7 @@ assert.match(page, /sessionStorage\.setItem\(leadSelectionKey\(\),id\)/);
 assert.match(page, /sessionStorage\.getItem\(leadSelectionKey\(\)\)/);
 assert.match(page, /location\.hostname\.toLowerCase\(\).*activeUser\.id/);
 assert.match(page, /restoreLeadSelection\(\);[\s\S]*?await loadEvidence\(\)/);
-assert.match(page, /rememberLeadSelection\(\);loadEvidence\(\)/);
+assert.match(page, /rememberLeadSelection\(\);clearFeedPreview\([\s\S]*?loadEvidence\(\)/);
 assert.match(page, /DOMContentLoaded/);
 assert.match(page, /non effettua scraping né chiamate AI/i);
 assert.match(page, /id="importFeed"/);
