@@ -6,6 +6,10 @@ const sql = readFileSync(
   new URL("../supabase/migrations/20261210085740_nextway_messaging_rpcs.sql", import.meta.url),
   "utf8"
 );
+const leadScopedQueueSql = readFileSync(
+  new URL("../supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql", import.meta.url),
+  "utf8"
+);
 
 const publicRpcs = [
   "nextway_messaging_save_authorization",
@@ -49,5 +53,8 @@ assert.match(sql, /AND authorization_id = p_authorization_id/);
 assert.match(sql, /FOR UPDATE/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_dispatch/);
+assert.match(leadScopedQueueSql, /nextway_messaging_queue_snapshot\(p_workspace_id uuid, p_lead_id uuid\)/);
+assert.match(leadScopedQueueSql, /WHERE workspace_id = p_workspace_id AND lead_id = p_lead_id/);
+assert.match(leadScopedQueueSql, /DROP FUNCTION public\.nextway_messaging_queue_snapshot\(uuid\)/);
 
 console.log("NEXTWAY messaging RPC SQL contract: PASS (static safety assertions)");
