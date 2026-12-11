@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import "../nextway-messaging.js";
 import "../nextway-messaging-persistence.js";
 import "../nextway-messaging-ui.js";
@@ -62,4 +63,12 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
-console.log("NEXTWAY messaging UI contract: PASS (19 assertions)");
+const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
+assert.match(uiSource, /Storico conversazioni del Lead/);
+assert.match(uiSource, /Registra un'interazione o una chiamata/);
+assert.match(uiSource, /Inserimento manuale — non verificato/);
+assert.match(uiSource, /nextway_lead_activities/);
+assert.match(uiSource, /crm\.buildTimeline/);
+assert.match(uiSource, /Programmato · non inviato/);
+assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
+console.log("NEXTWAY messaging UI contract: PASS (26 assertions)");
