@@ -30,7 +30,7 @@ assert.ok(cloudScript && cloudScript[0].includes('defer'), 'Il client cloud deve
 assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supabase deve essere eseguito prima del client cloud.');
 
 
-assert.match(config, /isCloudflarePreview=host\.endsWith\\('\.misura-test-benessere\.pages\.dev'\\)/);
+assert.ok(config.includes("const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')"), 'La Preview Cloudflare deve essere riconosciuta dal dominio pages.dev.');
 assert.match(config, /environment:'preview'/);
 assert.ok(config.includes('isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(config, /environment:'production'/);
