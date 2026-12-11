@@ -17,6 +17,8 @@ assert.doesNotMatch(migration, /CREATE POLICY[\s\S]*?TO anon/i);
 
 assert.match(page, /nextway_lead_public_evidence/);
 assert.match(page, /review_status:'pending'/);
+assert.match(page, /sensitive_data_excluded:true/);
+assert.match(migration, /sensitive_data_excluded IS TRUE/);
 assert.match(page, /review_status:'verified'/);
 assert.match(page, /source_url/);
 assert.match(page, /nextway_list_accessible_workspaces/);
