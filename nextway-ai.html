@@ -205,7 +205,22 @@ function normalizeSearchProspectProfile(quality,title){
   priority_reason:field(source.priority_reason,'Verificare la fonte originale.')
  };
 }
-function getCommercialQualification(x){const meta=readProspectMetadata(x);const value=x?.evidence_quality?.commercial_qualification||meta.commercial_qualification;if(!value||typeof value!=='object'||typeof value.status!=='string')return null;return {status:String(value.status).slice(0,100),action:String(value.action||'').slice(0,1000),reasons:Array.isArray(value.reasons)?value.reasons.filter(v=>typeof v==='string').slice(0,8):[],direct_contact_count:Math.max(0,Number(value.direct_contact_count)||0),social_profile_count:Math.max(0,Number(value.social_profile_count)||0),commercial_fit:value.commercial_fit&&typeof value.commercial_fit==='object'?value.commercial_fit:null};}
+function getCommercialQualification(x){
+ const meta=readProspectMetadata(x);
+ const value=x?.evidence_quality?.commercial_qualification||meta.commercial_qualification;
+ if(!value||typeof value!=='object'||typeof value.status!=='string')return null;
+ const contacts=getLeadPublicContacts(x);
+ const directContactCount=contacts.emails.length+contacts.phones.length+contacts.whatsapp.length;
+ const socialProfileCount=contacts.socials.length;
+ let status=String(value.status).slice(0,100);
+ let reasons=Array.isArray(value.reasons)?value.reasons.filter(v=>typeof v==='string').slice(0,8):[];
+ if(status==='Prospect con recapiti utilizzabili'&&directContactCount===0){
+  status=socialProfileCount?'Prospect interessante · da verificare':'Da approfondire';
+  reasons=reasons.filter(reason=>!/recapito.*diretto/i.test(reason));
+  reasons.push('Nessun recapito diretto valido rilevato dopo il controllo dei dati pubblicati; verificare la fonte prima di un contatto.');
+ }
+ return {status,action:String(value.action||'').slice(0,1000),reasons,direct_contact_count:directContactCount,social_profile_count:socialProfileCount,commercial_fit:value.commercial_fit&&typeof value.commercial_fit==='object'?value.commercial_fit:null};
+}
 function getCommercialPriority(x){const q=getCommercialQualification(x);const order=['Prospect con recapiti utilizzabili','Prospect molto pertinente','Prospect interessante · da verificare','Da approfondire','Non adatto · da scartare'];return q?order.indexOf(q.status):order.length;}
 function getProspectReviewProfile(lead){
  const meta=readProspectMetadata(lead);
