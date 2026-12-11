@@ -84,7 +84,12 @@ async function loadEvidence(){
   const url=safeUrl(item.source_url);if(url){const a=node('a','Apri fonte originale');a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
   if(item.published_at)card.append(node('p','Pubblicato: '+item.published_at.slice(0,10),'small'));
   if(item.review_status==='pending'){
-   const verify=node('button','Conferma evidenza','btn');verify.type='button';verify.addEventListener('click',async()=>{verify.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'verified',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),confidence:item.confidence==='unreviewed'?'medium':item.confidence}).eq('id',item.id).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){verify.disabled=false;status('Conferma non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza confermata. Sarà disponibile al Setter alla prossima generazione autorizzata.');await loadEvidence()});card.append(verify)
+   const attestation=node('label','');attestation.className='small';attestation.style.display='block';attestation.style.margin='10px 0';
+   const checked=node('input');checked.type='checkbox';checked.style.marginRight='8px';
+   attestation.append(checked,document.createTextNode('Ho controllato il contenuto: non contiene dati sanitari personali né altre informazioni sensibili.'));
+   const verify=node('button','Conferma evidenza','btn');verify.type='button';verify.disabled=true;checked.addEventListener('change',()=>{verify.disabled=!checked.checked});
+   verify.addEventListener('click',async()=>{if(!checked.checked)return;verify.disabled=true;checked.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'verified',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),sensitive_data_excluded:true,confidence:item.confidence==='unreviewed'?'medium':item.confidence}).eq('id',item.id).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){verify.disabled=false;checked.disabled=false;status('Conferma non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza confermata. Sarà disponibile al Setter alla prossima generazione autorizzata.');await loadEvidence()});
+   card.append(attestation,verify)
   }
   list.append(card)
  }
