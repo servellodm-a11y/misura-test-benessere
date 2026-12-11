@@ -21,4 +21,4 @@ await assert.rejects(adapter.listMessages(), /gmail_account_not_connected_oauth_
 await assert.rejects(adapter.sendMessage(), /gmail_read_only_adapter_send_not_supported/);
 await assert.rejects(adapter.createDraft(), /gmail_read_only_adapter_draft_write_not_supported/);
 
-console.log("NEXTWAY Gmail read-only scaffold: PASS (13 assertions)");
+console.log("NEXTWAY Gmail read-only scaffold: PASS (14 assertions)");
