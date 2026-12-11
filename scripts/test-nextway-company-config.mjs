@@ -942,6 +942,8 @@ assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'De
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
 assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
 assert.ok(archiveHtml.includes("Questa è una dimostrazione isolata di NEXTWAY."), 'Demo mode must replace account and archive instructions with a demo-specific notice.');
+assert.ok(archiveHtml.includes("id=\"nextwayFooter\""), 'The footer must be replaceable in demo mode.');
+assert.ok(archiveHtml.includes("Nessun account, archivio locale, database cloud o servizio AI viene utilizzato."), 'The demo footer must not imply real account, cloud, or AI activity.');
 assert.ok(archiveHtml.includes("url:''"), 'The fictional demo lead must not contain a navigable source URL.');
 assert.ok(archiveHtml.includes("recordsWithUrl.length-new Set(recordsWithUrl.map(x=>x.url.trim().toLowerCase())).size"), 'The duplicate URL counter must ignore records without a URL.');
 assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio'"), 'Demo lead source must be presented as fictional text, not as a real source link.');
