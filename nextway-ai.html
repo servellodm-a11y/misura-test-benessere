@@ -345,7 +345,7 @@ function renderLeadPublicContacts(lead){
  groups.forEach(([label,items,type])=>{if(!items.length)return;const group=document.createElement('div');group.style.cssText='margin-top:9px';const title=document.createElement('div');title.className='small';title.style.fontWeight='700';title.textContent=label;group.append(title);items.forEach(value=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:5px 0';const shown=document.createElement('span');shown.style.cssText='font-size:13px;overflow-wrap:anywhere';shown.textContent=value;row.append(shown);const action=document.createElement('button');action.className='btn alt';action.type='button';action.textContent='Copia';action.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(value);action.textContent='Copiato';}catch{action.textContent='Copia non disponibile';}});row.append(action);const link=document.createElement('a');link.className='btn alt';link.textContent=type==='email'?'Apri email':type==='phone'?'Chiama':type==='whatsapp'?'Apri WhatsApp':'Apri profilo';if(type==='email')link.href='mailto:'+value;else if(type==='phone')link.href='tel:'+value.replace(/[^+\d]/g,'');else link.href=value;if(type==='whatsapp'||type==='social'){link.target='_blank';link.rel='noopener noreferrer';}row.append(link);group.append(row);});panel.append(group);});
  return panel;
 }
-function persist(){if(!activeOwnerId)throw new Error('Accedi con il tuo account NEXTWAY prima di modificare l’archivio.');localStorage.setItem(KEY+':'+activeOwnerId,JSON.stringify(data));draw()}
+function persist(options={}){if(!activeOwnerId)throw new Error('Accedi con il tuo account NEXTWAY prima di modificare l’archivio.');const key=KEY+':'+activeOwnerId;const serialized=JSON.stringify(data);localStorage.setItem(key,serialized);const saved=localStorage.getItem(key);if(saved!==serialized)throw new Error('Verifica del salvataggio non riuscita: i dati riletti non corrispondono a quelli appena registrati. Le modifiche non sono confermate.');if(options.redraw!==false)draw();return {saved:true,recordCount:data.length,key}}
 window.addEventListener('storage',event=>{if(!activeOwnerId||event.key!==KEY+':'+activeOwnerId)return;try{const rows=JSON.parse(event.newValue||'[]');data=Array.isArray(rows)?rows:[];draw()}catch(error){console.warn('Aggiornamento archivio da altra scheda non riuscito.',error)}});
 function isTechnicalTestLead(x){return !!x&&(x.is_test===true||(String(x.source||x.source_name||'').trim().toUpperCase()==='TEST TECNICO NEXTWAY'&&String(x.url||x.source_url||'').trim()==='https://example.com/nextway-test'&&String(x.evidence||x.public_evidence||'').includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.")));}
 function draw(){const visible=data.filter(x=>!isTechnicalTestLead(x));el('count').textContent=visible.filter(x=>!x.archived_at).length;el('todo').textContent=visible.filter(x=>!x.archived_at&&x.status==='Da verificare').length;el('top').textContent=visible.filter(x=>!x.archived_at&&points(x)>=80&&x.status!=='Escluso').length;el('dupes').textContent=visible.length-new Set(visible.filter(x=>x.url).map(x=>x.url.toLowerCase())).size;const active=visible.filter(x=>!x.archived_at);const verificationCounts={high:0,medium:0,low:0,missing:0};active.forEach(x=>verificationCounts[getVerificationPriority(x)]++);el('verifyHigh').textContent=verificationCounts.high;el('verifyMedium').textContent=verificationCounts.medium;el('verifyLow').textContent=verificationCounts.low;el('verifyMissing').textContent=verificationCounts.missing;el('stageContacted').textContent=active.filter(x=>['Contattato','In follow-up','In valutazione','Convertito cliente','Convertito partner'].includes(x.status)).length;el('stageFollowup').textContent=active.filter(x=>x.status==='In follow-up').length;el('stageEvaluation').textContent=active.filter(x=>x.status==='In valutazione').length;el('stageConverted').textContent=active.filter(x=>['Convertito cliente','Convertito partner'].includes(x.status)).length;
@@ -373,7 +373,7 @@ if(reviewRows.length){
  });
  const actions=document.createElement('div');actions.className='actions';actions.style.marginTop='12px';
  const save=document.createElement('button');save.type='button';save.className='btn';save.textContent='Salva revisione selezionati';
- const feedback=document.createElement('p');feedback.className='small';feedback.setAttribute('aria-live','polite');
+ const feedback=document.createElement('p');feedback.id='nw-review-feedback';feedback.className='small';feedback.setAttribute('aria-live','polite');
  save.addEventListener('click',()=>{
   const selected=items.filter(item=>item.check.checked);
   if(!selected.length){feedback.textContent='Seleziona almeno un nominativo da revisionare.';return;}
@@ -382,6 +382,7 @@ if(reviewRows.length){
   const fullNamePattern=/^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
   const invalidName=selected.find(item=>item.identity.value==='confirmed'&&(item.nameInput.dataset.manuallyReentered!=='true'||!fullNamePattern.test(String(item.nameInput.value||'').trim())));
   if(invalidName){feedback.textContent='Apri la fonte originale, verifica il nominativo e riscrivi qui nome e cognome. La conferma non accetta automaticamente il testo estratto.';invalidName.nameInput.focus();return;}
+  let previousArchive='',previousStoredArchive=null,archiveKey='';try{previousArchive=JSON.stringify(data);if(!activeOwnerId)throw new Error('Profilo non autenticato');archiveKey=KEY+':'+activeOwnerId;previousStoredArchive=localStorage.getItem(archiveKey)}catch(error){feedback.textContent='Salvataggio annullato: impossibile preparare una copia di sicurezza dell’archivio.';return;}
   selected.forEach(({x,identity,category,nameInput,professionInput,partnerType})=>{
    const previousIdentity=x.identity_check||'pending';
    if(identity.value==='confirmed')x.name=String(nameInput.value||'').trim();
@@ -403,8 +404,14 @@ if(reviewRows.length){
    x.local_dirty=true;
    x.updated=new Date().toISOString();
   });
-  feedback.textContent='Revisione locale salvata per '+selected.length+' nominativi. Nessun Lead è stato inviato automaticamente al CRM.';
-  persist();
+  let result;try{result=persist({redraw:false})}catch(error){
+   let storageRestored=true;try{const current=localStorage.getItem(archiveKey);if(current!==previousStoredArchive){if(previousStoredArchive===null)localStorage.removeItem(archiveKey);else localStorage.setItem(archiveKey,previousStoredArchive)}}catch(restoreStorageError){storageRestored=false}
+   try{data=JSON.parse(previousArchive)}catch(restoreError){feedback.textContent='ERRORE CRITICO: salvataggio non verificato e ripristino in memoria non riuscito. Non ricaricare la pagina; contatta l’assistenza.';return;}
+   draw();const errorFeedback=document.getElementById('nw-review-feedback');if(errorFeedback)errorFeedback.textContent='SALVATAGGIO NON RIUSCITO: '+(error?.message||'errore di archiviazione')+'. '+(storageRestored?'I valori precedenti sono stati ripristinati.':'ATTENZIONE: non è stato possibile ripristinare l’archivio precedente; non ricaricare la pagina e richiedi assistenza.');return;
+  }
+  draw();
+  const message='Salvataggio verificato: '+selected.length+' nominativi registrati nell’archivio locale ('+result.recordCount+' record totali). Nessun Lead è stato inviato automaticamente al CRM.';
+  const refreshedFeedback=document.getElementById('nw-review-feedback');if(refreshedFeedback)refreshedFeedback.textContent=message;
  });
  actions.append(save);queue.append(actions,feedback);
  if(reviewRows.length>100){const cap=document.createElement('p');cap.className='small';cap.textContent='Sono mostrati i primi 100 nominativi. Applica un filtro o completa questo gruppo per visualizzare i successivi.';queue.append(cap);}

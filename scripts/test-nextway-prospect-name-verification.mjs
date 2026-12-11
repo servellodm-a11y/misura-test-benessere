@@ -28,6 +28,12 @@ assert.match(review, /const previousIdentity=x\.identity_check\|\|'pending'/, 'l
 assert.doesNotMatch(review, /x\.qualification='Da approfondire'/, 'la revisione non azzera la qualificazione già presente');
 assert.doesNotMatch(review, /x\.manual_review_confirmed=false/, 'la revisione non cancella l’attestazione di revisione manuale');
 assert.doesNotMatch(review, /x\.(?:evidence|public_evidence)\s*=/, 'la revisione non modifica le descrizioni o le evidenze originali');
+assert.match(html, /function persist\(options=\{\}\)[\s\S]*?localStorage\.setItem\(key,serialized\)[\s\S]*?localStorage\.getItem\(key\)[\s\S]*?saved!==serialized/, 'il salvataggio locale rilegge e verifica i dati scritti');
+assert.match(review, /feedback\.id='nw-review-feedback'/, 'il messaggio di esito ha un riferimento stabile dopo il ridisegno della UI');
+assert.match(review, /result=persist\(\{redraw:false\}\)[\s\S]*?draw\(\)[\s\S]*?Salvataggio verificato:[\s\S]*?getElementById\('nw-review-feedback'\)/, 'la conferma viene mostrata solo dopo scrittura verificata e ridisegno della UI');
+assert.match(review, /previousStoredArchive=localStorage\.getItem\(archiveKey\)[\s\S]*?localStorage\.removeItem\(archiveKey\)|localStorage\.setItem\(archiveKey,previousStoredArchive\)/, 'il salvataggio conserva e ripristina lo snapshot precedente se la scrittura non riesce');
+assert.match(review, /if\(current!==previousStoredArchive\)/, 'il ripristino dello storage avviene solo se il contenuto è cambiato');
+assert.match(review, /catch\(error\)[\s\S]*?data=JSON\.parse\(previousArchive\)[\s\S]*?SALVATAGGIO NON RIUSCITO/, 'in caso di errore i valori in memoria vengono ripristinati e l’utente riceve un errore esplicito');
 
 const fullNamePattern = /^[\p{L}][\p{L}'’.-]+(?:\s+[\p{L}][\p{L}'’.-]+)+$/u;
 assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
