@@ -32,6 +32,7 @@ assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supab
 
 assert.match(config, /isCloudflarePreview=host\\.endsWith\\('\\.misura-test-benessere\\.pages\\.dev'\\)/);
 assert.match(config, /environment:'preview'/);
+assert.match(config, /isNetlifyDeployPreview=\\/\\^deploy-preview-/);
 assert.match(config, /environment:'production'/);
 function resolveRuntimeConfig(hostname) {
   const context = { window: { location: { hostname } } };
@@ -41,12 +42,16 @@ function resolveRuntimeConfig(hostname) {
 const previewConfig = resolveRuntimeConfig('fix-nextway-preview-isolation-mainline-20261211.misura-test-benessere.pages.dev');
 assert.equal(previewConfig.environment, 'preview');
 assert.equal(previewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+const netlifyPreviewConfig = resolveRuntimeConfig('deploy-preview-100--misura-test-benessere.netlify.app');
+assert.equal(netlifyPreviewConfig.environment, 'preview');
+assert.equal(netlifyPreviewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
 const productionConfig = resolveRuntimeConfig('misura-test-benessere.netlify.app');
 assert.equal(productionConfig.environment, 'production');
 assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
-assert.match(cloud, /const isIsolatedPreview=host\\.endsWith\\('\\.misura-test-benessere\\.pages\\.dev'\\)/);
+assert.match(cloud, /const isNetlifyDeployPreview=\\/\\^deploy-preview-/);
+assert.match(cloud, /const isIsolatedPreview=isCloudflarePreview\\|\\|isNetlifyDeployPreview/);
 assert.match(cloud, /const cfg=isIsolatedPreview\\?\\{\\}:JSON\\.parse\\(localStorage\\.getItem\\(CFG\\)/);
 assert.match(cloud, /publicConfig\\.environment!=='preview'/);
 assert.match(cloud, /nw-url'\\)\\.readOnly=true/);
