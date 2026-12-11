@@ -6,6 +6,8 @@ const page = readFileSync("nextway-evidenze.html", "utf8");
 const setter = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
 const crm = readFileSync("nextway-ai.html", "utf8");
 
+assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS nextway_leads_workspace_id_id_uidx[\s\S]*?ON public\.nextway_leads \(workspace_id, id\)/i);
+assert.match(migration, /FOREIGN KEY \(workspace_id, lead_id\)[\s\S]*?REFERENCES public\.nextway_leads\(workspace_id, id\)/i);
 assert.match(migration, /CREATE TABLE public\.nextway_lead_public_evidence/i);
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/i);
 assert.match(migration, /nextway_has_workspace_access/i);
