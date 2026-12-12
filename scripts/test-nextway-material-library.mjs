@@ -14,7 +14,7 @@ for (const field of ['material_kind','product_name','ingredient_name','topic_key
 assert.match(migration, /video_approval_rights_check/);
 assert.match(migration, /rights_status = 'authorized'/,
   'a video must not be approved until usage rights are confirmed');
-assert.match(ingest, /material_kind === "video"/);
+assert.match(ingest, /materialKind === "video"/);
 assert.match(ingest, /https:\\/\\//,
   'video URLs must use HTTPS');
 assert.match(upload, /form\.get\("material_kind"\)/,
