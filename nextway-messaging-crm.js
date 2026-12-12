@@ -45,7 +45,8 @@
         direction: directionMatch ? directionMatch[1] : "note",
         title: item.subject || item.activity_type,
         body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
-        status: "Inserimento manuale · non verificato", source: "activity"
+        status: "Inserimento manuale · non verificato", source: "activity",
+        source_label: "Attività CRM inserita manualmente · non verificata"
       });
     });
     (record.events || []).forEach(item => entries.push({
@@ -53,13 +54,15 @@
       channel: item.provider === "manual" ? "manual" : item.provider,
       direction: "inbound", title: "Evento: " + String(item.event_type || "evento"),
       body: "Evento registrato senza contenuto del messaggio.",
-      status: "Inserimento manuale · non verificato", source: "event"
+      status: item.provider === "manual" ? "Inserimento manuale · non verificato" : "Fonte provider · verifica non attestata",
+      source: "event",
+      source_label: item.provider === "manual" ? "Evento inserito manualmente · non verificato" : "Evento da provider · verifica non attestata"
     }));
     (Array.isArray(jobs) ? jobs : []).filter(job => job && job.lead_id === record.lead_id).forEach(job => entries.push({
       id: job.id, lead_id: job.lead_id, at: job.scheduled_at, channel: job.channel,
       direction: "outbound", title: "Messaggio in coda", body: String(job.body || ""),
       status: job.status === "scheduled" ? "Programmato · non inviato" : String(job.status || "stato non disponibile"),
-      source: "job"
+      source: "job", source_label: "Coda NEXTWAY · invio non effettuato"
     }));
     return entries
       .filter(item => (!options.channel || options.channel === "all" || item.channel === options.channel)
