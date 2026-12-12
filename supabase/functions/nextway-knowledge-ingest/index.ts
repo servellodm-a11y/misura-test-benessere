@@ -168,7 +168,7 @@ Deno.serve(async (req) => {
   const marketCode = typeof body.market_code === "string" ? body.market_code.trim().toUpperCase().slice(0, 16) || null : null;
   const doi = typeof body.doi === "string" ? body.doi.trim().slice(0, 240) || null : null;
   const authors = typeof body.authors === "string" ? body.authors.trim().slice(0, 1000) || null : null;
-  const publicationDate = typeof body.publication_date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.publication_date) ? body.publication_date : null;
+  const publicationDate = typeof body.publication_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.publication_date) ? body.publication_date : null;
   const evidenceScope = typeof body.evidence_scope === "string" && body.evidence_scope ? body.evidence_scope : null;
   const evidenceSummary = typeof body.evidence_summary === "string" ? body.evidence_summary.trim().slice(0, 3000) || null : null;
   const mediaUrl = typeof body.media_url === "string" ? body.media_url.trim().slice(0, 2048) || null : null;
@@ -186,13 +186,13 @@ Deno.serve(async (req) => {
   if (marketCode && !/^[A-Z0-9-]{2,16}$/.test(marketCode)) {
     return respond({ error: "market_code non valido" }, 400, origin);
   }
-  if (doi && !/^10\\.[0-9]{4,9}\\/[^\\s]+$/.test(doi)) {
+  if (doi && !/^10\.[0-9]{4,9}\/[^\s]+$/.test(doi)) {
     return respond({ error: "DOI non valido" }, 400, origin);
   }
   if (body.publication_date != null && !publicationDate) {
     return respond({ error: "publication_date non valida" }, 400, origin);
   }
-  if (mediaUrl && (!/^https:\\/\\//i.test(mediaUrl))) {
+  if (mediaUrl && (!/^https:\/\//i.test(mediaUrl))) {
     return respond({ error: "media_url deve usare HTTPS" }, 400, origin);
   }
   if (durationSeconds != null && (!Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 86400)) {
