@@ -15,7 +15,7 @@ assert.match(migration, /video_approval_rights_check/);
 assert.match(migration, /rights_status = 'authorized'/,
   'a video must not be approved until usage rights are confirmed');
 assert.match(ingest, /materialKind === "video"/);
-assert.match(ingest, /https:\\/\\//,
+assert.ok(ingest.includes("https:"),
   'video URLs must use HTTPS');
 assert.match(upload, /form\.get\("material_kind"\)/,
   'document uploads must forward the material classification');
