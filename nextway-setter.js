@@ -129,6 +129,7 @@
     let pendingCreatedConversationId = '';
     let pendingCreatedGoal = 'first_contact';
     let pendingCreatedOwnerProfileId = '';
+    let pendingCreatedLeadPayload = null;
     const PENDING_LEAD_CREATE_KEY = 'nextway_setter_pending_lead_create_v1';
     let pendingLeadCreateRequest = null;
 
@@ -180,15 +181,20 @@
       return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
     }
 
-    function restorePendingLeadCreateForm() {
-      if (!pendingLeadCreateRequest) return;
-      Object.entries(pendingLeadCreateRequest.payload).forEach(([name, value]) => {
+    function restoreLeadCreatePayload(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      Object.entries(payload).forEach(([name, value]) => {
         const field = $('nwst-create').elements.namedItem(name);
         if (field) {
           if (field.type === 'checkbox') field.checked = value === true;
-          else field.value = value;
+          else field.value = value ?? '';
         }
       });
+    }
+
+    function restorePendingLeadCreateForm() {
+      if (pendingLeadCreateRequest) restoreLeadCreatePayload(pendingLeadCreateRequest.payload);
+      else if (pendingCreatedLeadPayload) restoreLeadCreatePayload(pendingCreatedLeadPayload);
     }
 
     async function prepareLeadCreateRequest(payload, ownerProfileId) {
@@ -239,6 +245,12 @@
         pendingCreatedConversationId = savedPending.conversation_id;
         pendingCreatedGoal = savedPending.goal;
         pendingCreatedOwnerProfileId = savedPending.owner_profile_id;
+        if (typeof savedPending.payload_json === 'string' && savedPending.payload_json) {
+          try {
+            const savedPayload = JSON.parse(savedPending.payload_json);
+            if (isValidLeadCreatePayload(savedPayload)) pendingCreatedLeadPayload = savedPayload;
+          } catch (_) {}
+        }
       }
     } catch (_) {}
 
@@ -248,7 +260,8 @@
         sessionStorage.setItem(PENDING_CREATE_KEY, JSON.stringify({
           conversation_id: pendingCreatedConversationId,
           goal: pendingCreatedGoal,
-          owner_profile_id: pendingCreatedOwnerProfileId
+          owner_profile_id: pendingCreatedOwnerProfileId,
+          payload_json: pendingCreatedLeadPayload ? JSON.stringify(pendingCreatedLeadPayload) : ''
         }));
       } catch (_) {}
     }
@@ -257,6 +270,7 @@
       pendingCreatedConversationId = '';
       pendingCreatedGoal = 'first_contact';
       pendingCreatedOwnerProfileId = '';
+      pendingCreatedLeadPayload = null;
       try { sessionStorage.removeItem(PENDING_CREATE_KEY); } catch (_) {}
     }
 
@@ -315,6 +329,36 @@
       if (!workspaces.length) {
         say('Nessun workspace attivo accessibile. Solo platform_admin può creare record centrali non assegnati.');
       }
+    }
+
+    async function restorePendingCreatedLeadFromCloud() {
+      if (!pendingCreatedConversationId || pendingCreatedLeadPayload) {
+        if (pendingCreatedLeadPayload) restoreLeadCreatePayload(pendingCreatedLeadPayload);
+        return Boolean(pendingCreatedLeadPayload);
+      }
+      const { c } = await cloud.active();
+      const { data, error } = await c.from('nextway_setter_conversations')
+        .select('id,objective,channel,lead:nextway_leads(display_name,category,commercial_audience,source_name,source_url,public_evidence,workspace_id)')
+        .eq('id', pendingCreatedConversationId)
+        .maybeSingle();
+      if (error) throw error;
+      const lead = Array.isArray(data?.lead) ? data.lead[0] : data?.lead;
+      if (!lead) throw new Error('Lead collegato alla conversazione non trovato. I dati cloud non sono stati modificati.');
+      pendingCreatedLeadPayload = {
+        display_name: lead.display_name || '',
+        category: lead.category || '',
+        commercial_audience: lead.commercial_audience || '',
+        source_name: lead.source_name || '',
+        source_url: lead.source_url || '',
+        public_evidence: lead.public_evidence || '',
+        objective: data.objective || 'Valutare il prospect e preparare il primo contatto',
+        channel: data.channel || 'manual',
+        workspace_id: lead.workspace_id || null,
+        identity_confirmed: true
+      };
+      persistPendingCreate();
+      restoreLeadCreatePayload(pendingCreatedLeadPayload);
+      return true;
     }
 
     async function loadConversations() {
@@ -457,12 +501,14 @@
             throw new Error('La conversazione sospesa appartiene a un altro account. Accedi con il profilo originario per riprenderla.');
           }
           $('nwst-create-button').disabled = true;
+          await restorePendingCreatedLeadFromCloud();
           await loadConversations();
           $('nwst-conversation').value = pendingCreatedConversationId;
           $('nwst-goal').value = pendingCreatedGoal;
           await generateDraft(pendingCreatedConversationId, pendingCreatedGoal);
           clearPendingCreate();
           clearPendingLeadCreateRequest();
+          form.reset();
           updateCreateButtonLabel();
           return;
         }
@@ -542,9 +588,9 @@
         pendingCreatedConversationId = result.conversation_id;
         pendingCreatedGoal = $('nwst-goal').value;
         pendingCreatedOwnerProfileId = s.user.id;
+        pendingCreatedLeadPayload = { ...values };
         persistPendingCreate();
         clearPendingLeadCreateRequest();
-        form.reset();
         updateCreateButtonLabel();
         say('Prospect e conversazione creati. Preparazione della bozza…');
         await loadConversations();
@@ -552,6 +598,7 @@
         $('nwst-goal').value = pendingCreatedGoal;
         await generateDraft(pendingCreatedConversationId, pendingCreatedGoal);
         clearPendingCreate();
+        form.reset();
         updateCreateButtonLabel();
       } catch (error) {
         say(pendingCreatedConversationId
@@ -582,6 +629,12 @@
       }
       if (pendingLeadCreateRequest) restorePendingLeadCreateForm();
       if (pendingCreatedConversationId) {
+        if (!pendingCreatedLeadPayload) {
+          try { await restorePendingCreatedLeadFromCloud(); }
+          catch (_) { /* Keep the existing conversation retryable; never clear its saved context. */ }
+        } else {
+          restoreLeadCreatePayload(pendingCreatedLeadPayload);
+        }
         $('nwst-conversation').value = pendingCreatedConversationId;
         $('nwst-goal').value = pendingCreatedGoal;
         say('È presente una conversazione creata in precedenza senza bozza completata. Premi “Riprova generazione” per riprendere la stessa conversazione, senza crearne un’altra.');
