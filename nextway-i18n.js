@@ -856,6 +856,12 @@
     "Sincronizzazione autorizzata dall’utente: ": "User-authorized synchronization: ",
     "Sincronizzazione parziale: ": "Partial synchronization: ",
     "Sincronizzazione interrotta: autorizzazione e checkpoint conservati per la ripresa al prossimo accesso. ": "Synchronization interrupted: authorization and checkpoint saved for recovery at the next sign-in. ",
+    "Diritti d'uso confermati. Il video può ora essere sottoposto ad approvazione.": "Usage rights confirmed. The video can now be submitted for approval.",
+    "Conferma diritti non completata: ": "Rights confirmation could not be completed: ",
+    "Video non approvabile: i diritti d'uso non risultano autorizzati.": "Video cannot be approved: usage rights are not marked as authorized.",
+    "Il collegamento video deve iniziare con https://.": "The video link must start with https://.",
+    "Il workspace è archiviato: registrazione non consentita.": "The workspace is archived: registration is not allowed.",
+    "Registrazione video non completata: ": "Video registration could not be completed: "
     "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
   };
 
