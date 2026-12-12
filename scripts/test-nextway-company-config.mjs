@@ -966,7 +966,7 @@ vm.runInNewContext(archiveHtml.slice(contactsStart,contactsEnd)+';this.getLeadPu
 const contactValidationLead={public_contacts:{emails:[],phones:['277082236','+39 333 123 4567'],whatsapp:[],socials:[]},demoMetadata:{sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236'}]}};
 const validatedContacts=contactValidationContext.getLeadPublicContacts(contactValidationLead);
 assert.deepEqual([...validatedContacts.phones],['+39 333 123 4567'],'A numeric identifier embedded in a source URL must never be treated as a phone number.');
-assert.ok(archiveHtml.includes("identity_status:'Identità confermata · dato fittizio'"), 'Demo lead identity status must match the verified identity displayed in the card.');
+assert.ok(archiveHtml.includes("identity_status:'Identità individuale non confermata'")&&archiveHtml.includes("identity_check:'pending'"), 'Demo lead must remain unverified because its identity and source are fictional.');
 assert.ok(archiveHtml.includes("segment:'health_wellness'"), 'Demo lead prospect segment must match the wellness professional category.');
-assert.ok(archiveHtml.includes("priority:'Verifica alta'"), 'Demo lead verification priority must match its high documentary quality.');
+assert.ok(archiveHtml.includes("priority:'Da approfondire'")&&archiveHtml.includes("evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0"), 'Demo lead must not receive high documentary priority without authentic evidence.');
 assert.ok(archiveHtml.includes("Scheda dimostrativa: cronologia, attività, archiviazione, conversione e altre azioni sono disabilitate."), 'Demo-only action notice must not imply actions can be enabled by cloud sync.');
