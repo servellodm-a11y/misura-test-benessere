@@ -1,0 +1,178 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { Buffer } from "node:buffer";
+import * as pdfjs from "npm:pdfjs-dist@4.10.38/legacy/build/pdf.mjs";
+
+const corsHeaders = {
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Vary": "Origin",
+};
+const allowedOrigins = new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
+  "https://misura-test-benessere.netlify.app").split(",").map((v) => v.trim()).filter(Boolean));
+const BUCKET = "nextway-knowledge";
+const MAX_PDF_BYTES = 12 * 1024 * 1024;
+const MAX_PDFS_PER_RUN = 10;
+const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function respond(body: unknown, status: number, origin: string) {
+  return new Response(JSON.stringify(body), { status, headers: {
+    ...corsHeaders, "Content-Type": "application/json",
+    ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+  }});
+}
+function safeFilename(value: string) {
+  return value.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "document.pdf";
+}
+function decodeHtml(value: string) {
+  return value.replace(/&amp;/g, "&").replace(/&#x2F;/gi, "/").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+}
+function normalizeTitle(value: string) {
+  return decodeHtml(value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ")).trim().slice(0, 240);
+}
+function allowedPdfUrl(raw: string, pageUrl: URL): URL | null {
+  try {
+    const url = new URL(raw, pageUrl);
+    if (url.protocol !== "https:") return null;
+    const host = url.hostname.toLowerCase();
+    if (!(host === "zinzinowebstorage.blob.core.windows.net" ||
+          host === "www.zinzino.com" || host === "zinzino.com")) return null;
+    if (!/\.pdf(?:$|[?#])/i.test(url.pathname + url.search)) return null;
+    return url;
+  } catch { return null; }
+}
+async function extractPdf(bytes: Uint8Array) {
+  if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw new Error("Il file scaricato non è un PDF valido.");
+  const task = pdfjs.getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, disableFontFace: true });
+  const pdf = await task.promise;
+  try {
+    if (pdf.numPages > 250) throw new Error("PDF oltre il limite di 250 pagine.");
+    const pages: string[] = [];
+    let total = 0;
+    for (let n = 1; n <= pdf.numPages; n++) {
+      const page = await pdf.getPage(n);
+      const content = await page.getTextContent();
+      const line = content.items.map((item: any) => typeof item.str === "string" ? item.str : "").filter(Boolean).join(" ");
+      pages.push(line); total += line.length;
+      if (total > 500_000) throw new Error("Testo estratto oltre 500.000 caratteri.");
+    }
+    const result = pages.join("\n\n").trim();
+    if (result.length < 20) throw new Error("PDF senza testo estraibile: OCR non disponibile.");
+    return result;
+  } finally { await pdf.destroy(); }
+}
+
+Deno.serve(async (req) => {
+  const origin = req.headers.get("origin") ?? "";
+  if (req.method === "OPTIONS") return respond({}, 200, origin);
+  if (req.method !== "POST") return respond({ error: "Metodo non consentito." }, 405, origin);
+  if (origin && !allowedOrigins.has(origin)) return respond({ error: "Origine non autorizzata." }, 403, origin);
+
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return respond({ error: "Autenticazione richiesta." }, 401, origin);
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+  if (!supabaseUrl || !serviceKey || !publicKey) return respond({ error: "Servizio non configurato." }, 503, origin);
+
+  const caller = createClient(supabaseUrl, publicKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  try {
+    const { data: authData, error: authError } = await caller.auth.getUser(token);
+    if (authError || !authData.user) return respond({ error: "Sessione non valida." }, 401, origin);
+    const { data: profile, error: profileError } = await admin.from("profiles").select("role,active").eq("id", authData.user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (profile?.role !== "platform_admin" || profile.active !== true) return respond({ error: "Operazione riservata a platform_admin attivo." }, 403, origin);
+
+    const body = await req.json();
+    const workspaceId = String(body.workspace_id ?? "");
+    const moduleKey = String(body.module_key ?? "zinzino-italia");
+    const productName = String(body.product_name ?? "").trim().slice(0, 160);
+    const languageCode = String(body.language_code ?? "it");
+    const marketCode = String(body.market_code ?? "IT").toUpperCase();
+    const audienceType = String(body.audience_type ?? "both");
+    const pageRaw = String(body.product_url ?? "");
+    if (!uuidPattern.test(workspaceId) || !/^[a-z0-9][a-z0-9_-]{1,63}$/.test(moduleKey)) return respond({ error: "Workspace o modulo non validi." }, 400, origin);
+    if (!productName || !["it", "en"].includes(languageCode) || !/^[A-Z0-9_-]{2,16}$/.test(marketCode) || !["both", "customer", "partner"].includes(audienceType)) return respond({ error: "Metadati prodotto, lingua, mercato o destinatario non validi." }, 400, origin);
+    const pageUrl = new URL(pageRaw);
+    if (pageUrl.protocol !== "https:" || !["www.zinzino.com", "zinzino.com"].includes(pageUrl.hostname.toLowerCase()) || !pageUrl.pathname.includes("/products/")) return respond({ error: "Inserisci una pagina prodotto HTTPS del sito ufficiale Zinzino." }, 400, origin);
+    const { data: workspace, error: workspaceError } = await admin.from("nextway_workspaces").select("id,status,workspace_key").eq("id", workspaceId).maybeSingle();
+    if (workspaceError) throw workspaceError;
+    if (!workspace || workspace.status !== "active" || workspace.workspace_key !== "zinzino-italia") return respond({ error: "È consentito importare soltanto nel workspace Zinzino Italia attivo." }, 409, origin);
+
+    const pageResponse = await fetch(pageUrl.toString(), { headers: { "User-Agent": "NEXTWAY official-document importer/1.0", "Accept": "text/html" }, redirect: "follow" });
+    if (!pageResponse.ok) return respond({ error: `Pagina prodotto non disponibile (HTTP ${pageResponse.status}).` }, 502, origin);
+    const finalPageUrl = new URL(pageResponse.url);
+    if (!["www.zinzino.com", "zinzino.com"].includes(finalPageUrl.hostname.toLowerCase())) return respond({ error: "La pagina ha reindirizzato fuori dal dominio ufficiale." }, 502, origin);
+    const html = await pageResponse.text();
+    if (html.length > 5_000_000) return respond({ error: "Pagina prodotto oltre il limite di 5 MB." }, 413, origin);
+
+    const candidates = new Map<string, string>();
+    const anchorPattern = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+    for (const match of html.matchAll(anchorPattern)) {
+      const pdfUrl = allowedPdfUrl(decodeHtml(match[1]), finalPageUrl);
+      if (!pdfUrl) continue;
+      const label = normalizeTitle(match[2]) || decodeURIComponent(pdfUrl.pathname.split("/").pop() || "Documento PDF");
+      candidates.set(pdfUrl.toString(), label);
+    }
+    if (!candidates.size) return respond({ success: true, found: 0, imported: 0, duplicates: 0, documents: [], message: "Nessun PDF ufficiale collegato trovato nella pagina." }, 200, origin);
+
+    const discovered = [...candidates.entries()].slice(0, MAX_PDFS_PER_RUN);
+    const results: Array<Record<string, unknown>> = [];
+    let imported = 0, duplicates = 0;
+    for (const [pdfUrl, label] of discovered) {
+      let storagePath: string | null = null;
+      try {
+        const fileResponse = await fetch(pdfUrl, { headers: { "User-Agent": "NEXTWAY official-document importer/1.0", "Accept": "application/pdf" }, redirect: "follow" });
+        if (!fileResponse.ok) throw new Error(`Download non riuscito (HTTP ${fileResponse.status}).`);
+        const finalFileUrl = new URL(fileResponse.url);
+        if (!["zinzinowebstorage.blob.core.windows.net", "www.zinzino.com", "zinzino.com"].includes(finalFileUrl.hostname.toLowerCase())) throw new Error("Il PDF ha reindirizzato fuori dai domini autorizzati.");
+        const declared = Number(fileResponse.headers.get("content-length") || 0);
+        if (declared > MAX_PDF_BYTES) throw new Error("PDF oltre 12 MB.");
+        const bytes = new Uint8Array(await fileResponse.arrayBuffer());
+        if (!bytes.length || bytes.length > MAX_PDF_BYTES) throw new Error("Dimensione PDF non valida.");
+        const extracted = await extractPdf(bytes);
+        const fileName = decodeURIComponent(finalFileUrl.pathname.split("/").pop() || "document.pdf");
+        const lower = (label + " " + fileName).toLowerCase();
+        const isProductSheet = /product\s*sheet|scheda\s*(tecnica|prodotto)/i.test(lower);
+        const isCertification = /certificat|certificate|ce-ivd|gmp|halal|friend.of.the.sea|non.gmo|informed.sport|cologne.list|totox/i.test(lower);
+        const title = (label && label.length > 3 ? label : fileName).slice(0, 240);
+        const objectName = `source-files/${workspaceId}/${moduleKey}/${crypto.randomUUID()}-${safeFilename(fileName)}`;
+        const { error: uploadError } = await admin.storage.from(BUCKET).upload(objectName, bytes, { contentType: "application/pdf", upsert: false });
+        if (uploadError) throw uploadError;
+        storagePath = objectName;
+
+        const ingestResponse = await fetch(`${supabaseUrl}/functions/v1/nextway-knowledge-ingest`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, apikey: publicKey, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspace_id: workspaceId, module_key: moduleKey, title,
+            source_type: "official_document", language_code: languageCode,
+            source_reference: pdfUrl, version_label: null, material_kind: isProductSheet ? "product_sheet" : "general",
+            product_name: productName, topic_key: isCertification ? "certification" : "product-document",
+            audience_type: audienceType, market_code: marketCode, content: extracted,
+          }),
+        });
+        const ingestResult = await ingestResponse.json().catch(() => ({}));
+        if (!ingestResponse.ok || !ingestResult.success) throw new Error(ingestResult.error || `Indicizzazione HTTP ${ingestResponse.status}.`);
+        if (ingestResult.duplicate) {
+          await admin.storage.from(BUCKET).remove([objectName]); storagePath = null; duplicates++;
+          results.push({ title, status: "duplicate", document_id: ingestResult.document_id, source_url: pdfUrl });
+        } else {
+          const { error: linkError } = await admin.from("nextway_knowledge_documents").update({ storage_path: objectName }).eq("id", ingestResult.document_id);
+          if (linkError) {
+            await admin.from("nextway_knowledge_documents").delete().eq("id", ingestResult.document_id);
+            throw linkError;
+          }
+          storagePath = null; imported++;
+          results.push({ title, status: "pending", document_id: ingestResult.document_id, source_url: pdfUrl, material_kind: isProductSheet ? "product_sheet" : "general", certification: isCertification });
+        }
+      } catch (error) {
+        if (storagePath) await admin.storage.from(BUCKET).remove([storagePath]);
+        results.push({ title: label, status: "error", error: error instanceof Error ? error.message : "Errore importazione", source_url: pdfUrl });
+      }
+    }
+    return respond({ success: true, found: candidates.size, processed: discovered.length, imported, duplicates, documents: results, truncated: candidates.size > MAX_PDFS_PER_RUN }, 200, origin);
+  } catch (error) {
+    return respond({ error: error instanceof Error ? error.message.slice(0, 500) : "Importazione non completata." }, 500, origin);
+  }
+});
