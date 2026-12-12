@@ -948,7 +948,7 @@
       const form = event.currentTarget;
       const values = new FormData(form);
       const mediaUrl = String(values.get("media_url") || "").trim();
-      if (!/^https:\\/\\//i.test(mediaUrl)) { status("Il collegamento video deve iniziare con https://."); return; }
+      if (!/^https:\/\//i.test(mediaUrl)) { status("Il collegamento video deve iniziare con https://."); return; }
       if (workspace.status === "archived") { status("Il workspace è archiviato: registrazione non consentita."); return; }
       const button = form.querySelector('button[type="submit"]');
       button.disabled = true;
@@ -974,7 +974,7 @@
             media_url: mediaUrl,
             duration_seconds: values.get("duration_seconds") || null,
             rights_status: String(values.get("rights_status") || "unverified"),
-            content: [title, description, "URL: " + mediaUrl].filter(Boolean).join("\\n\\n")
+            content: [title, description, "URL: " + mediaUrl].filter(Boolean).join("\n\n")
           })
         });
         const result = await response.json().catch(() => ({}));
