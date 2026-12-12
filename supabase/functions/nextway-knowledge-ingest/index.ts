@@ -204,6 +204,20 @@ Deno.serve(async (req) => {
   if (materialKind === "video" && !mediaUrl) {
     return respond({ error: "Un video richiede un URL HTTPS" }, 400, origin);
   }
+  if (materialKind === "product_sheet" && sourceType !== "official_document") {
+    return respond({ error: "Una scheda prodotto deve provenire da un documento ufficiale" }, 400, origin);
+  }
+  if (materialKind === "scientific_evidence") {
+    if (sourceType !== "scientific_publication" || !evidenceScope) {
+      return respond({ error: "Un'evidenza scientifica richiede fonte scientifica e ambito esplicito" }, 400, origin);
+    }
+    if (evidenceScope === "finished_product" && !productName) {
+      return respond({ error: "Indica il prodotto finito a cui si riferisce lo studio" }, 400, origin);
+    }
+    if (evidenceScope === "ingredient" && !ingredientName) {
+      return respond({ error: "Indica l'ingrediente a cui si riferisce lo studio" }, 400, origin);
+    }
+  }
 
   const caller = createClient(supabaseUrl, publicKey, {
     auth: { persistSession: false, autoRefreshToken: false },
