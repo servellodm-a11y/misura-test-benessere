@@ -34,12 +34,12 @@ function createDemoLead(){
  const lead={
   id:'nextway-demo-only-001',
   name:'Martina Rossi · LEAD DIMOSTRATIVO',
-  profession:'Nutrizionista',
+  profession:'Professione non verificata · dato dimostrativo',
   company_brand:'Studio dimostrativo',
   location:'Milano (dato fittizio)',
-  category:'wellness_professional',
-  partner_type:'health_wellness',
-  commercial_audience:'partner',
+  category:'research_result',
+  partner_type:'',
+  commercial_audience:'',
   source:'Nessuna fonte reale · dato fittizio',
   url:'',
   evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale. Il numero 277082236 compare soltanto nello slug della fonte dimostrativa e non è un recapito telefonico.',
@@ -50,7 +50,7 @@ function createDemoLead(){
   category_manual_confirmed:false,
   fit:0,activity:0,presence:0,interest:0,approach:0,
   notes:'Scheda dimostrativa temporanea. Le azioni sono disabilitate.',
-  evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0,entityType:'Identità individuale non confermata',identity:'Identità individuale non confermata · profilo fittizio',reasons:['Nessuna fonte autentica disponibile: identità e ruolo non verificabili.'],prospect_profile:{identity_status:'Identità individuale non confermata',entity_type:'Identità individuale non confermata',segment:'health_wellness',confidence:'bassa · dato dimostrativo',priority:'Da approfondire',priority_reason:'Profilo interamente fittizio: nessuna fonte autentica consente di verificare identità o attività.'},target_classification:{role:'Professionista wellness · esempio non verificato',primary:'health_wellness',segment:'health_wellness'}}
+  evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0,entityType:'Identità individuale non confermata',identity:'Identità individuale non confermata · profilo fittizio',reasons:['Nessuna fonte autentica disponibile: identità e ruolo non verificabili.'],prospect_profile:{identity_status:'Identità individuale non confermata',entity_type:'Identità individuale non confermata',segment:'unclassified',confidence:'bassa · dato dimostrativo',priority:'Da approfondire',priority_reason:'Profilo interamente fittizio: nessuna fonte autentica consente di verificare identità, professione o attività.'},target_classification:{role:'',primary:'unclassified',segment:'unclassified'}}
  };
  writeProspectMetadata(lead,{
   sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236',title:'Fonte dimostrativa non reale',evidence:'URL riservato .invalid; il numero finale è un identificativo dello slug, non un telefono.'}],
