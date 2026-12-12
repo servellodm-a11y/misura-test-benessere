@@ -38,6 +38,8 @@ assert.match(html, /Categoria: ipotetica, non verificata/);
 assert.match(html, /Percorso: Da classificare/);
 assert.match(html, /profession:'Professione non verificata · dato dimostrativo'/);
 assert.match(html, /Profilo dimostrativo · Professione non verificata/);
+assert.match(html, /Canale simulato · Conversazione dimostrativa/);
+assert.doesNotMatch(html, /Email · Conversazione dimostrativa/);
 assert.doesNotMatch(html, /Profilo dimostrativo · Nutrizionista/);
 assert.match(html, /category:'research_result'/);
 assert.match(html, /partner_type:''/);
