@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
+import { webcrypto } from 'node:crypto';
 
 const cloud = readFileSync('nextway-cloud.js', 'utf8');
 const payloadStart = cloud.indexOf('const CRM_LEAD_CATEGORIES=');
@@ -66,8 +67,12 @@ const sync = cloud.slice(syncStart, syncEnd);
 
 assert.match(sync, /if\(x\._sync_conflict\)\{conflicts\+\+;continue;\}/,
   'unresolved conflicts must be excluded from automatic retries');
-assert.match(sync, /error\.code==='23505'/,
-  'duplicate unique violations must be handled explicitly');
+assert.match(sync, /if\(!x\._creation_request_id\)\{/,
+  'a pending idempotency request must replay before duplicate reconciliation');
+assert.match(sync, /await createLeadWithConversation\(c,s,x,payload,/,
+  'new cloud Leads must be created through the joint Lead/conversation RPC');
+assert.doesNotMatch(sync, /\.insert\(insertPayload\)/,
+  'the ordinary sync path must not insert a Lead without its Setter conversation');
 assert.match(sync, /\.eq\('owner_profile_id',s\.user\.id\)/,
   'duplicate reconciliation must be scoped to the authenticated owner');
 assert.match(sync, /\.eq\('source_url',payload\.source_url\)/,
@@ -96,8 +101,8 @@ assert.match(sync, /if\(needsManualReview\)\{const \{data:review,error:reviewErr
   'manual review must be executed through the database RPC after the safe write');
 assert.ok(sync.indexOf(".update(payload)") < sync.indexOf("rpc('nextway_confirm_lead_manual_review'"),
   'the safe unqualified update must precede the manual-review RPC');
-assert.ok(sync.indexOf(".insert(insertPayload)") < sync.lastIndexOf("rpc('nextway_confirm_lead_manual_review'"),
-  'the safe unqualified insert must precede the manual-review RPC');
+assert.ok(sync.indexOf("createLeadWithConversation(c,s,x,payload") < sync.lastIndexOf("rpc('nextway_confirm_lead_manual_review'"),
+  'joint Lead/conversation creation must precede the manual-review RPC');
 assert.match(sync, /x\.manual_review_confirmed=false;x\.local_dirty=false/,
   'a local record may be marked clean only after the cloud operation and any required review succeed');
 
@@ -130,3 +135,55 @@ assert.match(conflict, /record\.manual_review_confirmed=false/,
   'successful conflict resolution must clear the transient local review checkbox state');
 
 console.log('NEXTWAY Lead sync contract: original checks plus 7 cloud-restoration regression assertions passed.');
+
+
+const creationStart=cloud.indexOf('async function createLeadWithConversation(');
+const creationEnd=cloud.indexOf('async function syncLocal(',creationStart);
+assert.ok(creationStart>=0&&creationEnd>creationStart,'joint Lead/conversation creation helper must exist');
+const creationSource=cloud.slice(creationStart,creationEnd);
+const createLeadWithConversation=new Function('crypto',`${creationSource}; return createLeadWithConversation;`)(webcrypto);
+const workspaceId='b4b79015-ea09-46f5-9d37-501bd3895cad';
+const leadId='11111111-1111-4111-8111-111111111111';
+const conversationId='22222222-2222-4222-8222-222222222222';
+const createdAt='2026-12-12T09:00:00.000Z';
+const savedAt='2026-12-12T09:00:01.000Z';
+const rpcCalls=[];
+let persisted=0;
+let savedPayload=null;
+const mockClient={
+  async rpc(name,args){rpcCalls.push({name,args});return {data:{success:true,lead_id:leadId,conversation_id:conversationId},error:null};},
+  from(table){
+    assert.equal(table,'nextway_leads');
+    return {
+      select(){const query={eq(){return query;},async single(){return {data:{id:leadId,updated_at:createdAt},error:null};}};return query;},
+      update(payload){savedPayload=payload;const query={eq(){return query;},select(){return {async maybeSingle(){return {data:{id:leadId,updated_at:savedAt,qualification:payload.qualification,manual_reviewed_at:null,manual_reviewed_by:null},error:null};}};}};return query;}
+    };
+  }
+};
+const mockRecord={workspace_id:workspaceId};
+const mockPayload={workspace_id:workspaceId,display_name:'Lead fittizio di contratto',category:'potential_partner',source_name:'Fonte pubblica fittizia',source_url:'https://example.invalid/prospect',public_evidence:'Evidenza fittizia per test del contratto.',qualification:'Da approfondire'};
+const persist=()=>{persisted++;};
+const firstCreated=await createLeadWithConversation(mockClient,{},mockRecord,mockPayload,persist);
+assert.equal(firstCreated.id,leadId);
+assert.equal(mockRecord.cloud_id,leadId);
+assert.equal(mockRecord.conversation_id,conversationId);
+assert.equal(mockRecord.local_dirty,true);
+assert.equal(savedPayload,mockPayload);
+assert.equal(rpcCalls.length,1);
+assert.equal(rpcCalls[0].name,'nextway_create_lead_with_conversation_idempotent_v2');
+assert.match(rpcCalls[0].args.p_request_hash,/^[a-f0-9]{64}$/);
+assert.equal(rpcCalls[0].args.p_workspace_id,workspaceId);
+assert.equal(rpcCalls[0].args.p_channel,'manual');
+const stableRequest={...rpcCalls[0].args};
+await createLeadWithConversation(mockClient,{},mockRecord,mockPayload,persist);
+assert.equal(rpcCalls.length,2,'a retry must replay the idempotent RPC rather than create a second Lead');
+assert.deepEqual(rpcCalls[1].args,stableRequest,'retries must reuse the same request ID, hash, and creation arguments');
+assert.ok(persisted>=2,'the idempotency key and returned conversation ID must be persisted');
+await assert.rejects(
+  ()=>createLeadWithConversation(mockClient,{},mockRecord,{...mockPayload,public_evidence:'Evidenza modificata.'},persist),
+  /dati differenti/,
+  'changed local data must not reuse an idempotency key with a different payload'
+);
+assert.equal(rpcCalls.length,2,'a changed payload must be blocked before a new RPC can create duplicates');
+
+console.log('NEXTWAY joint Lead/conversation creation contract: 10 idempotency and persistence assertions passed.');
