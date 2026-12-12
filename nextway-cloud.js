@@ -556,6 +556,7 @@ async function getLeadForConflict(cloudId){
  for(const r of data){const existing=local.find(x=>x.cloud_id===r.id);if(isTechnicalTestLead(r)){testsExcluded++;if(existing&&!existing.is_test){existing.is_test=true;refreshed++;}continue;}if(existing){
    if(existing.local_dirty){if(!existing.cloud_updated_at){existing._sync_conflict={reason:'missing_base_version',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;}else if(existing.cloud_updated_at!==r.updated_at){existing._sync_conflict={reason:'remote_changed',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;}continue;}
    if(!existing.cloud_updated_at){existing._sync_conflict={reason:'missing_base_version',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;continue;}
+   if(existing.cloud_updated_at===r.updated_at)continue;
    Object.assign(existing,fromCloud(r));refreshed++;continue;
   }
   local.push(fromCloud(r));added++;

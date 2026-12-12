@@ -115,6 +115,8 @@ assert.match(pull, /if\(existing\.local_dirty\).*?continue;/s,
   'cloud refresh must preserve dirty local records rather than overwrite them');
 assert.match(pull, /existing\.cloud_updated_at!==r\.updated_at/,
   'cloud refresh must flag concurrent remote changes');
+assert.match(pull, /if\(existing\.cloud_updated_at===r\.updated_at\)continue;/,
+  'an unchanged cloud version must not be counted as refreshed or trigger a page reload');
 
 
 const conflictStart = cloud.indexOf('async function resolveLeadConflict(');
