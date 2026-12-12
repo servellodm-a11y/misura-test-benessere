@@ -979,7 +979,7 @@
           headers: { "Authorization": "Bearer " + s.access_token, "apikey": cfg.key, "Content-Type": "application/json" },
           body: JSON.stringify({
             workspace_id: workspace.id,
-            module_key: String(values.get("module_key") || "").trim(),
+            module_key: String(values.get("module_key") || workspace.workspace_key.slice(0, 64)).trim(),
             title,
             source_type: "other",
             language_code: String(values.get("language_code") || "it"),
