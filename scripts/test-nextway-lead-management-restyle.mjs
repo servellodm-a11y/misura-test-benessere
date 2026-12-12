@@ -17,7 +17,9 @@ assert.match(html, /demo-archive-tools/);
 assert.match(html, /Strumenti archivio, importazione e backup/);
 assert.match(html, /grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
 assert.match(html, /@media\(max-width:650px\)/);
-assert.match(html, /layout\.append\(formDisclosure\)/);
+assert.match(html, /priorityPanel\\.insertAdjacentElement\\('afterend',formDisclosure\\)/);
+assert.doesNotMatch(html, /layout\\.append\\(formDisclosure\\)/);
+assert.match(html, /nw-form-disclosure\\{margin:12px 0 16px\\}/);
 assert.match(html, /Array\.from\(filters\.querySelectorAll\('select'\)\)/);
 assert.match(html, /document\.querySelectorAll\('button,input,select,textarea'\)\.forEach\(control=>\{control\.disabled=true;\}\)/);
 assert.doesNotMatch(html, /demoCard\.scrollIntoView/);
@@ -25,4 +27,4 @@ assert.match(html, /public_contacts:\{emails:\[\],phones:\[\],whatsapp:\[\],soci
 assert.match(html, /commercial_qualification:\{status:'Da approfondire'/);
 assert.match(html, /direct_contact_count:0/);
 assert.match(html, /La fonte \.invalid è fittizia e non contiene recapiti reali/);
-console.log("NEXTWAY Lead management restyle: PASS (22 assertions)");
+console.log("NEXTWAY Lead management restyle: PASS (24 assertions)");
