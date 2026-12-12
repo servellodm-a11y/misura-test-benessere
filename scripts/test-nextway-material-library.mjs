@@ -6,6 +6,7 @@ const ingest = readFileSync('supabase/functions/nextway-knowledge-ingest/index.t
 const upload = readFileSync('supabase/functions/nextway-knowledge-upload/index.ts', 'utf8');
 const adminHtml = readFileSync('nextway-admin.html', 'utf8');
 const adminJs = readFileSync('nextway-admin.js', 'utf8');
+const workspaceAdmin = readFileSync('supabase/functions/nextway-workspace-admin/index.ts', 'utf8');
 
 for (const field of ['material_kind','product_name','ingredient_name','topic_key','audience_type','market_code','doi','authors','publication_date','evidence_scope','evidence_summary','media_url','duration_seconds','rights_status']) {
   assert.match(migration, new RegExp('add column if not exists ' + field + '\\b'), field + ' metadata column must be migrated');
@@ -25,5 +26,13 @@ assert.match(adminJs, /video-material-form/);
 assert.match(adminJs, /approval_status === "pending"/);
 assert.match(adminJs, /rights_status !== "authorized"/,
   'the UI must prevent approval of video references with unverified rights');
+assert.match(adminJs, /mark_video_rights_authorized/,
+  'the admin UI must expose a deliberate rights-verification action');
+assert.match(workspaceAdmin, /action === "mark_video_rights_authorized"/,
+  'the server must persist explicit video rights verification');
+assert.match(workspaceAdmin, /document\.material_kind === "video" && document\.rights_status !== "authorized"/,
+  'the server must independently block approval of video references without verified rights');
+assert.match(workspaceAdmin, /media_url, duration_seconds, rights_status/,
+  'the workspace admin listing must return material metadata');
 
 console.log('NEXTWAY material library contract: metadata, video rights and admin workflows passed.');
