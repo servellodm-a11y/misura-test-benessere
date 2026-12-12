@@ -28,7 +28,8 @@
 <script src="/nextway-company-config.js"></script>
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
-const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname);
+const NEXTWAY_PREVIEW_HOST=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname)||(/\.misura-test-benessere\.pages\.dev$/.test(location.hostname)&&location.hostname!=='misura-test-benessere.pages.dev');
+const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&NEXTWAY_PREVIEW_HOST;
 function createDemoLead(){
  const lead={
   id:'nextway-demo-only-001',
