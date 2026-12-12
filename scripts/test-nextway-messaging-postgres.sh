@@ -8,6 +8,7 @@ PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_E
 "${PSQL[@]}" < scripts/nextway-messaging-postgres-bootstrap.sql
 "${PSQL[@]}" < supabase/migrations/20261210085117_nextway_messaging_core.sql
 "${PSQL[@]}" < supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
+"${PSQL[@]}" < supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql
 "${PSQL[@]}" < scripts/test-nextway-messaging-postgres.sql
 
 # Add a test-only delay after the sequence row is inserted. This creates a real

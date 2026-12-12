@@ -33,6 +33,25 @@ BEGIN
   ),false);
   v_auth_sms := (v_result->>'authorization_id')::uuid;
 
+  -- Seed a second Lead in the same workspace to prove the queue RPC never leaks its rows.
+  v_result := public.nextway_messaging_save_authorization(jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000003',
+    'purpose','direct_marketing','legal_basis','documented_permission',
+    'evidence_ref','fixture:other-lead','channels',jsonb_build_array('email'),'status','approved'
+  ),false);
+  v_payload := jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000003',
+    'sequence_key','other-lead-sequence',
+    'jobs',jsonb_build_array(jsonb_build_object(
+      'sequence_step',1,'body','Other Lead fixture','channel','email',
+      'idempotency_key','other-lead-job','scheduled_at',to_jsonb(now()+interval '10 minutes'),
+      'provider_dispatch_enabled',false,
+      'approval',jsonb_build_object('approved',true,'approved_by',v_actor,'approved_at',to_jsonb(now()))
+    ))
+  );
+  v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
+  IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'other_lead_fixture_enqueue_failed'; END IF;
+
   -- Persist an approved email sequence and verify atomic job creation.
   v_payload := jsonb_build_object(
     'workspace_id',v_workspace,'lead_id',v_lead,'sequence_key','email-sequence-1',
@@ -62,6 +81,40 @@ BEGIN
   v_payload := jsonb_set(v_payload,'{jobs,0,idempotency_key}','"fixture-sms-1"');
   v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
   IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'sms_enqueue_failed'; END IF;
+
+  -- Both arrays must contain only the selected Lead, despite another Lead having queued work.
+  v_result := public.nextway_messaging_queue_snapshot(v_workspace,v_lead);
+  IF jsonb_array_length(v_result->'jobs') = 0 OR jsonb_array_length(v_result->'sequences') = 0 THEN
+    RAISE EXCEPTION 'lead_queue_snapshot_unexpectedly_empty';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_result->'jobs') AS rows(value)
+             WHERE value->>'lead_id' <> v_lead::text) THEN
+    RAISE EXCEPTION 'queue_snapshot_leaked_other_lead_job';
+  END IF;
+  IF EXISTS (SELECT 1 FROM jsonb_array_elements(v_result->'sequences') AS rows(value)
+             WHERE value->>'lead_id' <> v_lead::text) THEN
+    RAISE EXCEPTION 'queue_snapshot_leaked_other_lead_sequence';
+  END IF;
+  IF v_result->>'lead_id' <> v_lead::text THEN
+    RAISE EXCEPTION 'queue_snapshot_lead_scope_missing';
+  END IF;
+
+  -- Removed workspace-wide overloads must not remain callable.
+  IF to_regprocedure('public.nextway_messaging_queue_snapshot(uuid)') IS NOT NULL
+     OR to_regprocedure('nextway_private.queue_snapshot(uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'workspace_wide_queue_snapshot_overload_still_exists';
+  END IF;
+
+  -- A Lead outside the selected workspace must be rejected before queue data is returned.
+  v_failed := false;
+  BEGIN
+    PERFORM public.nextway_messaging_queue_snapshot(
+      v_workspace,'30000000-0000-4000-8000-000000000002'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('lead_not_found_in_workspace' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'queue_snapshot_cross_workspace_lead_not_denied'; END IF;
 
   v_result := public.nextway_messaging_revoke_authorization(
     v_workspace,v_auth_email,'consent withdrawn',false

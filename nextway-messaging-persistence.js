@@ -136,7 +136,11 @@
       },
       async queueSnapshot(input) {
         requireText(input?.workspace_id, "workspace_id");
-        return call(client, RPC.queueSnapshot, { p_workspace_id: input.workspace_id });
+        requireText(input?.lead_id, "lead_id");
+        return call(client, RPC.queueSnapshot, {
+          p_workspace_id: input.workspace_id,
+          p_lead_id: input.lead_id
+        });
       },
       async claimDueJobs() {
         throw new Error("dispatcher_disabled_no_jobs_can_be_claimed");

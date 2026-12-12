@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - "nextway-messaging.js"
+      - "nextway-messaging-adapters.js"
+      - "nextway-messaging-gmail-readonly.js"
       - "nextway-messaging-crm.js"
       - "nextway-messaging-persistence.js"
       - "nextway-messaging-ui.js"
@@ -15,12 +17,15 @@ on:
       - "scripts/test-nextway-cloud-workspace-autoload.mjs"
       - "scripts/test-nextway-prospect-name-verification.mjs"
       - "scripts/test-nextway-messaging-core.mjs"
+      - "scripts/test-nextway-messaging-adapters.mjs"
+      - "scripts/test-nextway-messaging-gmail-readonly.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
       - "scripts/test-nextway-messaging-ui.mjs"
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql"
       - "scripts/nextway-messaging-postgres-bootstrap.sql"
       - "scripts/test-nextway-messaging-postgres.sql"
       - "scripts/test-nextway-messaging-postgres.sh"
@@ -53,6 +58,7 @@ on:
       - "scripts/test-nextway-messaging-ui.mjs"
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
+      - "supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql"
       - "scripts/nextway-messaging-postgres-bootstrap.sql"
       - "scripts/test-nextway-messaging-postgres.sql"
       - "scripts/test-nextway-messaging-postgres.sh"
@@ -94,6 +100,10 @@ jobs:
         run: node scripts/test-nextway-prospect-name-verification.mjs
       - name: Validate messaging safety contract
         run: node scripts/test-nextway-messaging-core.mjs
+      - name: Validate messaging provider adapters safety
+        run: node scripts/test-nextway-messaging-adapters.mjs
+      - name: Validate Gmail read-only scaffold
+        run: node scripts/test-nextway-messaging-gmail-readonly.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract

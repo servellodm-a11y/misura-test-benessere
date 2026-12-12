@@ -31,12 +31,51 @@
     return { eligible: true, reason: "awaiting_authorization_and_approved_draft" };
   }
 
+  function buildTimeline(record, jobs, filters) {
+    if (!record) return [];
+    const options = filters || {};
+    const entries = [];
+    (record.activities || []).forEach(item => {
+      const details = String(item.details || "");
+      const channelMatch = details.match(/Canale: ([^ ·]+)/);
+      const directionMatch = details.match(/Direzione: ([^ ·\]]+)/);
+      entries.push({
+        id: item.id, lead_id: item.lead_id, at: item.occurred_at || item.created_at,
+        channel: channelMatch ? channelMatch[1] : (item.activity_type === "call" ? "telephone" : item.activity_type === "email" ? "email" : "manual"),
+        direction: directionMatch ? directionMatch[1] : "note",
+        title: item.subject || item.activity_type,
+        body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
+        status: "Inserimento manuale · non verificato", source: "activity",
+        source_label: "Attività CRM inserita manualmente · non verificata"
+      });
+    });
+    (record.events || []).forEach(item => entries.push({
+      id: item.id, lead_id: item.lead_id, at: item.occurred_at,
+      channel: item.provider === "manual" ? "manual" : item.provider,
+      direction: "inbound", title: "Evento: " + String(item.event_type || "evento"),
+      body: "Evento registrato senza contenuto del messaggio.",
+      status: item.provider === "manual" ? "Inserimento manuale · non verificato" : "Fonte provider · verifica non attestata",
+      source: "event",
+      source_label: item.provider === "manual" ? "Evento inserito manualmente · non verificato" : "Evento da provider · verifica non attestata"
+    }));
+    (Array.isArray(jobs) ? jobs : []).filter(job => job && job.lead_id === record.lead_id).forEach(job => entries.push({
+      id: job.id, lead_id: job.lead_id, at: job.scheduled_at, channel: job.channel,
+      direction: "outbound", title: "Messaggio in coda", body: String(job.body || ""),
+      status: job.status === "scheduled" ? "Programmato · non inviato" : String(job.status || "stato non disponibile"),
+      source: "job", source_label: "Coda NEXTWAY · invio non effettuato"
+    }));
+    return entries
+      .filter(item => (!options.channel || options.channel === "all" || item.channel === options.channel)
+        && (!options.direction || options.direction === "all" || item.direction === options.direction))
+      .sort((a, b) => Date.parse(b.at || 0) - Date.parse(a.at || 0));
+  }
+
   async function loadSnapshot(client, limit) {
     if (!client || typeof client.from !== "function") throw new Error("Supabase client non disponibile.");
     const safeLimit = Math.max(1, Math.min(100, Number(limit) || 50));
     const { data: conversations, error: conversationError } = await client
       .from("nextway_setter_conversations")
-      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,display_name,status,archived_at,identity_check,verified_at,category,manual_reviewed_at,manual_reviewed_by,commercial_audience,source_name,source_url)")
+      .select("id,lead_id,status,objective,channel,created_at,lead:nextway_leads(id,workspace_id,owner_profile_id,display_name,status,archived_at,identity_check,verified_at,category,manual_reviewed_at,manual_reviewed_by,commercial_audience,source_name,source_url)")
       .order("created_at", { ascending: false })
       .limit(safeLimit);
     if (conversationError) throw conversationError;
@@ -54,6 +93,23 @@
       activities = result.data || [];
     }
 
+    let events = [];
+    if (leadIds.length) {
+      const result = await client.from("nextway_messaging_events")
+        .select("id,workspace_id,lead_id,provider,provider_event_key,event_type,occurred_at,received_at,normalized_payload")
+        .in("lead_id", leadIds)
+        .order("occurred_at", { ascending: false })
+        .limit(500);
+      if (result.error) throw result.error;
+      events = result.data || [];
+    }
+
+    const eventsByLead = new Map();
+    events.forEach(event => {
+      if (!eventsByLead.has(event.lead_id)) eventsByLead.set(event.lead_id, []);
+      eventsByLead.get(event.lead_id).push(event);
+    });
+
     const activityByLead = new Map();
     activities.forEach(activity => {
       if (!activityByLead.has(activity.lead_id)) activityByLead.set(activity.lead_id, []);
@@ -68,12 +124,14 @@
         lead_id: row.lead_id,
         workspace_id: lead && lead.workspace_id || null,
         lead_name: lead && lead.display_name || "Lead senza nome",
+        lead_owner_profile_id: lead && lead.owner_profile_id || null,
         channel: row.channel || "manual",
         objective: row.objective || "non specificato",
         conversation_status: row.status || "non specificato",
         eligibility: eligibility.eligible ? "candidate" : "excluded",
         reason: eligibility.reason,
         activities: activityByLead.get(row.lead_id) || [],
+        events: eventsByLead.get(row.lead_id) || [],
         dispatch_enabled: false,
         persisted: false
       };
@@ -140,5 +198,5 @@
   }
 
   if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
-  return Object.freeze({ normalizeRelation, isCandidate, loadSnapshot, init });
+  return Object.freeze({ normalizeRelation, isCandidate, buildTimeline, loadSnapshot, init });
 });

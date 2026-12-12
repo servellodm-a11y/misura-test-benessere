@@ -6,6 +6,10 @@ const sql = readFileSync(
   new URL("../supabase/migrations/20261210085740_nextway_messaging_rpcs.sql", import.meta.url),
   "utf8"
 );
+const leadScopedQueueSql = readFileSync(
+  new URL("../supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql", import.meta.url),
+  "utf8"
+);
 
 const publicRpcs = [
   "nextway_messaging_save_authorization",
@@ -30,6 +34,9 @@ assert.match(sql, /provider_dispatch_disabled/);
 assert.match(sql, /provider_dispatch_enabled', false/);
 assert.match(sql, /v_provider <> 'manual'/);
 assert.match(sql, /revocation_reason = 'Manual opt-out event: '/);
+assert.match(sql, /v_event_type IN \('reply','opt_out','negative','appointment'\)/);
+assert.match(sql, /SET status = 'suppressed'/);
+
 assert.match(sql, /revoked_authorizations/);
 assert.match(sql, /v_approval ->> 'approved_by' <> v_actor::text/);
 assert.match(sql, /identity_check = 'confirmed'/);
@@ -49,5 +56,19 @@ assert.match(sql, /AND authorization_id = p_authorization_id/);
 assert.match(sql, /FOR UPDATE/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_claim_due_jobs/);
 assert.doesNotMatch(sql, /CREATE OR REPLACE FUNCTION public\.nextway_messaging_dispatch/);
+assert.match(leadScopedQueueSql, /nextway_messaging_queue_snapshot\([\s\S]*?p_workspace_id uuid, p_lead_id uuid\)/);
+assert.match(leadScopedQueueSql, /WHERE workspace_id = p_workspace_id AND lead_id = p_lead_id/);
+assert.match(leadScopedQueueSql, /DROP FUNCTION public\.nextway_messaging_queue_snapshot\(uuid\)/);
+assert.match(leadScopedQueueSql, /IF v_actor IS NULL THEN RAISE EXCEPTION 'authentication_required'/);
+assert.match(leadScopedQueueSql, /IF NOT public\.nextway_has_workspace_access\(/);
+assert.match(leadScopedQueueSql, /SELECT 1 FROM public\.nextway_leads[\s\S]*?WHERE id = p_lead_id AND workspace_id = p_workspace_id/);
+assert.equal((leadScopedQueueSql.match(/WHERE workspace_id = p_workspace_id AND lead_id = p_lead_id/g) || []).length, 2);
+assert.equal((leadScopedQueueSql.match(/LIMIT 100/g) || []).length, 2);
+assert.match(leadScopedQueueSql, /SECURITY DEFINER/);
+assert.match(leadScopedQueueSql, /LANGUAGE sql SECURITY INVOKER/);
+assert.match(leadScopedQueueSql, /REVOKE ALL ON FUNCTION nextway_private\.queue_snapshot\(uuid, uuid\) FROM PUBLIC, anon/);
+assert.match(leadScopedQueueSql, /GRANT EXECUTE ON FUNCTION nextway_private\.queue_snapshot\(uuid, uuid\) TO authenticated/);
+assert.match(leadScopedQueueSql, /REVOKE ALL ON FUNCTION public\.nextway_messaging_queue_snapshot\(uuid, uuid\) FROM PUBLIC, anon/);
+assert.match(leadScopedQueueSql, /GRANT EXECUTE ON FUNCTION public\.nextway_messaging_queue_snapshot\(uuid, uuid\) TO authenticated/);
 
 console.log("NEXTWAY messaging RPC SQL contract: PASS (static safety assertions)");
