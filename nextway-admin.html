@@ -114,6 +114,21 @@
       <button class="btn" id="import-zinzino-knowledge" type="button" aria-describedby="zinzino-knowledge-import-status">Importa pacchetto Zinzino (7 documenti)</button>
       <span class="muted" id="zinzino-knowledge-import-status" aria-live="polite">Importazione multipla dei riferimenti Markdown; tutti i nuovi documenti resteranno pending.</span>
     </div>
+    <section class="item" aria-labelledby="official-zinzino-import-title">
+      <h3 id="official-zinzino-import-title">Importa documenti dal sito ufficiale Zinzino</h3>
+      <p class="muted">Legge la pagina prodotto pubblica, individua PDF collegati su domini Zinzino autorizzati, li archivia e indicizza. Ogni nuovo documento resta pending. Nessuna approvazione automatica.</p>
+      <form id="official-zinzino-import-form">
+        <div class="grid">
+          <label>Pagina prodotto ufficiale HTTPS<input name="product_url" type="url" required placeholder="https://www.zinzino.com/shop/site/IT/it-IT/products/..."></label>
+          <label>Nome prodotto<input name="product_name" required maxlength="160" placeholder="Es. BalanceOil+"></label>
+          <label>Lingua<select name="language_code"><option value="it">Italiano</option><option value="en">English</option></select></label>
+          <label>Mercato<input name="market_code" required maxlength="16" value="IT"></label>
+          <label>Destinatario<select name="audience_type"><option value="both">Cliente e partner</option><option value="customer">Cliente</option><option value="partner">Partner</option></select></label>
+        </div>
+        <button class="btn" type="submit">Cerca e importa PDF ufficiali</button>
+      </form>
+      <div id="official-zinzino-import-status" class="status" role="status" aria-live="polite">Seleziona il workspace Zinzino Italia per iniziare.</div>
+    </section>
     <form id="knowledge-upload">
       <div class="grid">
         <label>Modulo / area documentale<input name="module_key" maxlength="64" placeholder="Si propone la chiave del workspace selezionato"></label>

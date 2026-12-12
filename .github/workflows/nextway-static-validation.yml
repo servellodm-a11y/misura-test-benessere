@@ -16,6 +16,9 @@ on:
       - "supabase/functions/nextway-ai-setter/**"
       - "supabase/functions/nextway-knowledge-ingest/**"
       - "supabase/functions/nextway-knowledge-upload/**"
+      - "supabase/functions/nextway-knowledge-source-import/**"
+      - "scripts/test-nextway-zinzino-official-document-importer.mjs"
+      - "docs/nextway-zinzino-official-document-importer.md"
       - "supabase/functions/nextway-conversion-provisioning/**"
       - "scripts/test-nextway-partner-cancellation-spec.mjs"
       - "scripts/test-nextway-partner-cancellation-sql.mjs"
@@ -165,6 +168,9 @@ on:
       - "supabase/functions/nextway-ai-setter/**"
       - "supabase/functions/nextway-knowledge-ingest/**"
       - "supabase/functions/nextway-knowledge-upload/**"
+      - "supabase/functions/nextway-knowledge-source-import/**"
+      - "scripts/test-nextway-zinzino-official-document-importer.mjs"
+      - "docs/nextway-zinzino-official-document-importer.md"
       - "supabase/functions/nextway-conversion-provisioning/**"
       - "scripts/test-nextway-partner-invite-lifecycle.mjs"
       - "scripts/test-nextway-partner-cancellation-spec.mjs"
@@ -225,6 +231,8 @@ jobs:
         run: node scripts/test-nextway-lead-sync-contract.mjs
       - name: Validate NEXTWAY product material library contract
         run: node scripts/test-nextway-material-library.mjs
+      - name: Validate official Zinzino PDF importer contract
+        run: node scripts/test-nextway-zinzino-official-document-importer.mjs
       - name: Validate NEXTWAY Lead management restyle
         run: node scripts/test-nextway-lead-management-restyle.mjs
       - name: Validate NEXTWAY audit
@@ -383,6 +391,8 @@ jobs:
         run: deno check supabase/functions/nextway-knowledge-ingest/index.ts
       - name: Type-check Knowledge Upload Edge Function
         run: deno check supabase/functions/nextway-knowledge-upload/index.ts
+      - name: Type-check official Zinzino source importer
+        run: deno check supabase/functions/nextway-knowledge-source-import/index.ts
       - name: Type-check conversion provisioning Edge Function
         run: deno check supabase/functions/nextway-conversion-provisioning/index.ts
       - name: Type-check workspace admin Edge Function
