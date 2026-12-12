@@ -976,7 +976,9 @@ function applyLeadManagementLayout(){
  const formSummary=document.createElement('summary');
  formSummary.textContent='Nuovo Lead · Apri il modulo di inserimento';
  formDisclosure.append(formSummary,formPanel);
- layout.append(formDisclosure);
+ const priorityPanel=archivePanel.querySelector('.priority-grid')?.closest('.panel');
+ if(priorityPanel)priorityPanel.insertAdjacentElement('afterend',formDisclosure);
+ else archivePanel.prepend(formDisclosure);
  const filters=archivePanel.querySelector('.filters');
  if(filters){
   const search=filters.querySelector('#query');
@@ -1022,6 +1024,7 @@ leadManagementStyle.textContent=`
  .nw-form-disclosure>summary::-webkit-details-marker,.nw-advanced-filters>summary::-webkit-details-marker,.nw-archive-tools>summary::-webkit-details-marker{display:none}
  .nw-form-disclosure>summary:after,.nw-advanced-filters>summary:after,.nw-archive-tools>summary:after{content:"＋";float:right;color:#456a9d}
  .nw-form-disclosure[open]>summary:after,.nw-advanced-filters[open]>summary:after,.nw-archive-tools[open]>summary:after{content:"−"}
+ .nw-form-disclosure{margin:12px 0 16px}
  .nw-form-disclosure>section{border:0!important;padding:4px 0 18px!important;box-shadow:none!important}
  .nw-form-disclosure h2{display:none}
  .nw-filter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
