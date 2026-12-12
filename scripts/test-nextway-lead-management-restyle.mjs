@@ -27,4 +27,9 @@ assert.match(html, /public_contacts:\{emails:\[\],phones:\[\],whatsapp:\[\],soci
 assert.match(html, /commercial_qualification:\{status:'Da approfondire'/);
 assert.match(html, /direct_contact_count:0/);
 assert.match(html, /La fonte \.invalid è fittizia e non contiene recapiti reali/);
-console.log("NEXTWAY Lead management restyle: PASS (24 assertions)");
+assert.match(html, /status:'Da verificare',[\\s\\S]*?identity_check:'pending'/);
+assert.match(html, /evidence_quality:\\{score:0,identityScore:0,relevanceScore:0,evidenceScore:0/);
+assert.match(html, /identity_status:'Identità individuale non confermata'/);
+assert.match(html, /priority:'Da approfondire'/);
+assert.doesNotMatch(html, /status:'Verificato',[\\s\\S]*?identity_check:'confirmed'/);
+console.log("NEXTWAY Lead management restyle: PASS (28 assertions)");
