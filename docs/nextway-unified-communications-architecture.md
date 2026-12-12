@@ -136,11 +136,11 @@ La UI riunisce in una timeline le fonti già disponibili, senza introdurre nuove
 
 Le chiamate sono soltanto registrazioni manuali: nessun accesso al registro del telefono, nessuna registrazione audio. Le attività manuali riportano nel dettaglio il canale, la direzione e l'etichetta **non verificato**. Gli eventi inbound già presenti non vengono arricchiti con contenuti inventati. Le voci di coda non vengono mai presentate come inviate.
 
-La lettura resta limitata ai Lead caricati dal CRM e alle policy RLS già esistenti. La registrazione manuale riusa le policy di inserimento già presenti su `nextway_lead_activities`. Nessun nuovo schema o RPC viene introdotto in questa tranche.
+La lettura resta limitata ai Lead caricati dal CRM e alle policy RLS già esistenti. La registrazione manuale riusa le policy di inserimento già presenti su `nextway_lead_activities`. La migrazione inclusa in questa PR introduce una RPC dedicata allo snapshot della coda, vincolata a workspace e Lead; il codice della migrazione è sottoposto a revisione e non è stato applicato ad alcun database.
 
 ## 10. Esclusioni di questa PR
 
-- Nessuna migrazione o scrittura Supabase.
+- Nessuna migrazione applicata né scrittura eseguita su Supabase. La PR contiene una migrazione SQL da revisionare per lo snapshot della coda con ambito Lead.
 - Nessuna modifica o distribuzione di Edge Function.
 - Nessun deploy, merge o rilascio in produzione.
 - Nessun account Gmail, Meta, WhatsApp o LinkedIn collegato.
