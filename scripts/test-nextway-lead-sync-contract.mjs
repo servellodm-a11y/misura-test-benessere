@@ -79,7 +79,8 @@ assert.match(sync, /\.eq\('source_url',payload\.source_url\)/,
   'duplicate reconciliation must require the exact source URL');
 assert.ok(sync.indexOf(".eq('source_url',payload.source_url)") < sync.indexOf("await createLeadWithConversation(c,s,x,payload"),
   'exact URL duplicate reconciliation must happen before creating a new Lead/conversation pair');
-assert.match(sync, /matches\?\.length===1/,
+assert.match(sync, /existingMatches\?\.length/);
+assert.match(sync, /existingMatches\.length===1/,
   'a duplicate may be linked only when exactly one matching cloud row exists');
 assert.match(sync, /reason:'duplicate_import_match'/,
   'a linked import duplicate must enter the existing manual conflict workflow');
