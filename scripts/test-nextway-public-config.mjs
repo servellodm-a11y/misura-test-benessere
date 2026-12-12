@@ -31,7 +31,7 @@ assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supab
 
 
 assert.ok(config.includes("const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')"), 'La Preview Cloudflare deve essere riconosciuta dal dominio pages.dev.');
-assert.match(config, /environment:'preview'/);
+assert.match(config, /environment:'blocked'/);
 assert.ok(config.includes('isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(config, /environment:'production'/);
 function resolveRuntimeConfig(hostname) {
@@ -40,11 +40,13 @@ function resolveRuntimeConfig(hostname) {
   return context.window.NEXTWAY_PUBLIC_CONFIG;
 }
 const previewConfig = resolveRuntimeConfig('fix-nextway-preview-isolation-mainline-20261211.misura-test-benessere.pages.dev');
-assert.equal(previewConfig.environment, 'preview');
-assert.equal(previewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.equal(previewConfig.environment, 'blocked');
+assert.equal(previewConfig.supabaseUrl, '');
+assert.equal(previewConfig.supabasePublishableKey, '');
 const netlifyPreviewConfig = resolveRuntimeConfig('deploy-preview-100--misura-test-benessere.netlify.app');
-assert.equal(netlifyPreviewConfig.environment, 'preview');
-assert.equal(netlifyPreviewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.equal(netlifyPreviewConfig.environment, 'blocked');
+assert.equal(netlifyPreviewConfig.supabaseUrl, '');
+assert.equal(netlifyPreviewConfig.supabasePublishableKey, '');
 const productionConfig = resolveRuntimeConfig('misura-test-benessere.netlify.app');
 assert.equal(productionConfig.environment, 'production');
 assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
