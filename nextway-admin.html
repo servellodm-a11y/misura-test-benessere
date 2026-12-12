@@ -123,11 +123,41 @@
         <label>Versione<input name="version_label" maxlength="80" placeholder="Es. 2026-11"></label>
         <label>Valido dal<input name="valid_from" type="date"></label>
         <label>Valido fino al<input name="valid_until" type="date"></label>
+        <label>Tipo materiale<select name="material_kind"><option value="general">Documento generale</option><option value="product_sheet">Scheda tecnica prodotto</option><option value="scientific_evidence">Evidenza scientifica</option></select></label>
+        <label>Destinatario<select name="audience_type"><option value="both">Cliente e partner</option><option value="customer">Cliente</option><option value="partner">Partner</option></select></label>
+        <label>Prodotto<input name="product_name" maxlength="160" placeholder="Nome prodotto, se pertinente"></label>
+        <label>Ingrediente<input name="ingredient_name" maxlength="160" placeholder="Ingrediente, se pertinente"></label>
+        <label>Argomento / categoria<input name="topic_key" maxlength="100" placeholder="Es. omega-3, test, formazione"></label>
+        <label>Mercato<input name="market_code" maxlength="16" placeholder="Es. IT"></label>
+        <label>Riferimento fonte / URL / DOI<input name="source_reference" maxlength="1000" placeholder="URL HTTPS, DOI o riferimento ufficiale"></label>
+        <label>DOI<input name="doi" maxlength="240" placeholder="10.xxxx/xxxxx"></label>
+        <label>Autori<input name="authors" maxlength="1000"></label>
+        <label>Data pubblicazione<input name="publication_date" type="date"></label>
+        <label>Ambito evidenza<select name="evidence_scope"><option value="">Non applicabile</option><option value="finished_product">Prodotto finito</option><option value="ingredient">Singolo ingrediente</option><option value="general">Argomento generale</option></select></label>
       </div>
+      <label>Sintesi dell'evidenza (senza claim non documentati)<textarea name="evidence_summary" maxlength="3000" rows="3"></textarea></label>
       <label>File PDF / DOCX / TXT<input name="file" type="file" accept=".pdf,.docx,.txt" required></label>
       <button class="btn" type="submit">Carica e indicizza</button>
     </form>
-    <div class="row"><h3>Documenti del workspace</h3><button class="btn alt" id="documents-refresh" type="button">Aggiorna documenti</button></div>
+    <section class="item" aria-labelledby="video-material-title">
+      <h3 id="video-material-title">Registra un video esterno</h3>
+      <p class="muted">Inserisci soltanto link HTTPS a video che sei autorizzato a condividere. Il riferimento resta pending fino alla verifica dei diritti e all'approvazione.</p>
+      <form id="video-material-form">
+        <div class="grid">
+          <label>Titolo video<input name="title" required maxlength="240"></label>
+          <label>URL video HTTPS<input name="media_url" type="url" required maxlength="2048" placeholder="https://..."></label>
+          <label>Prodotto / argomento<input name="product_name" maxlength="160"></label>
+          <label>Categoria / modulo<input name="module_key" required maxlength="64"></label>
+          <label>Destinatario<select name="audience_type"><option value="both">Cliente e partner</option><option value="customer">Cliente</option><option value="partner">Partner</option></select></label>
+          <label>Lingua<select name="language_code"><option value="it">Italiano</option><option value="en">English</option></select></label>
+          <label>Durata in secondi<input name="duration_seconds" type="number" min="1" max="86400"></label>
+          <label>Diritti d'uso<select name="rights_status"><option value="unverified">Da verificare</option><option value="authorized">Autorizzati e verificati</option><option value="restricted">Limitati / non condivisibili</option></select></label>
+        </div>
+        <label>Descrizione / contenuto del video<textarea name="description" rows="3" maxlength="3000"></textarea></label>
+        <button class="btn" type="submit">Registra video in revisione</button>
+      </form>
+    </section>
+    <div class="row"><h3>Documenti e materiali del workspace</h3><button class="btn alt" id="documents-refresh" type="button">Aggiorna materiali</button></div>
     <div id="document-list" class="muted">Seleziona un workspace per consultare i documenti.</div>
   </section>
 
