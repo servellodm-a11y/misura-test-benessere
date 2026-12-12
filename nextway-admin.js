@@ -361,6 +361,23 @@
         item.append(node("p", "Versione: " + (document.version_label || "n/d") + " · Mercato: " + (document.market_code || "n/d") + " · Documento ID: " + document.id, "muted"));
         if (document.rejection_reason) item.append(node("p", "Motivo rifiuto: " + document.rejection_reason, "muted"));
         if (document.approval_status === "pending") {
+          if (document.material_kind === "video" && document.rights_status !== "authorized") {
+            const rights = node("button", "Conferma diritti d'uso", "btn alt");
+            rights.type = "button";
+            rights.addEventListener("click", async () => {
+              if (!confirm("Confermi di aver verificato che il titolare autorizza la condivisione di questo video? La conferma sarà registrata.")) return;
+              rights.disabled = true;
+              try {
+                await adminAction({ action: "mark_video_rights_authorized", document_id: document.id });
+                await loadDocuments();
+                status("Diritti d'uso confermati. Il video può ora essere sottoposto ad approvazione.");
+              } catch (error) {
+                status("Conferma diritti non completata: " + error.message);
+                rights.disabled = false;
+              }
+            });
+            item.append(rights);
+          }
           const approve = node("button", "Approva", "btn");
           approve.type = "button";
           const videoRightsBlocked = document.material_kind === "video" && document.rights_status !== "authorized";
