@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
   if (doi && !/^10\.[0-9]{4,9}\/[^\s]+$/.test(doi)) {
     return respond({ error: "DOI non valido" }, 400, origin);
   }
-  if (body.publication_date != null && !publicationDate) {
+  if (body.publication_date != null && body.publication_date !== "" && !publicationDate) {
     return respond({ error: "publication_date non valida" }, 400, origin);
   }
   if (mediaUrl && (!/^https:\/\//i.test(mediaUrl))) {
