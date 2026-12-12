@@ -631,7 +631,7 @@
       if (pendingCreatedConversationId) {
         if (!pendingCreatedLeadPayload) {
           try { await restorePendingCreatedLeadFromCloud(); }
-          catch (error) { say('Conversazione da riprendere. I dati del Lead sono conservati nel cloud, ma il modulo non è ancora riuscito a recuperarli: ' + error.message); }
+          catch (_) { /* Keep the existing conversation retryable; never clear its saved context. */ }
         } else {
           restoreLeadCreatePayload(pendingCreatedLeadPayload);
         }
