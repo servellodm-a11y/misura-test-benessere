@@ -27,6 +27,25 @@
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
   }
 
+  function eventResultMessage(result, eventType) {
+    if (result && result.status === "duplicate") return "Evento già registrato: nessuna modifica ripetuta.";
+    if (!result || result.status !== "recorded") return "Esito dell'evento non confermato. Verifica lo storico prima di riprovare.";
+    const jobs = Number(result.suppressed_jobs) || 0;
+    const sequences = Number(result.suppressed_sequences) || 0;
+    const revoked = Number(result.revoked_authorizations) || 0;
+    if (eventType === "opt_out") {
+      return "Richiesta di non essere più contattato registrata. Follow-up soppressi: " + jobs +
+        "; sequenze arrestate: " + sequences + "; autorizzazioni revocate: " + revoked + ".";
+    }
+    if (jobs || sequences) {
+      return "Evento registrato. Follow-up soppressi: " + jobs + "; sequenze arrestate: " + sequences + ".";
+    }
+    if (eventType === "bounce" || eventType === "delivery_failure") {
+      return "Problema di consegna registrato. Nessun follow-up è stato soppresso automaticamente: verifica l'indirizzo o il canale prima di ogni ulteriore contatto.";
+    }
+    return "Evento registrato. Non risultavano follow-up pendenti da sopprimere.";
+  }
+
   function providerStatus(registry) {
     if (!registry || typeof registry.list !== "function") return [];
     return registry.list().map(item => ({
@@ -304,11 +323,11 @@
         const {c}=await cloud.active();persistence=persistenceApi.create(c);
         const key=$("nwm-event-key").value.trim()||("manual-"+record.lead_id+"-"+Date.now());
         const result=await persistence.recordInboundEvent({workspace_id:record.workspace_id,lead_id:record.lead_id,provider:"manual",provider_event_key:key,event_type:$("nwm-event-type").value,occurred_at:new Date().toISOString()});
-        setStatus(result.status==="duplicate"?"Evento già registrato: nessuna modifica ripetuta.":"Evento manuale registrato. Eventuali follow-up pendenti sono stati soppressi.");
+        setStatus(eventResultMessage(result,$("nwm-event-type").value));
         $("nwm-event-key").value="";await loadSelected();
       }catch(error){setStatus("Registrazione evento non riuscita: "+error.message);}finally{button.disabled=false;}
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,providerStatus,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,eventResultMessage,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);
