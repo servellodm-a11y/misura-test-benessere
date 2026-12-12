@@ -923,6 +923,71 @@
       }
     });
 
+    $("official-zinzino-import-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const workspace = selectedWorkspace();
+      const target = $("official-zinzino-import-status");
+      const form = event.currentTarget;
+      const button = form.querySelector('button[type="submit"]');
+      if (!workspace || workspace.workspace_key !== "zinzino-italia") {
+        target.textContent = "Seleziona il workspace Zinzino Italia prima dell'importazione.";
+        return;
+      }
+      if (workspace.status !== "active") {
+        target.textContent = "Il workspace Zinzino Italia deve essere attivo.";
+        return;
+      }
+      const values = new FormData(form);
+      button.disabled = true;
+      target.textContent = "Lettura della pagina ufficiale e ricerca dei PDF in corso…";
+      try {
+        const { c, s } = await session();
+        if (!s?.access_token) throw new Error("Sessione amministrativa assente. Accedi nuovamente.");
+        const cfg = cloud.getConfig();
+        const invoke = async (accessToken) => fetchWithTimeout(cfg.url + "/functions/v1/nextway-knowledge-source-import", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + accessToken, "apikey": cfg.key, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspace_id: workspace.id,
+            module_key: workspace.workspace_key,
+            product_url: String(values.get("product_url") || "").trim(),
+            product_name: String(values.get("product_name") || "").trim(),
+            language_code: String(values.get("language_code") || "it"),
+            market_code: String(values.get("market_code") || "IT").trim(),
+            audience_type: String(values.get("audience_type") || "both")
+          })
+        }, "Importazione documenti ufficiali");
+        let response = await invoke(s.access_token);
+        if (response.status === 401) {
+          const { data, error } = await c.auth.refreshSession();
+          if (error || !data?.session?.access_token) throw new Error("Sessione amministrativa scaduta. Accedi nuovamente.");
+          response = await invoke(data.session.access_token);
+        }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.error || ("Errore HTTP " + response.status + "."));
+        await loadDocuments();
+        const lines = [
+          "Pagina ufficiale analizzata.",
+          "PDF individuati: " + result.found,
+          "Nuovi documenti caricati e indicizzati: " + result.imported,
+          "Duplicati ignorati: " + result.duplicates
+        ];
+        (result.documents || []).forEach(item => {
+          lines.push((item.status === "pending" ? "PENDING" : item.status === "duplicate" ? "DUPLICATO" : "ERRORE") +
+            " · " + (item.title || "Documento") + (item.error ? " · " + item.error : ""));
+        });
+        if (result.truncated) lines.push("Limite di 10 PDF per esecuzione raggiunto: ripeti l'importazione per continuare.");
+        lines.push("I nuovi documenti richiedono revisione e approvazione amministrativa.");
+        target.textContent = lines.join("\n");
+        status("Importazione dalla fonte ufficiale completata: " + result.imported + " nuovi documenti in revisione.");
+      } catch (error) {
+        target.textContent = "Importazione non completata: " + error.message;
+        status("Importazione ufficiale Zinzino non completata: " + error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
     $("knowledge-upload").addEventListener("submit", async (event) => {
       event.preventDefault();
       const workspace = selectedWorkspace();
