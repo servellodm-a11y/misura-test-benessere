@@ -3,6 +3,11 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
 
+assert.match(html, /nw-lead-layout/);
+assert.match(html, /nw-form-disclosure/);
+assert.match(html, /nw-advanced-filters/);
+assert.match(html, /nw-archive-tools/);
+assert.match(html, /applyLeadManagementLayout\(\)/);
 assert.match(html, /demo-layout/);
 assert.match(html, /demo-form-disclosure/);
 assert.match(html, /Nuovo Lead · Apri il modulo di inserimento/);
