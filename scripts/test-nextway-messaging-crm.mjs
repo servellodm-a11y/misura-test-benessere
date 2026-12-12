@@ -42,6 +42,10 @@ const timeline = bridge.buildTimeline(snapshot.records[0], [
 assert.equal(timeline.length, 3);
 assert.equal(timeline[0].source, "event");
 assert.equal(timeline[0].status, "Inserimento manuale · non verificato");
+assert.equal(timeline[0].source_label, "Evento inserito manualmente · non verificato");
+const providerTimeline = bridge.buildTimeline({...snapshot.records[0], events:[{id:"event-provider",lead_id:"lead-1",provider:"gmail",event_type:"reply",occurred_at:"2026-12-11T12:30:00Z"}]}, []);
+assert.equal(providerTimeline[0].source_label, "Evento da provider · verifica non attestata");
+assert.equal(providerTimeline[0].status, "Fonte provider · verifica non attestata");
 assert.equal(timeline[1].source, "activity");
 assert.equal(timeline[1].channel, "telephone");
 assert.equal(timeline[1].direction, "outbound");
@@ -50,4 +54,4 @@ assert.equal(timeline[2].status, "Programmato · non inviato");
 assert.equal(bridge.buildTimeline(snapshot.records[0], [], {channel:"telephone"}).length, 1);
 assert.equal(bridge.buildTimeline(snapshot.records[0], [], {direction:"inbound"}).length, 1);
 assert.equal(bridge.buildTimeline(null, []).length, 0);
-console.log("NEXTWAY CRM bridge: 25 assertions passed.");
+console.log("NEXTWAY CRM bridge: 28 assertions passed.");
