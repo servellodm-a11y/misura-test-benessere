@@ -213,6 +213,28 @@
     }
     renderProviderStatus();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
+    function renderConversationList(){
+      const target=$("nwm-conversation-list");target.replaceChildren();
+      if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
+      records.forEach(record=>{
+        const button=document.createElement("button");button.type="button";button.className="nwm-conversation";
+        button.setAttribute("aria-current",record.conversation_id===$("nwm-candidate").value?"true":"false");
+        const title=document.createElement("strong");title.textContent=String(record.lead_name||"Lead senza nome");
+        const detail=document.createElement("small");detail.textContent=String(record.objective||"Obiettivo non specificato")+" · "+String(record.channel||"Canale non specificato");
+        const state=document.createElement("small");state.textContent="Conversazione "+String(record.conversation_status||"attiva");
+        button.append(title,detail,state);
+        button.addEventListener("click",()=>{$("nwm-candidate").value=record.conversation_id;renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
+        target.append(button);
+      });
+    }
+    function renderContactDetails(record){
+      const target=$("nwm-contact-details");target.replaceChildren();
+      if(!record){target.textContent="Seleziona una conversazione per vedere i dettagli del Lead.";return;}
+      [["Lead",record.lead_name],["Obiettivo",record.objective],["Canale origine",record.channel],
+       ["Stato conversazione",record.conversation_status],["ID Lead",record.lead_id],["Workspace",record.workspace_id]]
+      .forEach(([label,value])=>{if(value==null||value==="")return;const p=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(String(value)));target.append(p);});
+      const note=document.createElement("p");note.textContent="Idoneità CRM verificata; invio automatico disabilitato.";target.append(note);
+    }
     function renderQueue(snapshot,leadId){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs.filter(job=>job&&job.lead_id===leadId):[];
       if(!jobs.length){target.textContent="Nessun messaggio programmato per questo Lead.";return;}
