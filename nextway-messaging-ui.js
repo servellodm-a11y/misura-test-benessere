@@ -69,7 +69,25 @@
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
     panel.innerHTML = `
       <style>
-        #nw-messaging-workflow .nwm-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
+        #nw-messaging-workflow{max-width:1540px!important;padding:0 16px!important}
+        #nw-messaging-workflow .nwm-inbox-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 14px}
+        #nw-messaging-workflow .nwm-inbox-grid{display:grid;grid-template-columns:minmax(245px,.82fr) minmax(390px,1.45fr) minmax(285px,.95fr);gap:14px;align-items:start}
+        #nw-messaging-workflow .nwm-column{min-width:0}
+        #nw-messaging-workflow .nwm-card{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:16px;margin:0 0 12px;box-shadow:0 3px 14px rgba(20,40,80,.045)}
+        #nw-messaging-workflow .nwm-conversation-list{display:grid;gap:7px;margin-top:12px;max-height:520px;overflow:auto}
+        #nw-messaging-workflow .nwm-conversation{display:block;width:100%;text-align:left;background:#f7f9fc;color:#24334b;border:1px solid #e1e7f0;border-radius:11px;padding:11px;margin:0;cursor:pointer}
+        #nw-messaging-workflow .nwm-conversation[aria-current="true"]{background:#edf4ff;border-color:#6d9cf5;box-shadow:inset 3px 0 #2457d6}
+        #nw-messaging-workflow .nwm-conversation strong,#nw-messaging-workflow .nwm-conversation small{display:block}
+        #nw-messaging-workflow .nwm-conversation small{color:#657187;line-height:1.4;margin-top:3px}
+        #nw-messaging-workflow .nwm-contact-summary{background:#f6f8fc;border-radius:10px;padding:12px;margin:10px 0}
+        #nw-messaging-workflow .nwm-contact-summary p{margin:5px 0;font-size:12px;color:#59677c;overflow-wrap:anywhere}
+        #nw-messaging-workflow .nwm-hidden-select{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important}
+        #nw-messaging-workflow .nwm-history-message{background:#f7f9fc;border-radius:12px;padding:12px;margin:8px 0}
+        #nw-messaging-workflow .nwm-history-message[data-direction="outbound"]{background:#edf4ff;margin-left:8%}
+        #nw-messaging-workflow .nwm-history-message[data-direction="inbound"]{margin-right:8%}
+        #nw-messaging-workflow .nwm-status{border:1px solid #dbe5f4;background:#f4f7fb}
+        @media(max-width:980px){#nw-messaging-workflow .nwm-inbox-grid{grid-template-columns:minmax(220px,.8fr) minmax(0,1.4fr)}#nw-messaging-workflow .nwm-right-column{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+        @media(max-width:650px){#nw-messaging-workflow .nwm-inbox-grid{grid-template-columns:1fr}#nw-messaging-workflow .nwm-right-column{grid-column:auto;display:block}#nw-messaging-workflow .nwm-grid{grid-template-columns:1fr}}
         #nw-messaging-workflow .nwm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
         #nw-messaging-workflow label{display:block;font-size:13px;font-weight:650;margin:8px 0}
         #nw-messaging-workflow input,#nw-messaging-workflow select,#nw-messaging-workflow textarea{display:block;width:100%;padding:9px;border:1px solid #ccd5e2;border-radius:8px;font:inherit;margin-top:4px}
@@ -89,6 +107,13 @@
         <p class="nwm-muted">Registra un'autorizzazione documentata, approva personalmente i testi e accodali nel CRM. <strong>La coda non invia messaggi:</strong> invio provider, WhatsApp, social ed email automatici sono disabilitati.</p>
         <button id="nwm-refresh" type="button">Carica conversazioni e coda</button>
         <div class="nwm-row">
+          <h3 style="margin:8px 0">Conversazioni</h3>
+          <div id="nwm-conversation-list" class="nwm-conversation-list" aria-label="Elenco conversazioni"><p class="nwm-muted">Carica le conversazioni per visualizzare i Lead idonei.</p></div>
+          <label class="nwm-hidden-select">Conversazione selezionata
+            <select id="nwm-candidate"><option value="">Carica prima le conversazioni</option></select>
+          </label>
+        </div>
+        <div class="nwm-row">
           <h3 style="margin:8px 0">Canali e collegamenti disponibili</h3>
           <div id="nwm-provider-status" aria-live="polite"></div>
           <p class="nwm-muted">Solo la modalità manuale è attiva: prepara bozze senza trasmetterle. Gmail in sola lettura richiederà in futuro una connessione OAuth esplicita. Nessun account è collegato.</p>
@@ -96,13 +121,14 @@
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
         <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
         <div class="nwm-grid">
-          <label>Conversazione / Lead idoneo
-            <select id="nwm-candidate"><option value="">Carica prima le conversazioni</option></select>
-          </label>
           <label>Canale autorizzato
             <select id="nwm-channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="sms">SMS</option><option value="manual">Manuale</option></select>
           </label>
         </div>
+      </div>
+      <div class="nwm-card">
+        <h3 style="margin:0 0 6px">Dettagli del contatto</h3>
+        <div id="nwm-contact-details" class="nwm-contact-summary" aria-live="polite">Seleziona una conversazione per vedere i dettagli del Lead.</div>
       </div>
       <div class="nwm-card">
         <h3 style="margin:0 0 6px">1. Autorizzazione al contatto</h3>
@@ -160,6 +186,16 @@
       <div class="nwm-card"><h3 style="margin:0 0 6px">6. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
     `;
     anchor.insertAdjacentElement("afterend",panel);
+    const cards=Array.from(panel.querySelectorAll(":scope > .nwm-card"));
+    const grid=document.createElement("div");grid.className="nwm-inbox-grid";
+    const left=document.createElement("div");left.className="nwm-column nwm-left-column";
+    const center=document.createElement("div");center.className="nwm-column nwm-center-column";
+    const right=document.createElement("div");right.className="nwm-column nwm-right-column";
+    const head=document.createElement("div");head.className="nwm-inbox-head";
+    const heading=document.createElement("div");heading.innerHTML="<h2 style='margin:0'>Centro comunicazioni</h2><p class='nwm-muted' style='margin:4px 0 0'>Inbox unificata collegata a Lead, conversazioni e CRM.</p>";
+    head.append(heading);head.append(panel.querySelector("#nwm-refresh"));
+    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6]);
+    grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
@@ -177,6 +213,28 @@
     }
     renderProviderStatus();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
+    function renderConversationList(){
+      const target=$("nwm-conversation-list");target.replaceChildren();
+      if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
+      records.forEach(record=>{
+        const button=document.createElement("button");button.type="button";button.className="nwm-conversation";
+        button.setAttribute("aria-current",record.conversation_id===$("nwm-candidate").value?"true":"false");
+        const title=document.createElement("strong");title.textContent=String(record.lead_name||"Lead senza nome");
+        const detail=document.createElement("small");detail.textContent=String(record.objective||"Obiettivo non specificato")+" · "+String(record.channel||"Canale non specificato");
+        const state=document.createElement("small");state.textContent="Conversazione "+String(record.conversation_status||"attiva");
+        button.append(title,detail,state);
+        button.addEventListener("click",()=>{$("nwm-candidate").value=record.conversation_id;renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
+        target.append(button);
+      });
+    }
+    function renderContactDetails(record){
+      const target=$("nwm-contact-details");target.replaceChildren();
+      if(!record){target.textContent="Seleziona una conversazione per vedere i dettagli del Lead.";return;}
+      [["Lead",record.lead_name],["Obiettivo",record.objective],["Canale origine",record.channel],
+       ["Stato conversazione",record.conversation_status],["ID Lead",record.lead_id],["Workspace",record.workspace_id]]
+      .forEach(([label,value])=>{if(value==null||value==="")return;const p=document.createElement("p");const strong=document.createElement("strong");strong.textContent=label+": ";p.append(strong,document.createTextNode(String(value)));target.append(p);});
+      const note=document.createElement("p");note.textContent="Idoneità CRM verificata; invio automatico disabilitato.";target.append(note);
+    }
     function renderQueue(snapshot,leadId){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs.filter(job=>job&&job.lead_id===leadId):[];
       if(!jobs.length){target.textContent="Nessun messaggio programmato per questo Lead.";return;}
@@ -212,7 +270,8 @@
       });
     }
     async function loadSelected(){
-      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);return;}
+      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderContactDetails(null);return;}
+      renderContactDetails(record);renderConversationList();
       await loadAuthorizations(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
@@ -263,12 +322,13 @@
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
-        if(records.length){$("nwm-candidate").value=records[0].conversation_id;await loadSelected();}
+        if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadSelected();}
+        else{renderConversationList();renderContactDetails(null);}
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
       }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
     }
     $("nwm-refresh").addEventListener("click",refresh);
-    $("nwm-candidate").addEventListener("change",()=>loadSelected().catch(error=>setStatus(error.message)));
+    $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-channel").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-direction").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-save").addEventListener("click",async()=>{
