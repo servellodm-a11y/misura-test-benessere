@@ -34,6 +34,9 @@ assert.match(sql, /provider_dispatch_disabled/);
 assert.match(sql, /provider_dispatch_enabled', false/);
 assert.match(sql, /v_provider <> 'manual'/);
 assert.match(sql, /revocation_reason = 'Manual opt-out event: '/);
+assert.match(sql, /v_event_type IN \('reply','opt_out','negative','appointment'\)/);
+assert.match(sql, /SET status = 'suppressed'/);
+
 assert.match(sql, /revoked_authorizations/);
 assert.match(sql, /v_approval ->> 'approved_by' <> v_actor::text/);
 assert.match(sql, /identity_check = 'confirmed'/);
