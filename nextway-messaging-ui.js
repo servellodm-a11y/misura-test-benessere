@@ -270,7 +270,8 @@
       });
     }
     async function loadSelected(){
-      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);return;}
+      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderContactDetails(null);return;}
+      renderContactDetails(record);renderConversationList();
       await loadAuthorizations(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
@@ -321,12 +322,13 @@
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
-        if(records.length){$("nwm-candidate").value=records[0].conversation_id;await loadSelected();}
+        if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadSelected();}
+        else{renderConversationList();renderContactDetails(null);}
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
       }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
     }
     $("nwm-refresh").addEventListener("click",refresh);
-    $("nwm-candidate").addEventListener("change",()=>loadSelected().catch(error=>setStatus(error.message)));
+    $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-channel").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-direction").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-save").addEventListener("click",async()=>{
