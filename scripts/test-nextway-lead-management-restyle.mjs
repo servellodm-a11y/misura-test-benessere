@@ -34,4 +34,8 @@ assert.doesNotMatch(html, /status:'Verificato'/);
 assert.doesNotMatch(html, /identity_check:'confirmed'/);
 assert.match(html, /identity_status:'Identità individuale non confermata'/);
 assert.match(html, /priority:'Da approfondire'/);
+assert.match(html, /Categoria: ipotetica, non verificata/);
+assert.match(html, /Percorso: Da classificare/);
+assert.doesNotMatch(html, /demo-detail">Categoria: Professionista wellness/);
+assert.doesNotMatch(html, /demo-detail">Percorso: Partner · esempio/);
 console.log("NEXTWAY Lead management restyle: PASS (29 assertions)");
