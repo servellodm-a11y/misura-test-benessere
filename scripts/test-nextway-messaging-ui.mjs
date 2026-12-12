@@ -78,6 +78,10 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
 
 const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
 assert.match(uiSource, /Storico conversazioni del Lead/);
+assert.match(uiSource, /Centro comunicazioni/);
+assert.match(uiSource, /nwm-inbox-grid/);
+assert.match(uiSource, /nwm-conversation-list/);
+assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
