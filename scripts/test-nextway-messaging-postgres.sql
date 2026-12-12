@@ -95,6 +95,26 @@ BEGIN
              WHERE value->>'lead_id' <> v_lead::text) THEN
     RAISE EXCEPTION 'queue_snapshot_leaked_other_lead_sequence';
   END IF;
+  IF v_result->>'lead_id' <> v_lead::text THEN
+    RAISE EXCEPTION 'queue_snapshot_lead_scope_missing';
+  END IF;
+
+  -- Removed workspace-wide overloads must not remain callable.
+  IF to_regprocedure('public.nextway_messaging_queue_snapshot(uuid)') IS NOT NULL
+     OR to_regprocedure('nextway_private.queue_snapshot(uuid)') IS NOT NULL THEN
+    RAISE EXCEPTION 'workspace_wide_queue_snapshot_overload_still_exists';
+  END IF;
+
+  -- A Lead outside the selected workspace must be rejected before queue data is returned.
+  v_failed := false;
+  BEGIN
+    PERFORM public.nextway_messaging_queue_snapshot(
+      v_workspace,'30000000-0000-4000-8000-000000000002'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('lead_not_found_in_workspace' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'queue_snapshot_cross_workspace_lead_not_denied'; END IF;
 
   v_result := public.nextway_messaging_revoke_authorization(
     v_workspace,v_auth_email,'consent withdrawn',false
