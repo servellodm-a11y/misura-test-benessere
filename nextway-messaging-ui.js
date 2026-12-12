@@ -193,7 +193,7 @@
       entries.forEach(item=>{
         const row=document.createElement("article");row.className="nwm-row";
         const title=document.createElement("strong");title.textContent=String(item.title)+" · "+String(item.channel)+" · "+String(item.direction==="inbound"?"in entrata":item.direction==="outbound"?"in uscita":"nota");
-        const date=document.createElement("p");date.className="nwm-muted";date.textContent=(item.at?new Date(item.at).toLocaleString("it-IT"):"Data non disponibile")+" · "+item.status;
+        const date=document.createElement("p");date.className="nwm-muted";date.textContent=(item.at?new Date(item.at).toLocaleString("it-IT"):"Data non disponibile")+" · "+String(item.source_label||"Fonte non specificata")+" · "+item.status;
         const body=document.createElement("p");body.style.cssText="margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere";body.textContent=item.body||"";
         row.append(title,date,body);target.append(row);
       });
