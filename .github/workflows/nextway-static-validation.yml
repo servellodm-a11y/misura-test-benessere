@@ -26,6 +26,7 @@ on:
       - "supabase/functions/nextway-search/**"
       - "nextway-ai.html"
       - "scripts/test-nextway-lead-management-restyle.mjs"
+      - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
       - "docs/nextway-lead-public-evidence.md"
       - "scripts/test-nextway-lead-public-evidence.mjs"
@@ -222,6 +223,8 @@ jobs:
           node-version: "22"
       - name: Validate NEXTWAY Lead and conversation creation contract
         run: node scripts/test-nextway-lead-sync-contract.mjs
+      - name: Validate NEXTWAY product material library contract
+        run: node scripts/test-nextway-material-library.mjs
       - name: Validate NEXTWAY Lead management restyle
         run: node scripts/test-nextway-lead-management-restyle.mjs
       - name: Validate NEXTWAY audit
