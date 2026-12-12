@@ -112,6 +112,7 @@ on:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
       - "scripts/test-nextway-public-config.mjs"
+      - "scripts/test-nextway-material-library.mjs"
       - ".github/workflows/nextway-static-validation.yml"
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
