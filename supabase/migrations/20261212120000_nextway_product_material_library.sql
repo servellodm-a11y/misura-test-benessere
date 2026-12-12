@@ -51,7 +51,7 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'nextway_knowledge_doi_check') then
     alter table public.nextway_knowledge_documents
       add constraint nextway_knowledge_doi_check
-      check (doi is null or (length(doi) <= 240 and doi ~* '^10\\.[0-9]{4,9}/[^[:space:]]+$'));
+      check (doi is null or (length(doi) <= 240 and doi ~* '^10[.][0-9]{4,9}/[^[:space:]]+$'));
   end if;
   if not exists (select 1 from pg_constraint where conname = 'nextway_knowledge_video_requires_url_check') then
     alter table public.nextway_knowledge_documents
