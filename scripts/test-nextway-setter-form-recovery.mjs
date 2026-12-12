@@ -1,0 +1,31 @@
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const setter = readFileSync("nextway-setter.js", "utf8");
+
+assert.match(setter, /let pendingCreatedLeadPayload = null;/,
+  "created Lead payload must remain available while generation is pending");
+assert.match(setter, /payload_json: pendingCreatedLeadPayload \? JSON\.stringify\(pendingCreatedLeadPayload\) : ''/,
+  "pending conversation context must persist the original Lead form payload");
+assert.match(setter, /function restoreLeadCreatePayload\(payload\)/,
+  "the complete Lead form must be restorable");
+assert.match(setter, /async function restorePendingCreatedLeadFromCloud\(\)/,
+  "legacy pending conversations without a saved payload must recover the Lead from Supabase");
+assert.match(setter, /\.eq\('id', pendingCreatedConversationId\)/,
+  "cloud recovery must target the existing conversation, not create another one");
+assert.match(setter, /pendingCreatedLeadPayload = \{ \.\.\.values \};/,
+  "the original creation payload must be retained after the idempotent RPC succeeds");
+
+const createSuccess = setter.match(/pendingCreatedConversationId = result\.conversation_id;([\s\S]*?)await generateDraft\(pendingCreatedConversationId, pendingCreatedGoal\);/);
+assert.ok(createSuccess, "successful creation must proceed to draft generation");
+assert.doesNotMatch(createSuccess[1], /form\.reset\(\)/,
+  "the form must not be cleared before draft generation succeeds");
+
+assert.match(setter, /await generateDraft\(pendingCreatedConversationId, pendingCreatedGoal\);\s*clearPendingCreate\(\);\s*form\.reset\(\);/,
+  "the form may be cleared only after successful generation");
+assert.match(setter, /if \(!pendingCreatedLeadPayload\)\s*\{\s*try \{ await restorePendingCreatedLeadFromCloud\(\); \}/,
+  "a reload must recover the Lead fields when only the old conversation ID is in session storage");
+assert.match(setter, /Riprova generazione sulla conversazione creata/,
+  "the retry action must clearly identify that it reuses the existing conversation");
+
+console.log("NEXTWAY AI Setter form recovery after generation failure: PASS");
