@@ -28,7 +28,8 @@
 <script src="/nextway-company-config.js"></script>
 <script>
 const KEY='nextway_ai_records_v1';let activeOwnerId=null,data=[];
-const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname);
+const NEXTWAY_PREVIEW_HOST=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname)||(/\.misura-test-benessere\.pages\.dev$/.test(location.hostname)&&location.hostname!=='misura-test-benessere.pages.dev');
+const NEXTWAY_DEMO_MODE=new URLSearchParams(location.search).get('nextway_demo')==='1'&&NEXTWAY_PREVIEW_HOST;
 function createDemoLead(){
  const lead={
   id:'nextway-demo-only-001',
@@ -883,6 +884,41 @@ if(NEXTWAY_DEMO_MODE){
  banner.style.cssText='border-color:#b8c8e8;background:#edf4ff;color:#172033;font-weight:650';
  banner.textContent='MODALITÀ DIMOSTRATIVA · Un solo Lead fittizio, non salvato. Tutti i controlli sono disabilitati: nessuna modifica locale o cloud è possibile.';
  document.querySelector('main.wrap').prepend(banner);
+ const inboxStyle=document.createElement('style');
+ inboxStyle.textContent=`
+  #nwm-demo-inbox{max-width:1540px;margin:18px auto 22px}
+  #nwm-demo-inbox .demo-grid{display:grid;grid-template-columns:minmax(220px,.82fr) minmax(300px,1.45fr) minmax(230px,.95fr);gap:14px;align-items:stretch}
+  #nwm-demo-inbox .demo-card{min-width:0;background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:16px;box-shadow:0 3px 14px rgba(20,40,80,.045)}
+  #nwm-demo-inbox .demo-conversation{padding:12px;border:1px solid #6d9cf5;background:#edf4ff;border-radius:11px;margin:10px 0}
+  #nwm-demo-inbox .demo-muted{color:#657187;font-size:12px}
+  #nwm-demo-inbox .demo-message{background:#f7f9fc;border-radius:12px;padding:12px;margin:10px 0;max-width:88%;font-size:13px}
+  #nwm-demo-inbox .demo-message.out{background:#edf4ff;margin-left:auto}
+  #nwm-demo-inbox .demo-detail{padding:10px;background:#f6f8fc;border-radius:9px;margin:9px 0;font-size:13px;overflow-wrap:anywhere}
+  @media(max-width:980px){#nwm-demo-inbox .demo-grid{grid-template-columns:minmax(200px,.8fr) minmax(0,1.4fr)}#nwm-demo-inbox .demo-right{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+  @media(max-width:650px){#nwm-demo-inbox .demo-grid{grid-template-columns:1fr}#nwm-demo-inbox .demo-right{grid-column:auto;display:block}}
+ `;
+ document.head.append(inboxStyle);
+ const inbox=document.createElement('section');
+ inbox.id='nwm-demo-inbox';
+ inbox.innerHTML=`
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:8px 0 12px">
+   <div><h2 style="margin:0 0 4px">Centro comunicazioni · Anteprima grafica</h2><p class="demo-muted" style="margin:0">Esempio statico con dati inventati. Nessun account o canale collegato.</p></div>
+   <span class="tag">SOLO DIMOSTRAZIONE</span>
+  </div>
+  <div class="demo-grid">
+   <section class="demo-card"><h3 style="margin:0">Conversazioni</h3><p class="demo-muted">Elenco per Lead e stato</p>
+    <div class="demo-conversation"><strong>Martina Rossi · DEMO</strong><div class="demo-muted">Email · Conversazione dimostrativa</div><p style="margin:8px 0 0;font-size:13px">Vorrei ricevere qualche informazione in più…</p></div>
+    <div class="demo-muted">Nessun'altra conversazione caricata.</div>
+   </section>
+   <section class="demo-card"><h3 style="margin:0">Cronologia conversazione</h3><p class="demo-muted">Canale: simulazione · Nessun messaggio inviato</p>
+    <div class="demo-message"><strong>Lead · dato fittizio</strong><p style="margin:6px 0 0">Buongiorno, mi piacerebbe capire meglio di cosa si tratta.</p></div>
+    <div class="demo-message out"><strong>Bozza · non inviata</strong><p style="margin:6px 0 0">Certo. Possiamo partire dalle informazioni che desideri approfondire, senza impegno.</p></div>
+    <div class="demo-message"><strong>Lead · dato fittizio</strong><p style="margin:6px 0 0">Preferirei conoscere prima il percorso e come funziona.</p></div>
+    <div class="demo-detail"><strong>Area di composizione disattivata</strong><p class="demo-muted" style="margin:5px 0 0">La preparazione e l'invio richiedono accesso autenticato e conferma umana.</p></div>
+   </section>
+   <aside class="demo-card demo-right"><div><h3 style="margin:0">Dettagli del Lead</h3><div class="demo-detail"><strong>Martina Rossi</strong><br>Profilo dimostrativo · Nutrizionista<br>Milano · dato inventato</div><div class="demo-detail">Categoria: Professionista wellness</div><div class="demo-detail">Percorso: Partner · esempio</div></div><div><h3 style="margin:12px 0 6px">Stato e canali</h3><div class="demo-detail">Conversazione: dimostrativa</div><div class="demo-detail">Workspace: non collegato</div><div class="demo-detail">Email / WhatsApp / Social: non collegati</div><p class="demo-muted">Nessuna azione è disponibile in questa anteprima.</p></div></aside>
+  </div>`;
+ document.querySelector('.layout').insertAdjacentElement('beforebegin',inbox);
 }
 draw();
 if(NEXTWAY_DEMO_MODE){
