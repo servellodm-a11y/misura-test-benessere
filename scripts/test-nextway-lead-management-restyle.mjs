@@ -29,7 +29,7 @@ assert.match(html, /direct_contact_count:0/);
 assert.match(html, /La fonte \.invalid è fittizia e non contiene recapiti reali/);
 assert.match(html, /status:'Da verificare'/);
 assert.match(html, /identity_check:'pending'/);
-assert.match(html, /evidence_quality:\\{score:0,identityScore:0,relevanceScore:0,evidenceScore:0/);
+assert.ok(html.includes("evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0"));
 assert.doesNotMatch(html, /status:'Verificato'/);
 assert.doesNotMatch(html, /identity_check:'confirmed'/);
 assert.match(html, /identity_status:'Identità individuale non confermata'/);
