@@ -967,6 +967,7 @@ const contactValidationLead={public_contacts:{emails:[],phones:['277082236','+39
 const validatedContacts=contactValidationContext.getLeadPublicContacts(contactValidationLead);
 assert.deepEqual([...validatedContacts.phones],['+39 333 123 4567'],'A numeric identifier embedded in a source URL must never be treated as a phone number.');
 assert.ok(archiveHtml.includes("identity_status:'Identità individuale non confermata'")&&archiveHtml.includes("identity_check:'pending'"), 'Demo lead must remain unverified because its identity and source are fictional.');
-assert.ok(archiveHtml.includes("segment:'health_wellness'"), 'Demo lead prospect segment must match the wellness professional category.');
+assert.ok(archiveHtml.includes("category:'research_result'")&&archiveHtml.includes("partner_type:''")&&archiveHtml.includes("commercial_audience:''"), 'Demo lead must remain unclassified in CRM, partner profile and commercial path.');
+assert.ok(archiveHtml.includes("segment:'unclassified'")&&archiveHtml.includes("target_classification:{role:'',primary:'unclassified',segment:'unclassified'}"), 'Demo lead must not infer a wellness segment or role without authentic evidence.');
 assert.ok(archiveHtml.includes("priority:'Da approfondire'")&&archiveHtml.includes("evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0"), 'Demo lead must not receive high documentary priority without authentic evidence.');
 assert.ok(archiveHtml.includes("Scheda dimostrativa: cronologia, attività, archiviazione, conversione e altre azioni sono disabilitate."), 'Demo-only action notice must not imply actions can be enabled by cloud sync.');
