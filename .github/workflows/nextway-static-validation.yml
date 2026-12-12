@@ -25,6 +25,7 @@ on:
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
       - "nextway-ai.html"
+      - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-evidenze.html"
       - "docs/nextway-lead-public-evidence.md"
       - "scripts/test-nextway-lead-public-evidence.mjs"
@@ -116,6 +117,7 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
+      - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
       - "nextway-analisi.html"
@@ -220,6 +222,8 @@ jobs:
           node-version: "22"
       - name: Validate NEXTWAY Lead and conversation creation contract
         run: node scripts/test-nextway-lead-sync-contract.mjs
+      - name: Validate NEXTWAY Lead management restyle
+        run: node scripts/test-nextway-lead-management-restyle.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
