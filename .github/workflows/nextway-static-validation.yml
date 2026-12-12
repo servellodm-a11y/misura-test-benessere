@@ -112,6 +112,7 @@ on:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
       - "scripts/test-nextway-public-config.mjs"
+      - "scripts/test-nextway-material-library.mjs"
       - ".github/workflows/nextway-static-validation.yml"
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
@@ -218,6 +219,8 @@ jobs:
           node-version: "22"
       - name: Validate NEXTWAY Lead and conversation creation contract
         run: node scripts/test-nextway-lead-sync-contract.mjs
+      - name: Validate NEXTWAY product material library contract
+        run: node scripts/test-nextway-material-library.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract

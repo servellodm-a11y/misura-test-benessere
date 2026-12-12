@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
         return respond({ error: "workspace_id non valido" }, 400, origin);
       }
       const { data, error } = await admin.from("nextway_knowledge_documents")
-        .select("id,workspace_id,module_key,title,source_type,source_reference,language_code,version_label,valid_from,valid_until,approval_status,content_sha256,uploaded_by,approved_by,approved_at,rejection_reason,created_at,updated_at")
+        .select("id,workspace_id,module_key,title,source_type,source_reference,language_code,version_label,valid_from,valid_until,approval_status,content_sha256,uploaded_by,approved_by,approved_at,rejection_reason,created_at,updated_at,material_kind,product_name,ingredient_name,topic_key,audience_type,market_code,doi,authors,publication_date,evidence_scope,evidence_summary,media_url,duration_seconds,rights_status")
         .eq("workspace_id", body.workspace_id)
         .order("created_at", { ascending: false })
         .limit(500);
@@ -354,18 +354,54 @@ Deno.serve(async (req) => {
       return respond({ success: true, documents: data ?? [] }, 200, origin);
     }
 
+    if (action === "mark_video_rights_authorized") {
+      if (typeof body.document_id !== "string" || !uuidPattern.test(body.document_id)) {
+        return respond({ error: "document_id non valido" }, 400, origin);
+      }
+      const { data: document, error: documentError } = await admin.from("nextway_knowledge_documents")
+        .select("id,workspace_id,approval_status,material_kind")
+        .eq("id", body.document_id)
+        .maybeSingle();
+      if (documentError) throw documentError;
+      if (!document || document.material_kind !== "video") {
+        return respond({ error: "Riferimento video non trovato" }, 404, origin);
+      }
+      if (document.approval_status !== "pending") {
+        return respond({ error: "I diritti possono essere confermati soltanto sui video pending" }, 409, origin);
+      }
+      const { data: workspace, error: workspaceError } = await admin.from("nextway_workspaces")
+        .select("id,status").eq("id", document.workspace_id).maybeSingle();
+      if (workspaceError) throw workspaceError;
+      if (!workspace || workspace.status === "archived") {
+        return respond({ error: "Workspace non trovato o archiviato" }, 409, origin);
+      }
+      const { data, error } = await admin.from("nextway_knowledge_documents")
+        .update({ rights_status: "authorized", updated_at: new Date().toISOString() })
+        .eq("id", body.document_id)
+        .eq("approval_status", "pending")
+        .eq("material_kind", "video")
+        .select("id,rights_status,approval_status")
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) return respond({ error: "Il video è stato modificato da un'altra operazione" }, 409, origin);
+      return respond({ success: true, document: data }, 200, origin);
+    }
+
     if (action === "approve_document" || action === "reject_document") {
       if (typeof body.document_id !== "string" || !uuidPattern.test(body.document_id)) {
         return respond({ error: "document_id non valido" }, 400, origin);
       }
       const { data: document, error: documentError } = await admin.from("nextway_knowledge_documents")
-        .select("id,workspace_id,approval_status")
+        .select("id,workspace_id,approval_status,material_kind,rights_status")
         .eq("id", body.document_id)
         .maybeSingle();
       if (documentError) throw documentError;
       if (!document) return respond({ error: "Documento non trovato" }, 404, origin);
       if (document.approval_status !== "pending") {
         return respond({ error: "Solo i documenti in attesa possono essere approvati o respinti" }, 409, origin);
+      }
+      if (action === "approve_document" && document.material_kind === "video" && document.rights_status !== "authorized") {
+        return respond({ error: "Video non approvabile: conferma prima i diritti d'uso." }, 409, origin);
       }
 
       const { data: workspace, error: workspaceError } = await admin.from("nextway_workspaces")
