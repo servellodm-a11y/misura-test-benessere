@@ -354,13 +354,23 @@
         const heading = node("strong", document.title);
         heading.append(node("span", document.approval_status, "pill"));
         item.append(heading);
-        item.append(node("p", "Modulo: " + document.module_key + " · Tipo: " + document.source_type + " · Versione: " + (document.version_label || "n/d"), "muted"));
-        item.append(node("p", "Documento ID: " + document.id, "muted"));
+        item.append(node("p", "Modulo: " + document.module_key + " · Tipo: " + document.source_type + " · Materiale: " + (document.material_kind || "general") + " · Destinatario: " + (document.audience_type || "both"), "muted"));
+        if (document.product_name || document.ingredient_name || document.topic_key) item.append(node("p", "Prodotto: " + (document.product_name || "n/d") + " · Ingrediente: " + (document.ingredient_name || "n/d") + " · Argomento: " + (document.topic_key || "n/d"), "muted"));
+        if (document.doi || document.authors || document.publication_date || document.evidence_scope) item.append(node("p", "DOI: " + (document.doi || "n/d") + " · Autori: " + (document.authors || "n/d") + " · Data: " + (document.publication_date || "n/d") + " · Ambito: " + (document.evidence_scope || "n/d"), "muted"));
+        if (document.media_url) item.append(node("p", "Video: " + document.media_url + " · Diritti: " + (document.rights_status || "unverified"), "muted"));
+        item.append(node("p", "Versione: " + (document.version_label || "n/d") + " · Mercato: " + (document.market_code || "n/d") + " · Documento ID: " + document.id, "muted"));
         if (document.rejection_reason) item.append(node("p", "Motivo rifiuto: " + document.rejection_reason, "muted"));
         if (document.approval_status === "pending") {
           const approve = node("button", "Approva", "btn");
           approve.type = "button";
+          const videoRightsBlocked = document.material_kind === "video" && document.rights_status !== "authorized";
+          approve.disabled = videoRightsBlocked;
+          if (videoRightsBlocked) approve.title = "Verifica i diritti d'uso prima dell'approvazione.";
           approve.addEventListener("click", async () => {
+            if (document.material_kind === "video" && document.rights_status !== "authorized") {
+              status("Video non approvabile: i diritti d'uso non risultano autorizzati.");
+              return;
+            }
             if (!confirm("Approvare il documento " + document.title + "? Sarà disponibile alla ricerca nel workspace.")) return;
             approve.disabled = true;
             try {
@@ -929,6 +939,53 @@
       } finally {
         button.disabled = false;
       }
+    });
+
+    $("video-material-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const workspace = selectedWorkspace();
+      if (!workspace) { status("Seleziona prima un workspace."); return; }
+      const form = event.currentTarget;
+      const values = new FormData(form);
+      const mediaUrl = String(values.get("media_url") || "").trim();
+      if (!/^https:\\/\\//i.test(mediaUrl)) { status("Il collegamento video deve iniziare con https://."); return; }
+      if (workspace.status === "archived") { status("Il workspace è archiviato: registrazione non consentita."); return; }
+      const button = form.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const { s } = await session();
+        const cfg = cloud.getConfig();
+        const title = String(values.get("title") || "").trim();
+        const description = String(values.get("description") || "").trim();
+        const response = await fetch(cfg.url + "/functions/v1/nextway-knowledge-ingest", {
+          method: "POST",
+          headers: { "Authorization": "Bearer " + s.access_token, "apikey": cfg.key, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            workspace_id: workspace.id,
+            module_key: String(values.get("module_key") || "").trim(),
+            title,
+            source_type: "other",
+            language_code: String(values.get("language_code") || "it"),
+            source_reference: mediaUrl,
+            material_kind: "video",
+            product_name: String(values.get("product_name") || ""),
+            topic_key: "video",
+            audience_type: String(values.get("audience_type") || "both"),
+            media_url: mediaUrl,
+            duration_seconds: values.get("duration_seconds") || null,
+            rights_status: String(values.get("rights_status") || "unverified"),
+            content: [title, description, "URL: " + mediaUrl].filter(Boolean).join("\\n\\n")
+          })
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) throw new Error(result.error || ("Errore HTTP " + response.status));
+        await loadDocuments();
+        status(result.duplicate ? "Video già registrato: nessun duplicato creato." : "Video registrato in stato pending. Verifica i diritti e approva prima dell'uso.");
+        form.reset();
+        form.elements.namedItem("module_key").value = workspace.workspace_key.slice(0, 64);
+      } catch (error) {
+        status("Registrazione video non completata: " + error.message);
+      } finally { button.disabled = false; }
     });
 
     $("knowledge-search").addEventListener("click", async () => {
