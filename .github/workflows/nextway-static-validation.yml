@@ -218,6 +218,8 @@ jobs:
           node-version: "22"
       - name: Validate NEXTWAY Lead and conversation creation contract
         run: node scripts/test-nextway-lead-sync-contract.mjs
+      - name: Validate NEXTWAY product material library contract
+        run: node scripts/test-nextway-material-library.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
