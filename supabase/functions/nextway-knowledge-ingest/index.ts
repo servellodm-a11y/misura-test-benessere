@@ -207,9 +207,15 @@ Deno.serve(async (req) => {
   if (materialKind === "product_sheet" && sourceType !== "official_document") {
     return respond({ error: "Una scheda prodotto deve provenire da un documento ufficiale" }, 400, origin);
   }
+  if (materialKind === "product_sheet" && !productName) {
+    return respond({ error: "Indica il prodotto a cui si riferisce la scheda tecnica" }, 400, origin);
+  }
   if (materialKind === "scientific_evidence") {
     if (sourceType !== "scientific_publication" || !evidenceScope) {
       return respond({ error: "Un'evidenza scientifica richiede fonte scientifica e ambito esplicito" }, 400, origin);
+    }
+    if (!doi && !sourceReference) {
+      return respond({ error: "Indica un DOI o un riferimento verificabile per lo studio" }, 400, origin);
     }
     if (evidenceScope === "finished_product" && !productName) {
       return respond({ error: "Indica il prodotto finito a cui si riferisce lo studio" }, 400, origin);
