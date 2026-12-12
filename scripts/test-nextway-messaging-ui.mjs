@@ -19,6 +19,19 @@ const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYM
   sequence_key: "ui-sequence-1"
 });
 
+assert.equal(globalThis.NEXTWAYMessagingUI.eventResultMessage(
+  {status:"recorded",suppressed_jobs:3,suppressed_sequences:1,revoked_authorizations:1},"opt_out"
+), "Richiesta di non essere più contattato registrata. Follow-up soppressi: 3; sequenze arrestate: 1; autorizzazioni revocate: 1.");
+assert.equal(globalThis.NEXTWAYMessagingUI.eventResultMessage(
+  {status:"recorded",suppressed_jobs:2,suppressed_sequences:1,revoked_authorizations:0},"reply"
+), "Evento registrato. Follow-up soppressi: 2; sequenze arrestate: 1.");
+assert.match(globalThis.NEXTWAYMessagingUI.eventResultMessage(
+  {status:"recorded",suppressed_jobs:0,suppressed_sequences:0,revoked_authorizations:0},"bounce"
+), /Nessun follow-up è stato soppresso automaticamente/);
+assert.match(globalThis.NEXTWAYMessagingUI.eventResultMessage(
+  {status:"duplicate"},"reply"
+), /nessuna modifica ripetuta/);
+
 assert.equal(plan.accepted, true);
 assert.equal(plan.jobs.length, 3);
 assert.equal(plan.workspace_id, "20000000-0000-4000-8000-000000000001");
@@ -77,4 +90,4 @@ assert.match(uiSource, /Identità del Lead non confermata/);
 assert.match(uiSource, /Revisione manuale non completata/);
 assert.match(uiSource, /renderExcluded\(records\.filter\(record=>record\.eligibility==="excluded"\)\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
-console.log("NEXTWAY messaging UI contract: PASS (30 assertions)");
+console.log("NEXTWAY messaging UI contract: PASS (34 assertions)");
