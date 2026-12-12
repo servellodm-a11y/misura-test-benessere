@@ -160,6 +160,51 @@ Deno.serve(async (req) => {
     return respond({ error: "Intervallo di validita non valido" }, 400, origin);
   }
 
+  const materialKind = typeof body.material_kind === "string" ? body.material_kind : "general";
+  const audienceType = typeof body.audience_type === "string" ? body.audience_type : "both";
+  const productName = typeof body.product_name === "string" ? body.product_name.trim().slice(0, 160) || null : null;
+  const ingredientName = typeof body.ingredient_name === "string" ? body.ingredient_name.trim().slice(0, 160) || null : null;
+  const topicKey = typeof body.topic_key === "string" ? body.topic_key.trim().slice(0, 100) || null : null;
+  const marketCode = typeof body.market_code === "string" ? body.market_code.trim().toUpperCase().slice(0, 16) || null : null;
+  const doi = typeof body.doi === "string" ? body.doi.trim().slice(0, 240) || null : null;
+  const authors = typeof body.authors === "string" ? body.authors.trim().slice(0, 1000) || null : null;
+  const publicationDate = typeof body.publication_date === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(body.publication_date) ? body.publication_date : null;
+  const evidenceScope = typeof body.evidence_scope === "string" && body.evidence_scope ? body.evidence_scope : null;
+  const evidenceSummary = typeof body.evidence_summary === "string" ? body.evidence_summary.trim().slice(0, 3000) || null : null;
+  const mediaUrl = typeof body.media_url === "string" ? body.media_url.trim().slice(0, 2048) || null : null;
+  const durationSeconds = body.duration_seconds == null || body.duration_seconds === "" ? null : Number(body.duration_seconds);
+  const rightsStatus = typeof body.rights_status === "string" ? body.rights_status : "unverified";
+  if (!["general", "product_sheet", "scientific_evidence", "video"].includes(materialKind)) {
+    return respond({ error: "material_kind non valido" }, 400, origin);
+  }
+  if (!["customer", "partner", "both"].includes(audienceType)) {
+    return respond({ error: "audience_type non valido" }, 400, origin);
+  }
+  if (evidenceScope && !["finished_product", "ingredient", "general"].includes(evidenceScope)) {
+    return respond({ error: "evidence_scope non valido" }, 400, origin);
+  }
+  if (marketCode && !/^[A-Z0-9-]{2,16}$/.test(marketCode)) {
+    return respond({ error: "market_code non valido" }, 400, origin);
+  }
+  if (doi && !/^10\\.[0-9]{4,9}\\/[^\\s]+$/.test(doi)) {
+    return respond({ error: "DOI non valido" }, 400, origin);
+  }
+  if (body.publication_date != null && !publicationDate) {
+    return respond({ error: "publication_date non valida" }, 400, origin);
+  }
+  if (mediaUrl && (!/^https:\\/\\//i.test(mediaUrl))) {
+    return respond({ error: "media_url deve usare HTTPS" }, 400, origin);
+  }
+  if (durationSeconds != null && (!Number.isInteger(durationSeconds) || durationSeconds < 1 || durationSeconds > 86400)) {
+    return respond({ error: "duration_seconds non valido" }, 400, origin);
+  }
+  if (!["unverified", "authorized", "restricted"].includes(rightsStatus)) {
+    return respond({ error: "rights_status non valido" }, 400, origin);
+  }
+  if (materialKind === "video" && !mediaUrl) {
+    return respond({ error: "Un video richiede un URL HTTPS" }, 400, origin);
+  }
+
   const caller = createClient(supabaseUrl, publicKey, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { headers: { Authorization: `Bearer ${token}` } },
@@ -215,6 +260,11 @@ Deno.serve(async (req) => {
         module_key: moduleKey, title: title.trim(), source_type: sourceType,
         source_reference: sourceReference, language_code: languageCode,
         version_label: versionLabel, valid_from: validFrom, valid_until: validUntil,
+        material_kind: materialKind, product_name: productName, ingredient_name: ingredientName,
+        topic_key: topicKey, audience_type: audienceType, market_code: marketCode,
+        doi, authors, publication_date: publicationDate, evidence_scope: evidenceScope,
+        evidence_summary: evidenceSummary, media_url: mediaUrl, duration_seconds: durationSeconds,
+        rights_status: rightsStatus,
         approval_status: "pending", content_sha256: hash, uploaded_by: authData.user.id,
       })
       .select("id")
