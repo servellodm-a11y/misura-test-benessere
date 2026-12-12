@@ -452,7 +452,7 @@ async function getLeadForConflict(cloudId){
    p_objective:'Valutare il prospect e preparare il primo contatto',
    p_channel:'manual'
   };
-  if(!CRM_LEAD_CATEGORIES.includes(request.p_category))throw new Error('Categoria CRM non valida per la creazione congiunta.');
+  if(!['potential_partner','final_customer','wellness_professional'].includes(request.p_category))throw new Error('Categoria CRM non valida per la creazione congiunta.');
   const canonical=JSON.stringify(request);
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
   const requestHash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join('');
