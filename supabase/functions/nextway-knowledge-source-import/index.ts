@@ -71,7 +71,14 @@ Deno.serve(async (req) => {
   if (!token) return respond({ error: "Autenticazione richiesta." }, 401, origin);
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
-  const publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+  let publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "";
+  if (publicKey.trim()) {
+    try {
+      const parsed = JSON.parse(publicKey);
+      publicKey = typeof parsed === "string" ? parsed : (parsed.default ?? parsed[Object.keys(parsed)[0]] ?? "");
+    } catch { publicKey = publicKey.trim(); }
+  }
+  publicKey = publicKey || Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY") || "";
   if (!supabaseUrl || !serviceKey || !publicKey) return respond({ error: "Servizio non configurato." }, 503, origin);
 
   const caller = createClient(supabaseUrl, publicKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
