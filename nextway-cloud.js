@@ -441,6 +441,66 @@ async function getLeadForConflict(cloudId){
   updateLocalAcquisitionHistory(s.user.id,x.url,acquiredAt);
   return acquiredAt;
  }
+ async function createLeadWithConversation(c,s,x,payload,persist){
+  const request={
+   p_workspace_id:payload.workspace_id||null,
+   p_display_name:payload.display_name,
+   p_category:payload.category,
+   p_source_name:payload.source_name,
+   p_source_url:payload.source_url,
+   p_public_evidence:payload.public_evidence,
+   p_objective:'Valutare il prospect e preparare il primo contatto',
+   p_channel:'manual'
+  };
+  if(!['potential_partner','final_customer','wellness_professional'].includes(request.p_category))throw new Error('Categoria CRM non valida per la creazione congiunta.');
+  const canonical=JSON.stringify(request);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(canonical));
+  const requestHash=Array.from(new Uint8Array(digest),value=>value.toString(16).padStart(2,'0')).join('');
+  if(x._creation_request_id){
+   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(x._creation_request_id)
+      ||x._creation_request_hash!==requestHash){
+    throw new Error('Richiesta di creazione già avviata con dati differenti. Record conservato per verifica; nessun nuovo Lead creato.');
+   }
+  }else{
+   if(typeof crypto.randomUUID!=='function')throw new Error('Generazione sicura della chiave di creazione non disponibile.');
+   x._creation_request_id=crypto.randomUUID();
+   x._creation_request_hash=requestHash;
+   persist();
+  }
+  const {data,error}=await c.rpc('nextway_create_lead_with_conversation_idempotent_v2',{
+   p_request_id:x._creation_request_id,
+   p_request_hash:requestHash,
+   ...request
+  });
+  if(error)throw error;
+  if(!data||data.success!==true
+     ||typeof data.lead_id!=='string'||typeof data.conversation_id!=='string'){
+   throw new Error(data?.error||'Creazione congiunta Lead/conversazione non confermata.');
+  }
+  x.cloud_id=data.lead_id;
+  x.conversation_id=data.conversation_id;
+  x.local_dirty=true;
+  persist();
+  const {data:created,error:readError}=await c.from('nextway_leads')
+   .select('id,updated_at').eq('id',data.lead_id).single();
+  if(readError||!created?.updated_at){
+   delete x.cloud_id;delete x.conversation_id;persist();
+   if(readError)throw readError;
+   throw new Error('Lead creato ma versione cloud non leggibile; ripetere la sincronizzazione idempotente.');
+  }
+  x.cloud_updated_at=created.updated_at;
+  persist();
+  const {data:saved,error:updateError}=await c.from('nextway_leads')
+   .update(payload).eq('id',data.lead_id).eq('updated_at',created.updated_at)
+   .select('id,updated_at,qualification,manual_reviewed_at,manual_reviewed_by').maybeSingle();
+  if(updateError)throw updateError;
+  if(!saved)throw new Error('Lead creato con conversazione, ma i dettagli sono cambiati durante il salvataggio. Il record resta da sincronizzare.');
+  x.cloud_updated_at=saved.updated_at;
+  x.qualification=saved.qualification;
+  x.manual_reviewed_at=saved.manual_reviewed_at||null;
+  x.manual_reviewed_by=saved.manual_reviewed_by||null;
+  return saved;
+ }
  async function syncLocal(recordIds=null){const {c,s}=await active();let rows=[];try{rows=JSON.parse(localStorage.getItem(localArchiveKey(s.user.id))||'[]')}catch(e){throw new Error('Archivio locale non leggibile.');}const selectedRows=Array.isArray(recordIds)?rows.filter(x=>recordIds.includes(x.id)):rows;let added=0,updated=0,skipped=0,deferred=0,failed=0,conflicts=0,centralConfirmed=0,centralPending=0;
  for(const x of selectedRows){try{if(isTechnicalTestLead(x)||x.archived_at){skipped++;continue;}if(x._sync_conflict){conflicts++;continue;}const readiness=leadSyncReadiness(x);if(readiness!=='ready'){deferred++;continue;}if(x._central_acquisition_pending&&x.cloud_id){try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;continue;}}if(!x.name||!x.url||!x.source||!x.evidence){failed++;continue;}
  const needsManualReview=x.qualification==='Qualificato';
@@ -454,45 +514,34 @@ async function getLeadForConflict(cloudId){
    if(needsManualReview){const {data:review,error:reviewError}=await c.rpc('nextway_confirm_lead_manual_review',{p_lead_id:x.cloud_id});if(reviewError){failed++;x.local_dirty=true;continue;}x.manual_reviewed_at=review.manual_reviewed_at;x.manual_reviewed_by=review.manual_reviewed_by;x.cloud_updated_at=review.updated_at;x.qualification=review.qualification;}
    x.manual_review_confirmed=false;x.local_dirty=false;delete x._sync_conflict;if(x.workspace_id){x._central_acquisition_pending=true;try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;}}updated++;continue;
  }
- const insertPayload={...payload,owner_profile_id:s.user.id};
- // Reconcile exact owner + source URL before attempting an insert. This also
- // works when the database has no URL uniqueness constraint.
- let duplicateQuery=c.from('nextway_leads').select('id,updated_at').eq('owner_profile_id',s.user.id).eq('source_url',payload.source_url);
- duplicateQuery=payload.workspace_id?duplicateQuery.eq('workspace_id',payload.workspace_id):duplicateQuery.is('workspace_id',null);
- const {data:existingMatches,error:lookupError}=await duplicateQuery.limit(2);
- if(lookupError){failed++;continue;}
- if(existingMatches?.length){
-  if(existingMatches.length===1){
-   x.cloud_id=existingMatches[0].id;
-   x.cloud_updated_at=existingMatches[0].updated_at;
-   x.local_dirty=true;
-   x._sync_conflict={reason:'duplicate_import_match',detected_at:new Date().toISOString()};
-   conflicts++;
-  }else failed++;
+ // A pending idempotency key must be replayed before duplicate reconciliation:
+ // the first RPC may have committed even if the browser lost its response.
+ if(!x._creation_request_id){
+  let duplicateQuery=c.from('nextway_leads').select('id,updated_at').eq('owner_profile_id',s.user.id).eq('source_url',payload.source_url);
+  duplicateQuery=payload.workspace_id?duplicateQuery.eq('workspace_id',payload.workspace_id):duplicateQuery.is('workspace_id',null);
+  const {data:existingMatches,error:lookupError}=await duplicateQuery.limit(2);
+  if(lookupError){failed++;continue;}
+  if(existingMatches?.length){
+   if(existingMatches.length===1){
+    x.cloud_id=existingMatches[0].id;
+    x.cloud_updated_at=existingMatches[0].updated_at;
+    x.local_dirty=true;
+    x._sync_conflict={reason:'duplicate_import_match',detected_at:new Date().toISOString()};
+    conflicts++;
+   }else failed++;
+   continue;
+  }
+ }
+ let created;
+ try{
+  created=await createLeadWithConversation(c,s,x,payload,()=>localStorage.setItem(localArchiveKey(s.user.id),JSON.stringify(rows)));
+ }catch(error){
+  failed++;
   continue;
  }
- const {data,error}=await c.from('nextway_leads').insert(insertPayload).select('id,updated_at,qualification,manual_reviewed_at,manual_reviewed_by').single();
- if(error){
-   if(error.code==='23505'){
-    // A backup/import may collide with an existing Lead. Link only when the
-    // same owner has exactly one row with the exact source URL; never overwrite it.
-    let matchQuery=c.from('nextway_leads').select('id,updated_at').eq('owner_profile_id',s.user.id).eq('source_url',payload.source_url);
-    matchQuery=payload.workspace_id?matchQuery.eq('workspace_id',payload.workspace_id):matchQuery.is('workspace_id',null);
-    const {data:matches,error:matchError}=await matchQuery.limit(2);
-    if(!matchError&&matches?.length===1){
-     x.cloud_id=matches[0].id;
-     x.cloud_updated_at=matches[0].updated_at;
-     x.local_dirty=true;
-     x._sync_conflict={reason:'duplicate_import_match',detected_at:new Date().toISOString()};
-     conflicts++;
-    }else{
-     // Unknown unique violation or ambiguous match: retain the local record for review.
-     failed++;
-    }
-    continue;
-   }
-   failed++;continue;
-  }x.cloud_id=data.id;x.cloud_updated_at=data.updated_at;if(!needsManualReview)x.qualification=data.qualification;x.manual_reviewed_at=data.manual_reviewed_at||null;x.manual_reviewed_by=data.manual_reviewed_by||null;
+ if(!needsManualReview)x.qualification=created.qualification;
+ x.manual_reviewed_at=created.manual_reviewed_at||null;
+ x.manual_reviewed_by=created.manual_reviewed_by||null;
  if(needsManualReview){const {data:review,error:reviewError}=await c.rpc('nextway_confirm_lead_manual_review',{p_lead_id:x.cloud_id});if(reviewError){failed++;x.local_dirty=true;continue;}x.manual_reviewed_at=review.manual_reviewed_at;x.manual_reviewed_by=review.manual_reviewed_by;x.cloud_updated_at=review.updated_at;x.qualification=review.qualification;}
  x.manual_review_confirmed=false;x.local_dirty=false;if(x.workspace_id){x._central_acquisition_pending=true;try{await confirmCentralAcquisition(c,s,x);centralConfirmed++;}catch(e){centralPending++;}}added++;
  }finally{

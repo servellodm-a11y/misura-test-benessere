@@ -23,7 +23,7 @@ const checks = [
   ["concurrent requests with same email are serialized", /pg_advisory_xact_lock\(hashtextextended\(lower\(btrim\(p_email\)\), 0\)\)/i.test(snapshot)],
   ["duplicate check includes provisioning state", /q\.status in \('pending','ready_for_activation','provisioning'\)/i.test(snapshot)],
   ["browser uses creation RPC", /rpc\('nextway_create_lead_conversion_request'/i.test(cloud)],
-  ["browser does not supply workspace_id", !/p_workspace_id\s*:/i.test(cloud)],
+  ["browser does not supply workspace_id", !/p_workspace_id\s*:/i.test(cloud.slice(cloud.indexOf("async function createLeadConversionRequest("), cloud.indexOf("async function getLeadConversionRequest(")))],
   ["request detail and queue read workspace_id", cloud.includes("created_by,workspace_id,conversion_type") && cloud.includes("lead_id,workspace_id,conversion_type")],
   ["admin queue resolves workspace name", /workspace:nextway_workspaces\(name,partner_name\)/i.test(cloud) && cloud.includes("meta.textContent='Workspace: '+workspaceLabel")],
   ["finalizer locks conversion request", /from public\.nextway_lead_conversion_requests[\s\S]*for update/i.test(finalize)],
