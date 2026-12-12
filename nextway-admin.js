@@ -358,7 +358,7 @@
         if (document.product_name || document.ingredient_name || document.topic_key) item.append(node("p", "Prodotto: " + (document.product_name || "n/d") + " · Ingrediente: " + (document.ingredient_name || "n/d") + " · Argomento: " + (document.topic_key || "n/d"), "muted"));
         if (document.doi || document.authors || document.publication_date || document.evidence_scope) item.append(node("p", "DOI: " + (document.doi || "n/d") + " · Autori: " + (document.authors || "n/d") + " · Data: " + (document.publication_date || "n/d") + " · Ambito: " + (document.evidence_scope || "n/d"), "muted"));
         if (document.media_url) item.append(node("p", "Video: " + document.media_url + " · Diritti: " + (document.rights_status || "unverified"), "muted"));
-        item.append(node("p", "Versione: " + (document.version_label || "n/d") + " · Mercato: " + (document.market_code || "n/d") + " · Documento ID: " + document.id, "muted"));
+        item.append(node("p", "Fonte: " + (document.source_reference || "n/d") + " · Versione: " + (document.version_label || "n/d") + " · Mercato: " + (document.market_code || "n/d") + " · Documento ID: " + document.id, "muted"));
         if (document.rejection_reason) item.append(node("p", "Motivo rifiuto: " + document.rejection_reason, "muted"));
         if (document.approval_status === "pending") {
           if (document.material_kind === "video" && document.rights_status !== "authorized") {
