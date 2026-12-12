@@ -29,6 +29,7 @@
     "Importa documenti dal sito ufficiale Zinzino": "Import documents from the official Zinzino website",
     "Pagina prodotto ufficiale HTTPS": "Official HTTPS product page",
     "Nome prodotto": "Product name",
+    "Es. BalanceOil+": "e.g. BalanceOil+",
     "Cerca e importa PDF ufficiali": "Find and import official PDFs",
     "Seleziona il workspace Zinzino Italia per iniziare.": "Select the Zinzino Italy workspace to begin.",
     "Importazione dalla fonte ufficiale completata: ": "Official source import completed: ",
