@@ -483,8 +483,13 @@ async function getLeadForConflict(cloudId){
   persist();
   const {data:created,error:readError}=await c.from('nextway_leads')
    .select('id,updated_at').eq('id',data.lead_id).single();
-  if(readError)throw readError;
-  if(!created?.updated_at)throw new Error('Lead creato ma versione cloud non leggibile; ripetere la sincronizzazione.');
+  if(readError||!created?.updated_at){
+   delete x.cloud_id;delete x.conversation_id;persist();
+   if(readError)throw readError;
+   throw new Error('Lead creato ma versione cloud non leggibile; ripetere la sincronizzazione idempotente.');
+  }
+  x.cloud_updated_at=created.updated_at;
+  persist();
   const {data:saved,error:updateError}=await c.from('nextway_leads')
    .update(payload).eq('id',data.lead_id).eq('updated_at',created.updated_at)
    .select('id,updated_at,qualification,manual_reviewed_at,manual_reviewed_by').maybeSingle();
