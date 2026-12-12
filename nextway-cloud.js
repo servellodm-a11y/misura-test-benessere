@@ -1,6 +1,7 @@
 (function(){
 'use strict';
-if(new URLSearchParams(location.search).get('nextway_demo')==='1'&&/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname))return;
+const previewHost=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname)||(/\.misura-test-benessere\.pages\.dev$/.test(location.hostname)&&location.hostname!=='misura-test-benessere.pages.dev');
+if(new URLSearchParams(location.search).get('nextway_demo')==='1'&&previewHost)return;
 const CFG='nextway_supabase_config_v1',KEY='nextway_ai_records_v1';
 // Resume is limited to the exact user-authorized record snapshot; changed records are excluded.
 let syncResumeRunning=false;
