@@ -25,4 +25,4 @@ assert.match(html, /public_contacts:\{emails:\[\],phones:\[\],whatsapp:\[\],soci
 assert.match(html, /commercial_qualification:\{status:'Da approfondire'/);
 assert.match(html, /direct_contact_count:0/);
 assert.match(html, /La fonte \.invalid è fittizia e non contiene recapiti reali/);
-console.log("NEXTWAY Lead management restyle: PASS (17 assertions)");
+console.log("NEXTWAY Lead management restyle: PASS (22 assertions)");
