@@ -6,12 +6,13 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212]
     paths:
       - "nextway-cloud.js"
       - "nextway-public-config.js"
       - "scripts/test-nextway-public-config.mjs"
       - "nextway-setter.js"
+      - "scripts/test-nextway-setter-form-recovery.mjs"
       - "supabase/functions/nextway-ai-setter/**"
       - "supabase/functions/nextway-knowledge-ingest/**"
       - "supabase/functions/nextway-knowledge-upload/**"
@@ -113,6 +114,7 @@ on:
       - "scripts/test-nextway-public-config.mjs"
       - ".github/workflows/nextway-static-validation.yml"
       - "nextway-setter.js"
+      - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
@@ -276,6 +278,8 @@ jobs:
         run: node scripts/test-nextway-setter-workspace-ui.mjs
       - name: Validate NEXTWAY AI Setter explicit human identity gate
         run: node scripts/test-nextway-setter-identity-gate.mjs
+      - name: Validate NEXTWAY AI Setter form recovery after generation failure
+        run: node scripts/test-nextway-setter-form-recovery.mjs
       - name: Validate NEXTWAY self-registration and email confirmation
         run: node scripts/test-nextway-self-registration.mjs
       - name: Validate NEXTWAY registration approval and activation gate
