@@ -937,7 +937,7 @@ assert.ok(searchHtml.includes("p.commercial_fit?.commercial_outcome_label"));
 
 console.log('NEXTWAY search history persistence contract: PASS');
 
-assert.ok(archiveHtml.includes("location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app'"), 'Demo mode must be restricted to the PR #99 Netlify preview host.');
+assert.ok(archiveHtml.includes("deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app"), 'Demo mode must be restricted to numbered Netlify deploy-preview hosts.');
 assert.ok(archiveHtml.includes("name:'Martina Rossi · LEAD DIMOSTRATIVO'"), 'Demo mode must use a clearly fictional lead.');
 assert.ok(archiveHtml.includes('MODALITÀ DIMOSTRATIVA'), 'Demo mode must be clearly disclosed in the UI.');
 assert.ok(archiveHtml.includes("id=\"accountNotice\""), 'The general account notice must be replaceable in demo mode.');
@@ -950,7 +950,7 @@ assert.ok(archiveHtml.includes("NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato f
 
 assert.ok(archiveHtml.includes("document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});"), 'All interactive controls must be disabled in demo mode.');
 const cloudSource=fs.readFileSync('nextway-cloud.js', 'utf8');
-assert.ok(cloudSource.includes("get('nextway_demo')==='1'")&&cloudSource.includes("location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app'"), 'Cloud authentication and synchronization must be bypassed only on the PR #99 preview in demo mode.');
+assert.ok(cloudSource.includes("get('nextway_demo')==='1'")&&cloudSource.includes("deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app"), 'Cloud authentication and synchronization must be bypassed only on numbered deploy previews in demo mode.');
 assert.ok(archiveHtml.includes("url:'',")&&archiveHtml.includes("sources:[{url:'https://example.invalid/profilo/martina-rossi-277082236'"), 'The demo must keep its primary Lead URL empty and store the non-resolving test source only as metadata.');
 
 const contactValidationContext={

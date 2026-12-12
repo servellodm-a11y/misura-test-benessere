@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-if(new URLSearchParams(location.search).get('nextway_demo')==='1'&&location.hostname==='deploy-preview-99--misura-test-benessere.netlify.app')return;
+if(new URLSearchParams(location.search).get('nextway_demo')==='1'&&/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname))return;
 const CFG='nextway_supabase_config_v1',KEY='nextway_ai_records_v1';
 // Resume is limited to the exact user-authorized record snapshot; changed records are excluded.
 let syncResumeRunning=false;
