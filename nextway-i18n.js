@@ -861,7 +861,7 @@
     "Video non approvabile: i diritti d'uso non risultano autorizzati.": "Video cannot be approved: usage rights are not marked as authorized.",
     "Il collegamento video deve iniziare con https://.": "The video link must start with https://.",
     "Il workspace è archiviato: registrazione non consentita.": "The workspace is archived: registration is not allowed.",
-    "Registrazione video non completata: ": "Video registration could not be completed: "
+    "Registrazione video non completata: ": "Video registration could not be completed: ",
     "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
   };
 
