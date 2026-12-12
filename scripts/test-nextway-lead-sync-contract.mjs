@@ -186,4 +186,4 @@ await assert.rejects(
 );
 assert.equal(rpcCalls.length,2,'a changed payload must be blocked before a new RPC can create duplicates');
 
-console.log('NEXTWAY joint Lead/conversation creation contract: 10 idempotency and persistence assertions passed.');
+console.log('NEXTWAY joint Lead/conversation creation contract: 15 idempotency and persistence assertions passed.');
