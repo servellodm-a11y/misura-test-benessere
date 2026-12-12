@@ -897,6 +897,12 @@
     "Registra video in revisione": "Register video for review",
     "Documenti e materiali del workspace": "Workspace documents and materials",
     "Aggiorna materiali": "Refresh materials",
+    "Nome prodotto, se pertinente": "Product name, if applicable",
+    "Ingrediente, se pertinente": "Ingredient, if applicable",
+    "Es. omega-3, test, formazione": "E.g. omega-3, test, training",
+    "Es. IT": "E.g. IT",
+    "URL HTTPS, DOI o riferimento ufficiale": "HTTPS URL, DOI or official reference",
+    "10.xxxx/xxxxx": "10.xxxx/xxxxx",
     "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
   };
 
