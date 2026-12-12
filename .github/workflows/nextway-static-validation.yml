@@ -214,6 +214,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Validate NEXTWAY Lead and conversation creation contract
+        run: node scripts/test-nextway-lead-sync-contract.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
@@ -312,8 +314,6 @@ jobs:
         run: node scripts/test-nextway-commercial-audience-crm.mjs
       - name: Validate NEXTWAY manual Lead review contract
         run: node scripts/test-nextway-manual-lead-review-sql.mjs
-      - name: Validate NEXTWAY Lead sync duplicate reconciliation contract
-        run: node scripts/test-nextway-lead-sync-contract.mjs
       - name: Test NEXTWAY Lead conflict resolution with mocked Supabase
         run: node scripts/test-nextway-lead-conflict-resolution.mjs
       - name: Validate NEXTWAY prospect search result-limit contract
