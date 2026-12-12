@@ -17,6 +17,8 @@ assert.match(migration, /rights_status = 'authorized'/,
   'a video must not be approved until usage rights are confirmed');
 assert.match(ingest, /materialKind === "video"/);
 assert.match(ingest, /materialKind === "scientific_evidence"/);
+assert.match(ingest, /materialKind === "product_sheet" && !productName/);
+assert.match(ingest, /!doi && !sourceReference/);
 assert.match(ingest, /evidenceScope === "finished_product"/);
 assert.match(ingest, /evidenceScope === "ingredient"/);
 assert.ok(ingest.includes("https:"),
