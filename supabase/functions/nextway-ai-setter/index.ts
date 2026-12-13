@@ -443,12 +443,16 @@ Deno.serve(async (req) => {
       const configuredModules = Array.isArray(configuredKnowledge[audienceKey])
         ? configuredKnowledge[audienceKey] as unknown[]
         : [];
+      const sharedModules = Array.isArray(configuredKnowledge.shared)
+        ? configuredKnowledge.shared as unknown[]
+        : [];
       const fallbackModule = String(workspace.workspace_key || "").trim().toLowerCase();
-      knowledgeModuleKeys = (configuredModules.length ? configuredModules : [fallbackModule])
+      const audienceModules = configuredModules.length ? configuredModules : [fallbackModule];
+      knowledgeModuleKeys = [...new Set([...audienceModules, ...sharedModules])]
         .filter((value): value is string =>
           typeof value === "string" && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(value)
         )
-        .slice(0, 3);
+        .slice(0, 4);
 
       const isZinzino = String(workspace.workspace_key || "").toLowerCase() === "zinzino-italia"
         || String(workspace.partner_name || "").toLowerCase() === "zinzino";
