@@ -72,7 +72,7 @@ assert.deepEqual(commercialBase.supported_languages, ["it", "en"]);
 const customerModules = commercialBase.knowledge_modules?.customer;
 const partnerModules = commercialBase.knowledge_modules?.partner;
 const sharedModules = commercialBase.knowledge_modules?.shared;
-assert.deepEqual(sharedModules, ["shared_product_education"]);
+assert.deepEqual(sharedModules, ["shared_product_education", "shared_company_information"]);
 assert.deepEqual(customerModules, [
   "customer_rewards",
   "customer_catalog",

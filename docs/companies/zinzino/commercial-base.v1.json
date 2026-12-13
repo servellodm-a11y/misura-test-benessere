@@ -4176,7 +4176,8 @@
       "partner_compensation_rules"
     ],
     "shared": [
-      "shared_product_education"
+      "shared_product_education",
+      "shared_company_information"
     ]
   },
   "supported_languages": [
