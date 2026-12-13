@@ -4174,6 +4174,9 @@
       "partner_program",
       "partner_compensation_reference",
       "partner_compensation_rules"
+    ],
+    "shared": [
+      "shared_product_education"
     ]
   },
   "supported_languages": [
