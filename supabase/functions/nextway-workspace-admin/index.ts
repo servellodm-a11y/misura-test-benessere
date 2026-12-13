@@ -346,7 +346,7 @@ Deno.serve(async (req) => {
         return respond({ error: "workspace_id non valido" }, 400, origin);
       }
       const { data, error } = await admin.from("nextway_knowledge_documents")
-        .select("id,workspace_id,module_key,title,source_type,source_reference,language_code,version_label,valid_from,valid_until,approval_status,content_sha256,uploaded_by,approved_by,approved_at,rejection_reason,created_at,updated_at,material_kind,product_name,ingredient_name,topic_key,audience_type,market_code,doi,authors,publication_date,evidence_scope,evidence_summary,media_url,duration_seconds,rights_status")
+        .select("id,workspace_id,module_key,title,source_type,source_reference,language_code,version_label,valid_from,valid_until,approval_status,content_sha256,uploaded_by,approved_by,approved_at,rejection_reason,created_at,updated_at,material_kind,product_name,ingredient_name,topic_key,audience_type,market_code,doi,authors,publication_date,evidence_scope,evidence_summary,media_url,duration_seconds,rights_status,extraction_status,extraction_note")
         .eq("workspace_id", body.workspace_id)
         .order("created_at", { ascending: false })
         .limit(500);
