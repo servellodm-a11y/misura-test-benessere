@@ -20,7 +20,9 @@ const commercialBase = JSON.parse(
 
 assert.match(setter, /function buildKnowledgeSearchQuery\(audience: string, values: unknown\[\]\)/);
 assert.match(setter, /commercialData\?\.knowledge_modules/);
-assert.match(setter, /knowledgeModuleKeys = \(configuredModules\.length \? configuredModules : \[fallbackModule\]\)/);
+assert.match(setter, /const audienceModules = configuredModules\.length \? configuredModules : \[fallbackModule\]/);
+assert.match(setter, /configuredKnowledge\.shared/);
+assert.match(setter, /\.slice\(0, 4\)/);
 assert.match(setter, /\.slice\(0, 3\)/);
 assert.match(setter, /requestedResponseLanguage/);
 assert.match(setter, /supportedLanguages/);
