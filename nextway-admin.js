@@ -359,6 +359,17 @@
         if (document.doi || document.authors || document.publication_date || document.evidence_scope) item.append(node("p", "DOI: " + (document.doi || "n/d") + " · Autori: " + (document.authors || "n/d") + " · Data: " + (document.publication_date || "n/d") + " · Ambito: " + (document.evidence_scope || "n/d"), "muted"));
         if (document.media_url) item.append(node("p", "Video: " + document.media_url + " · Diritti: " + (document.rights_status || "unverified"), "muted"));
         item.append(node("p", "Fonte: " + (document.source_reference || "n/d") + " · Versione: " + (document.version_label || "n/d") + " · Mercato: " + (document.market_code || "n/d") + " · Documento ID: " + document.id, "muted"));
+        if (document.extraction_status === "unavailable") {
+          item.append(node("p", document.extraction_note || "PDF originale archiviato; testo non estraibile e OCR non eseguito. Nessun contenuto indicizzato.", "muted"));
+        }
+        if (typeof document.source_reference === "string" && /^https:\/\//i.test(document.source_reference)) {
+          const sourceLink = document.createElement("a");
+          sourceLink.href = document.source_reference;
+          sourceLink.target = "_blank";
+          sourceLink.rel = "noopener noreferrer";
+          sourceLink.textContent = "Apri PDF originale";
+          item.append(sourceLink);
+        }
         if (document.rejection_reason) item.append(node("p", "Motivo rifiuto: " + document.rejection_reason, "muted"));
         if (document.approval_status === "pending") {
           if (document.material_kind === "video" && document.rights_status !== "authorized") {
@@ -381,9 +392,15 @@
           const approve = node("button", "Approva", "btn");
           approve.type = "button";
           const videoRightsBlocked = document.material_kind === "video" && document.rights_status !== "authorized";
-          approve.disabled = videoRightsBlocked;
+          const extractionBlocked = document.extraction_status === "unavailable";
+          approve.disabled = videoRightsBlocked || extractionBlocked;
           if (videoRightsBlocked) approve.title = "Verifica i diritti d'uso prima dell'approvazione.";
+          if (extractionBlocked) approve.title = "PDF archiviato ma non indicizzato: serve una versione testuale verificabile prima dell'approvazione.";
           approve.addEventListener("click", async () => {
+            if (extractionBlocked) {
+              status("Documento non approvabile: il PDF è archiviato, ma non contiene testo indicizzabile.");
+              return;
+            }
             if (document.material_kind === "video" && document.rights_status !== "authorized") {
               status("Video non approvabile: i diritti d'uso non risultano autorizzati.");
               return;
