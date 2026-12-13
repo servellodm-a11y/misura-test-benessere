@@ -683,22 +683,30 @@ Deno.serve(async (req) => {
                 knowledgeRows.push(...response.data as Array<Record<string, unknown>>);
               }
             }
-            if (knowledgeRows.length > 0) break;
           }
           if (knowledgeSearchFailed) {
             return respond({
               error: "Knowledge Base del workspace temporaneamente non disponibile. Generazione sospesa per evitare una proposta basata su riferimenti incompleti.",
             }, 503, responseOrigin);
           }
+          const languagePriority = new Map(
+            searchLanguages.map((language, index) => [language, index]),
+          );
           const seenChunks = new Set<string>();
           approvedKnowledgeContext = knowledgeRows
+            .sort((a, b) => {
+              const relevanceDifference = Number(b.relevance || 0) - Number(a.relevance || 0);
+              if (relevanceDifference !== 0) return relevanceDifference;
+              const aPriority = languagePriority.get(String(a.language_code || "")) ?? searchLanguages.length;
+              const bPriority = languagePriority.get(String(b.language_code || "")) ?? searchLanguages.length;
+              return aPriority - bPriority;
+            })
             .filter((item) => {
               const chunkId = typeof item.chunk_id === "string" ? item.chunk_id : "";
               if (!chunkId || seenChunks.has(chunkId)) return false;
               seenChunks.add(chunkId);
               return typeof item.content === "string" && item.content.trim().length > 0;
             })
-            .sort((a, b) => Number(b.relevance || 0) - Number(a.relevance || 0))
             .slice(0, 6)
             .map((item) => ({
               title: sanitizeModelText(item.document_title, 180),
