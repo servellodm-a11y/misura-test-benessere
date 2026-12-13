@@ -143,13 +143,11 @@ Deno.serve(async (req) => {
         const bytes = new Uint8Array(await fileResponse.arrayBuffer());
         if (!bytes.length || bytes.length > MAX_PDF_BYTES) throw new Error("Dimensione PDF non valida.");
         let extracted: string | null = null;
-        let extractionStatus: "extracted" | "unavailable" = "extracted";
         try {
           extracted = await extractPdf(bytes);
         } catch (error) {
           const message = error instanceof Error ? error.message : "";
           if (message !== "PDF senza testo estraibile: OCR non disponibile.") throw error;
-          extractionStatus = "unavailable";
         }
         const fileName = decodeURIComponent(finalFileUrl.pathname.split("/").pop() || "document.pdf");
         const lower = (label + " " + fileName).toLowerCase();
