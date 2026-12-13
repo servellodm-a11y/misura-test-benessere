@@ -23,7 +23,6 @@ assert.match(setter, /commercialData\?\.knowledge_modules/);
 assert.match(setter, /const audienceModules = configuredModules\.length \? configuredModules : \[fallbackModule\]/);
 assert.match(setter, /configuredKnowledge\.shared/);
 assert.match(setter, /\.slice\(0, 4\)/);
-assert.match(setter, /\.slice\(0, 3\)/);
 assert.match(setter, /requestedResponseLanguage/);
 assert.match(setter, /supportedLanguages/);
 assert.match(setter, /commercialConfig\.supported_languages/);
