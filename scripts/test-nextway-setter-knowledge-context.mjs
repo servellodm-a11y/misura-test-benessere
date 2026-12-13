@@ -70,6 +70,8 @@ assert.match(workspaceRls, /grant execute on function public\.nextway_search_kno
 assert.deepEqual(commercialBase.supported_languages, ["it", "en"]);
 const customerModules = commercialBase.knowledge_modules?.customer;
 const partnerModules = commercialBase.knowledge_modules?.partner;
+const sharedModules = commercialBase.knowledge_modules?.shared;
+assert.deepEqual(sharedModules, ["shared_product_education"]);
 assert.deepEqual(customerModules, [
   "customer_rewards",
   "customer_catalog",
@@ -82,6 +84,9 @@ assert.deepEqual(partnerModules, [
 ]);
 assert.ok(customerModules.every((key) => /^customer_/.test(key)));
 assert.ok(partnerModules.every((key) => /^partner_/.test(key)));
+assert.ok(sharedModules.every((key) => /^shared_/.test(key)));
+assert.match(setter, /configuredKnowledge\.shared/);
+assert.match(setter, /\.slice\(0, 4\)/);
 
 console.log("NEXTWAY AI Setter workspace Knowledge Base retrieval contract: PASS");
 console.log("Retrieval is workspace-scoped, audience-scoped, language-preferred with Italian fallback, approved-only, validity-aware, sanitized, and bounded.");
