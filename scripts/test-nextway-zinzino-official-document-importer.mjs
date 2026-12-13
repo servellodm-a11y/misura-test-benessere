@@ -15,6 +15,16 @@ assert.match(importer, /finalFileUrl\.hostname/, "Final PDF redirect host must b
 assert.match(importer, /MAX_PDFS_PER_RUN = 10/, "Importer must cap documents per execution");
 assert.match(importer, /MAX_PDF_BYTES = 12 \* 1024 \* 1024/, "Importer must cap PDF size");
 assert.match(importer, /extractPdf\(bytes\)/, "Importer must extract text from PDFs");
+assert.match(importer, /message !== "PDF senza testo estraibile: OCR non disponibile\."/,
+  "Only the explicit no-text condition may fall back to file-only archival");
+assert.match(importer, /extraction_status: "unavailable"/,
+  "A valid PDF without extractable text must be marked as not indexed");
+assert.match(importer, /storage_path: objectName/,
+  "File-only PDFs must retain the original Storage object");
+assert.match(importer, /indexed: false, chunk_count: 0/,
+  "File-only PDFs must not create searchable text chunks");
+assert.match(importer, /content_sha256: contentHash/,
+  "File-only PDFs must deduplicate by original file bytes");
 assert.match(importer, /nextway-knowledge-ingest/, "Importer must reuse the existing Knowledge Ingest pipeline");
 assert.match(importer, /storage_path: objectName/, "Imported source files must be linked to document records");
 assert.match(importer, /status: "pending"/, "New materials must remain pending");
@@ -23,6 +33,16 @@ assert.doesNotMatch(importer, /approval_status:\s*"approved"/, "Importer must ne
 assert.match(adminHtml, /official-zinzino-import-form/, "Admin page must expose the official source import form");
 assert.match(adminJs, /nextway-knowledge-source-import/, "Admin page must invoke the source importer");
 assert.match(adminJs, /workspace\.workspace_key !== "zinzino-italia"/, "Client must require Zinzino workspace selection");
+assert.match(adminJs, /document\.extraction_status === "unavailable"/,
+  "Admin review must visibly identify file-only documents");
+assert.match(adminJs, /approve\.disabled = videoRightsBlocked \|\| extractionBlocked/,
+  "File-only documents must remain blocked from approval until text is available");
+assert.match(adminJs, /Apri PDF originale/,
+  "Admin review must expose the original official PDF link");
 assert.match(docs, /Nessuna approvazione automatica/, "Documentation must state the manual approval gate");
+const migration = readFileSync("supabase/migrations/20261213080000_nextway_knowledge_pdf_extraction_status.sql", "utf8");
+assert.match(migration, /extraction_status/);
+assert.match(migration, /extraction_note/);
+assert.match(migration, /unavailable/);
 
 console.log("NEXTWAY official Zinzino document importer contract: source allowlist, admin gate, extraction, deduplication and pending review passed.");
