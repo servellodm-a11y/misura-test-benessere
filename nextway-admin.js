@@ -363,7 +363,7 @@
           item.append(node("p", document.extraction_note || "PDF originale archiviato; testo non estraibile e OCR non eseguito. Nessun contenuto indicizzato.", "muted"));
         }
         if (typeof document.source_reference === "string" && /^https:\/\//i.test(document.source_reference)) {
-          const sourceLink = document.createElement("a");
+          const sourceLink = item.ownerDocument.createElement("a");
           sourceLink.href = document.source_reference;
           sourceLink.target = "_blank";
           sourceLink.rel = "noopener noreferrer";
