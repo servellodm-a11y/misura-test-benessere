@@ -22,7 +22,7 @@ assert.match(setter, /function buildKnowledgeSearchQuery\(audience: string, valu
 assert.match(setter, /commercialData\?\.knowledge_modules/);
 assert.match(setter, /const audienceModules = configuredModules\.length \? configuredModules : \[fallbackModule\]/);
 assert.match(setter, /configuredKnowledge\.shared/);
-assert.match(setter, /\.slice\(0, 4\)/);
+assert.match(setter, /\.slice\(0, 6\)/);
 assert.match(setter, /requestedResponseLanguage/);
 assert.match(setter, /supportedLanguages/);
 assert.match(setter, /commercialConfig\.supported_languages/);
@@ -87,7 +87,7 @@ assert.ok(customerModules.every((key) => /^customer_/.test(key)));
 assert.ok(partnerModules.every((key) => /^partner_/.test(key)));
 assert.ok(sharedModules.every((key) => /^shared_/.test(key)));
 assert.match(setter, /configuredKnowledge\.shared/);
-assert.match(setter, /\.slice\(0, 4\)/);
+assert.match(setter, /\.slice\(0, 6\)/);
 
 console.log("NEXTWAY AI Setter workspace Knowledge Base retrieval contract: PASS");
 console.log("Retrieval is workspace-scoped, audience-scoped, language-preferred with Italian fallback, approved-only, validity-aware, sanitized, and bounded.");

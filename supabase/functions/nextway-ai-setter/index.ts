@@ -452,7 +452,7 @@ Deno.serve(async (req) => {
         .filter((value): value is string =>
           typeof value === "string" && /^[a-z0-9][a-z0-9_-]{1,63}$/.test(value)
         )
-        .slice(0, 4);
+        .slice(0, 6);
 
       const isZinzino = String(workspace.workspace_key || "").toLowerCase() === "zinzino-italia"
         || String(workspace.partner_name || "").toLowerCase() === "zinzino";
