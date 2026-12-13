@@ -40,6 +40,13 @@ function allowedPdfUrl(raw: string, pageUrl: URL): URL | null {
     return url;
   } catch { return null; }
 }
+async function sha256Bytes(bytes: Uint8Array) {
+  const buffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(buffer).set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", buffer);
+  return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+}
+
 async function extractPdf(bytes: Uint8Array) {
   if (new TextDecoder().decode(bytes.slice(0, 5)) !== "%PDF-") throw new Error("Il file scaricato non è un PDF valido.");
   const task = pdfjs.getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, disableFontFace: true });
@@ -137,7 +144,13 @@ Deno.serve(async (req) => {
         if (declared > MAX_PDF_BYTES) throw new Error("PDF oltre 12 MB.");
         const bytes = new Uint8Array(await fileResponse.arrayBuffer());
         if (!bytes.length || bytes.length > MAX_PDF_BYTES) throw new Error("Dimensione PDF non valida.");
-        const extracted = await extractPdf(bytes);
+        let extracted: string | null = null;
+        try {
+          extracted = await extractPdf(bytes);
+        } catch (error) {
+          const message = error instanceof Error ? error.message : "";
+          if (message !== "PDF senza testo estraibile: OCR non disponibile.") throw error;
+        }
         const fileName = decodeURIComponent(finalFileUrl.pathname.split("/").pop() || "document.pdf");
         const lower = (label + " " + fileName).toLowerCase();
         const isProductSheet = /product\s*sheet|scheda\s*(tecnica|prodotto)/i.test(lower);
@@ -147,6 +160,73 @@ Deno.serve(async (req) => {
         const { error: uploadError } = await admin.storage.from(BUCKET).upload(objectName, bytes, { contentType: "application/pdf", upsert: false });
         if (uploadError) throw uploadError;
         storagePath = objectName;
+
+        if (extracted === null) {
+          const contentHash = await sha256Bytes(bytes);
+          const { data: existing, error: existingError } = await admin.from("nextway_knowledge_documents")
+            .select("id,title,approval_status")
+            .eq("workspace_id", workspaceId)
+            .eq("module_key", moduleKey)
+            .eq("content_sha256", contentHash)
+            .maybeSingle();
+          if (existingError) throw existingError;
+          if (existing) {
+            const { error: removeError } = await admin.storage.from(BUCKET).remove([objectName]);
+            if (removeError) throw removeError;
+            storagePath = null;
+            duplicates++;
+            results.push({ title, status: "duplicate", document_id: existing.id, source_url: pdfUrl });
+            continue;
+          }
+
+          const { data: document, error: insertError } = await admin.from("nextway_knowledge_documents").insert({
+            workspace_id: workspaceId,
+            module_key: moduleKey,
+            title,
+            source_type: "official_document",
+            source_reference: pdfUrl,
+            storage_path: objectName,
+            language_code: languageCode,
+            material_kind: isProductSheet ? "product_sheet" : "general",
+            product_name: productName,
+            topic_key: isCertification ? "certification" : "product-document",
+            audience_type: audienceType,
+            market_code: marketCode,
+            rights_status: "unverified",
+            approval_status: "pending",
+            content_sha256: contentHash,
+            uploaded_by: authData.user.id,
+            extraction_status: "unavailable",
+            extraction_note: "PDF originale archiviato. Il file non contiene testo estraibile; OCR non eseguito. Nessun contenuto è stato indicizzato.",
+          }).select("id").single();
+          if (insertError?.code === "23505") {
+            const { data: raced, error: raceError } = await admin.from("nextway_knowledge_documents")
+              .select("id,title,approval_status")
+              .eq("workspace_id", workspaceId)
+              .eq("module_key", moduleKey)
+              .eq("content_sha256", contentHash)
+              .maybeSingle();
+            if (raceError) throw raceError;
+            if (raced) {
+              const { error: removeError } = await admin.storage.from(BUCKET).remove([objectName]);
+              if (removeError) throw removeError;
+              storagePath = null;
+              duplicates++;
+              results.push({ title, status: "duplicate", document_id: raced.id, source_url: pdfUrl });
+              continue;
+            }
+          }
+          if (insertError || !document) throw insertError ?? new Error("Documento senza testo non archiviato.");
+          storagePath = null;
+          imported++;
+          results.push({
+            title, status: "pending", document_id: document.id, source_url: pdfUrl,
+            material_kind: isProductSheet ? "product_sheet" : "general",
+            certification: isCertification, extraction_status: "unavailable",
+            indexed: false, chunk_count: 0,
+          });
+          continue;
+        }
 
         const ingestResponse = await fetch(`${supabaseUrl}/functions/v1/nextway-knowledge-ingest`, {
           method: "POST",
