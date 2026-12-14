@@ -1,4 +1,6 @@
 -- Gmail is filtered exclusively against manually confirmed Lead email addresses.
+create unique index if not exists nextway_leads_id_owner_profile_uidx on public.nextway_leads(id, owner_profile_id);
+
 create table if not exists public.nextway_lead_email_contacts (
   id uuid primary key default gen_random_uuid(),
   owner_profile_id uuid not null references public.profiles(id) on delete cascade,
