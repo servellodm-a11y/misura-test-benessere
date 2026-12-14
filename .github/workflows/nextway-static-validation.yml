@@ -33,6 +33,8 @@ on:
       - "nextway-navigation.js"
       - "scripts/test-nextway-navigation.mjs"
       - "scripts/test-nextway-calendly-interest-gate.mjs"
+      - "nextway-messaging-ui.js"
+      - "scripts/test-nextway-messaging-profile-integration.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
@@ -312,6 +314,8 @@ jobs:
         run: node scripts/test-nextway-navigation.mjs
       - name: Validate NEXTWAY Calendly interest gate
         run: node scripts/test-nextway-calendly-interest-gate.mjs
+      - name: Validate NEXTWAY communications profile integration
+        run: node scripts/test-nextway-messaging-profile-integration.mjs
       - name: Validate NEXTWAY technical test-record isolation
         run: node scripts/test-nextway-test-record-isolation.mjs
       - name: Validate NEXTWAY AI Setter governance integration
