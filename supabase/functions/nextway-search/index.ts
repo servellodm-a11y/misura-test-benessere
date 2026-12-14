@@ -265,6 +265,59 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Lettura archivio centrale non pronta: nessuna ricerca esterna è stata avviata." }, 503, responseOrigin);
   }
 
+  if (action === "list_unacquired_prospects") {
+    const { data: prospectRows, error: prospectReadError } = await supabase
+      .from("nextway_prospect_identity_archive")
+      .select("id,canonical_url,display_name,company_name,profile_data,public_contacts,source_evidence,target_type,partner_segment,archive_status,first_seen_at,last_seen_at,seen_count")
+      .eq("workspace_id", workspaceId)
+      .eq("owner_user_id", userData.user.id)
+      .eq("archive_status", "seen")
+      .order("last_seen_at", { ascending: false })
+      .limit(50);
+    if (prospectReadError || !Array.isArray(prospectRows)) {
+      console.error("NEXTWAY unacquired prospect list failed:", prospectReadError?.code ?? "not_ready");
+      return json({ error: "Elenco prospect della memoria centrale non disponibile." }, 503, responseOrigin);
+    }
+    const candidates = prospectRows.flatMap((row) => {
+      const canonicalUrl = safeUrl(row.canonical_url);
+      if (!canonicalUrl || canonicalUrl === "https://linkedin.com/in/ilaria-di-lorenzo-277082236") return [];
+      return [{
+        id: row.id,
+        canonical_url: canonicalUrl,
+        display_name: cleanString(row.display_name, 180),
+        company_name: cleanString(row.company_name, 180),
+        profile_data: safeProfile(row.profile_data),
+        public_contacts: row.public_contacts && typeof row.public_contacts === "object" && !Array.isArray(row.public_contacts)
+          ? row.public_contacts
+          : { emails: [], phones: [], whatsapp: [], socials: [] },
+        source_evidence: safeSources({ source_evidence: row.source_evidence }, canonicalUrl),
+        target_type: cleanString(row.target_type, 40),
+        partner_segment: cleanString(row.partner_segment, 60),
+        archive_status: "seen",
+        first_seen_at: row.first_seen_at,
+        last_seen_at: row.last_seen_at,
+        seen_count: Number(row.seen_count) || 0,
+      }];
+    });
+    const { data: crmRows, error: crmLookupError } = await supabase.rpc("nextway_lookup_prospect_crm_matches", {
+      p_workspace_id: workspaceId,
+      p_source_urls: candidates.map((item) => item.canonical_url),
+    });
+    if (crmLookupError || !Array.isArray(crmRows)) {
+      console.error("NEXTWAY unacquired prospect CRM duplicate lookup failed:", crmLookupError?.code ?? "not_ready");
+      return json({ error: "Controllo duplicati CRM non disponibile: elenco sospeso." }, 503, responseOrigin);
+    }
+    const crmUrls = new Set(crmRows.flatMap((row) =>
+      typeof row.canonical_url === "string" ? [safeUrl(row.canonical_url)] : []
+    ));
+    const prospects = candidates.filter((item) => !crmUrls.has(item.canonical_url));
+    return json({
+      prospects,
+      total: prospects.length,
+      note: "Elenco limitato al proprietario e al workspace autenticati. Nessun Lead viene creato o modificato.",
+    }, 200, responseOrigin);
+  }
+
   if (action === "confirm_crm_acquisition") {
     if (!trustedWriter) {
       return json({ error: "Servizio di conferma memoria non configurato: acquisizione centrale in sospeso." }, 503, responseOrigin);
