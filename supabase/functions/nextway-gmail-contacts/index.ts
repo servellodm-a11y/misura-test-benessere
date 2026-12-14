@@ -19,7 +19,7 @@ Deno.serve(async req => {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "list");
   if (action === "list_leads") {
-    const { data, error } = await client.from("nextway_leads").select("id,display_name").eq("owner_profile_id", auth.user.id).is("archived_at", null).eq("is_test", false).order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await client.from("nextway_leads").select("id,display_name").eq("owner_profile_id", auth.user.id).is("archived_at", null).or("is_test.is.null,is_test.eq.false").order("updated_at", { ascending: false }).limit(200);
     if (error) return json({ error: "Impossibile caricare i Lead attivi." }, 503, origin);
     return json({ leads: data || [] }, 200, origin);
   }
