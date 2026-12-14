@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import "../nextway-messaging.js";
 import "../nextway-messaging-persistence.js";
 import "../nextway-messaging-ui.js";
+import "../nextway-messaging-crm.js";
 
 const now = "2026-12-10T10:00:00.000Z";
 const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYMessaging, {
@@ -76,6 +77,24 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
+
+const followUpTimeline = globalThis.NEXTWAYMessagingCRM.buildTimeline({
+  lead_id: "lead-followup",
+  activities: [{
+    id: "activity-followup",
+    lead_id: "lead-followup",
+    activity_type: "note",
+    subject: "Contatto iniziale",
+    details: "[Inserimento manuale · non verificato · Canale: email · Direzione: outbound] Sintesi professionale",
+    occurred_at: now,
+    next_action_at: "2026-12-12T10:00:00.000Z",
+    next_action_status: "open"
+  }]
+}, [], {});
+assert.equal(followUpTimeline.length, 1);
+assert.equal(followUpTimeline[0].next_action_at, "2026-12-12T10:00:00.000Z");
+assert.equal(followUpTimeline[0].next_action_status, "open");
+
 const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
@@ -83,6 +102,9 @@ assert.match(uiSource, /nwm-inbox-grid/);
 assert.match(uiSource, /nwm-conversation-list/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
+assert.match(uiSource, /nwm-next-action-date/);
+assert.match(uiSource, /next_action_at:nextActionAt,next_action_status:"open"/);
+assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
