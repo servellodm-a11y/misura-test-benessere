@@ -96,6 +96,11 @@ on:
       - "scripts/test-nextway-setter-generation-table-isolation.mjs"
       - "scripts/test-nextway-setter-stale-output-trigger.mjs"
       - "supabase/config.toml"
+      - "supabase/functions/nextway-gmail-oauth-start/**"
+      - "supabase/functions/nextway-gmail-oauth-callback/**"
+      - "supabase/functions/nextway-gmail-read/**"
+      - "scripts/test-nextway-gmail-oauth-readonly.mjs"
+      - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
       - "scripts/test-nextway-staging-config.py"
       - "scripts/test-nextway-core-baseline-delta.mjs"
       - "docs/NEXTWAY-CORE-BASELINE-DELTA-MAP.md"
@@ -420,3 +425,11 @@ jobs:
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
+      - name: Type-check Gmail OAuth start Edge Function
+        run: deno check supabase/functions/nextway-gmail-oauth-start/index.ts
+      - name: Type-check Gmail OAuth callback Edge Function
+        run: deno check supabase/functions/nextway-gmail-oauth-callback/index.ts
+      - name: Type-check Gmail read-only Edge Function
+        run: deno check supabase/functions/nextway-gmail-read/index.ts
+      - name: Validate Gmail OAuth read-only security contract
+        run: node scripts/test-nextway-gmail-oauth-readonly.mjs
