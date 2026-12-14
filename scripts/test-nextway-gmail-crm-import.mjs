@@ -6,7 +6,7 @@ const ui = await read("../nextway-messaging-ui.js");
 const cloud = await read("../nextway-cloud.js");
 const crm = await read("../nextway-messaging-crm.js");
 const html = await read("../nextway-ai.html");
-const migration = await read("../supabase/migrations/20261214160000_nextway_gmail_crm_activity_import.sql");
+const migration = await read("../supabase/migrations/20261217100000_nextway_gmail_crm_activity_import.sql");
 
 assert.match(ui, /let gmailLeadOptions=\[\]/);
 assert.match(ui, /Registra nello storico del Lead/);
