@@ -34,8 +34,8 @@ assert.match(page, /\\{src:"\\/nextway-cloud\\.js"\\},\\{src:"\\/nextway-profile
 
 assert.match(ui, /Caricamento del profilo dal database centrale in corso/);
 assert.match(ui, /Profilo aggiornato dal database centrale/);
-assert.match(ui, /loadButton\\.disabled=true/);
-assert.match(ui, /loadButton\\.disabled=false/);
+assert.ok(ui.includes("loadButton.disabled=true"));
+assert.ok(ui.includes("loadButton.disabled=false"));
 assert.match(ui, /Caricamento non riuscito/);
 
 console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");
