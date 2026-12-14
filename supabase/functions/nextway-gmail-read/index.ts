@@ -37,6 +37,8 @@ Deno.serve(async req => {
   const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
   if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
   if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
+  const body = await req.json().catch(() => ({}));
+  if (body.status_only === true) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false }, 200, origin);
   try {
     let accessToken = await decryptToken(connection.access_token_ciphertext, connection.access_token_iv, keyBytes);
     let refreshToken = await decryptToken(connection.refresh_token_ciphertext, connection.refresh_token_iv, keyBytes);
@@ -62,7 +64,6 @@ Deno.serve(async req => {
       }).eq("owner_profile_id", auth.user.id);
       if (updateError) return json({ error: "Impossibile aggiornare la sessione Gmail." }, 503, origin);
     }
-    const body = await req.json().catch(() => ({}));
     const maxResults = Math.min(30, Math.max(1, Number.isInteger(body.max_results) ? body.max_results : 15));
     const q = typeof body.query === "string" ? body.query.trim().slice(0, 300) : "";
     const params = new URLSearchParams({ maxResults: String(maxResults) });
