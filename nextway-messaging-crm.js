@@ -31,6 +31,16 @@
     return { eligible: true, reason: "awaiting_authorization_and_approved_draft" };
   }
 
+  function listOpenFollowUps(activities, now) {
+    const referenceTime = Number.isFinite(Number(now)) ? Number(now) : Date.now();
+    return (Array.isArray(activities) ? activities : [])
+      .filter(item => item && item.next_action_status === "open" && item.next_action_at)
+      .map(item => ({...item, next_action_timestamp: Date.parse(item.next_action_at)}))
+      .filter(item => Number.isFinite(item.next_action_timestamp))
+      .sort((a,b) => a.next_action_timestamp - b.next_action_timestamp)
+      .map(item => ({...item, follow_up_state: item.next_action_timestamp < referenceTime ? "overdue" : "upcoming"}));
+  }
+
   function buildTimeline(record, jobs, filters) {
     if (!record) return [];
     const options = filters || {};
@@ -45,6 +55,8 @@
         direction: directionMatch ? directionMatch[1] : "note",
         title: item.subject || item.activity_type,
         body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
+        next_action_at: item.next_action_at || null,
+        next_action_status: item.next_action_status || null,
         status: "Inserimento manuale · non verificato", source: "activity",
         source_label: "Attività CRM inserita manualmente · non verificata"
       });
@@ -198,5 +210,5 @@
   }
 
   if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", init);
-  return Object.freeze({ normalizeRelation, isCandidate, buildTimeline, loadSnapshot, init });
+  return Object.freeze({ normalizeRelation, isCandidate, listOpenFollowUps, buildTimeline, loadSnapshot, init });
 });

@@ -15,7 +15,8 @@ GRANT USAGE ON SCHEMA auth TO authenticated, anon;
 GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
 
 CREATE TABLE public.profiles (
-  id uuid PRIMARY KEY
+  id uuid PRIMARY KEY,
+  role text NOT NULL DEFAULT 'member'
 );
 CREATE TABLE public.nextway_workspaces (
   id uuid PRIMARY KEY

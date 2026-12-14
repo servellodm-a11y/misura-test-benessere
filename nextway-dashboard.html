@@ -22,4 +22,5 @@ let sourceMap={};records.forEach(x=>{let s=(x.source||'Fonte non indicata').trim
 let recent=records.slice().sort((a,b)=>new Date(b.created||b.verified_at||0)-new Date(a.created||a.verified_at||0)).slice(0,8),root=$('recent');if(!recent.length){root.textContent='Nessuna attività registrata.'}else{let t=document.createElement('table'),head=document.createElement('tr');['Lead','Categoria','Punteggio','Inserito'].forEach(v=>{let th=document.createElement('th');th.textContent=v;head.append(th)});t.append(head);recent.forEach(x=>{let tr=document.createElement('tr');[x.name||'Senza nome',catLabels[x.category]||'Non classificata',score(x)+'/100',x.created?new Date(x.created).toLocaleDateString('it-IT'):'—'].forEach((v,i)=>{let td=document.createElement('td');td.textContent=v;if(i===2)td.className='right';tr.append(td)});t.append(tr)});root.append(t)}
 </script>
 <script src="/nextway-i18n.js"></script>
+<script defer src="/nextway-navigation.js"></script>
 </body></html>

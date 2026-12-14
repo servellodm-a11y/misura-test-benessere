@@ -27,6 +27,16 @@
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
   }
 
+  function buildRecoverableDraft(jobs, sequenceId) {
+    const eligible=(Array.isArray(jobs)?jobs:[])
+      .filter(job=>job&&job.sequence_id===sequenceId&&["scheduled","paused"].includes(job.status)&&Number.isInteger(Number(job.step))&&Number(job.step)>=0&&Number(job.step)<=4)
+      .sort((a,b)=>Number(a.step)-Number(b.step));
+    if(!eligible.length)return {channel:"",messages:[]};
+    const messages=Array.from({length:Math.max(...eligible.map(job=>Number(job.step)))+1},()=> "");
+    eligible.forEach(job=>{messages[Number(job.step)]=String(job.body||"");});
+    return {channel:String(eligible[0].channel||""),messages};
+  }
+
   function eventResultMessage(result, eventType) {
     if (result && result.status === "duplicate") return "Evento già registrato: nessuna modifica ripetuta.";
     if (!result || result.status !== "recorded") return "Esito dell'evento non confermato. Verifica lo storico prima di riprovare.";
@@ -168,6 +178,7 @@
           <label>Filtra per canale<select id="nwm-history-channel"><option value="all">Tutti i canali</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="sms">SMS</option><option value="telephone">Telefono</option><option value="manual">Manuale / altro</option></select></label>
           <label>Filtra per direzione<select id="nwm-history-direction"><option value="all">Entrambe</option><option value="inbound">In entrata</option><option value="outbound">In uscita</option><option value="note">Note / attività</option></select></label>
         </div>
+        <div id="nwm-followups" aria-live="polite" class="nwm-muted">I follow-up appariranno qui quando registrati.</div>
         <div id="nwm-history" aria-live="polite" class="nwm-muted">Seleziona un Lead per consultare lo storico.</div>
       </div>
       <div class="nwm-card">
@@ -178,6 +189,7 @@
           <label>Canale<select id="nwm-history-channel-entry"><option value="telephone">Telefono</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="email">Email</option><option value="sms">SMS</option><option value="manual">Altro / manuale</option></select></label>
           <label>Direzione<select id="nwm-history-direction-entry"><option value="outbound">In uscita</option><option value="inbound">In entrata</option><option value="note">Nota / promemoria</option></select></label>
           <label>Data e ora<input id="nwm-history-date" type="datetime-local"></label>
+          <label>Prossimo follow-up (facoltativo)<input id="nwm-next-action-date" type="datetime-local"></label>
         </div>
         <label>Oggetto<input id="nwm-history-subject" maxlength="180" placeholder="Es. Telefonata di presentazione"></label>
         <label>Dettagli<textarea id="nwm-history-details" maxlength="3000" placeholder="Sintesi essenziale dell'interazione, senza dati sensibili"></textarea></label>
@@ -194,9 +206,49 @@
     const head=document.createElement("div");head.className="nwm-inbox-head";
     const heading=document.createElement("div");heading.innerHTML="<h2 style='margin:0'>Centro comunicazioni</h2><p class='nwm-muted' style='margin:4px 0 0'>Inbox unificata collegata a Lead, conversazioni e CRM.</p>";
     head.append(heading);head.append(panel.querySelector("#nwm-refresh"));
-    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6]);
+    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6],cards[7]);
+    const ownerProfileCard=document.createElement("section");ownerProfileCard.className="nwm-card";
+    const ownerProfileHeading=document.createElement("h3");ownerProfileHeading.style.margin="0 0 6px";ownerProfileHeading.textContent="Profilo mittente · fonte centrale";
+    const ownerProfileContent=document.createElement("div");ownerProfileContent.id="nwm-owner-profile";ownerProfileContent.className="nwm-contact-summary";ownerProfileContent.setAttribute("aria-live","polite");
+    const ownerProfileActions=document.createElement("div");
+    const ownerProfileRefresh=document.createElement("button");ownerProfileRefresh.type="button";ownerProfileRefresh.className="secondary";ownerProfileRefresh.textContent="Aggiorna profilo";
+    ownerProfileRefresh.addEventListener("click",()=>loadOwnerProfile());
+    const editProfile=document.createElement("a");editProfile.href="#nextway-personal-profile";editProfile.textContent="Modifica profilo centrale";editProfile.style.cssText="display:inline-block;margin:8px 0 0 8px;font-size:13px";
+    ownerProfileActions.append(ownerProfileRefresh,editProfile);
+    ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
+    // The central personal profile is the single source for sender identity and public contact links.
+    function renderOwnerProfile(profile){
+      const target=$("nwm-owner-profile");target.replaceChildren();
+      const addLine=(label,value,href)=>{
+        const row=document.createElement("p");row.style.cssText="margin:6px 0;overflow-wrap:anywhere";
+        const strong=document.createElement("strong");strong.textContent=label+": ";row.append(strong);
+        if(href){const link=document.createElement("a");link.href=href;link.textContent=value;link.target="_blank";link.rel="noopener noreferrer";row.append(link);}
+        else row.append(document.createTextNode(value||"Non configurato"));
+        target.append(row);
+      };
+      if(!profile){const message=document.createElement("p");message.className="nwm-muted";message.textContent="Profilo centrale non disponibile. Riprova il caricamento.";target.append(message);return;}
+      addLine("Nome mittente",String(profile.display_name||"Non configurato"));
+      addLine("Email professionale",String(profile.public_email||"").trim(),profile.public_email?("mailto:"+encodeURIComponent(profile.public_email.trim())):"");
+      const socials=[["LinkedIn",profile.linkedin_url],["Facebook",profile.facebook_url],["Instagram",profile.instagram_url]];
+      socials.forEach(([label,value])=>{
+        let href="";
+        try{const parsed=new URL(String(value||""));if(parsed.protocol==="https:"&&!parsed.username&&!parsed.password)href=parsed.href;}catch{}
+        addLine(label,href?"Apri profilo":"Non configurato",href);
+      });
+      let calendly="";
+      try{const parsed=new URL(String(profile.calendly_url||""));if(parsed.protocol==="https:"&&parsed.hostname==="calendly.com")calendly=parsed.href;}catch{}
+      addLine("Calendly",calendly?"Link configurato · uso solo su interesse concreto":"Non configurato",calendly);
+      const note=document.createElement("p");note.className="nwm-muted";note.textContent="Dati letti dal profilo personale centrale. Nessun numero telefonico o numero WhatsApp viene mostrato. Il link Calendly non viene inserito automaticamente nei messaggi.";target.append(note);
+    }
+    async function loadOwnerProfile(){
+      const target=$("nwm-owner-profile");target.textContent="Lettura del profilo centrale…";
+      try{
+        if(typeof cloud.getPersonalProfile!=="function")throw new Error("Lettura profilo centrale non disponibile.");
+        const profile=await cloud.getPersonalProfile();renderOwnerProfile(profile);
+      }catch(error){renderOwnerProfile(null);const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent=error.message;target.append(detail);}
+    }
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
       const gmailState=gmailApi.status();
@@ -212,6 +264,7 @@
       });
     }
     renderProviderStatus();
+    loadOwnerProfile();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
@@ -238,12 +291,62 @@
     function renderQueue(snapshot,leadId){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs.filter(job=>job&&job.lead_id===leadId):[];
       if(!jobs.length){target.textContent="Nessun messaggio programmato per questo Lead.";return;}
+      const sequences=(snapshot&&Array.isArray(snapshot.sequences)?snapshot.sequences:[]).filter(sequence=>sequence&&sequence.lead_id===leadId);
       jobs.forEach(job=>{const row=document.createElement("div");row.className="nwm-row";const title=document.createElement("strong");title.textContent=String(job.channel||"Canale")+" · "+String(job.status||"stato non disponibile");const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Programmato: "+String(job.scheduled_at||"non indicato")+" · "+String(job.body||"");row.append(title,detail);target.append(row);});
-      const note=document.createElement("p");note.className="nwm-muted";note.textContent="Dispatch provider: disabilitato.";target.append(note);
-    } 
+      const recoverable=sequences.filter(sequence=>["scheduled","paused","draft"].includes(sequence.status));
+      recoverable.forEach(sequence=>{
+        const sequenceJobs=buildRecoverableDraft(jobs,sequence.id);
+        if(!sequenceJobs.messages.length)return;
+        const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Riprendi testi come bozza";
+        button.addEventListener("click",()=>{
+          for(let index=1;index<=5;index++)$("nwm-message-"+index).value=sequenceJobs.messages[index-1]||"";
+          $("nwm-channel").value=sequenceJobs.channel;
+          $("nwm-approved").checked=false;
+          setStatus("Test recuperati dalla coda salvata. La sequenza originale resta invariata; verifica e approva nuovamente prima di qualsiasi nuovo accodamento. Nessun messaggio viene inviato.");
+          $("nwm-message-1").scrollIntoView({behavior:"smooth",block:"center"});
+        });
+        const label=document.createElement("p");label.className="nwm-muted";label.textContent="Sequenza "+String(sequence.sequence_key||sequence.id)+" · "+sequence.status;
+        target.append(label,button);
+      });
+      const note=document.createElement("p");note.className="nwm-muted";note.textContent="I testi programmati sono conservati nella coda e possono essere ripresi nell'editor. La ripresa non modifica la sequenza originale. Dispatch provider: disabilitato.";target.append(note);
+    }
+    function renderFollowUps(record){
+      const target=$("nwm-followups");target.replaceChildren();
+      if(!record){target.textContent="Seleziona un Lead per consultare i follow-up.";return;}
+      const items=crm.listOpenFollowUps(record.activities,Date.now());
+      if(!items.length){target.textContent="Nessun follow-up aperto per questo Lead.";return;}
+      const heading=document.createElement("strong");
+      const overdue=items.filter(item=>item.follow_up_state==="overdue").length;
+      heading.textContent=items.length+" follow-up aperti · "+overdue+" scaduti";
+      target.append(heading);
+      items.forEach(item=>{
+        const row=document.createElement("p");row.className="nwm-muted";
+        const when=new Date(item.next_action_timestamp).toLocaleString("it-IT");
+        row.textContent=(item.follow_up_state==="overdue"?"SCADUTO · ":"In programma · ")+when+" · "+String(item.subject||item.activity_type||"Attività");
+        const actions=document.createElement("span");actions.style.cssText="display:inline-flex;gap:6px;margin-left:8px;flex-wrap:wrap";
+        [["done","Completa"],["cancelled","Annulla"]].forEach(([status,label])=>{
+          const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;
+          button.addEventListener("click",async()=>{
+            button.disabled=true;
+            try{
+              const {c}=await cloud.active();
+              const {error}=await c.from("nextway_lead_activities").update({next_action_status:status}).eq("id",item.id).eq("lead_id",record.lead_id);
+              if(error)throw error;
+              setStatus(status==="done"?"Follow-up completato.":"Follow-up annullato.");
+              await refresh();
+              const selected=records.find(candidate=>candidate.lead_id===record.lead_id);
+              if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
+            }catch(error){setStatus("Aggiornamento follow-up non riuscito: "+error.message);button.disabled=false;}
+          });
+          actions.append(button);
+        });
+        const wrapper=document.createElement("div");wrapper.append(row,actions);target.append(wrapper);
+      });
+    }
     function renderHistory(record, snapshot){
       const target=$("nwm-history");target.replaceChildren();
       if(!record){target.textContent="Seleziona un Lead per consultare lo storico.";return;}
+      renderFollowUps(record);
       const entries=crm.buildTimeline(record,snapshot&&snapshot.jobs,{
         channel:$("nwm-history-channel").value,direction:$("nwm-history-direction").value
       });
@@ -253,7 +356,13 @@
         const title=document.createElement("strong");title.textContent=String(item.title)+" · "+String(item.channel)+" · "+String(item.direction==="inbound"?"in entrata":item.direction==="outbound"?"in uscita":"nota");
         const date=document.createElement("p");date.className="nwm-muted";date.textContent=(item.at?new Date(item.at).toLocaleString("it-IT"):"Data non disponibile")+" · "+String(item.source_label||"Fonte non specificata")+" · "+item.status;
         const body=document.createElement("p");body.style.cssText="margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere";body.textContent=item.body||"";
-        row.append(title,date,body);target.append(row);
+        row.append(title,date,body);
+        if(item.next_action_status==="open"&&item.next_action_at){
+          const followUp=document.createElement("p");followUp.className="nwm-muted";
+          followUp.textContent="Prossimo follow-up: "+new Date(item.next_action_at).toLocaleString("it-IT")+" · attività aperta";
+          row.append(followUp);
+        }
+        target.append(row);
       });
     }
     async function loadAuthorizations(record){
@@ -270,8 +379,8 @@
       });
     }
     async function loadSelected(){
-      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderContactDetails(null);return;}
-      renderContactDetails(record);renderConversationList();
+      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderFollowUps(null);renderContactDetails(null);return;}
+      renderContactDetails(record);renderConversationList();renderFollowUps(record);
       await loadAuthorizations(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
@@ -323,7 +432,11 @@
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
         if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadSelected();}
-        else{renderConversationList();renderContactDetails(null);}
+        else{
+          renderConversationList();renderContactDetails(null);renderFollowUps(null);renderHistory(null,null);
+          $("nwm-authorizations").textContent="Seleziona una conversazione idonea.";
+          $("nwm-queue").textContent="Nessun Lead selezionato.";
+        }
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
       }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
     }
@@ -341,12 +454,16 @@
         const {c,s}=await cloud.active();
         const kind=$("nwm-history-type").value,channel=$("nwm-history-channel-entry").value,direction=$("nwm-history-direction-entry").value;
         const enteredAt=$("nwm-history-date").value?new Date($("nwm-history-date").value).toISOString():new Date().toISOString();
+        const nextActionValue=$("nwm-next-action-date").value;
+        const nextActionAt=nextActionValue?new Date(nextActionValue).toISOString():null;
+        if(nextActionValue&&!Number.isFinite(Date.parse(nextActionAt)))throw new Error("Data del follow-up non valida.");
         const metadata="[Inserimento manuale · non verificato · Canale: "+channel+" · Direzione: "+direction+"]";
         const body=details?metadata+" "+details:metadata;
         const {error}=await c.from("nextway_lead_activities").insert({lead_id:record.lead_id,owner_profile_id:record.lead_owner_profile_id,
-          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt});
+          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt,
+          ...(nextActionAt?{next_action_at:nextActionAt,next_action_status:"open"}:{})});
         if(error)throw error;
-        $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";
+        $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";$("nwm-next-action-date").value="";
         setStatus("Interazione registrata nello storico del Lead. Fonte: inserimento manuale, non verificato.");
         await refresh();
         const selected=records.find(item=>item.lead_id===record.lead_id);if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
@@ -389,5 +506,5 @@
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,eventResultMessage,providerStatus,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildRecoverableDraft,eventResultMessage,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);

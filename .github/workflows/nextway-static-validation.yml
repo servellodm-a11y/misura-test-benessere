@@ -6,9 +6,11 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212]
+    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214]
     paths:
       - "nextway-cloud.js"
+      - "nextway-profile.js"
+      - "scripts/test-nextway-personal-profile.mjs"
       - "nextway-public-config.js"
       - "scripts/test-nextway-public-config.mjs"
       - "nextway-setter.js"
@@ -28,6 +30,13 @@ on:
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
       - "nextway-ai.html"
+      - "nextway-navigation.js"
+      - "scripts/test-nextway-navigation.mjs"
+      - "scripts/test-nextway-calendly-interest-gate.mjs"
+      - "nextway-messaging-ui.js"
+      - "nextway-messaging-crm.js"
+      - "scripts/test-nextway-messaging-ui.mjs"
+      - "scripts/test-nextway-messaging-profile-integration.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
@@ -301,6 +310,16 @@ jobs:
         run: node scripts/test-nextway-self-registration.mjs
       - name: Validate NEXTWAY registration approval and activation gate
         run: node scripts/test-nextway-registration-approval.mjs
+      - name: Validate NEXTWAY personal profile, contact privacy and Calendly
+        run: node scripts/test-nextway-personal-profile.mjs
+      - name: Validate NEXTWAY shared navigation
+        run: node scripts/test-nextway-navigation.mjs
+      - name: Validate NEXTWAY Calendly interest gate
+        run: node scripts/test-nextway-calendly-interest-gate.mjs
+      - name: Validate NEXTWAY communications profile integration
+        run: node scripts/test-nextway-messaging-profile-integration.mjs
+      - name: Validate NEXTWAY messaging history and follow-up tasks
+        run: node scripts/test-nextway-messaging-ui.mjs
       - name: Validate NEXTWAY technical test-record isolation
         run: node scripts/test-nextway-test-record-isolation.mjs
       - name: Validate NEXTWAY AI Setter governance integration

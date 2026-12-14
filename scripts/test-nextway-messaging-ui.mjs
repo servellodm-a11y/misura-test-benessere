@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import "../nextway-messaging.js";
 import "../nextway-messaging-persistence.js";
 import "../nextway-messaging-ui.js";
+import "../nextway-messaging-crm.js";
 
 const now = "2026-12-10T10:00:00.000Z";
 const plan = globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.NEXTWAYMessaging, {
@@ -56,6 +57,22 @@ assert.equal(persistedShape.jobs.length, 3);
 assert.equal(persistedShape.provider_dispatch_enabled, false);
 assert.equal(persistedShape.jobs[2].sequence_step, 3);
 
+const recoveredDraft = globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([
+  {id:"job-2",sequence_id:"seq-1",step:1,channel:"email",body:"Primo testo",status:"scheduled"},
+  {id:"job-1",sequence_id:"seq-1",step:0,channel:"email",body:"Apertura",status:"paused"},
+  {id:"job-3",sequence_id:"seq-1",step:2,channel:"email",body:"Non recuperare",status:"sent"},
+  {id:"job-4",sequence_id:"seq-other",step:0,channel:"manual",body:"Altro Lead",status:"scheduled"}
+], "seq-1");
+assert.deepEqual(recoveredDraft, {channel:"email",messages:["Apertura","Primo testo"]});
+const partialRecoveredDraft = globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([
+  {sequence_id:"seq-2",step:0,channel:"email",body:"Già inviato",status:"sent"},
+  {sequence_id:"seq-2",step:1,channel:"email",body:"Follow-up 1",status:"scheduled"},
+  {sequence_id:"seq-2",step:2,channel:"email",body:"Soppresso",status:"suppressed"},
+  {sequence_id:"seq-2",step:3,channel:"email",body:"Follow-up 3",status:"paused"}
+], "seq-2");
+assert.deepEqual(partialRecoveredDraft, {channel:"email",messages:["","Follow-up 1","","Follow-up 3"]});
+assert.deepEqual(globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([], "missing"), {channel:"",messages:[]});
+
 const retryInput = {
   now,
   actor_id: "10000000-0000-4000-8000-000000000001",
@@ -76,6 +93,34 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
   legal_basis: "documented_permission", evidence_ref: "proof", first_message: ""
 }), /messaging_approval_fields_required/);
 
+
+const followUpItems = globalThis.NEXTWAYMessagingCRM.listOpenFollowUps([
+  {id:"later",subject:"Più avanti",next_action_at:"2026-12-15T10:00:00.000Z",next_action_status:"open"},
+  {id:"past",subject:"Scaduto",next_action_at:"2026-12-09T10:00:00.000Z",next_action_status:"open"},
+  {id:"closed",subject:"Chiuso",next_action_at:"2026-12-08T10:00:00.000Z",next_action_status:"done"},
+  {id:"invalid",subject:"Data non valida",next_action_at:"non-data",next_action_status:"open"}
+], Date.parse("2026-12-10T10:00:00.000Z"));
+assert.deepEqual(followUpItems.map(item=>item.id), ["past","later"]);
+assert.equal(followUpItems[0].follow_up_state, "overdue");
+assert.equal(followUpItems[1].follow_up_state, "upcoming");
+
+const followUpTimeline = globalThis.NEXTWAYMessagingCRM.buildTimeline({
+  lead_id: "lead-followup",
+  activities: [{
+    id: "activity-followup",
+    lead_id: "lead-followup",
+    activity_type: "note",
+    subject: "Contatto iniziale",
+    details: "[Inserimento manuale · non verificato · Canale: email · Direzione: outbound] Sintesi professionale",
+    occurred_at: now,
+    next_action_at: "2026-12-12T10:00:00.000Z",
+    next_action_status: "open"
+  }]
+}, [], {});
+assert.equal(followUpTimeline.length, 1);
+assert.equal(followUpTimeline[0].next_action_at, "2026-12-12T10:00:00.000Z");
+assert.equal(followUpTimeline[0].next_action_status, "open");
+
 const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
@@ -83,12 +128,26 @@ assert.match(uiSource, /nwm-inbox-grid/);
 assert.match(uiSource, /nwm-conversation-list/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
+assert.match(uiSource, /nwm-next-action-date/);
+assert.match(uiSource, /next_action_at:nextActionAt,next_action_status:"open"/);
+assert.match(uiSource, /Prossimo follow-up:/);
+assert.match(uiSource, /nwm-followups/);
+assert.match(uiSource, /renderFollowUps\(record\)/);
+assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
+assert.match(uiSource, /Nessun Lead selezionato/);
+assert.match(uiSource, /SCADUTO/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
 assert.match(uiSource, /item\.source_label\|\|"Fonte non specificata"/);
 assert.match(uiSource, /queueSnapshot\(\{workspace_id:record\.workspace_id,lead_id:record\.lead_id\}\)/);
 assert.match(uiSource, /Nessun messaggio programmato per questo Lead/);
+assert.match(uiSource, /Riprendi testi come bozza/);
+assert.match(uiSource, /La sequenza originale resta invariata/);
+assert.match(uiSource, /buildRecoverableDraft/);
+assert.match(uiSource, /next_action_status:status/);
+assert.match(uiSource, /Completa/);
+assert.match(uiSource, /Annulla/);
 assert.match(uiSource, /Conversazioni escluse · motivazioni e verifiche/);
 assert.match(uiSource, /function renderExcluded\(excludedRecords\)/);
 assert.match(uiSource, /Identità del Lead non confermata/);
