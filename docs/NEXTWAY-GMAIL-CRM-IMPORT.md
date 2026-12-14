@@ -11,4 +11,4 @@
 - La timeline CRM etichetta chiaramente la voce come importazione manuale Gmail in sola lettura.
 
 ## Rilascio
-La migrazione SQL aggiunge due colonne opzionali e un indice univoco parziale a nextway_lead_activities. La migrazione è candidata: non applicarla a Supabase production finché non viene autorizzata separatamente.
+La migrazione SQL aggiunge due colonne opzionali e un indice univoco a nextway_lead_activities. La migrazione è candidata: non applicarla a Supabase production finché non viene autorizzata separatamente.
