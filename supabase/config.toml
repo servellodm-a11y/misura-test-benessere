@@ -61,3 +61,6 @@ verify_jwt = false
 
 [functions.nextway-gmail-read]
 verify_jwt = true
+
+[functions.nextway-gmail-contacts]
+verify_jwt = true
