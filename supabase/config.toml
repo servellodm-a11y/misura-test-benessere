@@ -50,3 +50,14 @@ inspector_port = 8083
 
 [analytics]
 enabled = false
+
+# Gmail OAuth callback is protected by a one-time server-side state value.
+# Only this callback is public; OAuth start/read require the user's Supabase JWT.
+[functions.nextway-gmail-oauth-start]
+verify_jwt = true
+
+[functions.nextway-gmail-oauth-callback]
+verify_jwt = false
+
+[functions.nextway-gmail-read]
+verify_jwt = true
