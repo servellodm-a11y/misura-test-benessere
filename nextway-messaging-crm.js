@@ -45,6 +45,8 @@
         direction: directionMatch ? directionMatch[1] : "note",
         title: item.subject || item.activity_type,
         body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
+        next_action_at: item.next_action_at || null,
+        next_action_status: item.next_action_status || null,
         status: "Inserimento manuale · non verificato", source: "activity",
         source_label: "Attività CRM inserita manualmente · non verificata"
       });
