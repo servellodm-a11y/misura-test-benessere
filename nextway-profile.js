@@ -1,0 +1,50 @@
+(function(){
+'use strict';
+function init(){
+ if(document.getElementById('nextway-personal-profile'))return;
+ const header=document.querySelector('header');if(!header)return;
+ const root=document.createElement('section');root.id='nextway-personal-profile';
+ root.innerHTML=`<style>
+ #nextway-personal-profile{max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033}
+ #nextway-personal-profile .np-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:12px 0}
+ #nextway-personal-profile .np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #nextway-personal-profile label{display:block;font-size:13px;font-weight:650;margin:8px 0}
+ #nextway-personal-profile input{display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px}
+ #nextway-personal-profile button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:8px 5px 0 0}
+ #nextway-personal-profile .np-muted{color:#657187;font-size:12px}
+ #nextway-personal-profile .np-status{padding:9px;background:#f2f5fa;border-radius:8px;margin-top:10px;white-space:pre-wrap}
+ @media(max-width:700px){#nextway-personal-profile .np-grid{grid-template-columns:1fr}}
+ </style>
+ <div class="np-card"><h2 style="margin:0 0 6px">Profilo personale e recapiti</h2>
+ <p class="np-muted">Un'unica anagrafica centrale per i riferimenti professionali di NEXTWAY. Il profilo è privato e accessibile solo al tuo account autenticato.</p>
+ <form id="np-form"><div class="np-grid">
+ <label>Nome visualizzato<input name="display_name" maxlength="120" autocomplete="name"></label>
+ <label>Email professionale<input name="public_email" type="email" maxlength="254" autocomplete="email"></label>
+ <label>LinkedIn · URL profilo<input name="linkedin_url" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/..."></label>
+ <label>Facebook · URL profilo<input name="facebook_url" type="url" maxlength="500" placeholder="https://www.facebook.com/..."></label>
+ <label>Instagram · URL profilo<input name="instagram_url" type="url" maxlength="500" placeholder="https://www.instagram.com/..."></label>
+ <label>Calendly · prenotazione Zoom<input name="calendly_url" type="url" maxlength="500" value="https://calendly.com/mimmo_servello"></label>
+ </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
+ <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
+ <p class="np-muted"><strong>Telefono:</strong> non raccolto e non mostrato. <strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato; la messaggistica resta subordinata a una futura integrazione autorizzata. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
+ </div>`;
+ header.insertAdjacentElement('afterend',root);
+ const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save');
+ const setStatus=value=>status.textContent=value;
+ async function load(){
+  const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
+  const data=await api.getPersonalProfile();
+  for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','calendly_url'])form.elements[key].value=data[key]||'';
+  setStatus('Profilo caricato. Nessun numero telefonico o WhatsApp è memorizzato.');
+ }
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();save.disabled=true;setStatus('Salvataggio in corso…');
+  try{const data=Object.fromEntries(new FormData(form).entries());await window.NEXTWAY_CLOUD.savePersonalProfile(data);setStatus('Profilo personale salvato in modo sicuro.');}
+  catch(error){setStatus('Salvataggio non riuscito: '+error.message);}
+  finally{save.disabled=false;}
+ });
+ root.querySelector('#np-load').addEventListener('click',()=>load().catch(error=>setStatus(error.message)));
+ const api=window.NEXTWAY_CLOUD;if(api?.getPersonalProfile)load().catch(error=>setStatus(error.message));
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
