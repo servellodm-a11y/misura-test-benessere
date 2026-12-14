@@ -34,10 +34,15 @@ has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
 has(page, '{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"}');
 
-has(ui, "Caricamento del profilo dal database centrale in corso");
-has(ui, "Profilo aggiornato dal database centrale");
+has(ui, "async function load({manual=false}={})");
+has(ui, "Caricamento iniziale del profilo dal database centrale");
+has(ui, "Profilo disponibile dal database centrale");
+has(ui, "loadButton.addEventListener('click',()=>load({manual:true})");
+has(ui, "Ricaricamento del profilo dal database centrale in corso");
+has(ui, "Profilo ricaricato correttamente dal database centrale");
+has(ui, "Ricaricamento non riuscito");
 has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
-has(ui, "Caricamento non riuscito");
+assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
 console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");
