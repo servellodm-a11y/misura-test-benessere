@@ -1115,7 +1115,7 @@ function applyLeadManagementLayout(){
   if(search)filters.append(search);
   filters.append(advanced);
  }
- const actions=archivePanel.querySelector('.actions');
+ const actions=Array.from(archivePanel.children).find(node=>node.classList?.contains('actions'));
  const importPanel=Array.from(archivePanel.querySelectorAll('.panel')).find(node=>node.querySelector('#importFile'));
  const recovery=archivePanel.querySelector('a[href*="archive-recovery"]')?.parentElement;
  const archiveTools=document.createElement('details');
