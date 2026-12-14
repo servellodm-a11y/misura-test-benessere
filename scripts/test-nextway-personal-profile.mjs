@@ -27,7 +27,8 @@ for (const field of ["display_name", "public_email", "linkedin_url", "facebook_u
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
-has(ui, "Nessun numero telefonico o WhatsApp è memorizzato");
+has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
+has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato.");
 assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Personal profile must not collect phone or WhatsApp numbers");
 has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
