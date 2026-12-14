@@ -27,17 +27,23 @@ for (const field of ["display_name", "public_email", "linkedin_url", "facebook_u
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
-has(ui, "Nessun numero telefonico o WhatsApp è memorizzato");
+has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
+has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato;");
 assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Personal profile must not collect phone or WhatsApp numbers");
 has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
 has(page, '{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"}');
 
-has(ui, "Caricamento del profilo dal database centrale in corso");
-has(ui, "Profilo aggiornato dal database centrale");
+has(ui, "async function load({manual=false}={})");
+has(ui, "Caricamento iniziale del profilo dal database centrale");
+has(ui, "Profilo disponibile dal database centrale");
+has(ui, "loadButton.addEventListener('click',()=>load({manual:true})");
+has(ui, "Ricaricamento del profilo dal database centrale in corso");
+has(ui, "Profilo ricaricato correttamente dal database centrale");
+has(ui, "Ricaricamento non riuscito");
 has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
-has(ui, "Caricamento non riuscito");
+assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
 console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");

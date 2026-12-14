@@ -33,17 +33,21 @@ function init(){
  if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load');
  const setStatus=value=>status.textContent=value;
- async function load(){
+ async function load({manual=false}={}){
   if(loadButton.disabled)return;
   loadButton.disabled=true;
   const originalLabel=loadButton.textContent;
-  loadButton.textContent='Caricamento…';
-  setStatus('Caricamento del profilo dal database centrale in corso…');
+  loadButton.textContent=manual?'Caricamento…':'Attendi…';
+  setStatus(manual?'Ricaricamento del profilo dal database centrale in corso…':'Caricamento iniziale del profilo dal database centrale…');
   try{
    const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
    const data=await api.getPersonalProfile();
    for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','calendly_url'])form.elements[key].value=data[key]||'';
-   setStatus('Profilo aggiornato dal database centrale. Nessun numero telefonico o WhatsApp è memorizzato.');
+   setStatus(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.');
+  }catch(error){
+   const message=error&&error.message?error.message:String(error);
+   setStatus((manual?'Ricaricamento non riuscito: ':'Caricamento iniziale non riuscito: ')+message);
+   throw error;
   }finally{
    loadButton.disabled=false;
    loadButton.textContent=originalLabel;
@@ -55,8 +59,8 @@ function init(){
   catch(error){setStatus('Salvataggio non riuscito: '+error.message);}
   finally{save.disabled=false;}
  });
- loadButton.addEventListener('click',()=>load().catch(error=>setStatus('Caricamento non riuscito: '+error.message)));
- const api=window.NEXTWAY_CLOUD;if(api?.getPersonalProfile)load().catch(error=>setStatus(error.message));
+ loadButton.addEventListener('click',()=>load({manual:true}).catch(()=>{}));
+ const api=window.NEXTWAY_CLOUD;if(api?.getPersonalProfile)load().catch(()=>{});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
