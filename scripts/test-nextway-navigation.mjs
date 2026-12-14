@@ -17,7 +17,7 @@ for (const page of pages) {
   assert.ok(html.includes('/nextway-navigation.js'), page + " must load shared navigation");
 }
 
-const links = [...navigation.matchAll(/href="(\/[^"#?]+)(?:[^"]*)"/g)].map(match => match[1]);
+const links = [...navigation.matchAll(/href="(\\/[^"#?]+)(?:[^"]*)"/g)].map(match => match[1]);
 assert.ok(links.length >= 8, "shared navigation must expose the operational sections");
 for (const path of links) {
   assert.ok(fs.existsSync("." + path), "navigation target does not exist: " + path);
@@ -35,4 +35,3 @@ const setter = fs.readFileSync("nextway-setter.js", "utf8");
 assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be created by its module");
 
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
-}
