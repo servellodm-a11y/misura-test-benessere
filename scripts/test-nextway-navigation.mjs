@@ -1,0 +1,32 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
+const pages = [
+  "nextway-ai.html",
+  "nextway-motore-ricerca.html",
+  "nextway-ricerca.html",
+  "nextway-analisi.html",
+  "nextway-evidenze.html",
+  "nextway-dashboard.html",
+  "nextway-admin.html"
+];
+
+for (const page of pages) {
+  const html = fs.readFileSync(page, "utf8");
+  assert.ok(html.includes('/nextway-navigation.js'), page + " must load shared navigation");
+}
+
+const links = [...navigation.matchAll(/href="(\/[^"#?]+)(?:[^"]*)"/g)].map(match => match[1]);
+assert.ok(links.length >= 8, "shared navigation must expose the operational sections");
+for (const path of links) {
+  assert.ok(fs.existsSync("." + path), "navigation target does not exist: " + path);
+}
+
+const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
+assert.ok(leadPage.includes('/nextway-profile.js'), "central profile must remain loaded in the Lead workspace");
+assert.ok(navigation.includes('Profilo e recapiti'), "navigation must expose the central profile");
+assert.ok(navigation.includes('Comunicazioni / AI Setter'), "navigation must expose communications");
+assert.ok(!navigation.includes('#nw-setter'), "navigation must not use the unresolved AI Setter anchor");
+
+console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
