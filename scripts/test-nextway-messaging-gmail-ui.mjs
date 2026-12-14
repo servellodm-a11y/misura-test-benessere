@@ -19,7 +19,7 @@ assert.match(ui, /location\.assign\(authorizationUrl\)/);
 assert.match(ui, /gmailApi\.listThreads/);
 assert.match(ui, /gmailApi\.callbackMessage/);
 assert.match(ui, /replaceState/);
-assert.match(ui, /Non sono importate nello storico CRM/);
+assert.match(ui, /Gmail resta in sola lettura/);
 assert.match(ui, /renderGmailThreads/);
 assert.match(reader, /status_only === true/);
 assert.match(reader, /format=metadata/);
