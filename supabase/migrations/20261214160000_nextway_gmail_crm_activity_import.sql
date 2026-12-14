@@ -1,2 +1,0 @@
--- Superseded before release by 20261217100000_nextway_gmail_crm_activity_import.sql.
--- Intentionally empty to preserve migration history; do not apply this file.
