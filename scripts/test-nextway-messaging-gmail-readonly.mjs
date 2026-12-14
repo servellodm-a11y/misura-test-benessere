@@ -37,7 +37,7 @@ assert.equal(calls[2].name, "nextway-gmail-read");
 assert.equal(calls[2].options.body.max_results, 3);
 assert.equal(gmail.callbackMessage("?gmail_oauth=connected_read_only").result, "connected_read_only");
 assert.equal(gmail.callbackMessage("?gmail_oauth=connected_read_only").message.includes("lettura è limitata"), true);
-assert.equal(gmail.callbackMessage("").result, undefined);
+assert.equal(gmail.callbackMessage(""), null);
 await assert.rejects(gmail.startOAuth({ functions: { invoke: async () => ({ data: { authorization_url: "https://evil.example/steal" }, error: null }) } }), /non sicuro/);
 assert.equal("sendMessage" in gmail, false);
 assert.equal("createDraft" in gmail, false);
