@@ -704,6 +704,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
    events.forEach(ev=>{
     const item=document.createElement('div');item.style.cssText='border-top:1px solid #e5eaf1;padding:10px 0';
     const title=document.createElement('strong');title.textContent=(activityTypes[ev.activity_type]||'Attività')+' · '+ev.subject;item.append(title);
+    if(ev.source_system==='gmail'){const source=document.createElement('p');source.className='small';source.textContent='Gmail · importazione manuale · sola lettura';item.append(source);}
     const date=document.createElement('p');date.className='small';date.textContent='Registrata: '+new Date(ev.occurred_at).toLocaleString('it-IT');item.append(date);
     if(ev.details){
      const outcomeMatch=String(ev.details).match(/^Esito(?: Zoom)? NEXTWAY: ([^\\r\\n]+)\\r?\\n?/);
