@@ -35,5 +35,7 @@ assert.ok(navigation.includes('Comunicazioni / AI Setter'), "navigation must exp
 assert.ok(navigation.includes("#nw-setter"), "communications link must open the AI Setter section");
 const setter = fs.readFileSync("nextway-setter.js", "utf8");
 assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be created by its module");
+assert.ok(setter.includes("if (window.location.hash === '#nw-setter')"), "AI Setter must handle navigation after its dynamic section is inserted");
+assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'start' })"), "AI Setter must scroll into view after dynamic insertion");
 
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
