@@ -195,8 +195,47 @@
     const heading=document.createElement("div");heading.innerHTML="<h2 style='margin:0'>Centro comunicazioni</h2><p class='nwm-muted' style='margin:4px 0 0'>Inbox unificata collegata a Lead, conversazioni e CRM.</p>";
     head.append(heading);head.append(panel.querySelector("#nwm-refresh"));
     left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6]);
+    const ownerProfileCard=document.createElement("section");ownerProfileCard.className="nwm-card";
+    const ownerProfileHeading=document.createElement("h3");ownerProfileHeading.style.margin="0 0 6px";ownerProfileHeading.textContent="Profilo mittente · fonte centrale";
+    const ownerProfileContent=document.createElement("div");ownerProfileContent.id="nwm-owner-profile";ownerProfileContent.className="nwm-contact-summary";ownerProfileContent.setAttribute("aria-live","polite");
+    const ownerProfileActions=document.createElement("div");
+    const ownerProfileRefresh=document.createElement("button");ownerProfileRefresh.type="button";ownerProfileRefresh.className="secondary";ownerProfileRefresh.textContent="Aggiorna profilo";
+    ownerProfileRefresh.addEventListener("click",()=>loadOwnerProfile());
+    const editProfile=document.createElement("a");editProfile.href="#nextway-personal-profile";editProfile.textContent="Modifica profilo centrale";editProfile.style.cssText="display:inline-block;margin:8px 0 0 8px;font-size:13px";
+    ownerProfileActions.append(ownerProfileRefresh,editProfile);
+    ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
+    function renderOwnerProfile(profile){
+      const target=$("nwm-owner-profile");target.replaceChildren();
+      const addLine=(label,value,href)=>{
+        const row=document.createElement("p");row.style.cssText="margin:6px 0;overflow-wrap:anywhere";
+        const strong=document.createElement("strong");strong.textContent=label+": ";row.append(strong);
+        if(href){const link=document.createElement("a");link.href=href;link.textContent=value;link.target="_blank";link.rel="noopener noreferrer";row.append(link);}
+        else row.append(document.createTextNode(value||"Non configurato"));
+        target.append(row);
+      };
+      if(!profile){const message=document.createElement("p");message.className="nwm-muted";message.textContent="Profilo centrale non disponibile. Riprova il caricamento.";target.append(message);return;}
+      addLine("Nome mittente",String(profile.display_name||"Non configurato"));
+      addLine("Email professionale",String(profile.public_email||"").trim(),profile.public_email?("mailto:"+encodeURIComponent(profile.public_email.trim())):"");
+      const socials=[["LinkedIn",profile.linkedin_url],["Facebook",profile.facebook_url],["Instagram",profile.instagram_url]];
+      socials.forEach(([label,value])=>{
+        let href="";
+        try{const parsed=new URL(String(value||""));if(parsed.protocol==="https:"&&!parsed.username&&!parsed.password)href=parsed.href;}catch{}
+        addLine(label,href?"Apri profilo":"Non configurato",href);
+      });
+      let calendly="";
+      try{const parsed=new URL(String(profile.calendly_url||""));if(parsed.protocol==="https:"&&parsed.hostname==="calendly.com")calendly=parsed.href;}catch{}
+      addLine("Calendly",calendly?"Link configurato · uso solo su interesse concreto":"Non configurato",calendly);
+      const note=document.createElement("p");note.className="nwm-muted";note.textContent="Dati letti dal profilo personale centrale. Nessun numero telefonico o numero WhatsApp viene mostrato. Il link Calendly non viene inserito automaticamente nei messaggi.";target.append(note);
+    }
+    async function loadOwnerProfile(){
+      const target=$("nwm-owner-profile");target.textContent="Lettura del profilo centrale…";
+      try{
+        if(typeof cloud.getPersonalProfile!=="function")throw new Error("Lettura profilo centrale non disponibile.");
+        const profile=await cloud.getPersonalProfile();renderOwnerProfile(profile);
+      }catch(error){renderOwnerProfile(null);const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent=error.message;target.append(detail);}
+    }
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
       const gmailState=gmailApi.status();
@@ -212,6 +251,7 @@
       });
     }
     renderProviderStatus();
+    loadOwnerProfile();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
