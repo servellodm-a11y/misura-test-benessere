@@ -57,6 +57,15 @@ assert.equal(persistedShape.jobs.length, 3);
 assert.equal(persistedShape.provider_dispatch_enabled, false);
 assert.equal(persistedShape.jobs[2].sequence_step, 3);
 
+const recoveredDraft = globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([
+  {id:"job-2",sequence_id:"seq-1",step:1,channel:"email",body:"Primo testo",status:"scheduled"},
+  {id:"job-1",sequence_id:"seq-1",step:0,channel:"email",body:"Apertura",status:"paused"},
+  {id:"job-3",sequence_id:"seq-1",step:2,channel:"email",body:"Non recuperare",status:"sent"},
+  {id:"job-4",sequence_id:"seq-other",step:0,channel:"manual",body:"Altro Lead",status:"scheduled"}
+], "seq-1");
+assert.deepEqual(recoveredDraft, {channel:"email",messages:["Apertura","Primo testo"]});
+assert.deepEqual(globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([], "missing"), {channel:"",messages:[]});
+
 const retryInput = {
   now,
   actor_id: "10000000-0000-4000-8000-000000000001",
@@ -124,6 +133,12 @@ assert.match(uiSource, /crm\.buildTimeline/);
 assert.match(uiSource, /item\.source_label\|\|"Fonte non specificata"/);
 assert.match(uiSource, /queueSnapshot\(\{workspace_id:record\.workspace_id,lead_id:record\.lead_id\}\)/);
 assert.match(uiSource, /Nessun messaggio programmato per questo Lead/);
+assert.match(uiSource, /Riprendi testi come bozza/);
+assert.match(uiSource, /La sequenza originale resta invariata/);
+assert.match(uiSource, /buildRecoverableDraft/);
+assert.match(uiSource, /next_action_status:status/);
+assert.match(uiSource, /Completa/);
+assert.match(uiSource, /Annulla/);
 assert.match(uiSource, /Conversazioni escluse · motivazioni e verifiche/);
 assert.match(uiSource, /function renderExcluded\(excludedRecords\)/);
 assert.match(uiSource, /Identità del Lead non confermata/);
