@@ -99,6 +99,9 @@ on:
       - "supabase/functions/nextway-gmail-oauth-start/**"
       - "supabase/functions/nextway-gmail-oauth-callback/**"
       - "supabase/functions/nextway-gmail-read/**"
+      - "supabase/functions/nextway-gmail-contacts/**"
+      - "supabase/migrations/20261216100000_nextway_lead_email_contacts.sql"
+      - "scripts/test-nextway-gmail-lead-sender-filter.mjs"
       - "scripts/test-nextway-gmail-oauth-readonly.mjs"
       - "nextway-messaging-gmail-readonly.js"
       - "nextway-messaging-ui.js"
@@ -440,5 +443,9 @@ jobs:
         run: deno check supabase/functions/nextway-gmail-oauth-callback/index.ts
       - name: Type-check Gmail read-only Edge Function
         run: deno check supabase/functions/nextway-gmail-read/index.ts
+      - name: Type-check Gmail Lead contacts Edge Function
+        run: deno check supabase/functions/nextway-gmail-contacts/index.ts
       - name: Validate Gmail OAuth read-only security contract
         run: node scripts/test-nextway-gmail-oauth-readonly.mjs
+      - name: Validate Gmail filtering to manually registered Lead senders
+        run: node scripts/test-nextway-gmail-lead-sender-filter.mjs
