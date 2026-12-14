@@ -117,6 +117,13 @@
         <p class="nwst-muted">La bozza viene salvata nello storico come non approvata e non inviata. L'invio non è disponibile in questa versione.</p>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
+    if (window.location.hash === '#nw-setter') {
+      panel.tabIndex = -1;
+      window.requestAnimationFrame(() => {
+        panel.scrollIntoView({ behavior: 'auto', block: 'start' });
+        panel.focus({ preventScroll: true });
+      });
+    }
 
     const $ = id => document.getElementById(id);
     const say = message => { $('nwst-status').textContent = message; };
