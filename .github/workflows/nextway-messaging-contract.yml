@@ -23,6 +23,7 @@ on:
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
       - "scripts/test-nextway-messaging-ui.mjs"
+      - "supabase/migrations/20261110001200_nextway_lead_activities.sql"
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
       - "supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql"
