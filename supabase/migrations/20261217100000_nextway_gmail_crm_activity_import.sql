@@ -15,7 +15,7 @@ ALTER TABLE public.nextway_lead_activities
 
 CREATE UNIQUE INDEX nextway_lead_activities_external_source_unique
   ON public.nextway_lead_activities (owner_profile_id, source_system, source_external_id)
-  WHERE source_system IS NOT NULL AND source_external_id IS NOT NULL;
+;
 
 COMMENT ON COLUMN public.nextway_lead_activities.source_system IS
   'Origin of a manually imported CRM activity; currently only gmail is supported.';
