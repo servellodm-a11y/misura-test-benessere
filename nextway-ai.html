@@ -262,6 +262,10 @@ function renderLeadMessageDraft(lead){
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
  const status=document.createElement('span');status.className='small';status.style.marginLeft='8px';status.setAttribute('aria-live','polite');
+ const meetingGate=document.createElement('label');meetingGate.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600';
+ const meetingInterest=document.createElement('input');meetingInterest.type='checkbox';meetingInterest.checked=false;meetingInterest.style.marginTop='3px';
+ const meetingText=document.createElement('span');meetingText.textContent='Il Lead ha manifestato interesse concreto a fissare un incontro Zoom: aggiungi il mio link Calendly alla bozza.';
+ meetingGate.append(meetingInterest,meetingText);
  const raw=[lead.name,lead.profession,lead.evidence,lead.notes].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
  const rolePatterns=[
   [/nutrizionist|dietist/i,'nutrizionista','nutrizione e abitudini alimentari'],
@@ -333,16 +337,33 @@ function renderLeadMessageDraft(lead){
   if(channel.value==='linkedin'&&professional)message=style.opening+core+style.closing;
   return message;
  }
- function refresh(){
+ let refreshVersion=0;
+ async function refresh(){
+  const version=++refreshVersion;
   professionalAngleWrap.hidden=approach.value!=='professional';
-  output.value=drafts(approach.value);
+  let message=drafts(approach.value);
   status.textContent='';
+  if(meetingInterest.checked){
+   const api=window.NEXTWAY_CLOUD;
+   if(!api?.getPersonalProfile){status.textContent='Profilo centrale non disponibile: Calendly non aggiunto.';output.value=message;return;}
+   status.textContent='Verifica del link Calendly nel profilo centrale…';
+   try{
+    const profile=await api.getPersonalProfile();
+    if(version!==refreshVersion)return;
+    const link=String(profile?.calendly_url||'').trim();
+    if(/^https:\/\/calendly\.com\//i.test(link)){
+     message+='\\n\\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
+     status.textContent='Link Calendly aggiunto alla bozza su richiesta. Nessun invio effettuato.';
+    }else status.textContent='Nel profilo centrale non è configurato un link Calendly valido.';
+   }catch(error){if(version!==refreshVersion)return;status.textContent='Calendly non disponibile: '+error.message;}
+  }
+  if(version===refreshVersion)output.value=message;
  }
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
- approach.addEventListener('change',refresh);professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);
+ approach.addEventListener('change',refresh);professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);
  professionalAngleWrap.append(makeLabel('Quale taglio vuoi dare al messaggio?'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,output,copy,status);panel.append(toggle,body);return panel;
 }
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);
