@@ -263,7 +263,7 @@ async function getLeadForConflict(cloudId){
   if(!cloudId)throw new Error('Lead non collegato al cloud.');
   const {c}=await active();
   const {data,error}=await c.from('nextway_lead_activities')
-   .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at')
+   .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
   if(error)throw error;
   return data||[];
@@ -283,7 +283,7 @@ async function getLeadForConflict(cloudId){
   if(!ids.length)return [];
   const {c}=await active();
   const {data,error}=await c.from('nextway_lead_activities')
-   .select('id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status')
+   .select('id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
   if(error)throw error;
   return data||[];
@@ -293,17 +293,29 @@ async function getLeadForConflict(cloudId){
   const allowed=['call','message','email','meeting','note','task'];
   const subject=String(activity?.subject||'').trim();
   const details=String(activity?.details||'').trim();
+  const sourceSystem=activity?.source_system?String(activity.source_system).trim():'';
+  const sourceExternalId=activity?.source_external_id?String(activity.source_external_id).trim():'';
   if(!allowed.includes(activity?.activity_type))throw new Error('Tipo di attività non valido.');
   if(!subject||subject.length>180)throw new Error('Inserisci un oggetto da 1 a 180 caratteri.');
   if(details.length>4000)throw new Error('Le note non possono superare 4.000 caratteri.');
+  if((sourceSystem||sourceExternalId)&&(!['gmail'].includes(sourceSystem)||!sourceExternalId||sourceExternalId.length>200))throw new Error('Riferimento email esterna non valido.');
   const {c,s}=await active();
   const {data:lead,error:leadError}=await c.from('nextway_leads').select('id,owner_profile_id').eq('id',cloudId).single();
   if(leadError)throw leadError;
   const occurredAt=activity.occurred_at?new Date(activity.occurred_at):new Date();
   const nextActionAt=activity.next_action_at?new Date(activity.next_action_at):null;
   if(Number.isNaN(occurredAt.getTime())||(nextActionAt&&Number.isNaN(nextActionAt.getTime())))throw new Error('Data attività o promemoria non valida.');
-  const payload={lead_id:lead.id,owner_profile_id:lead.owner_profile_id,created_by:s.user.id,activity_type:activity.activity_type,subject,details:details||null,occurred_at:occurredAt.toISOString(),next_action_at:nextActionAt?nextActionAt.toISOString():null,next_action_status:'open'};
-  const {data,error}=await c.from('nextway_lead_activities').insert(payload).select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at').single();
+  const payload={lead_id:lead.id,owner_profile_id:lead.owner_profile_id,created_by:s.user.id,activity_type:activity.activity_type,subject,details:details||null,source_system:sourceSystem||null,source_external_id:sourceExternalId||null,occurred_at:occurredAt.toISOString(),next_action_at:nextActionAt?nextActionAt.toISOString():null,next_action_status:'open'};
+  const columns='id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at';
+  if(sourceSystem){
+   const {data,error}=await c.from('nextway_lead_activities').upsert(payload,{onConflict:'owner_profile_id,source_system,source_external_id',ignoreDuplicates:true}).select(columns).maybeSingle();
+   if(error)throw error;
+   if(data)return {...data,already_exists:false};
+   const {data:existing,error:existingError}=await c.from('nextway_lead_activities').select(columns).eq('owner_profile_id',lead.owner_profile_id).eq('source_system',sourceSystem).eq('source_external_id',sourceExternalId).single();
+   if(existingError)throw existingError;
+   return {...existing,already_exists:true};
+  }
+  const {data,error}=await c.from('nextway_lead_activities').insert(payload).select(columns).single();
   if(error)throw error;
   return data;
  }
