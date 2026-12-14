@@ -39,6 +39,10 @@ Deno.serve(async req => {
   if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
   const body = await req.json().catch(() => ({}));
   if (body.status_only === true) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false }, 200, origin);
+  const { data: leadContacts, error: contactsError } = await admin.from("nextway_lead_email_contacts").select("email").eq("owner_profile_id", auth.user.id).limit(20);
+  if (contactsError) return json({ error: "Filtro contatti Lead non disponibile: lettura Gmail bloccata." }, 503, origin);
+  const contactEmails = [...new Set((leadContacts || []).map((row: Record<string, unknown>) => String(row.email || "").trim().toLowerCase()).filter((email: string) => /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)))];
+  if (!contactEmails.length) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false, threads: [], filter: "lead_contacts_only", reason: "Nessun indirizzo email confermato nei Lead: nessuna ricerca Gmail eseguita.", registered_contacts: 0 }, 200, origin);
   try {
     let accessToken = await decryptToken(connection.access_token_ciphertext, connection.access_token_iv, keyBytes);
     let refreshToken = await decryptToken(connection.refresh_token_ciphertext, connection.refresh_token_iv, keyBytes);
@@ -65,9 +69,9 @@ Deno.serve(async req => {
       if (updateError) return json({ error: "Impossibile aggiornare la sessione Gmail." }, 503, origin);
     }
     const maxResults = Math.min(30, Math.max(1, Number.isInteger(body.max_results) ? body.max_results : 15));
-    const q = typeof body.query === "string" ? body.query.trim().slice(0, 300) : "";
-    const params = new URLSearchParams({ maxResults: String(maxResults) });
-    if (q) params.set("q", q);
+    // Gmail's server-side search is restricted to sender addresses manually registered on Leads.
+    const gmailQuery = "from:{" + contactEmails.join(" ") + "}";
+    const params = new URLSearchParams({ maxResults: String(maxResults), q: gmailQuery });
     const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/threads?" + params, { headers: { Authorization: "Bearer " + accessToken } });
     const list = await listResponse.json();
     if (!listResponse.ok) return json({ error: "Lettura Gmail non riuscita." }, listResponse.status === 401 ? 401 : 502, origin);
@@ -78,20 +82,28 @@ Deno.serve(async req => {
       if (!response.ok) return null;
       const thread = await response.json();
       const messages = Array.isArray(thread.messages) ? thread.messages : [];
-      const last = messages[messages.length - 1] ?? {};
-      const headersList = Array.isArray(last.payload?.headers) ? last.payload.headers : [];
-      const getHeader = (name: string) => headersList.find((h: Record<string, unknown>) => String(h.name).toLowerCase() === name.toLowerCase())?.value ?? "";
+      const getHeaders = (message: Record<string, any>) => Array.isArray(message.payload?.headers) ? message.payload.headers : [];
+      const headerValue = (message: Record<string, any>, name: string) => getHeaders(message).find((h: Record<string, unknown>) => String(h.name).toLowerCase() === name.toLowerCase())?.value ?? "";
+      const senderEmail = (value: unknown) => {
+        const match = String(value || "").match(/<([^<>\s]+@[^<>\s]+)>|([^\s<>]+@[^\s<>]+)/);
+        return String(match?.[1] || match?.[2] || "").trim().toLowerCase();
+      };
+      // Only inbound messages from an explicitly registered Lead address qualify.
+      const inbound = messages.filter((message: Record<string, any>) => contactEmails.includes(senderEmail(headerValue(message, "From"))));
+      if (!inbound.length) return null;
+      const last = inbound[inbound.length - 1];
       return {
         thread_id: item.id,
         message_count: messages.length,
-        subject: String(getHeader("Subject")).slice(0, 300),
-        from: String(getHeader("From")).slice(0, 300),
-        to: String(getHeader("To")).slice(0, 300),
-        date: String(getHeader("Date")).slice(0, 100),
-        snippet: String(last.snippet ?? thread.snippet ?? "").slice(0, 500)
+        matched_contact: senderEmail(headerValue(last, "From")),
+        subject: String(headerValue(last, "Subject")).slice(0, 300),
+        from: String(headerValue(last, "From")).slice(0, 300),
+        to: String(headerValue(last, "To")).slice(0, 300),
+        date: String(headerValue(last, "Date")).slice(0, 100),
+        snippet: String(last.snippet ?? "").slice(0, 500)
       };
     }));
-    return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false, threads: output.filter(Boolean) }, 200, origin);
+    return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false, threads: output.filter(Boolean), filter: "lead_contacts_only", registered_contacts: contactEmails.length }, 200, origin);
   } catch {
     return json({ error: "Errore durante la lettura protetta di Gmail." }, 502, origin);
   }
