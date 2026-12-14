@@ -280,5 +280,62 @@ BEGIN
 END
 $dml$;
 
+-- CRM follow-up lifecycle: owners may complete/cancel only the granted status column.
+DO $activities$
+DECLARE
+  v_actor uuid := '10000000-0000-4000-8000-000000000001';
+  v_lead uuid := '30000000-0000-4000-8000-000000000001';
+  v_activity uuid;
+  v_rows integer;
+  v_failed boolean := false;
+BEGIN
+  INSERT INTO public.nextway_lead_activities(
+    lead_id,owner_profile_id,created_by,activity_type,subject,next_action_at
+  ) VALUES (
+    v_lead,v_actor,v_actor,'task','Follow-up da completare',now()+interval '1 day'
+  ) RETURNING id INTO v_activity;
+
+  UPDATE public.nextway_lead_activities
+  SET next_action_status='done'
+  WHERE id=v_activity AND lead_id=v_lead;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lead_owner_cannot_complete_followup'; END IF;
+
+  UPDATE public.nextway_lead_activities
+  SET next_action_status='open'
+  WHERE id=v_activity AND lead_id=v_lead;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lead_owner_cannot_reopen_followup'; END IF;
+
+  UPDATE public.nextway_lead_activities
+  SET next_action_status='cancelled'
+  WHERE id=v_activity AND lead_id=v_lead;
+  IF NOT FOUND THEN RAISE EXCEPTION 'lead_owner_cannot_cancel_followup'; END IF;
+
+  -- A different ordinary member cannot change another owner's follow-up.
+  PERFORM set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
+  UPDATE public.nextway_lead_activities
+  SET next_action_status='done'
+  WHERE id=v_activity AND lead_id=v_lead;
+  GET DIAGNOSTICS v_rows = ROW_COUNT;
+  IF v_rows<>0 THEN RAISE EXCEPTION 'non_owner_changed_followup'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',v_actor::text,true);
+
+  -- Column-level grants prevent editing the activity body or deleting CRM history.
+  BEGIN
+    UPDATE public.nextway_lead_activities SET subject='Alterazione non autorizzata' WHERE id=v_activity;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'authenticated_user_can_edit_activity_subject'; END IF;
+
+  v_failed := false;
+  BEGIN
+    DELETE FROM public.nextway_lead_activities WHERE id=v_activity;
+  EXCEPTION WHEN insufficient_privilege THEN
+    v_failed := true;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'authenticated_user_can_delete_activity_history'; END IF;
+END
+$activities$;
+
 RESET ROLE;
 \echo 'NEXTWAY PostgreSQL integration contract: PASS'
