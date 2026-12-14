@@ -352,7 +352,7 @@ function renderLeadMessageDraft(lead){
     if(version!==refreshVersion)return;
     const link=String(profile?.calendly_url||'').trim();
     if(/^https:\/\/calendly\.com\//i.test(link)){
-     message+='\\n\\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
+     message+='\n\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
      status.textContent='Link Calendly aggiunto alla bozza su richiesta. Nessun invio effettuato.';
     }else status.textContent='Nel profilo centrale non è configurato un link Calendly valido.';
    }catch(error){if(version!==refreshVersion)return;status.textContent='Calendly non disponibile: '+error.message;}
