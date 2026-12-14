@@ -135,6 +135,7 @@
             <div class="nwm-contact-summary">
               <strong>Filtro email dei Lead</strong>
               <p class="nwm-muted">Aggiungi soltanto indirizzi email verificati del Lead selezionato. Gmail mostrerà esclusivamente conversazioni con messaggi in entrata da questi mittenti. Gli altri messaggi non vengono restituiti all'interfaccia.</p>
+              <label>Lead<select id="nwm-gmail-contact-lead"><option value="">Caricamento Lead attivi…</option></select></label>
               <label>Email del Lead<input id="nwm-gmail-contact-email" type="email" maxlength="254" autocomplete="off" placeholder="nome@dominio.it"></label>
               <button id="nwm-gmail-contact-add" class="secondary" type="button">Associa email al Lead selezionato</button>
               <div id="nwm-gmail-contacts" aria-live="polite" class="nwm-muted">Seleziona un Lead per gestire i suoi indirizzi email.</div>
@@ -351,34 +352,46 @@
       if(data&&data.error)throw new Error(data.error);
       return data||{};
     }
+    async function loadGmailLeadOptions(){
+      const select=$("nwm-gmail-contact-lead");select.replaceChildren(new Option("Caricamento Lead attivi…",""));
+      try{
+        const result=await gmailContactsAction({action:"list_leads"});
+        select.replaceChildren(new Option(result.leads.length?"Seleziona un Lead":"Nessun Lead attivo",""));
+        result.leads.forEach(lead=>select.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
+        if(result.leads.length)await loadGmailLeadContacts();
+        else $("nwm-gmail-contacts").textContent="Non ci sono Lead attivi a cui associare indirizzi email.";
+      }catch(error){select.replaceChildren(new Option("Lead non disponibili",""));$("nwm-gmail-contacts").textContent="Impossibile caricare i Lead: "+error.message;}
+    }
     async function loadGmailLeadContacts(){
-      const target=$("nwm-gmail-contacts"),record=selectedRecord();
+      const target=$("nwm-gmail-contacts"),leadId=$("nwm-gmail-contact-lead").value;
       target.replaceChildren();
-      if(!record){target.textContent="Seleziona un Lead idoneo per gestire i recapiti email.";return;}
+      if(!leadId){target.textContent="Seleziona un Lead per gestire i suoi indirizzi email.";return;}
       target.textContent="Caricamento recapiti del Lead…";
       try{
-        const result=await gmailContactsAction({action:"list",lead_id:record.lead_id});
+        const result=await gmailContactsAction({action:"list",lead_id:leadId});
         target.replaceChildren();
-        const title=document.createElement("p");title.className="nwm-muted";title.textContent="Indirizzi autorizzati al filtro per "+String(record.lead_name||"Lead")+": "+result.contacts.length;target.append(title);
+        const title=document.createElement("p");title.className="nwm-muted";title.textContent="Indirizzi associati al Lead selezionato: "+result.contacts.length;target.append(title);
         if(!result.contacts.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessun indirizzo associato. Gmail non restituirà conversazioni finché non aggiungi un recapito verificato.";target.append(empty);}
         result.contacts.forEach(contact=>{
           const row=document.createElement("div");row.className="nwm-row";row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
           const email=document.createElement("span");email.textContent=contact.email;
           const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Rimuovi";
-          remove.addEventListener("click",async()=>{remove.disabled=true;try{await gmailContactsAction({action:"remove",lead_id:record.lead_id,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito rimosso dal filtro Gmail."; }catch(error){$("nwm-gmail-status").textContent=error.message;remove.disabled=false;}});
+          remove.addEventListener("click",async()=>{remove.disabled=true;try{await gmailContactsAction({action:"remove",lead_id:leadId,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito rimosso dal filtro Gmail.";}catch(error){$("nwm-gmail-status").textContent=error.message;remove.disabled=false;}});
           row.append(email,remove);target.append(row);
         });
       }catch(error){target.textContent="Recapiti non disponibili: "+error.message;}
     }
+    $("nwm-gmail-contact-lead").addEventListener("change",loadGmailLeadContacts);
     $("nwm-gmail-contact-add").addEventListener("click",async()=>{
-      const record=selectedRecord(),input=$("nwm-gmail-contact-email"),button=$("nwm-gmail-contact-add");
-      if(!record){$("nwm-gmail-status").textContent="Seleziona prima una conversazione/Lead.";return;}
+      const leadId=$("nwm-gmail-contact-lead").value,input=$("nwm-gmail-contact-email"),button=$("nwm-gmail-contact-add");
+      if(!leadId){$("nwm-gmail-status").textContent="Seleziona prima un Lead.";return;}
       const email=input.value.trim().toLowerCase();if(!email){$("nwm-gmail-status").textContent="Inserisci l'indirizzo email da associare al Lead.";return;}
       button.disabled=true;
-      try{await gmailContactsAction({action:"add",lead_id:record.lead_id,email});input.value="";await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Indirizzo associato al Lead. Le prossime letture Gmail useranno questo filtro.";}
+      try{await gmailContactsAction({action:"add",lead_id:leadId,email});input.value="";await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Indirizzo associato al Lead. Le prossime letture Gmail useranno questo filtro.";}
       catch(error){$("nwm-gmail-status").textContent="Recapito non salvato: "+error.message;}
       finally{button.disabled=false;}
     });
+    loadGmailLeadOptions();
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
       if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
