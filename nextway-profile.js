@@ -4,6 +4,7 @@ function init(){
  if(document.getElementById('nextway-personal-profile'))return;
  const header=document.querySelector('header');if(!header)return;
  const root=document.createElement('section');root.id='nextway-personal-profile';
+ root.style.scrollMarginTop='16px';
  root.innerHTML=`<style>
  #nextway-personal-profile{max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033}
  #nextway-personal-profile .np-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:12px 0}
@@ -29,6 +30,7 @@ function init(){
  <p class="np-muted"><strong>Telefono:</strong> non raccolto e non mostrato. <strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato; la messaggistica resta subordinata a una futura integrazione autorizzata. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
  </div>`;
  header.insertAdjacentElement('afterend',root);
+ if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save');
  const setStatus=value=>status.textContent=value;
  async function load(){
