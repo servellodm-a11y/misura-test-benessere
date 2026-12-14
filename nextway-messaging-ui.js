@@ -432,7 +432,11 @@
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
         if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadSelected();}
-        else{renderConversationList();renderContactDetails(null);}
+        else{
+          renderConversationList();renderContactDetails(null);renderFollowUps(null);renderHistory(null,null);
+          $("nwm-authorizations").textContent="Seleziona una conversazione idonea.";
+          $("nwm-queue").textContent="Nessun Lead selezionato.";
+        }
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
       }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
     }
