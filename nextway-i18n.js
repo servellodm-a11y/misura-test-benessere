@@ -148,6 +148,7 @@
     "Azzera modulo": "Reset form",
     "Archivio": "Archive",
     "Prospect nella memoria centrale": "Prospects in central memory",
+    "Workspace dei prospect": "Prospect workspace",
     "Carica i workspace autorizzati": "Load authorized workspaces",
     "Carica prospect non acquisiti": "Load unacquired prospects",
     "Nessun prospect caricato.": "No prospects loaded yet.",
