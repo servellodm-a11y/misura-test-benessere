@@ -141,7 +141,7 @@
               <div id="nwm-gmail-contacts" aria-live="polite" class="nwm-muted">Seleziona un Lead per gestire i suoi indirizzi email.</div>
             </div>
             <div id="nwm-gmail-threads" aria-live="polite"></div>
-            <p class="nwm-muted">Le conversazioni Gmail vengono mostrate solo per revisione. Non sono importate nello storico CRM e non vengono associate automaticamente ai Lead.</p>
+            <p class="nwm-muted">Gmail resta in sola lettura. Puoi registrare manualmente una conversazione nello storico di un Lead selezionato; vengono salvati soltanto metadati e anteprima, mai il contenuto integrale. L’identificativo del thread impedisce duplicati.</p>
           </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
@@ -310,6 +310,33 @@
       }catch(error){$("nwm-gmail-status").textContent="Collegamento non avviato: "+String(error.message||error);}
       finally{button.disabled=false;}
     });
+    let gmailLeadOptions=[];
+    async function importGmailThread(thread,leadId,button,feedback){
+      if(!thread||!thread.thread_id||!leadId){feedback.textContent="Seleziona il Lead corretto prima di registrare l’email.";return;}
+      button.disabled=true;feedback.textContent="Registrazione nello storico CRM…";
+      try{
+        const lead=gmailLeadOptions.find(item=>item.id===leadId);
+        if(!lead)throw new Error("Lead non disponibile. Aggiorna l’elenco e riprova.");
+        const parsedDate=Date.parse(thread.date||"");
+        const occurredAt=Number.isFinite(parsedDate)?new Date(parsedDate).toISOString():new Date().toISOString();
+        const details=[
+          "Email ricevuta da Gmail · importazione manuale · sola lettura",
+          "Mittente: "+String(thread.from||thread.matched_contact||"Non disponibile"),
+          "Destinatario: "+String(thread.to||"Non disponibile"),
+          "Data dichiarata da Gmail: "+String(thread.date||"Non disponibile"),
+          "Messaggi nella conversazione: "+String(thread.message_count||1),
+          "Anteprima Gmail: "+String(thread.snippet||"").slice(0,500)
+        ].join("\n");
+        const saved=await cloud.addLeadActivity(leadId,{
+          activity_type:"email",subject:String(thread.subject||"(senza oggetto)").slice(0,180),
+          details,occurred_at:occurredAt,source_system:"gmail",source_external_id:String(thread.thread_id)
+        });
+        feedback.textContent=saved.already_exists
+          ?"Questa conversazione Gmail è già presente nello storico di "+String(lead.display_name||"questo Lead")+". Nessun duplicato creato."
+          :"Email registrata nello storico del Lead "+String(lead.display_name||"selezionato")+".";
+        button.textContent=saved.already_exists?"Già registrata":"Registrata";
+      }catch(error){feedback.textContent="Registrazione non riuscita: "+String(error.message||error);button.disabled=false;}
+    }
     function renderGmailThreads(result){
       const target=$("nwm-gmail-threads");target.replaceChildren();
       const heading=document.createElement("p");heading.className="nwm-muted";
@@ -323,7 +350,14 @@
         const to=document.createElement("p");to.className="nwm-muted";to.textContent="A: "+String(thread.to||"Non disponibile");
         const date=document.createElement("p");date.className="nwm-muted";date.textContent=String(thread.date||"Data non disponibile")+" · "+String(thread.message_count||0)+" messaggi";
         const snippet=document.createElement("p");snippet.textContent=String(thread.snippet||"").slice(0,500);
-        item.append(subject,from,to,date,snippet);target.append(item);
+        const leadLabel=document.createElement("label");leadLabel.textContent="Registra nello storico del Lead";
+        const leadSelect=document.createElement("select");leadSelect.setAttribute("aria-label","Lead a cui associare questa email");
+        leadSelect.add(new Option("Seleziona il Lead corretto",""));
+        gmailLeadOptions.forEach(lead=>leadSelect.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
+        const save=document.createElement("button");save.type="button";save.className="secondary";save.textContent="Registra nello storico";save.disabled=!gmailLeadOptions.length||!thread.thread_id;
+        const feedback=document.createElement("p");feedback.className="nwm-muted";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+        save.addEventListener("click",()=>importGmailThread(thread,leadSelect.value,save,feedback));
+        leadLabel.append(leadSelect);item.append(subject,from,to,date,snippet,leadLabel,save,feedback);target.append(item);
       });
     }
     $("nwm-gmail-read").addEventListener("click",async()=>{
@@ -357,7 +391,8 @@
       try{
         const result=await gmailContactsAction({action:"list_leads"});
         select.replaceChildren(new Option(result.leads.length?"Seleziona un Lead":"Nessun Lead attivo",""));
-        result.leads.forEach(lead=>select.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
+        gmailLeadOptions=Array.isArray(result.leads)?result.leads.filter(lead=>lead&&typeof lead.id==="string"):[];
+        gmailLeadOptions.forEach(lead=>select.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
         if(result.leads.length)await loadGmailLeadContacts();
         else $("nwm-gmail-contacts").textContent="Non ci sono Lead attivi a cui associare indirizzi email.";
       }catch(error){select.replaceChildren(new Option("Lead non disponibili",""));$("nwm-gmail-contacts").textContent="Impossibile caricare i Lead: "+error.message;}
