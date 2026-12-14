@@ -132,6 +132,13 @@
             <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
+            <div class="nwm-contact-summary">
+              <strong>Filtro email dei Lead</strong>
+              <p class="nwm-muted">Aggiungi soltanto indirizzi email verificati del Lead selezionato. Gmail mostrerà esclusivamente conversazioni con messaggi in entrata da questi mittenti. Gli altri messaggi non vengono restituiti all'interfaccia.</p>
+              <label>Email del Lead<input id="nwm-gmail-contact-email" type="email" maxlength="254" autocomplete="off" placeholder="nome@dominio.it"></label>
+              <button id="nwm-gmail-contact-add" class="secondary" type="button">Associa email al Lead selezionato</button>
+              <div id="nwm-gmail-contacts" aria-live="polite" class="nwm-muted">Seleziona un Lead per gestire i suoi indirizzi email.</div>
+            </div>
             <div id="nwm-gmail-threads" aria-live="polite"></div>
             <p class="nwm-muted">Le conversazioni Gmail vengono mostrate solo per revisione. Non sono importate nello storico CRM e non vengono associate automaticamente ai Lead.</p>
           </div>
@@ -337,6 +344,41 @@
       if(gmailCallback.result==="connected_read_only")refreshGmailStatus();
     }else refreshGmailStatus();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
+    async function gmailContactsAction(body){
+      const {c}=await cloud.active();
+      const {data,error}=await c.functions.invoke("nextway-gmail-contacts",{body});
+      if(error)throw new Error(data&&data.error?data.error:error.message||"Gestione recapiti Gmail non disponibile.");
+      if(data&&data.error)throw new Error(data.error);
+      return data||{};
+    }
+    async function loadGmailLeadContacts(){
+      const target=$("nwm-gmail-contacts"),record=selectedRecord();
+      target.replaceChildren();
+      if(!record){target.textContent="Seleziona un Lead idoneo per gestire i recapiti email.";return;}
+      target.textContent="Caricamento recapiti del Lead…";
+      try{
+        const result=await gmailContactsAction({action:"list",lead_id:record.lead_id});
+        target.replaceChildren();
+        const title=document.createElement("p");title.className="nwm-muted";title.textContent="Indirizzi autorizzati al filtro per "+String(record.lead_name||"Lead")+": "+result.contacts.length;target.append(title);
+        if(!result.contacts.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessun indirizzo associato. Gmail non restituirà conversazioni finché non aggiungi un recapito verificato.";target.append(empty);}
+        result.contacts.forEach(contact=>{
+          const row=document.createElement("div");row.className="nwm-row";row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
+          const email=document.createElement("span");email.textContent=contact.email;
+          const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Rimuovi";
+          remove.addEventListener("click",async()=>{remove.disabled=true;try{await gmailContactsAction({action:"remove",lead_id:record.lead_id,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito rimosso dal filtro Gmail."; }catch(error){$("nwm-gmail-status").textContent=error.message;remove.disabled=false;}});
+          row.append(email,remove);target.append(row);
+        });
+      }catch(error){target.textContent="Recapiti non disponibili: "+error.message;}
+    }
+    $("nwm-gmail-contact-add").addEventListener("click",async()=>{
+      const record=selectedRecord(),input=$("nwm-gmail-contact-email"),button=$("nwm-gmail-contact-add");
+      if(!record){$("nwm-gmail-status").textContent="Seleziona prima una conversazione/Lead.";return;}
+      const email=input.value.trim().toLowerCase();if(!email){$("nwm-gmail-status").textContent="Inserisci l'indirizzo email da associare al Lead.";return;}
+      button.disabled=true;
+      try{await gmailContactsAction({action:"add",lead_id:record.lead_id,email});input.value="";await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Indirizzo associato al Lead. Le prossime letture Gmail useranno questo filtro.";}
+      catch(error){$("nwm-gmail-status").textContent="Recapito non salvato: "+error.message;}
+      finally{button.disabled=false;}
+    });
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
       if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
@@ -347,7 +389,7 @@
         const detail=document.createElement("small");detail.textContent=String(record.objective||"Obiettivo non specificato")+" · "+String(record.channel||"Canale non specificato");
         const state=document.createElement("small");state.textContent="Conversazione "+String(record.conversation_status||"attiva");
         button.append(title,detail,state);
-        button.addEventListener("click",()=>{$("nwm-candidate").value=record.conversation_id;renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
+        button.addEventListener("click",()=>{$("nwm-candidate").value=record.conversation_id;renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
         target.append(button);
       });
     }
@@ -502,7 +544,7 @@
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
         $("nwm-candidate").disabled=records.length===0;
-        if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadSelected();}
+        if(records.length){$("nwm-candidate").value=records[0].conversation_id;renderConversationList();await loadGmailLeadContacts();await loadSelected();}
         else{
           renderConversationList();renderContactDetails(null);renderFollowUps(null);renderHistory(null,null);
           $("nwm-authorizations").textContent="Seleziona una conversazione idonea.";
@@ -512,7 +554,7 @@
       }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
     }
     $("nwm-refresh").addEventListener("click",refresh);
-    $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadSelected().catch(error=>setStatus(error.message));});
+    $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-channel").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-direction").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-save").addEventListener("click",async()=>{
