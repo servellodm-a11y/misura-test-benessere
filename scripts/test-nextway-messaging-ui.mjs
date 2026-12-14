@@ -64,6 +64,13 @@ const recoveredDraft = globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([
   {id:"job-4",sequence_id:"seq-other",step:0,channel:"manual",body:"Altro Lead",status:"scheduled"}
 ], "seq-1");
 assert.deepEqual(recoveredDraft, {channel:"email",messages:["Apertura","Primo testo"]});
+const partialRecoveredDraft = globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([
+  {sequence_id:"seq-2",step:0,channel:"email",body:"Già inviato",status:"sent"},
+  {sequence_id:"seq-2",step:1,channel:"email",body:"Follow-up 1",status:"scheduled"},
+  {sequence_id:"seq-2",step:2,channel:"email",body:"Soppresso",status:"suppressed"},
+  {sequence_id:"seq-2",step:3,channel:"email",body:"Follow-up 3",status:"paused"}
+], "seq-2");
+assert.deepEqual(partialRecoveredDraft, {channel:"email",messages:["","Follow-up 1","","Follow-up 3"]});
 assert.deepEqual(globalThis.NEXTWAYMessagingUI.buildRecoverableDraft([], "missing"), {channel:"",messages:[]});
 
 const retryInput = {
