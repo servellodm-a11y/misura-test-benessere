@@ -29,10 +29,12 @@
 
   function buildRecoverableDraft(jobs, sequenceId) {
     const eligible=(Array.isArray(jobs)?jobs:[])
-      .filter(job=>job&&job.sequence_id===sequenceId&&["scheduled","paused"].includes(job.status))
+      .filter(job=>job&&job.sequence_id===sequenceId&&["scheduled","paused"].includes(job.status)&&Number.isInteger(Number(job.step))&&Number(job.step)>=0&&Number(job.step)<=4)
       .sort((a,b)=>Number(a.step)-Number(b.step));
     if(!eligible.length)return {channel:"",messages:[]};
-    return {channel:String(eligible[0].channel||""),messages:eligible.map(job=>String(job.body||""))};
+    const messages=Array.from({length:Math.max(...eligible.map(job=>Number(job.step)))+1},()=> "");
+    eligible.forEach(job=>{messages[Number(job.step)]=String(job.body||"");});
+    return {channel:String(eligible[0].channel||""),messages};
   }
 
   function eventResultMessage(result, eventType) {
