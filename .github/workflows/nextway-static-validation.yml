@@ -100,11 +100,9 @@ on:
       - "supabase/functions/nextway-gmail-oauth-callback/**"
       - "supabase/functions/nextway-gmail-read/**"
       - "scripts/test-nextway-gmail-oauth-readonly.mjs"
-      - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
-      - "supabase/functions/nextway-gmail-oauth-start/**"
-      - "supabase/functions/nextway-gmail-oauth-callback/**"
-      - "supabase/functions/nextway-gmail-read/**"
-      - "scripts/test-nextway-gmail-oauth-readonly.mjs"
+      - "nextway-messaging-gmail-readonly.js"
+      - "nextway-messaging-ui.js"
+      - "scripts/test-nextway-messaging-gmail-ui.mjs"
       - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
       - "scripts/test-nextway-staging-config.py"
       - "scripts/test-nextway-core-baseline-delta.mjs"
@@ -330,6 +328,8 @@ jobs:
         run: node scripts/test-nextway-calendly-interest-gate.mjs
       - name: Validate NEXTWAY communications profile integration
         run: node scripts/test-nextway-messaging-profile-integration.mjs
+      - name: Validate NEXTWAY Gmail OAuth UI and manual read contract
+        run: node scripts/test-nextway-messaging-gmail-ui.mjs
       - name: Validate NEXTWAY messaging history and follow-up tasks
         run: node scripts/test-nextway-messaging-ui.mjs
       - name: Validate NEXTWAY technical test-record isolation
@@ -412,6 +412,10 @@ jobs:
         run: node scripts/test-nextway-public-config.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
+      - name: Syntax-check NEXTWAY Gmail browser adapter
+        run: node --check nextway-messaging-gmail-readonly.js
+      - name: Syntax-check NEXTWAY messaging UI
+        run: node --check nextway-messaging-ui.js
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:
