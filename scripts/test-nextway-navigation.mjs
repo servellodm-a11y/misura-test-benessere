@@ -27,6 +27,8 @@ const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
 assert.ok(leadPage.includes('/nextway-profile.js'), "central profile must remain loaded in the Lead workspace");
 assert.ok(navigation.includes('Profilo e recapiti'), "navigation must expose the central profile");
 assert.ok(navigation.includes('Comunicazioni / AI Setter'), "navigation must expose communications");
-assert.ok(!navigation.includes('#nw-setter'), "navigation must not use the unresolved AI Setter anchor");
+assert.ok(navigation.includes("#nw-setter"), "communications link must open the AI Setter section");
+const setter = fs.readFileSync("nextway-setter.js", "utf8");
+assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be created by its module");
 
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
