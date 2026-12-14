@@ -34,6 +34,8 @@ on:
       - "scripts/test-nextway-navigation.mjs"
       - "scripts/test-nextway-calendly-interest-gate.mjs"
       - "nextway-messaging-ui.js"
+      - "nextway-messaging-crm.js"
+      - "scripts/test-nextway-messaging-ui.mjs"
       - "scripts/test-nextway-messaging-profile-integration.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
@@ -316,6 +318,8 @@ jobs:
         run: node scripts/test-nextway-calendly-interest-gate.mjs
       - name: Validate NEXTWAY communications profile integration
         run: node scripts/test-nextway-messaging-profile-integration.mjs
+      - name: Validate NEXTWAY messaging history and follow-up tasks
+        run: node scripts/test-nextway-messaging-ui.mjs
       - name: Validate NEXTWAY technical test-record isolation
         run: node scripts/test-nextway-test-record-isolation.mjs
       - name: Validate NEXTWAY AI Setter governance integration
