@@ -1,0 +1,96 @@
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+const headers = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
+const allowed = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "https://misura-test-benessere.netlify.app").split(",").map(x => x.trim()).filter(Boolean);
+const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "", "Content-Type": "application/json" } });
+const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+async function decryptToken(ciphertext: string, iv: string, keyBytes: Uint8Array) {
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["decrypt"]);
+  const clear = await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(iv) }, key, fromB64(ciphertext));
+  return new TextDecoder().decode(clear);
+}
+async function encryptToken(value: string, keyBytes: Uint8Array) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt"]);
+  const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(value));
+  return { ciphertext: b64(new Uint8Array(encrypted)), iv: b64(iv) };
+}
+Deno.serve(async req => {
+  const origin = req.headers.get("origin") ?? "";
+  if (origin && !allowed.includes(origin)) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
+  if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
+  const bearer = req.headers.get("Authorization") ?? "", token = bearer.replace(/^Bearer\s+/i, "");
+  const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
+  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY"), secret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
+  if (!token || !url || !key || !service || !secret) return json({ error: "Configurazione Gmail non disponibile." }, 503, origin);
+  let keyBytes: Uint8Array;
+  try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
+  if (keyBytes.length !== 32) return json({ error: "Configurazione cifratura non valida." }, 503, origin);
+  const userClient = createClient(url, key, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: auth, error: authError } = await userClient.auth.getUser(token);
+  if (authError || !auth.user) return json({ error: "Sessione non valida." }, 401, origin);
+  const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
+  if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
+  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
+  if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
+  if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
+  try {
+    let accessToken = await decryptToken(connection.access_token_ciphertext, connection.access_token_iv, keyBytes);
+    let refreshToken = await decryptToken(connection.refresh_token_ciphertext, connection.refresh_token_iv, keyBytes);
+    if (new Date(connection.token_expires_at).getTime() <= Date.now() + 60_000) {
+      const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), clientSecret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
+      if (!clientId || !clientSecret) return json({ error: "Rinnovo OAuth non configurato." }, 503, origin);
+      const refreshed = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: clientId, client_secret: clientSecret, refresh_token: refreshToken, grant_type: "refresh_token" })
+      });
+      const result = await refreshed.json();
+      if (!refreshed.ok || typeof result.access_token !== "string" || typeof result.expires_in !== "number") {
+        return json({ error: "Autorizzazione Gmail scaduta: occorre ricollegare l'account." }, 401, origin);
+      }
+      accessToken = result.access_token;
+      const access = await encryptToken(accessToken, keyBytes);
+      const refresh = typeof result.refresh_token === "string" ? await encryptToken(result.refresh_token, keyBytes) : null;
+      const { error: updateError } = await admin.from("nextway_gmail_connections").update({
+        access_token_ciphertext: access.ciphertext, access_token_iv: access.iv,
+        ...(refresh ? { refresh_token_ciphertext: refresh.ciphertext, refresh_token_iv: refresh.iv } : {}),
+        token_expires_at: new Date(Date.now() + result.expires_in * 1000).toISOString(),
+        updated_at: new Date().toISOString()
+      }).eq("owner_profile_id", auth.user.id);
+      if (updateError) return json({ error: "Impossibile aggiornare la sessione Gmail." }, 503, origin);
+    }
+    const body = await req.json().catch(() => ({}));
+    const maxResults = Math.min(30, Math.max(1, Number.isInteger(body.max_results) ? body.max_results : 15));
+    const q = typeof body.query === "string" ? body.query.trim().slice(0, 300) : "";
+    const params = new URLSearchParams({ maxResults: String(maxResults) });
+    if (q) params.set("q", q);
+    const listResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/threads?" + params, { headers: { Authorization: "Bearer " + accessToken } });
+    const list = await listResponse.json();
+    if (!listResponse.ok) return json({ error: "Lettura Gmail non riuscita." }, listResponse.status === 401 ? 401 : 502, origin);
+    const threads = Array.isArray(list.threads) ? list.threads : [];
+    const output = await Promise.all(threads.map(async (item: Record<string, unknown>) => {
+      if (typeof item.id !== "string") return null;
+      const response = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/threads/" + encodeURIComponent(item.id) + "?format=metadata&metadataHeaders=From&metadataHeaders=To&metadataHeaders=Subject&metadataHeaders=Date", { headers: { Authorization: "Bearer " + accessToken } });
+      if (!response.ok) return null;
+      const thread = await response.json();
+      const messages = Array.isArray(thread.messages) ? thread.messages : [];
+      const last = messages[messages.length - 1] ?? {};
+      const headersList = Array.isArray(last.payload?.headers) ? last.payload.headers : [];
+      const getHeader = (name: string) => headersList.find((h: Record<string, unknown>) => String(h.name).toLowerCase() === name.toLowerCase())?.value ?? "";
+      return {
+        thread_id: item.id,
+        message_count: messages.length,
+        subject: String(getHeader("Subject")).slice(0, 300),
+        from: String(getHeader("From")).slice(0, 300),
+        to: String(getHeader("To")).slice(0, 300),
+        date: String(getHeader("Date")).slice(0, 100),
+        snippet: String(last.snippet ?? thread.snippet ?? "").slice(0, 500)
+      };
+    }));
+    return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false, threads: output.filter(Boolean) }, 200, origin);
+  } catch {
+    return json({ error: "Errore durante la lettura protetta di Gmail." }, 502, origin);
+  }
+});
