@@ -133,6 +133,8 @@ assert.match(uiSource, /next_action_at:nextActionAt,next_action_status:"open"/);
 assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /nwm-followups/);
 assert.match(uiSource, /renderFollowUps\(record\)/);
+assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
+assert.match(uiSource, /Nessun Lead selezionato/);
 assert.match(uiSource, /SCADUTO/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
