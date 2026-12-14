@@ -6,6 +6,7 @@ PG_CONTAINER="$(docker ps -q --filter "ancestor=postgres:17" | head -n1)"
 PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_ERROR_STOP=1)
 
 "${PSQL[@]}" < scripts/nextway-messaging-postgres-bootstrap.sql
+"${PSQL[@]}" < supabase/migrations/20261110001200_nextway_lead_activities.sql
 "${PSQL[@]}" < supabase/migrations/20261210085117_nextway_messaging_core.sql
 "${PSQL[@]}" < supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
 "${PSQL[@]}" < supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql
