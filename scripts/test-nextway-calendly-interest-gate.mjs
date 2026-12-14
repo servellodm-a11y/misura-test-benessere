@@ -12,7 +12,7 @@ assert.ok(page.includes("createCentralCalendlyAction('Proponi Zoom · Calendly'"
 assert.ok(page.includes("createCentralCalendlyAction('Apri Calendly'"), "scheduled meeting agenda action must use the central profile");
 assert.ok(page.includes("Link Calendly letto dal profilo centrale"), "Zoom draft must use the centrally configured Calendly URL");
 assert.ok(!page.includes("NEXTWAY_CALENDLY_URL"), "no hard-coded Calendly URL may bypass the central profile");
-assert.ok(page.includes("/^https:\\/\\/calendly\\.com\\//i.test(link)"), "only a Calendly HTTPS URL may be added");
+assert.ok(page.includes("/^https:\\/\\/(?:www\\.)?calendly\\.com\\//i.test(link)"), "only a Calendly HTTPS URL may be added");
 assert.ok(page.includes("Link Calendly aggiunto alla bozza su richiesta"), "the UI must confirm that the link was added only to the draft");
 assert.ok(page.includes("Nessun invio effettuato"), "the feature must not send messages");
 assert.ok(profile.includes("https://calendly.com/mimmo_servello"), "the confirmed Calendly URL must remain the profile default");
