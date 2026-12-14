@@ -78,6 +78,16 @@ assert.throws(() => globalThis.NEXTWAYMessagingUI.buildApprovedPlan(globalThis.N
 }), /messaging_approval_fields_required/);
 
 
+const followUpItems = globalThis.NEXTWAYMessagingCRM.listOpenFollowUps([
+  {id:"later",subject:"Più avanti",next_action_at:"2026-12-15T10:00:00.000Z",next_action_status:"open"},
+  {id:"past",subject:"Scaduto",next_action_at:"2026-12-09T10:00:00.000Z",next_action_status:"open"},
+  {id:"closed",subject:"Chiuso",next_action_at:"2026-12-08T10:00:00.000Z",next_action_status:"done"},
+  {id:"invalid",subject:"Data non valida",next_action_at:"non-data",next_action_status:"open"}
+], Date.parse("2026-12-10T10:00:00.000Z"));
+assert.deepEqual(followUpItems.map(item=>item.id), ["past","later"]);
+assert.equal(followUpItems[0].follow_up_state, "overdue");
+assert.equal(followUpItems[1].follow_up_state, "upcoming");
+
 const followUpTimeline = globalThis.NEXTWAYMessagingCRM.buildTimeline({
   lead_id: "lead-followup",
   activities: [{
@@ -105,6 +115,9 @@ assert.match(uiSource, /Registra un'interazione o una chiamata/);
 assert.match(uiSource, /nwm-next-action-date/);
 assert.match(uiSource, /next_action_at:nextActionAt,next_action_status:"open"/);
 assert.match(uiSource, /Prossimo follow-up:/);
+assert.match(uiSource, /nwm-followups/);
+assert.match(uiSource, /renderFollowUps\(record\)/);
+assert.match(uiSource, /SCADUTO/);
 assert.match(uiSource, /Inserimento manuale — non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
