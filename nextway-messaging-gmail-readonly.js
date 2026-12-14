@@ -36,7 +36,7 @@
 
   async function getStatus(client) {
     try {
-      const result = await invoke(client, "nextway-gmail-read", { max_results: 1 });
+      const result = await invoke(client, "nextway-gmail-read", { status_only: true });
       return status(result);
     } catch (error) {
       return Object.freeze({ ...status(), unavailable: true, error: String(error.message || error) });
