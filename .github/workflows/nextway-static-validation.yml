@@ -81,6 +81,7 @@ on:
       - "scripts/test-nextway-commercial-proposal-drafts.mjs"
       - "scripts/test-nextway-lead-sync-contract.mjs"
       - "scripts/test-nextway-prospect-central-memory-integration.mjs"
+      - "scripts/test-nextway-central-prospect-crm-acquisition.mjs"
       - "scripts/test-nextway-prospect-identity-memory.mjs"
       - "scripts/test-nextway-prospect-identity-memory-sql.mjs"
       - "scripts/test-nextway-idempotency-sql-security.mjs"
@@ -389,6 +390,8 @@ jobs:
         run: node scripts/test-nextway-prospect-identity-memory-sql.mjs
       - name: Validate NEXTWAY central prospect memory integration and CRM duplicate checks
         run: node scripts/test-nextway-prospect-central-memory-integration.mjs
+      - name: Validate manual CRM intake from central prospects
+        run: node scripts/test-nextway-central-prospect-crm-acquisition.mjs
       - name: Test NEXTWAY explainable prospect assessment dimensions
         run: node scripts/test-nextway-prospect-dimensions.mjs
       - name: Test NEXTWAY conservative cross-source prospect deduplication
