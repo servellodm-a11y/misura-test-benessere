@@ -168,6 +168,7 @@
           <label>Filtra per canale<select id="nwm-history-channel"><option value="all">Tutti i canali</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="sms">SMS</option><option value="telephone">Telefono</option><option value="manual">Manuale / altro</option></select></label>
           <label>Filtra per direzione<select id="nwm-history-direction"><option value="all">Entrambe</option><option value="inbound">In entrata</option><option value="outbound">In uscita</option><option value="note">Note / attività</option></select></label>
         </div>
+        <div id="nwm-followups" aria-live="polite" class="nwm-muted">I follow-up appariranno qui quando registrati.</div>
         <div id="nwm-history" aria-live="polite" class="nwm-muted">Seleziona un Lead per consultare lo storico.</div>
       </div>
       <div class="nwm-card">
@@ -283,9 +284,26 @@
       jobs.forEach(job=>{const row=document.createElement("div");row.className="nwm-row";const title=document.createElement("strong");title.textContent=String(job.channel||"Canale")+" · "+String(job.status||"stato non disponibile");const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Programmato: "+String(job.scheduled_at||"non indicato")+" · "+String(job.body||"");row.append(title,detail);target.append(row);});
       const note=document.createElement("p");note.className="nwm-muted";note.textContent="Dispatch provider: disabilitato.";target.append(note);
     } 
+    function renderFollowUps(record){
+      const target=$("nwm-followups");target.replaceChildren();
+      if(!record){target.textContent="Seleziona un Lead per consultare i follow-up.";return;}
+      const items=crm.listOpenFollowUps(record.activities,Date.now());
+      if(!items.length){target.textContent="Nessun follow-up aperto per questo Lead.";return;}
+      const heading=document.createElement("strong");
+      const overdue=items.filter(item=>item.follow_up_state==="overdue").length;
+      heading.textContent=items.length+" follow-up aperti · "+overdue+" scaduti";
+      target.append(heading);
+      items.forEach(item=>{
+        const row=document.createElement("p");row.className="nwm-muted";
+        const when=new Date(item.next_action_timestamp).toLocaleString("it-IT");
+        row.textContent=(item.follow_up_state==="overdue"?"SCADUTO · ":"In programma · ")+when+" · "+String(item.subject||item.activity_type||"Attività");
+        target.append(row);
+      });
+    }
     function renderHistory(record, snapshot){
       const target=$("nwm-history");target.replaceChildren();
       if(!record){target.textContent="Seleziona un Lead per consultare lo storico.";return;}
+      renderFollowUps(record);
       const entries=crm.buildTimeline(record,snapshot&&snapshot.jobs,{
         channel:$("nwm-history-channel").value,direction:$("nwm-history-direction").value
       });
@@ -318,8 +336,8 @@
       });
     }
     async function loadSelected(){
-      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderContactDetails(null);return;}
-      renderContactDetails(record);renderConversationList();
+      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderFollowUps(null);renderContactDetails(null);return;}
+      renderContactDetails(record);renderConversationList();renderFollowUps(record);
       await loadAuthorizations(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
