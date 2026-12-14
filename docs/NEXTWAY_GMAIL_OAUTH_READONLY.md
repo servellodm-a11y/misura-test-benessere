@@ -11,6 +11,10 @@
 - Lettura fino a 30 conversazioni per richiesta, con metadati (mittente, destinatario, oggetto, data, snippet) e nessun corpo completo.
 - Rinnovo del token server-side.
 - Nessun endpoint di invio, modifica o creazione bozze Gmail.
+- Centro comunicazioni con pulsante esplicito «Collega Gmail» e lettura manuale su click.
+- Verifica dello stato connessione senza leggere la posta all'apertura della pagina.
+- Visualizzazione dei soli metadati e snippet, senza importazione CRM o associazione automatica ai Lead.
+- Gestione dell'esito OAuth e rimozione del parametro di callback dall'URL visibile.
 
 ## Variabili server richieste
 
@@ -36,7 +40,7 @@ Il valore di `NEXTWAY_GMAIL_REDIRECT_URI` deve coincidere esattamente con quello
 3. Configurare i secrets server; generare la chiave AES-256-GCM fuori da questa chat e non inviarla qui.
 4. Applicare la migration solo dopo revisione e autorizzazione esplicita.
 5. Deployare le tre Edge Functions solo dopo autorizzazione esplicita.
-6. Integrare il pulsante «Collega Gmail» nel Centro comunicazioni e avviare OAuth solo su click esplicito dell'utente.
+6. Il pulsante «Collega Gmail» e la lettura manuale sono predisposti nel Centro comunicazioni; diventano operativi dopo migration, secrets e deploy.
 7. Collaudare con un account autorizzato; mostrare i metadati per revisione manuale prima di associarli a un Lead.
 
 ## Stato e limiti
