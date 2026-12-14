@@ -332,7 +332,9 @@
           details,occurred_at:occurredAt,source_system:"gmail",source_external_id:String(thread.thread_id)
         });
         feedback.textContent=saved.already_exists
-          ?"Questa conversazione Gmail è già presente nello storico di "+String(lead.display_name||"questo Lead")+". Nessun duplicato creato."
+          ?(saved.lead_id===leadId
+            ?"Questa conversazione Gmail è già presente nello storico di "+String(lead.display_name||"questo Lead")+". Nessun duplicato creato."
+            :"Questa conversazione Gmail è già registrata su un altro Lead. Nessun duplicato creato.")
           :"Email registrata nello storico del Lead "+String(lead.display_name||"selezionato")+".";
         button.textContent=saved.already_exists?"Già registrata":"Registrata";
       }catch(error){feedback.textContent="Registrazione non riuscita: "+String(error.message||error);button.disabled=false;}
