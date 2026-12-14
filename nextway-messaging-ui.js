@@ -315,7 +315,7 @@
       const heading=document.createElement("p");heading.className="nwm-muted";
       heading.textContent="Conversazioni lette da "+(result.email||"Gmail")+" · "+result.threads.length+" risultati. Sono mostrati solo metadati e anteprima.";
       target.append(heading);
-      if(!result.threads.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessuna conversazione trovata.";target.append(empty);return;}
+      if(!result.threads.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent=String(result.reason||"Nessuna conversazione da mittenti Lead trovata.");target.append(empty);return;}
       result.threads.forEach(thread=>{
         const item=document.createElement("article");item.className="nwm-row";
         const subject=document.createElement("strong");subject.textContent=String(thread.subject||"(senza oggetto)");
