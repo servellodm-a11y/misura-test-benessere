@@ -6,7 +6,7 @@ const cloud = fs.readFileSync("nextway-cloud.js", "utf8");
 const profileUi = fs.readFileSync("nextway-profile.js", "utf8");
 
 assert.ok(cloud.includes("async function getPersonalProfile()"), "central profile read API must exist");
-assert.ok(ui.includes('id="nwm-owner-profile"'), "communications center must render a central sender profile card");
+assert.ok(ui.includes('ownerProfileContent.id="nwm-owner-profile"'), "communications center must render a central sender profile card");
 assert.ok(ui.includes('cloud.getPersonalProfile()'), "communications center must read profile data through the central API");
 assert.ok(ui.includes("loadOwnerProfile();"), "central sender profile must load when communications center initializes");
 assert.ok(ui.includes('href="#nextway-personal-profile"'), "communications center must link to the central profile editor");
@@ -18,6 +18,6 @@ assert.ok(ui.includes("uso solo su interesse concreto"), "Calendly must be clear
 assert.ok(ui.includes("Nessun numero telefonico o numero WhatsApp viene mostrato"), "phone and WhatsApp numbers must remain hidden");
 assert.ok(!/profile\.(phone|phone_number|whatsapp|whatsapp_number)/i.test(ui), "communications UI must not read personal phone or WhatsApp numbers");
 assert.ok(ui.includes("right.append(cards[1],cards[2],cards[6],cards[7])"), "persistent queue must remain visible in communications layout");
-assert.ok(profileUi.includes("id='nextway-personal-profile'"), "central profile editor anchor must exist");
+assert.ok(profileUi.includes("root.id='nextway-personal-profile'"), "central profile editor anchor must exist");
 
 console.log("NEXTWAY communications central profile: source-of-truth, privacy and queue layout verified.");
