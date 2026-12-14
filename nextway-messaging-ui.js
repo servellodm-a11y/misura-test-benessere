@@ -206,6 +206,7 @@
     ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
     const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
+    // The central personal profile is the single source for sender identity and public contact links.
     function renderOwnerProfile(profile){
       const target=$("nwm-owner-profile");target.replaceChildren();
       const addLine=(label,value,href)=>{
