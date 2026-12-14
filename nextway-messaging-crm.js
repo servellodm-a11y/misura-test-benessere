@@ -49,16 +49,18 @@
       const details = String(item.details || "");
       const channelMatch = details.match(/Canale: ([^ ·]+)/);
       const directionMatch = details.match(/Direzione: ([^ ·\]]+)/);
+      const isGmailImport = item.source_system === "gmail";
       entries.push({
         id: item.id, lead_id: item.lead_id, at: item.occurred_at || item.created_at,
-        channel: channelMatch ? channelMatch[1] : (item.activity_type === "call" ? "telephone" : item.activity_type === "email" ? "email" : "manual"),
-        direction: directionMatch ? directionMatch[1] : "note",
+        channel: isGmailImport ? "email" : (channelMatch ? channelMatch[1] : (item.activity_type === "call" ? "telephone" : item.activity_type === "email" ? "email" : "manual")),
+        direction: isGmailImport ? "inbound" : (directionMatch ? directionMatch[1] : "note"),
         title: item.subject || item.activity_type,
         body: details.replace(/^\[Inserimento manuale[^\]]*\]\s*/, ""),
         next_action_at: item.next_action_at || null,
         next_action_status: item.next_action_status || null,
-        status: "Inserimento manuale · non verificato", source: "activity",
-        source_label: "Attività CRM inserita manualmente · non verificata"
+        status: isGmailImport ? "Email importata manualmente da Gmail · sola lettura" : "Inserimento manuale · non verificato",
+        source: isGmailImport ? "gmail_import" : "activity",
+        source_label: isGmailImport ? "Gmail · importazione manuale · sola lettura" : "Attività CRM inserita manualmente · non verificata"
       });
     });
     (record.events || []).forEach(item => entries.push({
@@ -97,7 +99,7 @@
     let activities = [];
     if (leadIds.length) {
       const result = await client.from("nextway_lead_activities")
-        .select("id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status")
+        .select("id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status")
         .in("lead_id", leadIds)
         .order("occurred_at", { ascending: false })
         .limit(500);
