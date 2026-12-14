@@ -27,6 +27,14 @@
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
   }
 
+  function buildRecoverableDraft(jobs, sequenceId) {
+    const eligible=(Array.isArray(jobs)?jobs:[])
+      .filter(job=>job&&job.sequence_id===sequenceId&&["scheduled","paused"].includes(job.status))
+      .sort((a,b)=>Number(a.step)-Number(b.step));
+    if(!eligible.length)return {channel:"",messages:[]};
+    return {channel:String(eligible[0].channel||""),messages:eligible.map(job=>String(job.body||""))};
+  }
+
   function eventResultMessage(result, eventType) {
     if (result && result.status === "duplicate") return "Evento già registrato: nessuna modifica ripetuta.";
     if (!result || result.status !== "recorded") return "Esito dell'evento non confermato. Verifica lo storico prima di riprovare.";
@@ -281,9 +289,25 @@
     function renderQueue(snapshot,leadId){
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs.filter(job=>job&&job.lead_id===leadId):[];
       if(!jobs.length){target.textContent="Nessun messaggio programmato per questo Lead.";return;}
+      const sequences=(snapshot&&Array.isArray(snapshot.sequences)?snapshot.sequences:[]).filter(sequence=>sequence&&sequence.lead_id===leadId);
       jobs.forEach(job=>{const row=document.createElement("div");row.className="nwm-row";const title=document.createElement("strong");title.textContent=String(job.channel||"Canale")+" · "+String(job.status||"stato non disponibile");const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Programmato: "+String(job.scheduled_at||"non indicato")+" · "+String(job.body||"");row.append(title,detail);target.append(row);});
-      const note=document.createElement("p");note.className="nwm-muted";note.textContent="Dispatch provider: disabilitato.";target.append(note);
-    } 
+      const recoverable=sequences.filter(sequence=>["scheduled","paused","draft"].includes(sequence.status));
+      recoverable.forEach(sequence=>{
+        const sequenceJobs=buildRecoverableDraft(jobs,sequence.id);
+        if(!sequenceJobs.messages.length)return;
+        const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent="Riprendi testi come bozza";
+        button.addEventListener("click",()=>{
+          for(let index=1;index<=5;index++)$("nwm-message-"+index).value=sequenceJobs.messages[index-1]||"";
+          $("nwm-channel").value=sequenceJobs.channel;
+          $("nwm-approved").checked=false;
+          setStatus("Test recuperati dalla coda salvata. La sequenza originale resta invariata; verifica e approva nuovamente prima di qualsiasi nuovo accodamento. Nessun messaggio viene inviato.");
+          $("nwm-message-1").scrollIntoView({behavior:"smooth",block:"center"});
+        });
+        const label=document.createElement("p");label.className="nwm-muted";label.textContent="Sequenza "+String(sequence.sequence_key||sequence.id)+" · "+sequence.status;
+        target.append(label,button);
+      });
+      const note=document.createElement("p");note.className="nwm-muted";note.textContent="I testi programmati sono conservati nella coda e possono essere ripresi nell'editor. La ripresa non modifica la sequenza originale. Dispatch provider: disabilitato.";target.append(note);
+    }
     function renderFollowUps(record){
       const target=$("nwm-followups");target.replaceChildren();
       if(!record){target.textContent="Seleziona un Lead per consultare i follow-up.";return;}
@@ -297,7 +321,24 @@
         const row=document.createElement("p");row.className="nwm-muted";
         const when=new Date(item.next_action_timestamp).toLocaleString("it-IT");
         row.textContent=(item.follow_up_state==="overdue"?"SCADUTO · ":"In programma · ")+when+" · "+String(item.subject||item.activity_type||"Attività");
-        target.append(row);
+        const actions=document.createElement("span");actions.style.cssText="display:inline-flex;gap:6px;margin-left:8px;flex-wrap:wrap";
+        [["done","Completa"],["cancelled","Annulla"]].forEach(([status,label])=>{
+          const button=document.createElement("button");button.type="button";button.className="secondary";button.textContent=label;
+          button.addEventListener("click",async()=>{
+            button.disabled=true;
+            try{
+              const {c}=await cloud.active();
+              const {error}=await c.from("nextway_lead_activities").update({next_action_status:status}).eq("id",item.id).eq("lead_id",record.lead_id);
+              if(error)throw error;
+              setStatus(status==="done"?"Follow-up completato.":"Follow-up annullato.");
+              await refresh();
+              const selected=records.find(candidate=>candidate.lead_id===record.lead_id);
+              if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
+            }catch(error){setStatus("Aggiornamento follow-up non riuscito: "+error.message);button.disabled=false;}
+          });
+          actions.append(button);
+        });
+        const wrapper=document.createElement("div");wrapper.append(row,actions);target.append(wrapper);
       });
     }
     function renderHistory(record, snapshot){
@@ -459,5 +500,5 @@
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,eventResultMessage,providerStatus,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildRecoverableDraft,eventResultMessage,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);
