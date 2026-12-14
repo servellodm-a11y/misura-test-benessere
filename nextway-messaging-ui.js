@@ -126,7 +126,15 @@
         <div class="nwm-row">
           <h3 style="margin:8px 0">Canali e collegamenti disponibili</h3>
           <div id="nwm-provider-status" aria-live="polite"></div>
-          <p class="nwm-muted">Solo la modalità manuale è attiva: prepara bozze senza trasmetterle. Gmail in sola lettura richiederà in futuro una connessione OAuth esplicita. Nessun account è collegato.</p>
+          <div class="nwm-row">
+            <strong>Gmail · collegamento protetto in sola lettura</strong>
+            <p class="nwm-muted">Collega il tuo account Google solo quando lo decidi. NEXTWAY chiede esclusivamente gmail.readonly. La posta viene consultata soltanto premendo il pulsante dedicato; nessun invio, modifica o creazione di bozze.</p>
+            <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
+            <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
+            <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
+            <div id="nwm-gmail-threads" aria-live="polite"></div>
+            <p class="nwm-muted">Le conversazioni Gmail vengono mostrate solo per revisione. Non sono importate nello storico CRM e non vengono associate automaticamente ai Lead.</p>
+          </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
         <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
@@ -217,7 +225,7 @@
     ownerProfileActions.append(ownerProfileRefresh,editProfile);
     ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
-    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null;
+    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null,gmailConnection=gmailApi.status();
     // The central personal profile is the single source for sender identity and public contact links.
     function renderOwnerProfile(profile){
       const target=$("nwm-owner-profile");target.replaceChildren();
@@ -251,7 +259,7 @@
     }
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
-      const gmailState=gmailApi.status();
+      const gmailState=gmailConnection;
       const target=$("nwm-provider-status");target.replaceChildren();
       providerStatus(registry).forEach(item=>{
         const row=document.createElement("div");row.className="nwm-row";
@@ -259,12 +267,75 @@
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
         title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura.":"Preparazione sola lettura; OAuth non collegato. Scope previsto: gmail.readonly."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
+        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
       });
     }
     renderProviderStatus();
     loadOwnerProfile();
+    async function refreshGmailStatus(){
+      const statusTarget=$("nwm-gmail-status"),readButton=$("nwm-gmail-read");
+      statusTarget.textContent="Verifica collegamento Gmail…";
+      try{
+        const {c}=await cloud.active();
+        gmailConnection=await gmailApi.getStatus(c);
+        renderProviderStatus();
+        if(gmailConnection.connected){
+          statusTarget.textContent="Collegato: "+(gmailConnection.email||"account Google autorizzato")+". Permesso: sola lettura.";
+          readButton.disabled=false;
+        }else{
+          statusTarget.textContent=gmailConnection.unavailable?"Collegamento non ancora attivo: "+(gmailConnection.error||"configurazione OAuth server da completare"):"Nessun account Gmail collegato.";
+          readButton.disabled=true;
+        }
+      }catch(error){
+        gmailConnection={...gmailApi.status(),unavailable:true,error:String(error.message||error)};
+        renderProviderStatus();statusTarget.textContent="Accedi a NEXTWAY per verificare Gmail: "+gmailConnection.error;
+        readButton.disabled=true;
+      }
+    }
+    $("nwm-gmail-connect").addEventListener("click",async()=>{
+      const button=$("nwm-gmail-connect");button.disabled=true;
+      try{
+        const {c}=await cloud.active();
+        const authorizationUrl=await gmailApi.startOAuth(c);
+        window.location.assign(authorizationUrl);
+      }catch(error){$("nwm-gmail-status").textContent="Collegamento non avviato: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    function renderGmailThreads(result){
+      const target=$("nwm-gmail-threads");target.replaceChildren();
+      const heading=document.createElement("p");heading.className="nwm-muted";
+      heading.textContent="Conversazioni lette da "+(result.email||"Gmail")+" · "+result.threads.length+" risultati. Sono mostrati solo metadati e anteprima.";
+      target.append(heading);
+      if(!result.threads.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessuna conversazione trovata.";target.append(empty);return;}
+      result.threads.forEach(thread=>{
+        const item=document.createElement("article");item.className="nwm-row";
+        const subject=document.createElement("strong");subject.textContent=String(thread.subject||"(senza oggetto)");
+        const from=document.createElement("p");from.className="nwm-muted";from.textContent="Da: "+String(thread.from||"Non disponibile");
+        const to=document.createElement("p");to.className="nwm-muted";to.textContent="A: "+String(thread.to||"Non disponibile");
+        const date=document.createElement("p");date.className="nwm-muted";date.textContent=String(thread.date||"Data non disponibile")+" · "+String(thread.message_count||0)+" messaggi";
+        const snippet=document.createElement("p");snippet.textContent=String(thread.snippet||"").slice(0,500);
+        item.append(subject,from,to,date,snippet);target.append(item);
+      });
+    }
+    $("nwm-gmail-read").addEventListener("click",async()=>{
+      const button=$("nwm-gmail-read");button.disabled=true;
+      const target=$("nwm-gmail-threads");target.textContent="Lettura metadati Gmail…";
+      try{
+        const {c}=await cloud.active();
+        const result=await gmailApi.listThreads(c,{max_results:15});
+        renderGmailThreads(result);
+        $("nwm-gmail-status").textContent="Consultazione completata. Nessuna email è stata modificata o inviata.";
+      }catch(error){target.textContent="Lettura non riuscita: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    const gmailCallback=gmailApi.callbackMessage(location.search);
+    if(gmailCallback){
+      const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("gmail_oauth");
+      history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+      $("nwm-gmail-status").textContent=gmailCallback.message;
+      if(gmailCallback.result==="connected_read_only")refreshGmailStatus();
+    }else refreshGmailStatus();
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
