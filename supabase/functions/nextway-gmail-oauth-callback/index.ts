@@ -48,7 +48,7 @@ Deno.serve(async req => {
     const tokens = await tokenResponse.json();
     if (!tokenResponse.ok || typeof tokens.access_token !== "string" || typeof tokens.refresh_token !== "string" ||
       typeof tokens.expires_in !== "number" || typeof tokens.scope !== "string" ||
-      !tokens.scope.split(" ").includes("https://www.googleapis.com/auth/gmail.readonly")) return redirect("google_token_exchange_failed");
+      tokens.scope.split(" ").some((scope: string) => scope !== "https://www.googleapis.com/auth/gmail.readonly") || !tokens.scope.split(" ").includes("https://www.googleapis.com/auth/gmail.readonly")) return redirect("google_token_exchange_failed");
     const profileResponse = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
       headers: { Authorization: "Bearer " + tokens.access_token }
     });
