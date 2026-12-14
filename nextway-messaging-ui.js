@@ -178,6 +178,7 @@
           <label>Canale<select id="nwm-history-channel-entry"><option value="telephone">Telefono</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="email">Email</option><option value="sms">SMS</option><option value="manual">Altro / manuale</option></select></label>
           <label>Direzione<select id="nwm-history-direction-entry"><option value="outbound">In uscita</option><option value="inbound">In entrata</option><option value="note">Nota / promemoria</option></select></label>
           <label>Data e ora<input id="nwm-history-date" type="datetime-local"></label>
+          <label>Prossimo follow-up (facoltativo)<input id="nwm-next-action-date" type="datetime-local"></label>
         </div>
         <label>Oggetto<input id="nwm-history-subject" maxlength="180" placeholder="Es. Telefonata di presentazione"></label>
         <label>Dettagli<textarea id="nwm-history-details" maxlength="3000" placeholder="Sintesi essenziale dell'interazione, senza dati sensibili"></textarea></label>
@@ -294,7 +295,13 @@
         const title=document.createElement("strong");title.textContent=String(item.title)+" · "+String(item.channel)+" · "+String(item.direction==="inbound"?"in entrata":item.direction==="outbound"?"in uscita":"nota");
         const date=document.createElement("p");date.className="nwm-muted";date.textContent=(item.at?new Date(item.at).toLocaleString("it-IT"):"Data non disponibile")+" · "+String(item.source_label||"Fonte non specificata")+" · "+item.status;
         const body=document.createElement("p");body.style.cssText="margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere";body.textContent=item.body||"";
-        row.append(title,date,body);target.append(row);
+        row.append(title,date,body);
+        if(item.next_action_status==="open"&&item.next_action_at){
+          const followUp=document.createElement("p");followUp.className="nwm-muted";
+          followUp.textContent="Prossimo follow-up: "+new Date(item.next_action_at).toLocaleString("it-IT")+" · attività aperta";
+          row.append(followUp);
+        }
+        target.append(row);
       });
     }
     async function loadAuthorizations(record){
@@ -382,12 +389,16 @@
         const {c,s}=await cloud.active();
         const kind=$("nwm-history-type").value,channel=$("nwm-history-channel-entry").value,direction=$("nwm-history-direction-entry").value;
         const enteredAt=$("nwm-history-date").value?new Date($("nwm-history-date").value).toISOString():new Date().toISOString();
+        const nextActionValue=$("nwm-next-action-date").value;
+        const nextActionAt=nextActionValue?new Date(nextActionValue).toISOString():null;
+        if(nextActionValue&&!Number.isFinite(Date.parse(nextActionAt)))throw new Error("Data del follow-up non valida.");
         const metadata="[Inserimento manuale · non verificato · Canale: "+channel+" · Direzione: "+direction+"]";
         const body=details?metadata+" "+details:metadata;
         const {error}=await c.from("nextway_lead_activities").insert({lead_id:record.lead_id,owner_profile_id:record.lead_owner_profile_id,
-          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt});
+          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt,
+          ...(nextActionAt?{next_action_at:nextActionAt,next_action_status:"open"}:{})});
         if(error)throw error;
-        $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";
+        $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";$("nwm-next-action-date").value="";
         setStatus("Interazione registrata nello storico del Lead. Fonte: inserimento manuale, non verificato.");
         await refresh();
         const selected=records.find(item=>item.lead_id===record.lead_id);if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
