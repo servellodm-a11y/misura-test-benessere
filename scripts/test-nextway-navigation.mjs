@@ -17,7 +17,9 @@ for (const page of pages) {
   assert.ok(html.includes('/nextway-navigation.js'), page + " must load shared navigation");
 }
 
-const links = [...navigation.matchAll(/href="(\\/[^"#?]+)(?:[^"]*)"/g)].map(match => match[1]);
+const links = [...navigation.matchAll(/href="([^"]+)"/g)]
+  .map(match => match[1].split("#")[0])
+  .filter(path => path.startsWith("/"));
 assert.ok(links.length >= 8, "shared navigation must expose the operational sections");
 for (const path of links) {
   assert.ok(fs.existsSync("." + path), "navigation target does not exist: " + path);
