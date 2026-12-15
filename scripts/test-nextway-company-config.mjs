@@ -1104,7 +1104,7 @@ assert.ok(customerMessages.some(message=>/non stabilisce da solo ogni necessità
   'Customer messaging must retain the limitation that a test does not determine every individual need.');
 assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message)),
   'Partner messages must communicate the documented project history and company listing venue accurately.');
-assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every(message=>!/\\bZinzino\\b/i.test(message)),
+assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every(message=>!/\bZinzino\b/i.test(message)),
   'The company brand name must never appear in first-contact messages for any audience.');
 assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
   'Partner messages must communicate the NEXTWAY AI Agent architecture.');
