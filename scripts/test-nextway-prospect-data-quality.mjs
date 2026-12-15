@@ -7,7 +7,7 @@ assert.equal(isLikelyPersonName("una dietista specializzata"), false);
 assert.equal(isLikelyPersonName("biblioteche dove puoi"), false);
 assert.equal(isLikelyPersonName("Lavoro online come"), false);
 assert.equal(isLikelyPersonName("sempre stato in"), false);
-assert.equal(extractPersonName([{ snippet: "# Eleonora Sundas\nDietista nutrizionista" }]), "Eleonora Sundas");
+assert.equal(extractPersonName([{ snippet: "# Eleonora Sundas **Headline:** Dietista nutrizionista" }]), "Eleonora Sundas");
 assert.equal(extractPersonName([{ snippet: "# biblioteche dove puoi" }]), "");
 assert.equal(isLikelyPhone("768889198"), false);
 assert.equal(isLikelyPhone("3331234567"), true);
