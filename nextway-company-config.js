@@ -76,11 +76,31 @@
         ]
       },
       officialMaterials:{
-        productCatalogue:{status:'da_caricare',source:'documentazione ufficiale Zinzino'},
-        compensationPlan:{status:'da_caricare',source:'piano compensi ufficiale Zinzino vigente in Italia'},
-        productTraining:{status:'da_caricare',source:'materiali ufficiali di formazione prodotto'},
-        complianceGuidelines:{status:'da_caricare',source:'policy, claim e linee guida ufficiali'},
-        brandPresentation:{status:'da_caricare',source:'presentazione aziendale ufficiale aggiornata'}
+        productCatalogue:{status:'presente_parziale_approvato',source:'Knowledge Base Zinzino Italia: Catalogo Premier Kit e indice Shop; catalogo orientativo, non listino completo. Scheda e checkout vanno verificati prima di ogni proposta.'},
+        compensationPlan:{status:'presente_approvato_calcoli_disabilitati',source:'Piano Compensi Zinzino EU 2025, master 12/02/2025 e guida italiana; regole strutturate di riferimento. Simulazioni e calcoli automatici non abilitati.'},
+        productTraining:{status:'presente_parziale_approvato',source:'Schede italiane ufficiali BalanceTest e BalanceOil+; non rappresentano la documentazione completa di tutti i prodotti.'},
+        complianceGuidelines:{status:'presente_parziale',source:'Privacy e condizioni presenti; guardrail NEXTWAY attivi. Certificato GMP ancora pending/non estratto e policy complete da verificare.'},
+        brandPresentation:{status:'non_rilevato',source:'Nessuna presentazione aziendale ufficiale aggiornata rilevata tra i documenti approvati del workspace.'}
+      },
+      knowledgeBase:{
+        source:'nextway_knowledge_documents',
+        workspaceKey:'zinzino-italia',
+        marketCode:'IT',
+        languageCode:'it',
+        selectionRule:'Usare solo documenti approval_status=approved ed extraction_status=extracted, coerenti con mercato e lingua. Il catalogo è orientativo; prezzo e disponibilità richiedono refresh della scheda e checkout.',
+        documents:[
+          {key:'customer_catalog',title:'Catalogo Premier Kit e stato validazione',topicKey:'customer_catalog',audience:'customer',marketCode:'IT',languageCode:'it',version:'2026-11-17',approvalStatus:'approved',extractionStatus:'extracted',scope:'indice parziale; non listino'},
+          {key:'shop_index',title:'Shop Zinzino Italia — indice categorie e prodotti',topicKey:'customer_catalog',audience:'customer',marketCode:'IT',languageCode:'it',version:'2026-11-17',approvalStatus:'approved',extractionStatus:'extracted',scope:'indice orientativo; schede individuali necessarie'},
+          {key:'customer_rewards',title:'Programma a premi Cliente',topicKey:'customer_rewards',audience:'customer',marketCode:'IT',languageCode:'it',version:'2026-11-17',approvalStatus:'approved',extractionStatus:'extracted',scope:'sintesi programma; requisiti da verificare'},
+          {key:'partner_program',title:'Kit Partner e limiti del Piano Compensi',topicKey:'partner_program',audience:'partner',marketCode:'IT',languageCode:'it',version:'2026-11-17',approvalStatus:'approved',extractionStatus:'extracted',scope:'percorso Partner; nessuna promessa di rimborso o reddito'},
+          {key:'compensation_plan',title:'Piano Compensi Zinzino EU 2025 — guida italiana',topicKey:'partner_compensation',audience:'partner',marketCode:'EU',languageCode:'it',version:'EU-2025-IT-reference-2026-11',approvalStatus:'approved',extractionStatus:'extracted',scope:'riferimento ufficiale confermato; calcoli automatici disabilitati'},
+          {key:'compensation_rules',title:'Regole Piano Compensi EU 2025 — estrazione strutturata fase 2',topicKey:'partner_compensation',audience:'partner',marketCode:'EU',languageCode:'it',version:'EU-2025-phase-2-2026-11',approvalStatus:'approved',extractionStatus:'extracted',scope:'regole di riferimento non eseguibili'},
+          {key:'balance_test',title:'BalanceTest — scheda prodotto e istruzioni ufficiali',topicKey:'product_sheet',productName:'BalanceTest',audience:'both',marketCode:'IT',languageCode:'it',version:'Product-Sheet-2026-10-06',approvalStatus:'approved',extractionStatus:'extracted',scope:'scheda prodotto italiana'},
+          {key:'balance_oil_plus',title:'BalanceOil+ — Scheda prodotto ufficiale (IT)',topicKey:'product_sheet',productName:'BalanceOil+',audience:'both',marketCode:'IT',languageCode:'it',version:'2026-04-01',approvalStatus:'approved',extractionStatus:'extracted',scope:'scheda prodotto italiana'},
+          {key:'privacy_policy',title:'Privacy e trattamento dei dati personali',topicKey:'legal_and_privacy',audience:'both',marketCode:'IT',languageCode:'it',version:'Versione 1.0 EU',approvalStatus:'approved',extractionStatus:'extracted',scope:'documento privacy'},
+          {key:'terms',title:'Termini e condizioni generali',topicKey:'legal_and_privacy',audience:'both',marketCode:'IT',languageCode:'it',version:'2022-02',approvalStatus:'approved',extractionStatus:'extracted',scope:'termini e condizioni'},
+          {key:'gmp_certificate',title:'Certificato GMP',topicKey:'quality_standards',audience:'both',marketCode:'IT',languageCode:'it',approvalStatus:'pending',extractionStatus:'unavailable',scope:'non utilizzabile finché non approvato ed estratto'}
+        ]
       },
       guardrails:[
         'Non inventare prezzi, commissioni, qualifiche, risultati o caratteristiche di prodotto.',
