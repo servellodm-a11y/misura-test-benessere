@@ -272,9 +272,9 @@ function renderLeadMessageDraft(lead){
  const partnerType=String(lead.partner_type||'').toLowerCase(),category=String(lead.category||'').toLowerCase();
  approach.value=category==='final_customer'?'customer':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs'].includes(partnerType)?'partner':'professional';
  const professionalAngle=makeSelect([
-  ['compare','Confronto professionale'],
-  ['client_value','Valore per i clienti'],
-  ['collaboration','Possibile collaborazione'],
+  ['compare','Confronto'],
+  ['client_value','Valore della soluzione'],
+  ['collaboration','Collaborazione'],
   ['curiosity','Curiosità e approfondimento']
  ]);
  const professionalAngleWrap=document.createElement('div');
@@ -382,7 +382,7 @@ function renderLeadMessageDraft(lead){
  let refreshVersion=0;
  async function refresh(){
   const version=++refreshVersion;
-  professionalAngleWrap.hidden=approach.value!=='professional';
+  professionalAngleWrap.hidden=false;
   let message=drafts(approach.value);
   status.textContent='';
   if(meetingInterest.checked||websiteInterest.checked){
@@ -413,7 +413,7 @@ function renderLeadMessageDraft(lead){
  }
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
  approach.addEventListener('change',refresh);professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);
- professionalAngleWrap.append(makeLabel('Quale taglio vuoi dare al messaggio?'),professionalAngle);
+ professionalAngleWrap.append(makeLabel('Approccio del messaggio'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
  body.append(note,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,output,copy,status);panel.append(toggle,body);return panel;
 }
