@@ -339,7 +339,7 @@ function renderLeadMessageDraft(lead){
     else if(/farmacist/i.test(role))add(/consulenza|educazione alla salute|benessere/i,'l’attività di consulenza e informazione');
     if(!details.length)details.push(roleFocus);
    }else if(audience==='customer'){
-    add(/nutrizion|alimentazion|dieta/i,'l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr|test/i,'misurazioni e dati');add(/sonno|riposo|recupero/i,'il recupero e il riposo');
+    add(/nutrizion|alimentazion|dieta/i,'l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr/i,'misurazioni e dati');add(/sonno|riposo|recupero/i,'il recupero e il riposo');
    }else{
     add(/network marketing|networker|vendita diretta|direct selling/i,'la sua conoscenza del network marketing e della vendita diretta');add(/team|gruppo|leader|coordinamento|formazione/i,'l’esperienza nella gestione e nello sviluppo delle persone');add(/imprenditor|founder|titolare|azienda|business/i,'il suo percorso imprenditoriale');add(/commercial|vendit|consulenz|clienti/i,'l’esperienza nelle relazioni commerciali');
     if(/new_networker|alle prime armi|prima esperienza/i.test(partnerType+' '+evidenceText))details.push('l’interesse ad apprendere e costruire un’attività');
