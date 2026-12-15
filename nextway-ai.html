@@ -397,7 +397,7 @@ function renderLeadMessageDraft(lead){
   function tailoredCore(audience,angle){
    const personFocus=profileHighlights(audience).join(' e ');
    const proposal=documentedCommercialProposal(audience);
-   const proposalText=proposal?' '+proposal:'';
+   const proposalText=proposal?' '+proposal+' ':'';
    if(audience==='professional'){
     const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+personFocus+'. ';
     const innovation='Sto approfondendo un approccio che unisce innovazione tecnologica, ricerca e test scientifici: strumenti di misurazione che possono offrire dati oggettivi e un punto di partenza da valutare, senza sostituire le competenze o il giudizio del professionista. ';
