@@ -115,3 +115,5 @@ jobs:
         run: node scripts/test-nextway-messaging-ui.mjs
       - name: Apply migrations and run PostgreSQL integration tests
         run: bash scripts/test-nextway-messaging-postgres.sh
+      - name: Test NEXTWAY unified contact registry backfill and acquisition in PostgreSQL
+        run: bash scripts/test-nextway-contact-registry-postgres.sh
