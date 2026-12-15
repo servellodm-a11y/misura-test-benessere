@@ -1040,7 +1040,8 @@ assert.equal(
   'professional',
   'Generic commercial experience alone must not trigger automatic Partner classification.'
 );
-assert.ok(archiveHtml.includes("const audience=resolveMessageAudience(mode,lead,raw,sourceContext)"),'Every generated draft must use the resolved commercial audience.');
+assert.ok(archiveHtml.includes("const audience=['customer','professional','partner'].includes(mode)?mode:'professional'"),'Generated drafts must respect the audience explicitly selected by the user.');
+assert.ok(archiveHtml.includes("approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});"),'Changing the recipient must not be overridden by automatic Partner classification.');
 assert.ok(archiveHtml.includes('Percorso Partner selezionato automaticamente'),'The UI must explain automatic Partner-path classification.');
 assert.ok(archiveHtml.includes("const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner'"),'Explicit Partner profile types must take priority over a broad wellness-professional CRM category.');
 
