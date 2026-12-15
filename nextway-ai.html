@@ -317,12 +317,35 @@ function renderLeadMessageDraft(lead){
   sms:{opening:'Buongiorno'+(name?' '+name:'')+', ',closing:'',max:250}
  };
  function professionalCore(angle){
-  const focus='Ho visto il suo profilo come '+role+' e mi ha colpito il suo lavoro su '+roleFocus+'. ';
+  const evidenceText=raw;
+  const details=[];
+  if(/dietist|nutrizionist/i.test(role)){
+   const clinical=/nutrizione clinica|dietologia|nutrizione nel patologico/i.test(evidenceText);
+   const sport=/nutrizione sportiva|alimentazione sportiva|sport amatorial|sport agonist/i.test(evidenceText);
+   if(clinical&&sport)details.push('il suo lavoro tra nutrizione clinica e sportiva');
+   else if(clinical)details.push('il suo approfondimento nella nutrizione clinica');
+   else if(sport)details.push('il suo interesse per la nutrizione sportiva');
+   else details.push('il suo lavoro nell’ambito della nutrizione');
+   if(/libera professionista|libero professionista/i.test(evidenceText))details.push('il percorso svolto anche come libera professionista');
+  }else if(/fisioterap/i.test(role)){
+   if(/sportiv|atlet|performance/i.test(evidenceText))details.push('la sua esperienza nell’ambito sportivo');
+   if(/riabilitazion|recupero funzionale/i.test(evidenceText))details.push('il lavoro sul recupero funzionale');
+  }else if(/osteopat/i.test(role)){
+   if(/sportiv|atlet/i.test(evidenceText))details.push('l’attenzione rivolta anche al mondo dello sport');
+   if(/postur/i.test(evidenceText))details.push('il lavoro sulla postura');
+  }else if(/personal trainer|fitness trainer|professionista fitness/i.test(role)){
+   if(/preparazione atletica|sport agonist/i.test(evidenceText))details.push('la preparazione atletica');
+   if(/personal training|allenamento individual/i.test(evidenceText))details.push('il lavoro di allenamento personalizzato');
+  }else if(/farmacist/i.test(role)){
+   if(/consulenza|educazione alla salute|benessere/i.test(evidenceText))details.push('l’attività di consulenza e informazione');
+  }
+  if(!details.length)details.push(roleFocus);
+  const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+details.join(' e ')+'. ';
   const messages={
-   compare:focus+'Le propongo un confronto tra professionisti: sto approfondendo un sistema di misurazione del benessere che può aggiungere dati osservabili al dialogo con la persona, senza sostituire valutazioni o competenze professionali. Mi interessa capire come strumenti di questo tipo possano essere letti e utilizzati nel suo ambito. Le andrebbe uno scambio di idee?',
-   client_value:focus+'Nel lavoro con i clienti, spesso è utile affiancare agli obiettivi e alle sensazioni anche un punto di partenza misurabile e una verifica nel tempo. Sto approfondendo proprio questo approccio, come possibile supporto al percorso che il professionista già conduce. Pensa che possa avere interesse per le persone che segue?',
-   collaboration:focus+'Sto valutando collaborazioni con professionisti che desiderano approfondire strumenti di misurazione e monitoraggio del benessere, da proporre con chiarezza e nel rispetto del proprio ruolo. Non si tratta di sostituire il suo metodo, ma di capire se esiste un’integrazione sensata. Possiamo parlarne brevemente?',
-   curiosity:focus+'Le faccio una domanda: nel suo lavoro, quanto spazio riesce a dedicare alla verifica nel tempo dei cambiamenti percepiti dai clienti, oltre al confronto e agli obiettivi del percorso? Sto esplorando strumenti di misurazione che possono offrire ulteriori elementi di osservazione. Mi piacerebbe conoscere il suo punto di vista.'
+   compare:focus+'Le scrivo perché sto approfondendo strumenti di misurazione e monitoraggio del benessere che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. Mi interesserebbe conoscere il suo punto di vista: secondo lei, in quale modo strumenti di questo tipo potrebbero trovare spazio nel suo ambito? Le andrebbe uno scambio di idee?',
+   client_value:focus+'Nel rapporto con le persone che segue, può essere utile affiancare agli obiettivi del percorso anche elementi osservabili nel tempo. Sto approfondendo un sistema di misurazione del benessere pensato come supporto, non come sostituto del lavoro professionale. Le sembra un tema che potrebbe meritare un approfondimento nel suo settore?',
+   collaboration:focus+'Sto conoscendo professionisti con cui valutare, senza forzature, possibili integrazioni tra il loro lavoro e strumenti di misurazione e monitoraggio del benessere. L’idea è rispettare pienamente il metodo e il ruolo di ciascuno. Dal suo punto di vista potrebbe esserci spazio per un confronto concreto?',
+   curiosity:focus+'Mi piacerebbe conoscere la sua opinione su un aspetto: quanto ritiene utile poter osservare nel tempo, accanto agli obiettivi del percorso, anche alcuni parametri di benessere? Sto approfondendo strumenti che possono offrire elementi aggiuntivi di osservazione, sempre nel rispetto delle competenze professionali. È un tema che trova interessante?'
   };
   return messages[angle]||messages.compare;
  }
