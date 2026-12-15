@@ -337,6 +337,8 @@ jobs:
         run: node scripts/test-nextway-navigation.mjs
       - name: Validate NEXTWAY Calendly interest gate
         run: node scripts/test-nextway-calendly-interest-gate.mjs
+      - name: Validate NEXTWAY unified public-site and multichannel prospect flow
+        run: node scripts/test-nextway-unified-multichannel-flow.mjs
       - name: Validate NEXTWAY communications profile integration
         run: node scripts/test-nextway-messaging-profile-integration.mjs
       - name: Validate NEXTWAY Gmail OAuth UI and manual read contract
