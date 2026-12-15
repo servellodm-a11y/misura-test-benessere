@@ -1111,7 +1111,15 @@ assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every
   'The company brand name must never appear in first-contact messages for any audience.');
 assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
   'Partner messages must communicate the NEXTWAY AI Agent architecture.');
-assert.ok(partnerMessages.every(message=>/AI Agent progettati per aiutare|AI Agent che supportano/i.test(message)),
-  'Partner messages must describe NEXTWAY AI as operational support available to collaborators.');
+assert.ok(partnerMessages.every(message=>/Per il mio team|del mio team/i.test(message)),
+  'Partner messages must clearly present NEXTWAY AI as a tool made available to the sender’s own team.');
+assert.ok(partnerMessages.every(message=>/Non è un prodotto da acquistare/i.test(message)),
+  'Partner messages must clarify that NEXTWAY AI is not a separate product to purchase.');
+assert.ok(partnerMessages.every(message=>/Italia/i.test(message)&&/fase di (sviluppo|crescita)/i.test(message)),
+  'Partner messages must explain that the current development phase concerns the Italian market.');
+assert.ok(partnerMessages.every(message=>/AI Agent|strumento operativo/i.test(message)),
+  'Partner messages must describe NEXTWAY AI as practical operational support for the network.');
+assert.ok(!partnerMessages.some(message=>/mercato (italiano )?(completamente )?libero|interamente a disposizione|nessuna concorrenza/i.test(message)),
+  'Partner copy must not imply that the Italian market is entirely open or competition-free.');
 assert.ok(![...professionalMessages,...customerMessages,...partnerMessages].some(message=>/azienda senza concorrenza|nessuna concorrenza/i.test(message)),
   'Commercial copy must not make an unsubstantiated no-competition claim.');
