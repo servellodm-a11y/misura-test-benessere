@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { extractPersonName, isLikelyPersonName, isLikelyPhone } from "../_shared/prospect-data-quality.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -53,44 +54,6 @@ function stringArray(value: unknown, maxItems = 5, maxLength = 300): string[] {
     .filter((item): item is string => typeof item === "string")
     .map((item) => item.trim().slice(0, maxLength))
     .filter(Boolean))].slice(0, maxItems);
-}
-
-function isLikelyPersonName(value: unknown): boolean {
-  const name = cleanString(value, 120).replace(/\s+/g, " ");
-  if (!name || name.length < 5 || name.length > 100) return false;
-  const parts = name.split(" ");
-  if (parts.length < 2 || parts.length > 4) return false;
-  if (parts.some((part) => !/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+$/.test(part))) return false;
-  const normalized = name.toLocaleLowerCase("it");
-  return !["una dietista", "biblioteche dove", "lavoro online", "sempre stato", "sono una", "come puoi"]
-    .some((fragment) => normalized.includes(fragment));
-}
-
-function extractPersonName(value: unknown): string {
-  if (!Array.isArray(value)) return "";
-  for (const item of value.slice(0, 3)) {
-    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const source = item as Record<string, unknown>;
-    for (const field of ["snippet", "evidence", "title"]) {
-      const text = cleanString(source[field], 1200);
-      const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+){1,3})\s*$/m);
-      if (match && isLikelyPersonName(match[1])) return match[1];
-    }
-  }
-  return "";
-}
-
-function isLikelyPhone(value: string, canonicalUrl = ""): boolean {
-  const raw = value.trim();
-  const digits = raw.replace(/\D/g, "");
-  if (digits.length < 9 || digits.length > 15) return false;
-  const slug = (() => {
-    try { return new URL(canonicalUrl).pathname.split("/").filter(Boolean).pop() ?? ""; }
-    catch { return ""; }
-  })();
-  if (slug && digits === slug.replace(/\D/g, "")) return false;
-  if (!/^(?:\+|00|0|3)/.test(raw.replace(/[ .()\-]/g, ""))) return false;
-  return true;
 }
 
 function publicContacts(prospect: Record<string, unknown>, canonicalUrl = "") {
