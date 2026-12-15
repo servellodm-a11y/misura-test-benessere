@@ -30,8 +30,15 @@ for (const segment of requiredSegments) {
   assert.ok(config.active.searchModifiers[segment].length > 0, `Empty Zinzino search modifiers: ${segment}`);
 }
 
-for (const key of ['productCatalogue', 'compensationPlan', 'productTraining', 'complianceGuidelines', 'brandPresentation']) {
-  assert.equal(config.active.officialMaterials[key]?.status, 'da_caricare', `Official source must be uploaded/verified: ${key}`);
+const expectedMaterialStatuses = {
+  productCatalogue: 'presente_parziale_approvato',
+  compensationPlan: 'presente_approvato_calcoli_disabilitati',
+  productTraining: 'presente_parziale_approvato',
+  complianceGuidelines: 'presente_parziale',
+  brandPresentation: 'non_rilevato'
+};
+for (const [key, expectedStatus] of Object.entries(expectedMaterialStatuses)) {
+  assert.equal(config.active.officialMaterials[key]?.status, expectedStatus, `Official material status must reflect the approved workspace documentation: ${key}`);
 }
 
 const searchHtml = fs.readFileSync('nextway-motore-ricerca.html', 'utf8');
