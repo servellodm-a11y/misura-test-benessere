@@ -1407,7 +1407,8 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const headline=field('Headline',pageText),currentRole=field('Current role',pageText)||field('Ruolo attuale',pageText);
  const roleRules=[['Biologo/a nutrizionista',/biolog[oa] nutrizionist[ai]?/i],['Nutrizionista',/nutrizionist[ai]?/i],['Dietista',/dietist[ai]?/i],['Naturopata',/naturopat[ai]?/i],['Osteopata',/osteopat[ai]?/i],['Fisioterapista',/fisioterapist[ai]?/i],['Personal trainer',/personal trainer/i],['Estetista / beauty therapist',/estetist[ai]?|beauty therapist|beautician/i],['Massaggiatore',/massaggiator[ei]|massage therapist/i],['Wellness coach',/wellness coach|consulente wellness/i],['Istruttore yoga / pilates',/istruttor[ei] (?:di )?(?:yoga|pilates)|yoga instructor|pilates instructor/i],['Farmacista',/farmacist[ai]?/i],['Medico',/medic[io]/i],['Imprenditore / titolare',/imprenditor[ei]|titolare|founder|business owner/i],['Networker',/network marketing|networker|vendita diretta|distributore indipendente|brand partner/i]];
  const findRole=value=>{const text=String(value||'');return roleRules.map(([label,re])=>({label,index:text.search(re)})).filter(item=>item.index>=0).sort((a,b)=>a.index-b.index)[0]?.label||'';};
- const declaration=snippetText.match(/\bsono\s+(?:un[oa]?\s+)?([^.!?;]{2,90})/i)?.[1]||'';\n const profession=findRole(titleText)||findRole(currentRole)||findRole(headline)||findRole(declaration);
+ const declaration=snippetText.match(/\bsono\s+(?:un[oa]?\s+)?([^.!?;]{2,90})/i)?.[1]||'';
+ const profession=findRole(titleText)||findRole(currentRole)||findRole(headline)||findRole(declaration);
  const organization=field('Current company',pageText)||field('Organization',pageText)||field('Organizzazione',pageText);
  const location=field('Location',pageText)||field('Località',pageText);
  const safeOrganization=organization&&!/^(?:autonomo|autonoma|libero professionista|libera professionista|freelance)$/i.test(organization)?organization:'';
