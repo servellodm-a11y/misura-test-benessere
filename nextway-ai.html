@@ -314,13 +314,14 @@ function renderLeadMessageDraft(lead){
  const matchedRole=rolePatterns.find(([pattern])=>pattern.test(raw));
  const role=matchedRole?.[1]||String(lead.profession||'professionista').trim();
  const roleFocus=matchedRole?.[2]||'attività professionale e relazione con i clienti';
- const name=String(lead.name||'').trim();
- const greeting='Buongiorno'+(name?' '+name:'')+', ';
+ const name=String(lead.name||'').trim().replace(/\s*[·|—–-]\s*(?:LEAD\s+)?(?:DIMOSTRATIVO|TEST(?:\s+TECNICO)?|DEMO)\b.*$/i,'').trim();
+ const greetingName=name.split(/\s+/)[0]||name;
+ const greeting='Buongiorno'+(greetingName?' '+greetingName:'')+', ';
  const channelStyle={
   whatsapp:{opening:greeting,closing:'',max:0},
   facebook:{opening:greeting,closing:'',max:0},
   instagram:{opening:greeting,closing:'',max:0},
-  linkedin:{opening:'Buongiorno'+(name?' '+name:'')+'. ',closing:' Mi farebbe piacere confrontarmi con lei.',max:0},
+  linkedin:{opening:'Buongiorno'+(greetingName?' '+greetingName:'')+'. ',closing:' Mi farebbe piacere confrontarmi con lei.',max:0},
   email:{opening:greeting,closing:'\n\nLa ringrazio per l’attenzione.',max:0},
   sms:{opening:'Buongiorno'+(name?' '+name:'')+', ',closing:'',max:250}
  };
@@ -338,8 +339,7 @@ function renderLeadMessageDraft(lead){
     else if(/farmacist/i.test(role))add(/consulenza|educazione alla salute|benessere/i,'l’attività di consulenza e informazione');
     if(!details.length)details.push(roleFocus);
    }else if(audience==='customer'){
-    add(/nutrizion|alimentazion|dieta/i,'l’interesse per l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attenzione per l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'l’interesse per il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr|test/i,'l’attenzione verso misurazioni e dati');add(/sonno|riposo|recupero/i,'l’interesse per il recupero e il riposo');
-    if(!details.length)details.push('gli interessi che emergono dalle informazioni condivise');
+    add(/nutrizion|alimentazion|dieta/i,'l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr|test/i,'misurazioni e dati');add(/sonno|riposo|recupero/i,'il recupero e il riposo');
    }else{
     add(/network marketing|networker|vendita diretta|direct selling/i,'la sua conoscenza del network marketing e della vendita diretta');add(/team|gruppo|leader|coordinamento|formazione/i,'l’esperienza nella gestione e nello sviluppo delle persone');add(/imprenditor|founder|titolare|azienda|business/i,'il suo percorso imprenditoriale');add(/commercial|vendit|consulenz|clienti/i,'l’esperienza nelle relazioni commerciali');
     if(/new_networker|alle prime armi|prima esperienza/i.test(partnerType+' '+evidenceText))details.push('l’interesse ad apprendere e costruire un’attività');
@@ -357,20 +357,19 @@ function renderLeadMessageDraft(lead){
    const omegaInterest=/balanceoil|omega[\s-]*3|acidi grassi omega/.test(evidence);
    const rewardsInterest=/zinocash|zinzino4free|programma premi|premi cliente|programma cliente/.test(evidence);
    if(audience==='customer'){
-    if(balanceTestInterest&&available('balance_test'))return 'Nel workspace è disponibile la scheda ufficiale italiana di BalanceTest. Se è un tema che le interessa, posso condividerla per illustrarle ciò che è documentato, senza interpretare risultati personali.';
-    if(omegaInterest&&available('balance_oil_plus'))return 'È disponibile la scheda ufficiale italiana di BalanceOil+: posso condividerla, così può valutare direttamente le informazioni sul prodotto. Prezzo e disponibilità vanno verificati sulla scheda e al checkout.';
-    if(rewardsInterest&&available('customer_rewards'))return 'È disponibile la documentazione del programma premi clienti; prima di indicare vantaggi o requisiti specifici, verifichiamo le condizioni aggiornate.';
-    if(available('customer_catalog'))return 'Preferisco partire da ciò che cerca: il catalogo presente è un indice orientativo e la scheda del singolo prodotto va verificata prima di formulare una proposta.';
-    return 'Prima di indicare un prodotto, vorrei capire quale aspetto le interessa davvero.';
+    if(balanceTestInterest&&available('balance_test'))return 'Se le interessa, posso inviarle la scheda ufficiale di BalanceTest, così può leggere direttamente le informazioni.';
+    if(omegaInterest&&available('balance_oil_plus'))return 'Se desidera approfondire BalanceOil+, posso inviarle la scheda ufficiale e aiutarla a verificare le informazioni aggiornate.';
+    if(rewardsInterest&&available('customer_rewards'))return 'Se desidera, posso spiegarle come funziona il programma premi e verificare insieme le condizioni aggiornate.';
+    return '';
    }
    if(audience==='professional'){
     if(balanceTestInterest&&available('balance_test'))return 'La Knowledge Base contiene la scheda italiana ufficiale di BalanceTest: possiamo valutarne la documentazione come possibile strumento complementare, lasciando a lei ogni valutazione professionale.';
     if(omegaInterest&&available('balance_oil_plus'))return 'È presente la scheda italiana ufficiale di BalanceOil+: se pertinente al suo ambito, posso condividerla per un esame autonomo, senza sovrappormi alle sue competenze.';
-    return 'La proposta va definita solo dopo aver verificato la pertinenza rispetto al suo ambito e mantenendo piena autonomia professionale. Non le indicherei un prodotto senza un interesse specifico o una ragione documentata.';
+    return '';
    }
-   if(available('partner_program')&&available('compensation_plan'))return 'Nel workspace sono disponibili la documentazione del percorso Partner e il Piano Compensi europeo 2025, confermato per il mercato italiano. Le regole sono consultabili, ma i calcoli automatici restano disabilitati: nessuna promessa di guadagno o simulazione non verificata.';
-   if(available('partner_program'))return 'È disponibile la documentazione del percorso Partner; possiamo esaminare requisiti e kit sulla fonte ufficiale, senza anticipare prezzi o condizioni non aggiornati.';
-   return 'Possiamo approfondire il modello di collaborazione e verificare le condizioni ufficiali prima di qualsiasi valutazione.';
+   if(available('partner_program')&&available('compensation_plan'))return 'Se il progetto la incuriosisce, possiamo esaminare insieme la documentazione ufficiale del percorso Partner e le relative condizioni.';
+   if(available('partner_program'))return 'Se desidera, possiamo guardare insieme le informazioni ufficiali sul percorso Partner.';
+   return '';
   }
   function tailoredCore(audience,angle){
    const personFocus=profileHighlights(audience).join(' e ');
@@ -385,12 +384,15 @@ function renderLeadMessageDraft(lead){
     };return messages[angle]||messages.compare;
    }
    if(audience==='customer'){
-    const focus='Ho notato '+personFocus+'. ';
+    const focus=personFocus
+     ?'Mi sembra di aver capito che le interessino '+personFocus+'. '
+     :'Vorrei capire meglio quali temi le interessano. ';
+    const proposalText=proposal?' '+proposal:'';
     const messages={
-     compare:focus+'Vorrei capire che cosa cerca prima di presentarle una soluzione. '+proposal+' Le andrebbe di approfondire?',
-     client_value:focus+'Il punto non è aggiungere un prodotto qualsiasi, ma individuare se esiste una proposta coerente con il suo interesse. '+proposal+' Le interessa approfondire?',
-     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposal,
-     curiosity:focus+'Quando valuta una proposta per il benessere, preferisce prima chiarire il bisogno e poi esaminare la documentazione del prodotto, senza affidarsi a promesse generiche? '+proposal
+     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+' Le andrebbe di raccontarmelo?',
+     client_value:focus+'Se c’è un aspetto che desidera approfondire, posso aiutarla a valutare le informazioni disponibili con calma. '+proposalText+' C’è qualcosa in particolare che le interessa?',
+     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposalText+' Le va di raccontarmelo?',
+     curiosity:focus+'Quando valuta una proposta per il benessere, da cosa preferisce partire: da ciò che cerca o dalle informazioni disponibili?'+proposalText
     };return messages[angle]||messages.compare;
    }
    const focus='Ho notato '+personFocus+'. ';
