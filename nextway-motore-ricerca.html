@@ -1412,7 +1412,9 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const organization=field('Current company',pageText)||field('Organization',pageText)||field('Organizzazione',pageText);
  const location=field('Location',pageText)||field('Località',pageText);
  const safeOrganization=organization&&!/^(?:autonomo|autonoma|libero professionista|libera professionista|freelance)$/i.test(organization)?organization:'';
- const candidateName=name;\n const personConfirmed=assessment?.individual===true;\n const usableIdentity=personConfirmed&&!!name;
+ const candidateName=name;
+ const personConfirmed=assessment?.individual===true;
+ const usableIdentity=personConfirmed&&!!name;
  const confirmedName=usableIdentity?candidateName:'';
  const priority=usableIdentity&&assessment?.score>=80?'Alta · verifica prioritaria':usableIdentity&&assessment?.score>=50?'Media · verifica necessaria':'Da approfondire';
  const organizationPage=assessment?.entityType==='Azienda o organizzazione';
