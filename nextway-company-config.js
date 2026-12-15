@@ -87,6 +87,7 @@
         workspaceKey:'zinzino-italia',
         marketCode:'IT',
         languageCode:'it',
+        snapshotAt:'2026-12-15',
         selectionRule:'Usare solo documenti approval_status=approved ed extraction_status=extracted, coerenti con mercato e lingua. Il catalogo è orientativo; prezzo e disponibilità richiedono refresh della scheda e checkout.',
         documents:[
           {key:'customer_catalog',title:'Catalogo Premier Kit e stato validazione',topicKey:'customer_catalog',audience:'customer',marketCode:'IT',languageCode:'it',version:'2026-11-17',approvalStatus:'approved',extractionStatus:'extracted',scope:'indice parziale; non listino'},
@@ -97,6 +98,11 @@
           {key:'compensation_rules',title:'Regole Piano Compensi EU 2025 — estrazione strutturata fase 2',topicKey:'partner_compensation',audience:'partner',marketCode:'EU',languageCode:'it',version:'EU-2025-phase-2-2026-11',approvalStatus:'approved',extractionStatus:'extracted',scope:'regole di riferimento non eseguibili'},
           {key:'balance_test',title:'BalanceTest — scheda prodotto e istruzioni ufficiali',topicKey:'product_sheet',productName:'BalanceTest',audience:'both',marketCode:'IT',languageCode:'it',version:'Product-Sheet-2026-10-06',approvalStatus:'approved',extractionStatus:'extracted',scope:'scheda prodotto italiana'},
           {key:'balance_oil_plus',title:'BalanceOil+ — Scheda prodotto ufficiale (IT)',topicKey:'product_sheet',productName:'BalanceOil+',audience:'both',marketCode:'IT',languageCode:'it',version:'2026-04-01',approvalStatus:'approved',extractionStatus:'extracted',scope:'scheda prodotto italiana'},
+          {key:'balance_test_en',title:'BalanceTest – Scheda prodotto e istruzioni ufficiali (EN)',topicKey:'product_sheet',productName:'BalanceTest',audience:'both',marketCode:'EN-EU',languageCode:'en',version:'2026-08-24',approvalStatus:'approved',extractionStatus:'extracted',scope:'documento inglese; non usare come fonte testuale italiana'},
+          {key:'cologne_list',title:'Cologne List® (Kölner Liste®)',topicKey:'certification',productName:'BalanceOil+',audience:'both',marketCode:'IT',languageCode:'en',approvalStatus:'approved',extractionStatus:'extracted',scope:'certificazione; documento inglese'},
+          {key:'halal_certificate',title:'Certificato Halal Lýsi – elenco prodotti certificati',topicKey:'certification',productName:'BalanceOil+',audience:'both',marketCode:'IT',languageCode:'en',version:'2026-02-23',approvalStatus:'approved',extractionStatus:'extracted',scope:'certificazione; documento inglese'},
+          {key:'fish_oil_standards',title:'Ultra-puro — standard olio di pesce',topicKey:'quality_standards',audience:'both',marketCode:'IT',languageCode:'en',approvalStatus:'approved',extractionStatus:'extracted',scope:'standard qualità; documento inglese'},
+          {key:'ce_ivd_certificate',title:'CE-IVD-Bulleri-Group',topicKey:'certification',productName:'BalanceTest',audience:'both',marketCode:'IT',languageCode:'en',version:'2022-05-13',approvalStatus:'approved',extractionStatus:'extracted',scope:'certificazione; documento inglese da contestualizzare prima dell’uso'},
           {key:'privacy_policy',title:'Privacy e trattamento dei dati personali',topicKey:'legal_and_privacy',audience:'both',marketCode:'IT',languageCode:'it',version:'Versione 1.0 EU',approvalStatus:'approved',extractionStatus:'extracted',scope:'documento privacy'},
           {key:'terms',title:'Termini e condizioni generali',topicKey:'legal_and_privacy',audience:'both',marketCode:'IT',languageCode:'it',version:'2022-02',approvalStatus:'approved',extractionStatus:'extracted',scope:'termini e condizioni'},
           {key:'gmp_certificate',title:'Certificato GMP',topicKey:'quality_standards',audience:'both',marketCode:'IT',languageCode:'it',approvalStatus:'pending',extractionStatus:'unavailable',scope:'non utilizzabile finché non approvato ed estratto'}
