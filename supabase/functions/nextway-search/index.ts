@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { extractPersonName, isLikelyPersonName, isLikelyPhone } from "../_shared/prospect-data-quality.mjs";
+import { extractPersonName, extractProfessionalProfile, isLikelyPersonName, isLikelyPhone } from "../_shared/prospect-data-quality.mjs";
 
 const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -70,7 +70,7 @@ function safeProfile(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
   const profile = value as Record<string, unknown>;
   const output: Record<string, unknown> = {};
-  for (const key of ["name", "profession", "organization", "location", "identity_status", "source_domain"]) {
+  for (const key of ["name", "profession", "organization", "location", "identity_status", "source_domain", "profession_status", "headline", "current_role"]) {
     const v = cleanString(profile[key], key === "location" ? 120 : 180);
     if (v) output[key] = v;
   }
@@ -284,6 +284,16 @@ Deno.serve(async (req: Request) => {
       if (!canonicalUrl || canonicalUrl === "https://linkedin.com/in/ilaria-di-lorenzo-277082236") return [];
       const profile = safeProfile(row.profile_data);
       const sourceEvidence = safeSources({ source_evidence: row.source_evidence }, canonicalUrl);
+      const professional = extractProfessionalProfile(sourceEvidence);
+      if (professional.profession) profile.profession = professional.profession;
+      else delete profile.profession;
+      profile.profession_status = professional.profession_status;
+      if (professional.headline) profile.headline = professional.headline;
+      else delete profile.headline;
+      if (professional.current_role) profile.current_role = professional.current_role;
+      else delete profile.current_role;
+      if (professional.organization) profile.organization = professional.organization;
+      else delete profile.organization;
       const recoveredName = isLikelyPersonName(profile.name) ? String(profile.name) :
         (isLikelyPersonName(row.display_name) ? String(row.display_name) : extractPersonName(sourceEvidence));
       if (recoveredName) profile.name = recoveredName;
@@ -295,7 +305,7 @@ Deno.serve(async (req: Request) => {
         id: row.id,
         canonical_url: canonicalUrl,
         display_name: recoveredName || "Identità da verificare",
-        company_name: cleanString(row.company_name, 180),
+        company_name: professional.organization,
         profile_data: profile,
         public_contacts: publicContacts(rawContacts, canonicalUrl),
         source_evidence: safeSources({ source_evidence: row.source_evidence }, canonicalUrl),

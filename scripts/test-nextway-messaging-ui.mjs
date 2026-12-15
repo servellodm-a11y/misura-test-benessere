@@ -169,6 +169,8 @@ assert.match(pageSource, /Anteprima grafica/);
 assert.match(pageSource, /dati inventati/i);
 assert.match(pageSource, /if\(!NEXTWAY_DEMO_MODE\)/);
 assert.match(pageSource, /Recapiti pubblici · DA VERIFICARE/);
+assert.match(pageSource, /profile\.profession_status==='conflicting_fields'\?'Ruolo da verificare':'Professione da verificare'/);
+assert.match(pageSource, /Headline: '\+profile\.headline/);
 assert.match(pageSource, /const publicContacts=item\.public_contacts/);
 assert.match(pageSource, /contactGroups=\[\['Email',publicContacts\.emails\],\['Telefono',publicContacts\.phones\],\['WhatsApp',publicContacts\.whatsapp\],\['Profili social',publicContacts\.socials\]\]/);
 assert.match(pageSource, /contactLine\.textContent=String\(label\)\+': '\+value\+' · DA VERIFICARE'/);

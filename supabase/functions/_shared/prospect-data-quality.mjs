@@ -40,3 +40,78 @@ export function isLikelyPhone(value, canonicalUrl = "") {
   return true;
 }
 
+
+
+
+function normalizeEvidenceText(value) {
+  return cleanString(value, 6000)
+    .replace(/\\([*#_])/g, "$1")
+    .replace(/\r/g, "")
+    .replace(/\u00a0/g, " ");
+}
+
+function extractLabeledEvidence(text, label) {
+  const pattern = new RegExp("(?:^|\\s)(?:\\*\\*)?" + label +
+    ":\\*\\*\\s*([\\s\\S]*?)(?=\\s+\\*\\*[A-Za-z][^*]{0,40}:\\*\\*|\\s+##\\s|\\n|$)", "i");
+  const match = text.match(pattern);
+  return match ? match[1].trim().replace(/\s+/g, " ").slice(0, 180) : "";
+}
+
+function isOccupationalHeadline(value) {
+  return /\b(dietist[ae]|nutrizionist[ae]|osteopat[ae]|fisioterapist[ae]|personal trainer|medic[oa]|biolog[oa]|psicolog[oa]|insegnante|teacher|coach|consulente|trainer|farmacist[ae]|infermier[ae])\b/i.test(value);
+}
+
+function rolesAreConsistent(currentRole, headline) {
+  const normalize = (value) => value.toLocaleLowerCase("it")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+    .filter((word) => word.length > 3 && !["presso", "specializzato", "specializzata", "sportiva", "sportivo", "clinica", "clinico"].includes(word));
+  const current = normalize(currentRole);
+  const title = normalize(headline);
+  if (current.some((word) => title.includes(word))) return true;
+  const groups = [
+    ["dietista", "nutrizionista", "nutrizionale"],
+    ["personal", "trainer"],
+    ["osteopata", "fisioterapista"],
+  ];
+  return groups.some((group) => current.some((word) => group.includes(word)) &&
+    title.some((word) => group.includes(word)));
+}
+
+export function extractProfessionalProfile(sourceEvidence) {
+  const texts = Array.isArray(sourceEvidence)
+    ? sourceEvidence.slice(0, 3).flatMap((item) => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+      return [normalizeEvidenceText(item.evidence), normalizeEvidenceText(item.snippet), normalizeEvidenceText(item.title)].filter(Boolean);
+    })
+    : [];
+  const text = texts.join("\n");
+  const headline = extractLabeledEvidence(text, "Headline");
+  const currentRole = extractLabeledEvidence(text, "Current role");
+  let profession = "";
+  let professionStatus = "not_found";
+  if (currentRole && headline && isOccupationalHeadline(headline) && !rolesAreConsistent(currentRole, headline)) {
+    professionStatus = "conflicting_fields";
+  } else if (currentRole) {
+    profession = currentRole;
+    professionStatus = "source_role";
+  } else if (headline && isOccupationalHeadline(headline)) {
+    profession = headline;
+    professionStatus = "source_headline";
+  }
+
+  let organization = "";
+  const experience = text.match(/##\s*Experience\s*([\s\S]*?)(?=##\s|$)/i)?.[1] ?? "";
+  const employer = experience.match(/(?:^|\n)\s*[-*]\s*(?:\*\*)?[^*\n]+?(?:\*\*)?\s+at\s+([^\n(]+)/i)?.[1]?.trim() ?? "";
+  if (employer && !/^(?:autonomo|autonoma|libero professionista|libera professionista|freelance|self employed|independent)$/i.test(employer)) {
+    organization = employer.slice(0, 180);
+  }
+
+  return {
+    profession,
+    profession_status: professionStatus,
+    headline,
+    current_role: currentRole,
+    organization,
+  };
+}
