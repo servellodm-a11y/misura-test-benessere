@@ -247,7 +247,7 @@
       if(!profile){const message=document.createElement("p");message.className="nwm-muted";message.textContent="Profilo centrale non disponibile. Riprova il caricamento.";target.append(message);return;}
       addLine("Nome mittente",String(profile.display_name||"Non configurato"));
       addLine("Email professionale",String(profile.public_email||"").trim(),profile.public_email?("mailto:"+encodeURIComponent(profile.public_email.trim())):"");
-      const socials=[["LinkedIn",profile.linkedin_url],["Facebook",profile.facebook_url],["Instagram",profile.instagram_url]];
+      const socials=[["LinkedIn",profile.linkedin_url],["Facebook",profile.facebook_url],["Instagram",profile.instagram_url],["Sito web pubblico",profile.website_url]];
       socials.forEach(([label,value])=>{
         let href="";
         try{const parsed=new URL(String(value||""));if(parsed.protocol==="https:"&&!parsed.username&&!parsed.password)href=parsed.href;}catch{}
