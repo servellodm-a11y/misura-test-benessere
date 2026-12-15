@@ -17,5 +17,12 @@ assert.ok(page.includes("Link Calendly aggiunto alla bozza su richiesta"), "the 
 assert.ok(page.includes("Nessun invio effettuato"), "the feature must not send messages");
 assert.ok(profile.includes("https://calendly.com/mimmo_servello"), "the confirmed Calendly URL must remain the profile default");
 assert.ok(!page.includes("Calendly automaticamente"), "Calendly must not be added automatically to every Lead");
+assert.ok(page.includes("Il Lead ha chiesto informazioni o approfondimenti"), "public website must require a concrete Lead request");
+assert.ok(page.includes("websiteInterest.checked=false"), "website link must default to off");
+assert.ok(page.includes("if(meetingInterest.checked||websiteInterest.checked)"), "central profile must be loaded once for the selected links");
+assert.ok(page.includes("profile?.website_url"), "website URL must be read from the central profile");
+assert.ok(page.includes("Sito web aggiunto alla bozza su richiesta"), "website must be added to the draft only on request");
+assert.ok(page.includes("può consultare il mio sito web"), "website must be proposed as an informational resource");
+
 
 console.log("NEXTWAY Calendly interest gate: explicit confirmation, central profile lookup and draft-only behavior verified.");
