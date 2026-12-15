@@ -79,7 +79,7 @@ Deno.serve(async req => {
     if (existingError) return json({ error: "Verifica duplicati recapiti non disponibile." }, 503, origin);
     if (existing?.id) {
       const { data, error } = await client.from("nextway_contact_points").update({
-        display_value: normalized.display, source_type: "manual", source_url: sourceUrl,
+        display_value: normalized.display, source_type: "manual", ...(sourceUrl ? { source_url: sourceUrl } : {}),
         verification_status: "verified", verified_at: new Date().toISOString(), verified_by: auth.user.id,
         updated_at: new Date().toISOString()
       }).eq("id", existing.id).eq("owner_profile_id", auth.user.id).select("id").single();
