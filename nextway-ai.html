@@ -792,16 +792,37 @@ function openExistingLocalLead(lead){
 }
 function prepareCentralProspect(item,workspaceId){
  const url=safeHttpUrl(item.canonical_url);if(!url)throw new Error('Fonte non valida: trasferimento sospeso.');
- const duplicate=data.find(row=>!row.is_test&&safeHttpUrl(row.url)===url);
- if(duplicate){openExistingLocalLead(duplicate);return;}
- if(editingLeadId)cancelEdit();
- const form=el('form'),profile=item.profile_data&&typeof item.profile_data==='object'?item.profile_data:{},source=Array.isArray(item.source_evidence)?item.source_evidence[0]||{}:{};
- const name=String(item.display_name||profile.name||'').trim();if(!name)throw new Error('Nome non disponibile: completa prima la verifica manuale.');
+ const profile=item.profile_data&&typeof item.profile_data==='object'?item.profile_data:{},source=Array.isArray(item.source_evidence)?item.source_evidence[0]||{}:{};
+ const name=String(item.display_name||profile.name||'').trim();
  const evidence=String(source.evidence||source.snippet||'').trim();
+ const profession=String(profile.profession||'');
+ const company=String(item.company_name||profile.organization||'');
+ const location=String(profile.location||'');
+ const duplicate=data.find(row=>!row.is_test&&safeHttpUrl(row.url)===url);
+ if(duplicate){
+  const refreshable=!duplicate.cloud_id&&duplicate.identity_check!=='confirmed'&&duplicate.manual_review_confirmed!==true&&duplicate.status==='Da verificare'&&duplicate.category==='research_result';
+  if(refreshable){
+   const previous={name:duplicate.name,profession:duplicate.profession,company_brand:duplicate.company_brand,location:duplicate.location,evidence:duplicate.evidence,local_dirty:duplicate.local_dirty};
+   if(name&&name!=='Identità da verificare')duplicate.name=name;
+   duplicate.profession=profession;
+   duplicate.company_brand=company;
+   duplicate.location=location;
+   if(evidence)duplicate.evidence=evidence;
+   duplicate.local_dirty=true;
+   try{persist({redraw:false});}catch(error){Object.assign(duplicate,previous);throw error;}
+   openExistingLocalLead(duplicate);
+   centralProspectsFeedback.textContent='Scheda locale da verificare aggiornata con i dati correnti della memoria centrale. Identità e qualificazione restano da confermare; nessuna sincronizzazione CRM eseguita.';
+   return;
+  }
+  openExistingLocalLead(duplicate);return;
+ }
+ if(editingLeadId)cancelEdit();
+ const form=el('form');
+ if(!name||name==='Identità da verificare')throw new Error('Nominativo non disponibile con certezza: verifica la fonte prima di creare il Lead.');
  form.elements.name.value=name;
- form.elements.profession.value=String(profile.profession||'');
- form.elements.company_brand.value=String(item.company_name||profile.organization||'');
- form.elements.location.value=String(profile.location||'');
+ form.elements.profession.value=profession;
+ form.elements.company_brand.value=company;
+ form.elements.location.value=location;
  form.elements.category.value='research_result';
  form.elements.partner_type.value='';
  form.elements.commercial_audience.value='';

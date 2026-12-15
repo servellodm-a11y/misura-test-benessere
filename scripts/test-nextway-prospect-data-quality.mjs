@@ -8,6 +8,8 @@ assert.equal(isLikelyPersonName("biblioteche dove puoi"), false);
 assert.equal(isLikelyPersonName("Lavoro online come"), false);
 assert.equal(isLikelyPersonName("sempre stato in"), false);
 assert.equal(extractPersonName([{ snippet: "# Eleonora Sundas **Headline:** Dietista nutrizionista" }]), "Eleonora Sundas");
+assert.equal(extractPersonName([{ snippet: "# Eleonora Sundas Headline: Dietista Nutrizionista Current role: Dietista Nutrizionista" }]), "Eleonora Sundas",
+  "the person name must be extracted when LinkedIn places an unbolded Headline label immediately after the name");
 assert.equal(extractPersonName([{ snippet: "# biblioteche dove puoi" }]), "");
 assert.equal(isLikelyPhone("768889198"), false);
 assert.equal(isLikelyPhone("02 12345678"), true);
@@ -42,7 +44,7 @@ const profileCases = [
     evidence: "# Simona Caffi **Headline:** Osteopata **Current role:** Teacher **Seniority:** Specialist, Education ## Experience - **teacher** at Studio Tike",
     profession: "",
     status: "conflicting_fields",
-    organization: "Studio Tike",
+    organization: "",
   },
   {
     name: "Marella Santoni",
@@ -68,7 +70,18 @@ for (const item of profileCases) {
   const parsed = extractProfessionalProfile([{ evidence: item.evidence }]);
   assert.equal(parsed.profession, item.profession, item.name + " profession");
   assert.equal(parsed.profession_status, item.status, item.name + " profession status");
-  if (item.organization) assert.equal(parsed.organization, item.organization, item.name + " organization");
+  assert.equal(parsed.organization, item.organization ?? "", item.name + " organization");
 }
+const eleonoraEvidence = "# Eleonora Sundas Headline: Dietista Nutrizionista specializzata in nutrizione sportiva e clinica Current role: Dietista Nutrizionista Seniority: Specialist, Medical Location: Rome, Latium, Italy Experience: 6 years 9 months LinkedIn: 634 followers Description: Ho esperienza in ospedale presso l’Ospedale San Martino di Genova e l’Asl di Sestri Levante. Attualmente lavoro come libera professionista.";
+const eleonoraProfile = extractProfessionalProfile([{ evidence: eleonoraEvidence }]);
+assert.equal(extractPersonName([{ evidence: eleonoraEvidence }]), "Eleonora Sundas",
+  "the exact unbolded LinkedIn heading format must return the actual person name");
+assert.equal(eleonoraProfile.profession, "Dietista Nutrizionista",
+  "unbolded LinkedIn labels must be parsed without swallowing subsequent fields");
+assert.equal(eleonoraProfile.organization, "",
+  "historical hospital and health authority experience must not be assigned as the current company when the profile declares freelance work");
+const explicitCompany = extractProfessionalProfile([{ evidence: "# Matteo Mosca Headline: Personal Trainer Current role: Personal Trainer Current company: Virgin Active Italia Location: Milano" }]);
+assert.equal(explicitCompany.organization, "Virgin Active Italia",
+  "an explicit current company field must be preferred");
 assert.equal(extractProfessionalProfile([{ evidence: "Profilo senza campi professionali strutturati" }]).profession, "");
 console.log("NEXTWAY professional profile quality: PASS (30 assertions)");

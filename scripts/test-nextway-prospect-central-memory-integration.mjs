@@ -141,6 +141,19 @@ assert.ok(trustedWriterGuard >= 0 && trustedWriterGuard < rateLimit && trustedWr
   "the external search path must require a trusted writer before consuming credits");
 assert.ok(edge.indexOf("Servizio di scrittura centrale non configurato") < edge.indexOf('"nextway_consume_api_rate_limit"'),
   "paid search must be blocked before rate-limit consumption when central writes are unavailable");
+const archiveProspectsStart = edge.indexOf('if (action === "archive_prospects")');
+const archiveProspectsEnd = edge.indexOf('if (action !== "search")', archiveProspectsStart);
+const archiveProspects = edge.slice(archiveProspectsStart, archiveProspectsEnd);
+assert.ok(archiveProspectsStart >= 0 && archiveProspectsEnd > archiveProspectsStart,
+  "central archive writes must have a bounded action handler");
+assert.match(archiveProspects, /extractProfessionalProfile\(sourceEvidence\)/,
+  "central archive writes must normalize profession and organization from source evidence");
+assert.match(archiveProspects, /p_company_name: cleanString\(professional\.organization, 240\)/,
+  "central archive writes must not persist an organization guessed from historical experience");
+assert.match(archiveProspects, /profile\.organization = null/,
+  "central archive writes must clear stale organization values when the source has no current company");
+assert.match(archiveProspects, /extractPersonName\(sourceEvidence\)/,
+  "central archive writes must recover a person name from the source heading when title is a descriptive fragment");
 assert.match(edge, /nextway_has_workspace_access/,
   "the Edge Function must validate active workspace membership");
 assert.match(edge, /nextway_merge_prospect_identity/,
