@@ -1094,6 +1094,7 @@ for(const [audience,messages] of [['professional',professionalMessages],['custom
   assert.equal(messages.length,4);
   assert.equal(new Set(messages).size,4,`The four approaches must remain distinct for ${audience}.`);
   for(const message of messages)assert.ok(message.trim()&&!/undefined|\[object Object\]/i.test(message),`Invalid ${audience} message output.`);
+  for(const message of messages)assert.ok(!/ {2,}/.test(message),`Repeated spaces must be normalized in ${audience} messages.`);
 }
 assert.ok(professionalMessages.every(message=>/innovazione tecnologica|ricerca|test scientifici/i.test(message)),
   'Professional messages must highlight technological innovation, research and scientific testing.');
