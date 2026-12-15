@@ -1386,7 +1386,7 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const validPersonName=value=>{
   const candidate=clean(value).replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'');
   const tokens=candidate.split(/\s+/);
-  return tokens.length>=2&&tokens.length<=4&&tokens.every(token=>/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]*$/u.test(token))&&
+  return tokens.length>=2&&tokens.length<=4&&tokens.every(token=>/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]*$/u.test(token))&&!/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio)\b/i.test(candidate)&&
    !/^(?:una|un|lavoro|cerco|sono|profilo|esperienza|attività|servizi|consulente)$/iu.test(tokens[0])?candidate:'';
  };
  const titleHead=titleText.split(/\s+[|–—]\s+|\s+-\s+/)[0].replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
