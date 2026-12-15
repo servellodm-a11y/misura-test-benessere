@@ -397,37 +397,41 @@ function renderLeadMessageDraft(lead){
   function tailoredCore(audience,angle){
    const personFocus=profileHighlights(audience).join(' e ');
    const proposal=documentedCommercialProposal(audience);
-   const proposalText=proposal?proposal+' ':'';
+   const proposalText=proposal?' '+proposal:'';
    if(audience==='professional'){
     const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+personFocus+'. ';
+    const innovation='Sto approfondendo un approccio che unisce innovazione tecnologica, ricerca e test scientifici: strumenti di misurazione che possono offrire dati oggettivi e un punto di partenza da valutare, senza sostituire le competenze o il giudizio del professionista. ';
     const messages={
-     compare:focus+'Le scrivo perché sto approfondendo strumenti e documentazione che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. '+proposalText+'Dove potrebbe essere utile nel suo ambito?',
-     client_value:focus+'Nel rapporto con le persone che segue, può essere utile partire da obiettivi chiari e da elementi documentati, verificandoli nel tempo quando appropriato. '+proposalText+'È un tema che potrebbe interessarle?',
-     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. '+proposalText+'Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
-     curiosity:focus+'Quanto ritiene utile che ogni strumento proposto sia sostenuto da documentazione verificabile e coerente con il proprio ambito professionale? '+proposalText
+     compare:focus+innovation+'Mi interessa confrontarmi con professionisti aperti a valutare come queste innovazioni possano affiancare il loro lavoro.'+proposalText,
+     client_value:focus+'Oggi la tecnologia permette di affiancare alle osservazioni professionali misurazioni specifiche e verifiche nel tempo. La ricerca e i test possono aggiungere elementi utili alla valutazione, senza trasformarsi in diagnosi o indicazioni automatiche. '+proposalText+'Quanto ritiene interessante questo approccio nel suo ambito?',
+     collaboration:focus+'Vorrei conoscere il suo punto di vista su un possibile dialogo tra competenza professionale, innovazione tecnologica e ricerca supportata da test scientifici. L’obiettivo è offrire strumenti complementari, lasciando piena autonomia sul suo metodo. '+proposalText+'Potrebbe essere un tema di confronto?',
+     curiosity:focus+'Quanto pensa che misurazioni oggettive e verifiche nel tempo possano arricchire il lavoro del professionista, quando sono sostenute da documentazione scientifica e utilizzate nel corretto ambito?'+proposalText
     };return messages[angle]||messages.compare;
    }
    if(audience==='customer'){
     const focus=personFocus
      ?'Mi sembra di aver capito che '+(personFocus.includes(' e ')?'le interessino ':'le interessi ')+personFocus+'. '
-     :'Vorrei capire meglio quali temi le interessano. ';
-    // proposalText is shared by all audience-specific approaches.
+     :'Vorrei capire meglio quali aspetti del benessere le interessano. ';
+    const principle='Spesso si scelgono integratori seguendo mode, consigli generici o semplici supposizioni. Un approccio più consapevole parte invece da dati misurabili: capire il punto di partenza, valutare con criterio cosa può essere pertinente e verificare nel tempo come cambiano i parametri misurati. ';
+    const boundary='Un test fornisce informazioni sugli indicatori che misura: non stabilisce da solo ogni necessità dell’organismo né sostituisce il parere di un professionista sanitario. ';
     const closingQuestion=personFocus
-     ?'C’è un aspetto di questi temi che oggi le interessa approfondire in modo particolare?'
-     :'C’è un tema che oggi le interessa approfondire in modo particolare?';
+     ?'Le piacerebbe capire quali informazioni può offrire una misurazione e come si può monitorare nel tempo?'
+     :'Le interesserebbe conoscere un metodo per partire da dati misurabili, anziché da supposizioni?';
     const messages={
-     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+closingQuestion,
-     client_value:focus+'Se c’è un aspetto che desidera approfondire, posso aiutarla a valutare le informazioni disponibili con calma. '+proposalText+'C’è qualcosa in particolare che le interessa?',
-     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposalText+'Le va di raccontarmelo?',
-     curiosity:focus+'Quando valuta una proposta per il benessere, da cosa preferisce partire: da ciò che cerca o dalle informazioni disponibili?'+proposalText
+     compare:focus+principle+closingQuestion,
+     client_value:focus+'Prima di acquistare o assumere un integratore, può essere utile chiedersi su quali dati si basa la scelta. Alcuni test permettono di misurare specifici parametri, osservare il punto di partenza e ripetere la verifica nel tempo per vedere se quei valori cambiano. '+boundary+closingQuestion,
+     collaboration:focus+'Non si tratta di aggiungere integratori a caso, ma di conoscere meglio alcuni parametri, valutare le informazioni disponibili e confrontarsi con un professionista quando serve. La tecnologia può aiutare a misurare il punto di partenza e a controllare nel tempo i parametri che il test rileva. '+closingQuestion,
+     curiosity:focus+'E se, invece di scegliere un integratore sulla base di una moda o di una suggestione, potesse partire da una misurazione, conoscere il suo punto di partenza e verificare nel tempo l’andamento dei parametri rilevati? '+boundary+closingQuestion
     };return messages[angle]||messages.compare;
    }
    const focus='Ho notato '+personFocus+'. ';
+   const companyStory='Zinzino è un progetto nato nel 2005 e presente su Nasdaq First North dal 2014: una realtà internazionale che ha costruito il proprio approccio sul benessere personalizzato e sui test. ';
+   const nextwayVision='In parallelo sto costruendo NEXTWAY AI: un’architettura con AI Agent pensata per supportare ricerca e organizzazione dei contatti, qualificazione, preparazione dei messaggi e follow-up, così da ridurre il lavoro dispersivo e lasciare più tempo alle relazioni. ';
    const messages={
-    compare:focus+'Sto sviluppando un progetto nel settore del benessere e mi interessa confrontarmi con persone che hanno un percorso come il suo. '+proposalText,
-    client_value:focus+'Nel progetto distinguiamo il percorso cliente, la documentazione dei prodotti e le regole del percorso Partner. '+proposalText,
-    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. '+proposalText+'Le interesserebbe valutare il modello?',
-    curiosity:focus+'Nel valutare un progetto professionale, quanto conta poter consultare documenti ufficiali e distinguere le regole verificate dalle ipotesi? '+proposalText
+    compare:focus+companyStory+'Mi interessa confrontarmi con persone che conoscono il valore di un progetto con una storia consolidata e una visione orientata all’innovazione. '+proposalText,
+    client_value:focus+companyStory+nextwayVision+'L’idea è mettere insieme un’opportunità imprenditoriale e un metodo di lavoro più organizzato, senza affidare tutto alla ricerca manuale dei contatti. '+proposalText,
+    collaboration:focus+companyStory+nextwayVision+'Per chi sceglie di sviluppare l’attività sono previsti formazione, affiancamento e strumenti operativi; l’utilizzo di NEXTWAY AI da parte del collaboratore non comporta costi di gestione, secondo le condizioni previste. '+proposalText+'Le interesserebbe valutare come funziona il progetto?',
+    curiosity:focus+'Quanto conta per lei entrare in un progetto con una storia iniziata nel 2005, quotato su Nasdaq First North dal 2014, e poter contare su un’architettura digitale con AI Agent progettata per supportare il lavoro quotidiano? '+nextwayVision+proposalText
    };return messages[angle]||messages.compare;
   }
   function drafts(mode){
