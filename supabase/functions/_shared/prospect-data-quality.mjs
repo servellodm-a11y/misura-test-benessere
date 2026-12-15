@@ -53,7 +53,7 @@ function normalizeEvidenceText(value) {
 function extractLabeledEvidence(text, label) {
   const fields = "Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description";
   const pattern = new RegExp("(?:^|\\s)(?:\\*\\*)?" + label +
-    ":\\*\\*?\\s*([\\s\\S]*?)(?=\\s+(?:\\*\\*)?(?:" + fields + "):\\*\\*?\\s|\\s+##\\s|\\n|$)", "i");
+    ":(?:\\*\\*)?\\s*([\\s\\S]*?)(?=\\s+(?:\\*\\*)?(?:" + fields + "):(?:\\*\\*)?\\s|\\s+##\\s|\\n|$)", "i");
   const match = text.match(pattern);
   return match ? match[1].trim().replace(/\s+/g, " ").slice(0, 180) : "";
 }
