@@ -55,11 +55,49 @@ function stringArray(value: unknown, maxItems = 5, maxLength = 300): string[] {
     .filter(Boolean))].slice(0, maxItems);
 }
 
+function isLikelyPersonName(value: unknown): boolean {
+  const name = cleanString(value, 120).replace(/\s+/g, " ");
+  if (!name || name.length < 5 || name.length > 100) return false;
+  const parts = name.split(" ");
+  if (parts.length < 2 || parts.length > 4) return false;
+  if (parts.some((part) => !/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+$/.test(part))) return false;
+  const normalized = name.toLocaleLowerCase("it");
+  return !["una dietista", "biblioteche dove", "lavoro online", "sempre stato", "sono una", "come puoi"]
+    .some((fragment) => normalized.includes(fragment));
+}
+
+function extractPersonName(value: unknown): string {
+  if (!Array.isArray(value)) return "";
+  for (const item of value.slice(0, 3)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const source = item as Record<string, unknown>;
+    for (const field of ["snippet", "evidence", "title"]) {
+      const text = cleanString(source[field], 1200);
+      const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+){1,3})\s*$/m);
+      if (match && isLikelyPersonName(match[1])) return match[1];
+    }
+  }
+  return "";
+}
+
+function isLikelyPhone(value: string, canonicalUrl = ""): boolean {
+  const raw = value.trim();
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 9 || digits.length > 15) return false;
+  const slug = (() => {
+    try { return new URL(canonicalUrl).pathname.split("/").filter(Boolean).pop() ?? ""; }
+    catch { return ""; }
+  })();
+  if (slug && digits === slug.replace(/\D/g, "")) return false;
+  if (!/^(?:\+|00|0|3)/.test(raw.replace(/[ .()\-]/g, ""))) return false;
+  return true;
+}
+
 function publicContacts(prospect: Record<string, unknown>) {
   const emails = stringArray(prospect.emails, 5, 254)
     .filter((value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
   const phones = stringArray(prospect.phones, 5, 40)
-    .filter((value) => (value.match(/\d/g) ?? []).length >= 9);
+    .filter((value) => isLikelyPhone(value));
   const whatsapp = stringArray(prospect.whatsapp, 5, 500).map(safeUrl).filter(Boolean);
   const socials = stringArray(prospect.socials, 5, 500).map(safeUrl).filter(Boolean);
   return { emails, phones, whatsapp, socials };
@@ -281,15 +319,21 @@ Deno.serve(async (req: Request) => {
     const candidates = prospectRows.flatMap((row) => {
       const canonicalUrl = safeUrl(row.canonical_url);
       if (!canonicalUrl || canonicalUrl === "https://linkedin.com/in/ilaria-di-lorenzo-277082236") return [];
+      const profile = safeProfile(row.profile_data);
+      const sourceEvidence = safeSources({ source_evidence: row.source_evidence }, canonicalUrl);
+      const recoveredName = isLikelyPersonName(profile.name) ? String(profile.name) :
+        (isLikelyPersonName(row.display_name) ? String(row.display_name) : extractPersonName(sourceEvidence));
+      if (recoveredName) profile.name = recoveredName;
+      const rawContacts = row.public_contacts && typeof row.public_contacts === "object" && !Array.isArray(row.public_contacts)
+        ? row.public_contacts as Record<string, unknown>
+        : {};
       return [{
         id: row.id,
         canonical_url: canonicalUrl,
-        display_name: cleanString(row.display_name, 180),
+        display_name: recoveredName || "Identità da verificare",
         company_name: cleanString(row.company_name, 180),
-        profile_data: safeProfile(row.profile_data),
-        public_contacts: row.public_contacts && typeof row.public_contacts === "object" && !Array.isArray(row.public_contacts)
-          ? row.public_contacts
-          : { emails: [], phones: [], whatsapp: [], socials: [] },
+        profile_data: profile,
+        public_contacts: publicContacts(rawContacts),
         source_evidence: safeSources({ source_evidence: row.source_evidence }, canonicalUrl),
         target_type: cleanString(row.target_type, 40),
         partner_segment: cleanString(row.partner_segment, 60),
@@ -479,7 +523,11 @@ Deno.serve(async (req: Request) => {
         continue;
       }
       const profile = safeProfile(prospect.profile);
-      const displayName = cleanString(profile.name || prospect.title, 240) || "Prospect senza nome";
+      const sourceEvidence = safeSources(prospect, url);
+      const candidateName = isLikelyPersonName(profile.name) ? String(profile.name) :
+        (isLikelyPersonName(prospect.title) ? cleanString(prospect.title, 120) : extractPersonName(sourceEvidence));
+      if (candidateName) profile.name = candidateName;
+      const displayName = candidateName || "Identità da verificare";
       const identityKeys = stringArray(prospect.identity_keys, 19, 500);
       const normalizedKeys = [...new Set([ "url:" + url, ...identityKeys.map((key) =>
         key.normalize("NFKC").toLocaleLowerCase("it").replace(/\s+/g, " ").trim()
@@ -503,7 +551,7 @@ Deno.serve(async (req: Request) => {
         p_company_name: cleanString(profile.organization, 240),
         p_profile_data: profile,
         p_public_contacts: publicContacts(prospect),
-        p_source_evidence: safeSources(prospect, url),
+        p_source_evidence: sourceEvidence,
         p_target_type: targetType,
         p_partner_segment: partnerSegment(prospect.segment),
         p_archive_status: archiveStatus,
