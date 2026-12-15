@@ -164,6 +164,15 @@ const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.met
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
+assert.match(uiSource, /Messaggi multicanale per questo Lead/);
+assert.match(uiSource, /nwm-multichannel-contacts/);
+assert.match(uiSource, /loadMultichannelContacts\(record\)/);
+assert.match(uiSource, /verification_status==="verified"/);
+assert.match(uiSource, /data-multichannel-approve/);
+assert.match(uiSource, /Ho verificato l'autorizzazione per questo canale/);
+assert.match(uiSource, /buildMultiChannelPlans\(planner/);
+assert.match(uiSource, /Nessun messaggio è stato inviato/);
+
 assert.match(uiSource, /nwm-conversation-list/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
