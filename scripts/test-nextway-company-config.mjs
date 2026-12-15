@@ -767,7 +767,8 @@ assert.equal(buildProspectSearchQuery('networker','Italia','linkedin.com','','ot
 const laneScopes=[0,1,2,3,4].map(index=>getProspectSearchLane(index,'',true).scope);
 assert.deepEqual(laneScopes,['site:linkedin.com/in','site:instagram.com','site:facebook.com','','']);
 assert.equal(getProspectSearchLane(0,'facebook.com',true).scope,'site:facebook.com','An explicitly selected source must override the default source lane');
-assert.equal(getProspectSearchLane(4,'',true).label,'Web aperto · contesto aziendale');
+assert.equal(getProspectSearchLane(4,'',true).label,'Recapiti professionali pubblici · email, telefono e WhatsApp');
+assert.ok(searchHtml.includes('const laneQuery=i===4?q+'), 'the fifth source lane must explicitly search publicly listed contact details');
 
 
 const boundaryQueueProspect={...baseQueueProspect,commercial_fit:{...baseQueueProspect.commercial_fit,priority_score:60},source_quality:{quality_score:60,published_at:'2026-11-14T00:00:00.000Z',age_days:730}};
