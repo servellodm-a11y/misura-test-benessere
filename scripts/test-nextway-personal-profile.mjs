@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 
 const migration = readFileSync("supabase/migrations/20261214100000_nextway_personal_profile.sql", "utf8");
+const extensionMigration = readFileSync("supabase/migrations/20261218100000_nextway_public_website_profile.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const ui = readFileSync("nextway-profile.js", "utf8");
 const page = readFileSync("nextway-ai.html", "utf8");
@@ -14,6 +15,8 @@ has(migration, "enable row level security");
 has(migration, "owner_profile_id = (select auth.uid())");
 has(migration, "public.nextway_is_profile_active()");
 has(migration, "grant select, insert, update on public.nextway_personal_profile to authenticated");
+has(extensionMigration, "add column if not exists website_url text not null");
+has(extensionMigration, "https://misura-test-benessere.netlify.app/");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
 has(cloud, "async function getPersonalProfile()");
@@ -22,11 +25,13 @@ has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProf
 has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");
+has(cloud, "website_url:url('website_url')");
 
-for (const field of ["display_name", "public_email", "linkedin_url", "facebook_url", "instagram_url", "calendly_url"]) {
+for (const field of ["display_name", "public_email", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
+has(ui, "Sito web pubblico");
 has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
 has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato;");
 assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Personal profile must not collect phone or WhatsApp numbers");

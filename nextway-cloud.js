@@ -76,9 +76,9 @@ function init(){
  async function active(){const c=requireClient();const {data,error}=await c.auth.getSession();if(error)throw error;session=data.session;if(!session){clearLocalArchive();throw new Error('Accedi prima di procedere.');}if(!session.user?.email_confirmed_at&&!session.user?.confirmed_at){await c.auth.signOut();session=null;clearLocalArchive();status();throw new Error('Conferma prima l’indirizzo email.');}const {data:profile,error:profileError}=await c.from('profiles').select('active').eq('id',session.user.id).maybeSingle();if(profileError)throw new Error('Stato account non verificabile: '+profileError.message);if(!profile||profile.active!==true){clearLocalArchive();throw new Error('Account in attesa di approvazione da parte di un amministratore. Le funzioni operative restano bloccate.');}activateLocalArchive(session.user.id);return {c,s:session};}
  async function getPersonalProfile(){
   const {c,s}=await active();
-  const {data,error}=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
+  const {data,error}=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(error)throw error;
-  return data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'};
+  return data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',website_url:'',calendly_url:'https://calendly.com/mimmo_servello'};
  }
  async function savePersonalProfile(input){
   const {c,s}=await active(),value=input&&typeof input==='object'?input:{};
@@ -88,8 +88,8 @@ function init(){
   const url=(key)=>{const raw=clean(key,500);if(!raw)return '';let parsed;try{parsed=new URL(raw)}catch{throw new Error('Collegamento non valido: '+key)}if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('Usa un collegamento HTTPS pubblico per '+key+'.');return parsed.href};
   const calendly=url('calendly_url')||'https://calendly.com/mimmo_servello';
   if(!/^https:\/\/(www\.)?calendly\.com\//i.test(calendly))throw new Error('Inserisci un collegamento Calendly valido.');
-  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
-  const {data,error}=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
+  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
+  const {data,error}=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
   if(error)throw error;
   return data;
  }

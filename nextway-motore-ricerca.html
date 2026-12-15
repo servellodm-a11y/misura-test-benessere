@@ -460,7 +460,7 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
   {scope:'site:instagram.com',label:'Instagram · profili pubblici'},
   {scope:'site:facebook.com',label:'Facebook · contenuti pubblici'},
   {scope:'',label:'Web aperto · profili e siti personali'},
-  {scope:'',label:hasCompanyTerms?'Web aperto · contesto aziendale':'Web aperto · ricerca complementare'}
+  {scope:'',label:'Recapiti professionali pubblici · email, telefono e WhatsApp'}
  ];
  const lane=lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
  if(selected)return {scope:selected==='linkedin.com'?'site:linkedin.com/in':'site:'+selected,label:selected==='linkedin.com'?'LinkedIn · profili individuali':selected.replace(/\.com$/,'')+' · ricerca mirata'};
@@ -479,7 +479,8 @@ function build(){
    const lane=getProspectSearchLane(i,platform,companyTerms.length>0);
    const includeCompanyContext=i===4&&companyTerms.length>0;
    const modifier=includeCompanyContext?companyTerms[(i-4+companyTerms.length)%companyTerms.length]:[];
-   const full=buildProspectSearchQuery(q,area,platform,extra,seg,modifier,includeCompanyContext,lane.scope);
+   const laneQuery=i===4?q+' (\"email\" OR \"contatti\" OR \"telefono\" OR \"WhatsApp\" OR \"wa.me\")':q;
+   const full=buildProspectSearchQuery(laneQuery,area,platform,extra,seg,modifier,includeCompanyContext,lane.scope);
    const baseLabel=lang==='en'?((Array.isArray(englishQueries[i])?englishQueries[i][0]:null)||'Ricerca in inglese '+(i+1)):lang==='both'&&i>=3?((Array.isArray(englishQueries[i-3])?englishQueries[i-3][0]:null)||('English search '+(i-2))):(refined[i]?.[0]||base[i]?.[0]||'Ricerca');
    const label=baseLabel+' · '+lane.label+(includeCompanyContext?' · focus '+(activeCompany?.name||'azienda'):'');
    return {label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:includeCompanyContext};
@@ -666,6 +667,31 @@ async function runSearch(runAll=false){
     const verifySection=reviewSection('3. Da verificare manualmente',evidenceReview.verify.map(value=>({value})),item=>item.value,'Nessuna verifica richiesta.');
     const sourceDate=document.createElement('p');sourceDate.className='muted';sourceDate.textContent=evidenceReview.source_date_label+' · Fonte originale: '+url+'. Le informazioni documentate sono soltanto dichiarazioni/presenze nella fonte, non verità verificate.';
     profileCard.append(documentedSection,inferredSection,verifySection,sourceDate);
+    // Cross-platform verification pack: opens public search-engine queries only; no API call or provider units.
+    const crossSource=document.createElement('section');crossSource.style.cssText='margin-top:10px;padding:10px;border:1px solid #dce4ef;border-radius:9px;';
+    const crossTitle=document.createElement('strong');crossTitle.textContent='Verifica altre fonti della stessa persona';
+    const crossNote=document.createElement('p');crossNote.className='muted';crossNote.textContent='Apri le ricerche pubbliche per confrontare l’identità su più piattaforme. Non vengono estratti dati in automatico da account privati e non viene consumato alcun credito Tavily.';
+    const crossActions=document.createElement('div');crossActions.className='actions';
+    const crossName=String(profile.identity_status==='confirmed'?profile.name:(profile.name_candidate||'')).trim();
+    const crossContext=[profile.profession,profile.organization,profile.location].filter(Boolean).join(' ');
+    const crossQueries=[
+      ['LinkedIn','site:linkedin.com/in'],
+      ['Facebook','site:facebook.com'],
+      ['Instagram','site:instagram.com'],
+      ['Siti e contatti pubblici','(email OR contatti OR "chi siamo")'],
+      ['Telefono professionale','(telefono OR cellulare OR contatti)'],
+      ['WhatsApp Business','(WhatsApp OR wa.me)']
+    ];
+    if(crossName){
+      crossQueries.forEach(([label,scope])=>{
+        const link=document.createElement('a');link.className='btn alt';link.target='_blank';link.rel='noopener noreferrer';
+        link.href='https://www.google.com/search?q='+encodeURIComponent('"'+crossName+'" '+crossContext+' '+scope);
+        link.textContent='Verifica '+label;crossActions.append(link);
+      });
+    }else{
+      const noName=document.createElement('p');noName.className='muted';noName.textContent='Nominativo non sufficientemente affidabile: completa prima la verifica dell’identità.';crossActions.append(noName);
+    }
+    crossSource.append(crossTitle,crossNote,crossActions);profileCard.append(crossSource);
     const qualificationCard=document.createElement('div');qualificationCard.className='commercial-qualification';qualificationCard.style.cssText='margin:10px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px;background:#f8faff;';
     const qualificationTitle=document.createElement('strong');qualificationTitle.textContent='Qualificazione commerciale: '+qualification.status;
     const qualificationAction=document.createElement('p');qualificationAction.textContent='Azione suggerita: '+qualification.action;

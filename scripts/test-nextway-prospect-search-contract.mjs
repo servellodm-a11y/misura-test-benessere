@@ -31,6 +31,13 @@ assert.match(page, /queriesToRun\.length\*SEARCH_MAX_RESULTS/,
   'the in-progress status must communicate the maximum combined result count');
 assert.match(page, /massimo '\+SEARCH_MAX_RESULTS\+' risultati per query/,
   'the completed status must communicate the per-query result limit');
+assert.ok(page.includes('Verifica altre fonti della stessa persona'), 'cross-platform verification pack required');
+assert.ok(page.includes("['LinkedIn','site:linkedin.com/in']"), 'LinkedIn verification link required');
+assert.ok(page.includes("['Facebook','site:facebook.com']"), 'Facebook verification link required');
+assert.ok(page.includes("['Instagram','site:instagram.com']"), 'Instagram verification link required');
+assert.ok(page.includes("['WhatsApp Business','(WhatsApp OR wa.me)']"), 'WhatsApp Business public-source verification required');
+assert.ok(page.includes('email') && page.includes('telefono') && page.includes('WhatsApp'), 'public contact discovery lane required');
+assert.ok(page.includes('alcun credito Tavily'), 'manual cross-source verification must not consume Tavily units');
 assert.doesNotMatch(page, /massimo 5 risultati|un solo risultato richiesto/,
   'stale five-result and single-result status messages must not return');
 

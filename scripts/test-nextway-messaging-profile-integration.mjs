@@ -12,6 +12,7 @@ assert.ok(ui.includes("loadOwnerProfile();"), "central sender profile must load 
 assert.ok(ui.includes('href="#nextway-personal-profile"'), "communications center must link to the central profile editor");
 assert.ok(ui.includes("profile.display_name"), "sender display name must come from the central profile");
 assert.ok(ui.includes("profile.public_email"), "sender email must come from the central profile");
+assert.ok(ui.includes("profile.website_url"), "public website must be displayed from the central profile");
 assert.ok(ui.includes("profile.linkedin_url") && ui.includes("profile.facebook_url") && ui.includes("profile.instagram_url"), "social profiles must come from the central profile");
 assert.ok(ui.includes("profile.calendly_url"), "Calendly must come from the central profile");
 assert.ok(ui.includes("uso solo su interesse concreto"), "Calendly must be clearly restricted to concrete Lead interest");
