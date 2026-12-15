@@ -2,10 +2,10 @@
 set -euo pipefail
 
 PG_CONTAINER="$(docker ps -q --filter "ancestor=postgres:17" | head -n1)"
-: "\${PG_CONTAINER:?PostgreSQL service container not found}"
+: "${PG_CONTAINER:?PostgreSQL service container not found}"
 PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_ERROR_STOP=1)
 
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
 INSERT INTO auth.users(id)
 SELECT id FROM public.profiles
@@ -93,11 +93,11 @@ ON CONFLICT DO NOTHING;
 GRANT SELECT ON public.nextway_prospect_identity_archive TO authenticated, service_role;
 SQL
 
-"\${PSQL[@]}" < supabase/migrations/20261219100000_nextway_unified_contact_registry.sql
-"\${PSQL[@]}" < supabase/migrations/20261219120000_nextway_contact_registry_backfill.sql
-"\${PSQL[@]}" < supabase/migrations/20261219120000_nextway_contact_registry_backfill.sql
+"${PSQL[@]}" < supabase/migrations/20261219100000_nextway_unified_contact_registry.sql
+"${PSQL[@]}" < supabase/migrations/20261219120000_nextway_contact_registry_backfill.sql
+"${PSQL[@]}" < supabase/migrations/20261219120000_nextway_contact_registry_backfill.sql
 
-"\${PSQL[@]}" <<'SQL'
+"${PSQL[@]}" <<'SQL'
 DO $$
 DECLARE
   public_count integer;
