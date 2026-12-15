@@ -42,29 +42,29 @@ export function isLikelyPhone(value, canonicalUrl = "") {
 
 
 
+
 function normalizeEvidenceText(value) {
   return cleanString(value, 6000)
-    .replace(/\\\\([*#_])/g, "$1")
-    .replace(/\\r/g, "")
-    .replace(/\\u00a0/g, " ");
+    .replace(/\\([*#_])/g, "$1")
+    .replace(/\r/g, "")
+    .replace(/\u00a0/g, " ");
 }
 
 function extractLabeledEvidence(text, label) {
-  const escaped = label.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\\\$&");
-  const pattern = new RegExp("(?:^|\\\\s)(?:\\\\*\\\\*)?" + escaped +
-    ":\\\\*\\\\*\\\\s*([\\\\s\\\\S]*?)(?=\\\\s+\\\\*\\\\*[A-Za-z][^*]{0,40}:\\\\*\\\\*|\\\\s+##\\\\s|\\\\n|$)", "i");
+  const pattern = new RegExp("(?:^|\\s)(?:\\*\\*)?" + label +
+    ":\\*\\*\\s*([\\s\\S]*?)(?=\\s+\\*\\*[A-Za-z][^*]{0,40}:\\*\\*|\\s+##\\s|\\n|$)", "i");
   const match = text.match(pattern);
-  return match ? match[1].trim().replace(/\\s+/g, " ").slice(0, 180) : "";
+  return match ? match[1].trim().replace(/\s+/g, " ").slice(0, 180) : "";
 }
 
 function isOccupationalHeadline(value) {
-  return /\\b(dietist[ae]|nutrizionist[ae]|osteopat[ae]|fisioterapist[ae]|personal trainer|medic[oa]|biolog[oa]|psicolog[oa]|insegnante|teacher|coach|consulente|trainer|farmacist[ae]|inferm ier[ae])\\b/i.test(value);
+  return /\b(dietist[ae]|nutrizionist[ae]|osteopat[ae]|fisioterapist[ae]|personal trainer|medic[oa]|biolog[oa]|psicolog[oa]|insegnante|teacher|coach|consulente|trainer|farmacist[ae]|infermier[ae])\b/i.test(value);
 }
 
 function rolesAreConsistent(currentRole, headline) {
   const normalize = (value) => value.toLocaleLowerCase("it")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/g, "")
-    .replace(/[^a-z0-9 ]/g, " ").split(/\\s+/)
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
     .filter((word) => word.length > 3 && !["presso", "specializzato", "specializzata", "sportiva", "sportivo", "clinica", "clinico"].includes(word));
   const current = normalize(currentRole);
   const title = normalize(headline);
@@ -85,7 +85,7 @@ export function extractProfessionalProfile(sourceEvidence) {
       return [normalizeEvidenceText(item.evidence), normalizeEvidenceText(item.snippet), normalizeEvidenceText(item.title)].filter(Boolean);
     })
     : [];
-  const text = texts.join("\\n");
+  const text = texts.join("\n");
   const headline = extractLabeledEvidence(text, "Headline");
   const currentRole = extractLabeledEvidence(text, "Current role");
   let profession = "";
@@ -101,8 +101,8 @@ export function extractProfessionalProfile(sourceEvidence) {
   }
 
   let organization = "";
-  const experience = text.match(/##\\s*Experience\\s*([\\s\\S]*?)(?=##\\s|$)/i)?.[1] ?? "";
-  const employer = experience.match(/(?:^|\\n)\\s*[-*]\\s*(?:\\*\\*)?[^*\\n]+?(?:\\*\\*)?\\s+at\\s+([^\\n(]+)/i)?.[1]?.trim() ?? "";
+  const experience = text.match(/##\s*Experience\s*([\s\S]*?)(?=##\s|$)/i)?.[1] ?? "";
+  const employer = experience.match(/(?:^|\n)\s*[-*]\s*(?:\*\*)?[^*\n]+?(?:\*\*)?\s+at\s+([^\n(]+)/i)?.[1]?.trim() ?? "";
   if (employer && !/^(?:autonomo|autonoma|libero professionista|libera professionista|freelance|self employed|independent)$/i.test(employer)) {
     organization = employer.slice(0, 180);
   }
