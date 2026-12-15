@@ -414,7 +414,7 @@ function renderLeadMessageDraft(lead){
   if(channel.value==='email')message='Oggetto: '+subject+'\n\n'+message;
   if(channel.value==='sms')message=(style.opening+core+style.closing).slice(0,250);
   if(channel.value==='linkedin')message=style.opening+core+style.closing;
-  return message;
+  return message.trim();
  }
  let refreshVersion=0;
  async function refresh(){
