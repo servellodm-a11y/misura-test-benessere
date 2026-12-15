@@ -40,6 +40,45 @@ assert.equal(plan.lead_id, "30000000-0000-4000-8000-000000000001");
 assert.equal(plan.conversation_id, "40000000-0000-4000-8000-000000000001");
 assert.equal(plan.sequence_key, "ui-sequence-1");
 assert.equal(plan.provider_dispatch_enabled, false);
+
+const multiChannel = globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now,
+  actor_id: "10000000-0000-4000-8000-000000000001",
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  legal_basis: "documented_permission",
+  evidence_ref: "fixture:multi-channel-consent",
+  targets: [
+    {contact_id:"fb-contact-1",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"Messaggio Facebook personalizzato"},
+    {contact_id:"li-contact-1",contact_type:"linkedin",verification_status:"verified",approved:true,first_message:"Messaggio LinkedIn personalizzato"}
+  ]
+});
+assert.equal(multiChannel.accepted, true);
+assert.deepEqual(multiChannel.channels, ["facebook_messenger","linkedin"]);
+assert.equal(multiChannel.plans.length, 2);
+assert.notEqual(multiChannel.plans[0].jobs[0].body, multiChannel.plans[1].jobs[0].body);
+assert.equal(multiChannel.plans[0].authorization.channels[0], "facebook_messenger");
+assert.equal(multiChannel.plans[1].authorization.channels[0], "linkedin");
+assert.equal(multiChannel.plans[0].contact_id, "fb-contact-1");
+assert.equal(multiChannel.plans[1].contact_id, "li-contact-1");
+assert.equal(multiChannel.provider_dispatch_enabled, false);
+assert.equal(multiChannel.plans.every(item => item.provider_dispatch_enabled === false), true);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[{contact_id:"fb-1",contact_type:"facebook",verification_status:"unverified",approved:true,first_message:"Test"}]
+}), /multichannel_target_must_be_verified_and_individually_approved/);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[
+    {contact_id:"fb-1",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"A"},
+    {contact_id:"fb-2",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"B"}
+  ]
+}), /multichannel_duplicate_channel/);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[{contact_id:"li-1",contact_type:"linkedin",verification_status:"verified",approved:false,first_message:"Test"}]
+}), /multichannel_target_must_be_verified_and_individually_approved/);
+
 assert.deepEqual(plan.jobs.map(job => job.sequence_step), [1, 2, 3]);
 assert.deepEqual(plan.jobs.map(job => job.approval.approved_by), [
   "10000000-0000-4000-8000-000000000001",
