@@ -44,7 +44,7 @@ const profileCases = [
     evidence: "# Simona Caffi **Headline:** Osteopata **Current role:** Teacher **Seniority:** Specialist, Education ## Experience - **teacher** at Studio Tike",
     profession: "",
     status: "conflicting_fields",
-    organization: "Studio Tike",
+    organization: "",
   },
   {
     name: "Marella Santoni",
