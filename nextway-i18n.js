@@ -6,6 +6,7 @@
     "Torna al sito": "Back to website",
     "Torna all'area operativa": "Back to operations",
     "Gestione Lead": "Lead management",
+    "Seleziona il pulsante per visualizzare i Lead con priorità alta.": "Select the button to display high-priority Leads.",
     "Punteggio commerciale: somma dei cinque criteri valutati manualmente.": "Commercial score: sum of the five manually assessed criteria.",
     "Disponibile dopo la sincronizzazione del Lead con il CRM centrale": "Available after the Lead is synchronized with the central CRM.",
     "Sincronizza prima le modifiche locali": "Synchronize local changes first.",
