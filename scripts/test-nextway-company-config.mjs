@@ -1090,7 +1090,7 @@ const buildAudienceMessages=(audience,role,roleFocus,raw)=> {
 };
 const professionalMessages=buildAudienceMessages('professional','nutrizionista','nutrizione clinica','nutrizionista');
 const professionalSelectedForNetworker=buildAudienceMessages('professional','professionista del network marketing','sviluppo delle relazioni e attività commerciale','network marketing sviluppo delle relazioni attività commerciale');
-assert.ok(professionalSelectedForNetworker.every(message=>/percorso professionale/i.test(message)&&!/network marketing|vendita diretta|opportunità imprenditoriale|Nasdaq First North/i.test(message)), 'When Professional is manually selected, Partner-specific identity and commercial hooks must not leak into the professional message.');
+assert.ok(professionalSelectedForNetworker.every(message=>/percorso professionale/i.test(message)&&!/network marketing|vendita diretta|opportunità imprenditoriale|Nasdaq First North|sviluppo delle relazioni e attività commerciale/i.test(message)), 'When Professional is manually selected, Partner-specific identity and commercial hooks must not leak into the professional message.');
 const customerMessages=buildAudienceMessages('customer','cliente','alimentazione e attività fisica','alimentazione attività fisica');
 const partnerMessages=buildAudienceMessages('partner','networker','network marketing e sviluppo team','network marketing team');
 for(const [audience,messages] of [['professional',professionalMessages],['customer',customerMessages],['partner',partnerMessages]]){
@@ -1103,8 +1103,8 @@ assert.ok(professionalMessages.every(message=>/innovazione tecnologica|ricerca|t
   'Professional messages must highlight technological innovation, research and scientific testing.');
 assert.ok(customerMessages.every(message=>/integrator|misurazion|parametri|punto di partenza/i.test(message)),
   'Customer messages must explain moving away from random supplementation and toward measurable starting points.');
-assert.ok(customerMessages.some(message=>/non stabilisce da solo ogni necessità dell’organismo|non sostituisce il parere di un professionista sanitario/i.test(message)),
-  'Customer messaging must retain the limitation that a test does not determine every individual need.');
+assert.ok(customerMessages.every(message=>/non stabilisce da solo ogni necessità dell’organismo|non sostituisce il parere di un professionista sanitario/i.test(message)),
+  'Every customer approach must retain the limitation that a test does not determine every individual need.');
 assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message)),
   'Partner messages must communicate the documented project history and company listing venue accurately.');
 assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every(message=>!/\bZinzino\b/i.test(message)),
