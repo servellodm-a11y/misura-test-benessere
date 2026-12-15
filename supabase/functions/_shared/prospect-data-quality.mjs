@@ -20,7 +20,7 @@ export function extractPersonName(value) {
     const source = item;
     for (const field of ["snippet", "evidence", "title"]) {
       const text = cleanString(source[field], 1200);
-      const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+){1,3})\s*$/m);
+      const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+){1,3})(?=\s*(?:\*\*|$))/m);
       if (match && isLikelyPersonName(match[1])) return match[1];
     }
   }
