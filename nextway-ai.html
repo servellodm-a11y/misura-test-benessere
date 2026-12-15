@@ -316,72 +316,67 @@ function renderLeadMessageDraft(lead){
   email:{opening:greeting,closing:'\n\nLa ringrazio per l’attenzione.',max:0},
   sms:{opening:'Buongiorno'+(name?' '+name:'')+', ',closing:'',max:250}
  };
- function professionalCore(angle){
-  const evidenceText=raw;
-  const details=[];
-  if(/dietist|nutrizionist/i.test(role)){
-   const clinical=/nutrizione clinica|dietologia|nutrizione nel patologico/i.test(evidenceText);
-   const sport=/nutrizione sportiva|alimentazione sportiva|sport amatorial|sport agonist/i.test(evidenceText);
-   if(clinical&&sport)details.push('il suo lavoro tra nutrizione clinica e sportiva');
-   else if(clinical)details.push('il suo approfondimento nella nutrizione clinica');
-   else if(sport)details.push('il suo interesse per la nutrizione sportiva');
-   else details.push('il suo lavoro nell’ambito della nutrizione');
-   if(/libera professionista|libero professionista/i.test(evidenceText))details.push('il percorso svolto anche come libera professionista');
-  }else if(/fisioterap/i.test(role)){
-   if(/sportiv|atlet|performance/i.test(evidenceText))details.push('la sua esperienza nell’ambito sportivo');
-   if(/riabilitazion|recupero funzionale/i.test(evidenceText))details.push('il lavoro sul recupero funzionale');
-  }else if(/osteopat/i.test(role)){
-   if(/sportiv|atlet/i.test(evidenceText))details.push('l’attenzione rivolta anche al mondo dello sport');
-   if(/postur/i.test(evidenceText))details.push('il lavoro sulla postura');
-  }else if(/personal trainer|fitness trainer|professionista fitness/i.test(role)){
-   if(/preparazione atletica|sport agonist/i.test(evidenceText))details.push('la preparazione atletica');
-   if(/personal training|allenamento individual/i.test(evidenceText))details.push('il lavoro di allenamento personalizzato');
-  }else if(/farmacist/i.test(role)){
-   if(/consulenza|educazione alla salute|benessere/i.test(evidenceText))details.push('l’attività di consulenza e informazione');
+ function profileHighlights(audience){
+   const evidenceText=raw,details=[];
+   const add=(pattern,label)=>{if(pattern.test(evidenceText)&&!details.includes(label))details.push(label)};
+   if(audience==='professional'){
+    if(/dietist|nutrizionist/i.test(role)){
+     const clinical=/nutrizione clinica|dietologia|nutrizione nel patologico/i.test(evidenceText),sport=/nutrizione sportiva|alimentazione sportiva|sport amatorial|sport agonist/i.test(evidenceText);
+     if(clinical&&sport)details.push('il suo lavoro tra nutrizione clinica e sportiva');else if(clinical)details.push('il suo approfondimento nella nutrizione clinica');else if(sport)details.push('il suo interesse per la nutrizione sportiva');else add(/nutrizion|diet/i,'il suo lavoro nell’ambito della nutrizione');
+     add(/libera professionista|libero professionista/i,'il percorso svolto anche come libera professionista');
+    }else if(/fisioterap/i.test(role)){add(/sportiv|atlet|performance/i,'la sua esperienza nell’ambito sportivo');add(/riabilitazion|recupero funzionale/i,'il lavoro sul recupero funzionale');}
+    else if(/osteopat/i.test(role)){add(/sportiv|atlet/i,'l’attenzione rivolta anche al mondo dello sport');add(/postur/i,'il lavoro sulla postura');}
+    else if(/personal trainer|fitness trainer|professionista fitness/i.test(role)){add(/preparazione atletica|sport agonist/i,'la preparazione atletica');add(/personal training|allenamento individual/i,'il lavoro di allenamento personalizzato');}
+    else if(/farmacist/i.test(role))add(/consulenza|educazione alla salute|benessere/i,'l’attività di consulenza e informazione');
+    if(!details.length)details.push(roleFocus);
+   }else if(audience==='customer'){
+    add(/nutrizion|alimentazion|dieta/i,'l’interesse per l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attenzione per l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'l’interesse per il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr|test/i,'l’attenzione verso misurazioni e dati');add(/sonno|riposo|recupero/i,'l’interesse per il recupero e il riposo');
+    if(!details.length)details.push('gli interessi che emergono dalle informazioni condivise');
+   }else{
+    add(/network marketing|networker|vendita diretta|direct selling/i,'la sua conoscenza del network marketing e della vendita diretta');add(/team|gruppo|leader|coordinamento|formazione/i,'l’esperienza nella gestione e nello sviluppo delle persone');add(/imprenditor|founder|titolare|azienda|business/i,'il suo percorso imprenditoriale');add(/commercial|vendit|consulenz|clienti/i,'l’esperienza nelle relazioni commerciali');
+    if(/new_networker|alle prime armi|prima esperienza/i.test(partnerType+' '+evidenceText))details.push('l’interesse ad apprendere e costruire un’attività');
+    if(!details.length)details.push(roleFocus);
+   }
+   return details.slice(0,2);
   }
-  if(!details.length)details.push(roleFocus);
-  const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+details.join(' e ')+'. ';
-  const messages={
-   compare:focus+'Le scrivo perché sto approfondendo strumenti di misurazione e monitoraggio del benessere che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. Mi interesserebbe conoscere il suo punto di vista: secondo lei, in quale modo strumenti di questo tipo potrebbero trovare spazio nel suo ambito? Le andrebbe uno scambio di idee?',
-   client_value:focus+'Nel rapporto con le persone che segue, può essere utile affiancare agli obiettivi del percorso anche elementi osservabili nel tempo. Sto approfondendo un sistema di misurazione del benessere pensato come supporto, non come sostituto del lavoro professionale. Le sembra un tema che potrebbe meritare un approfondimento nel suo settore?',
-   collaboration:focus+'Sto conoscendo professionisti con cui valutare, senza forzature, possibili integrazioni tra il loro lavoro e strumenti di misurazione e monitoraggio del benessere. L’idea è rispettare pienamente il metodo e il ruolo di ciascuno. Dal suo punto di vista potrebbe esserci spazio per un confronto concreto?',
-   curiosity:focus+'Mi piacerebbe conoscere la sua opinione su un aspetto: quanto ritiene utile poter osservare nel tempo, accanto agli obiettivi del percorso, anche alcuni parametri di benessere? Sto approfondendo strumenti che possono offrire elementi aggiuntivi di osservazione, sempre nel rispetto delle competenze professionali. È un tema che trova interessante?'
-  };
-  return messages[angle]||messages.compare;
- }
- function drafts(mode){
-  const professional=mode==='professional',partner=mode==='partner';
-  let core='',subject='';
-  if(partner){
-   const experienced=['networkers','ex_networkers'].includes(partnerType);
-   core=(experienced?'Le scrivo perché mi interessa confrontarmi con chi conosce già il network marketing. ':'Sto sviluppando un progetto professionale nel settore del benessere. ')+(role?('Ho notato il suo percorso come '+role+'. '):'')+'Il progetto prevede formazione, affiancamento e strumenti digitali, incluso un Agente AI a supporto dell’organizzazione della ricerca contatti, delle comunicazioni e dei follow-up. Gli strumenti aiutano il lavoro, non lo sostituiscono. Le interesserebbe conoscere il modello e valutarlo con calma?';
-   subject='Un confronto su un progetto nel benessere';
-  }else if(professional){
-   core=professionalCore(professionalAngle.value);
-   subject=({
-    compare:'Un confronto tra professionisti su misurazione e benessere',
-    client_value:'Un possibile supporto al percorso dei suoi clienti',
-    collaboration:'Una possibile integrazione per la sua attività',
-    curiosity:'Una domanda sul suo approccio professionale'
-   })[professionalAngle.value]||'Un confronto professionale';
-  }else{
-   core='Mi occupo di un approccio al benessere che parte dalla misurazione e dal riscontro nel tempo. L’idea è affiancare alle sensazioni alcuni dati osservabili, senza promesse o soluzioni standard. Le farebbe piacere conoscerlo?';
-   subject='Un approccio al benessere basato sulla misurazione';
+  function tailoredCore(audience,angle){
+   const personFocus=profileHighlights(audience).join(' e ');
+   if(audience==='professional'){
+    const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+personFocus+'. ';
+    const messages={
+     compare:focus+'Le scrivo perché sto approfondendo strumenti di misurazione e monitoraggio del benessere che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. Dove potrebbero essere utili nel suo ambito?',
+     client_value:focus+'Nel rapporto con le persone che segue, può essere utile affiancare agli obiettivi del percorso elementi osservabili nel tempo. L’approccio parte dai bisogni e prevede una verifica successiva dei dati disponibili, anche a 120 giorni. È un tema che potrebbe interessarle?',
+     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
+     curiosity:focus+'Quanto ritiene utile partire dai bisogni reali della persona e verificare nel tempo, attraverso dati confrontabili, l’andamento del percorso?'
+    };return messages[angle]||messages.compare;
+   }
+   if(audience==='customer'){
+    const focus='Ho notato '+personFocus+'. ';
+    const messages={
+     compare:focus+'Vorrei presentarle un approccio al benessere che non parte da una proposta uguale per tutti: prima si chiariscono i bisogni, poi si valutano prodotti e strumenti pertinenti e infine si osservano i dati nel tempo. Le andrebbe di capire come funziona?',
+     client_value:focus+'Il punto non è aggiungere un prodotto qualsiasi, ma capire se esiste una soluzione coerente con ciò che cerca. Il percorso prevede una situazione iniziale e una verifica successiva, anche a 120 giorni, confrontando i dati effettivamente disponibili, senza promesse di risultato. Le interessa approfondire?',
+     collaboration:focus+'Mi farebbe piacere capire quali aspetti del benessere considera davvero importanti, prima ancora di parlare di soluzioni. Se emergerà una corrispondenza, potrò mostrarle gli strumenti e i prodotti pertinenti e come verificarne nel tempo l’utilità.',
+     curiosity:focus+'Quando valuta una proposta per il benessere, preferisce affidarsi alle impressioni oppure avere anche dati iniziali e una verifica successiva per capire cosa è cambiato?'
+    };return messages[angle]||messages.compare;
+   }
+   const focus='Ho notato '+personFocus+'. ';
+   const messages={
+    compare:focus+'Sto sviluppando un progetto nel settore del benessere e mi interessa confrontarmi con persone che hanno un percorso come il suo. L’approccio parte dall’ascolto dei bisogni, propone soluzioni coerenti e verifica nel tempo i dati disponibili, invece di basarsi soltanto su promesse.',
+    client_value:focus+'Nel progetto uniamo prodotti e strumenti per il benessere a un metodo misurabile: si parte dalla situazione iniziale e si programma una verifica a 120 giorni, confrontando i dati raccolti. La proposta viene valutata sui fatti, non su risultati garantiti.',
+    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. L’obiettivo è ridurre il lavoro dispersivo e concentrarsi sulle relazioni e sulle attività di valore. Le interesserebbe valutare il modello?',
+    curiosity:focus+'Nel valutare un progetto professionale, quanto conta per lei poter partire dai bisogni reali delle persone, proporre una soluzione pertinente e poi verificarne l’andamento con dati concreti? È il metodo che stiamo costruendo.'
+   };return messages[angle]||messages.compare;
   }
-  const style=channelStyle[channel.value]||channelStyle.whatsapp;
+  function drafts(mode){
+   const professional=mode==='professional',partner=mode==='partner',customer=mode==='customer';
+   const audience=customer?'customer':professional?'professional':'partner';
+   const core=tailoredCore(audience,professionalAngle.value);
+   const subject=customer?'Un approccio al benessere basato su bisogni e dati':professional?'Un confronto professionale su misurazione e benessere':'Un progetto professionale con metodo e strumenti';
+    const style=channelStyle[channel.value]||channelStyle.whatsapp;
   let message=style.opening+core+style.closing;
   if(channel.value==='email')message='Oggetto: '+subject+'\n\n'+message;
-  if(channel.value==='sms'){
-   if(professional)message=style.opening+({
-    compare:'mi piacerebbe un breve confronto su misurazione e benessere nel suo ambito professionale.',
-    client_value:'sto approfondendo strumenti di misurazione utili a osservare i percorsi dei clienti nel tempo.',
-    collaboration:'valuto collaborazioni su strumenti di misurazione del benessere, nel rispetto del ruolo professionale.',
-    curiosity:'nel suo lavoro, come verifica nel tempo i cambiamenti percepiti dai clienti?'
-   })[professionalAngle.value];
-   else message=style.opening+(partner?'sto sviluppando un progetto nel benessere con formazione, affiancamento e strumenti digitali. Le interessa saperne di più?':'sto approfondendo un approccio al benessere basato anche sulla misurazione. Le interessa conoscerlo?');
-   message=message.slice(0,250);
-  }
-  if(channel.value==='linkedin'&&professional)message=style.opening+core+style.closing;
+  if(channel.value==='sms')message=(style.opening+core+style.closing).slice(0,250);
+  if(channel.value==='linkedin')message=style.opening+core+style.closing;
   return message;
  }
  let refreshVersion=0;
