@@ -366,8 +366,7 @@ function renderLeadMessageDraft(lead){
    if(audience==='professional'){
     if(balanceTestInterest&&available('balance_test'))return 'La Knowledge Base contiene la scheda italiana ufficiale di BalanceTest: possiamo valutarne la documentazione come possibile strumento complementare, lasciando a lei ogni valutazione professionale.';
     if(omegaInterest&&available('balance_oil_plus'))return 'È presente la scheda italiana ufficiale di BalanceOil+: se pertinente al suo ambito, posso condividerla per un esame autonomo, senza sovrappormi alle sue competenze.';
-    if(available('balance_test')&&available('balance_oil_plus'))return 'La documentazione italiana disponibile comprende le schede ufficiali BalanceTest e BalanceOil+: le prenderei in considerazione soltanto se coerenti con il suo ambito e con le esigenze espresse dalle persone che segue.';
-    return 'La proposta va definita solo dopo aver verificato la pertinenza rispetto al suo ambito e mantenendo piena autonomia professionale.';
+    return 'La proposta va definita solo dopo aver verificato la pertinenza rispetto al suo ambito e mantenendo piena autonomia professionale. Non le indicherei un prodotto senza un interesse specifico o una ragione documentata.';
    }
    if(available('partner_program')&&available('compensation_plan'))return 'Nel workspace sono disponibili la documentazione del percorso Partner e il Piano Compensi europeo 2025, confermato per il mercato italiano. Le regole sono consultabili, ma i calcoli automatici restano disabilitati: nessuna promessa di guadagno o simulazione non verificata.';
    if(available('partner_program'))return 'È disponibile la documentazione del percorso Partner; possiamo esaminare requisiti e kit sulla fonte ufficiale, senza anticipare prezzi o condizioni non aggiornati.';
