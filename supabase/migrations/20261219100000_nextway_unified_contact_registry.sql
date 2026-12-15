@@ -58,7 +58,8 @@ $$;
 
 alter table public.nextway_contact_points enable row level security;
 revoke all on public.nextway_contact_points from public, anon;
-grant select, insert, update, delete on public.nextway_contact_points to authenticated;
+grant select, insert, delete on public.nextway_contact_points to authenticated;
+grant update (display_value, source_type, source_url, verification_status, verified_at, verified_by, updated_at) on public.nextway_contact_points to authenticated;
 grant all on public.nextway_contact_points to service_role;
 
 drop policy if exists nextway_contact_points_owner_select on public.nextway_contact_points;
@@ -110,9 +111,11 @@ create policy nextway_contact_points_owner_update on public.nextway_contact_poin
   )
   with check (
     owner_profile_id = auth.uid()
+    and verified_by = auth.uid()
     and exists (
       select 1 from public.nextway_leads l
       where l.id = lead_id and l.owner_profile_id = auth.uid()
+        and l.workspace_id is not distinct from nextway_contact_points.workspace_id
     )
   );
 
