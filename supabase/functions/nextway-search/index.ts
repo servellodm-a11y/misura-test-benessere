@@ -513,6 +513,16 @@ Deno.serve(async (req: Request) => {
         failures.push({ index, reason: "central_archive_write_failed" });
         continue;
       }
+      const { error: contactSyncError } = await trustedWriter.rpc("nextway_sync_prospect_contact_points", {
+        p_actor_id: userData.user.id,
+        p_workspace_id: workspaceId,
+        p_identity_id: data,
+      });
+      if (contactSyncError) {
+        console.error("NEXTWAY unified contact sync failed:", contactSyncError.code ?? "unknown");
+        failures.push({ index, reason: "central_contact_sync_failed" });
+        continue;
+      }
       archived.push(data);
     }
     return json({
