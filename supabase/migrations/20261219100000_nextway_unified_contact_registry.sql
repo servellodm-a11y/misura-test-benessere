@@ -365,7 +365,7 @@ alter function public.nextway_link_acquired_contact_points() owner to postgres;
 revoke all on function public.nextway_link_acquired_contact_points() from public, anon, authenticated;
 drop trigger if exists nextway_link_acquired_contact_points on public.nextway_prospect_identity_archive;
 create trigger nextway_link_acquired_contact_points
-  after insert or update of archive_status on public.nextway_prospect_identity_archive
+  after insert or update on public.nextway_prospect_identity_archive
   for each row execute function public.nextway_link_acquired_contact_points();
 
 comment on table public.nextway_contact_points is
