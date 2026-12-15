@@ -1397,7 +1397,7 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  }
  if(!name){
   const named=pageText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/iu)||
-   snippetText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/u);
+   snippetText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/iu);
   if(named){name=validPersonName(named[1]);if(name)nameSource='Dichiarazione testuale nella fonte';}
  }
  const field=(label,text)=>{
