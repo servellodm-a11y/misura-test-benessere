@@ -1043,3 +1043,69 @@ assert.equal(
 assert.ok(archiveHtml.includes("const audience=resolveMessageAudience(mode,lead,raw,sourceContext)"),'Every generated draft must use the resolved commercial audience.');
 assert.ok(archiveHtml.includes('Percorso Partner selezionato automaticamente'),'The UI must explain automatic Partner-path classification.');
 assert.ok(archiveHtml.includes("const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner'"),'Explicit Partner profile types must take priority over a broad wellness-professional CRM category.');
+
+
+// Commercial positioning regression: distinct evidence-led hooks for each audience.
+const messageRange=(startMarker,endMarker)=>{
+  const start=archiveHtml.indexOf(startMarker);
+  const end=archiveHtml.indexOf(endMarker,start);
+  assert.ok(start>=0&&end>start,`Message generator section missing: ${startMarker}`);
+  return archiveHtml.slice(start,end);
+};
+const messageResolverSource=messageRange('function resolveMessageAudience(','\nfunction renderLeadMessageDraft(');
+const highlightsSource=messageRange(' function profileHighlights(','  function documentedCommercialProposal(');
+const proposalSource=messageRange('  function documentedCommercialProposal(','  function tailoredCore(');
+const coreSource=messageRange('  function tailoredCore(','  function drafts(mode){');
+const messageSandbox={
+  visibleLeadNotes:lead=>String(lead?.notes||''),
+  window:{NEXTWAY_COMPANY_CONFIG:{active:{knowledgeBase:{documents:[
+    {key:'balance_test',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
+    {key:'balance_oil_plus',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
+    {key:'customer_rewards',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
+    {key:'partner_program',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
+    {key:'compensation_plan',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'EU'}
+  ]}}}}
+};
+vm.runInNewContext(
+  messageResolverSource+highlightsSource+proposalSource+coreSource+
+  ';this.tailoredCore=tailoredCore;',
+  messageSandbox
+);
+const messageOutputs=(audience,role,roleFocus,raw)=>['compare','client_value','collaboration','curiosity'].map(angle=>
+  messageSandbox.tailoredCore.call(
+    {raw,role,roleFocus,partnerType:''},
+    audience,angle
+  )
+);
+// The generator functions close over renderLeadMessageDraft locals, so evaluate
+// the same function sections with a controlled lexical environment.
+const makeMessageGenerator=new Function('raw','role','roleFocus','partnerType','window','visibleLeadNotes',
+  messageResolverSource+highlightsSource+proposalSource+coreSource+
+  ';return tailoredCore;'
+);
+const buildAudienceMessages=(audience,role,roleFocus,raw)=> {
+  const tailored=makeMessageGenerator(raw,role,roleFocus,'',messageSandbox.window,messageSandbox.visibleLeadNotes);
+  return ['compare','client_value','collaboration','curiosity'].map(angle=>tailored(audience,angle));
+};
+const professionalMessages=buildAudienceMessages('professional','nutrizionista','nutrizione clinica','nutrizionista');
+const customerMessages=buildAudienceMessages('customer','cliente','alimentazione e attività fisica','alimentazione attività fisica');
+const partnerMessages=buildAudienceMessages('partner','networker','network marketing e sviluppo team','network marketing team');
+for(const [audience,messages] of [['professional',professionalMessages],['customer',customerMessages],['partner',partnerMessages]]){
+  assert.equal(messages.length,4);
+  assert.equal(new Set(messages).size,4,`The four approaches must remain distinct for ${audience}.`);
+  for(const message of messages)assert.ok(message.trim()&&!/undefined|\[object Object\]/i.test(message),`Invalid ${audience} message output.`);
+}
+assert.ok(professionalMessages.every(message=>/innovazione tecnologica|ricerca|test scientifici/i.test(message)),
+  'Professional messages must highlight technological innovation, research and scientific testing.');
+assert.ok(customerMessages.every(message=>/integrator|misurazion|parametri|punto di partenza/i.test(message)),
+  'Customer messages must explain moving away from random supplementation and toward measurable starting points.');
+assert.ok(customerMessages.some(message=>/non stabilisce da solo ogni necessità dell’organismo|non sostituisce il parere di un professionista sanitario/i.test(message)),
+  'Customer messaging must retain the limitation that a test does not determine every individual need.');
+assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message)),
+  'Partner messages must communicate the documented company history and listing venue accurately.');
+assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
+  'Partner messages must communicate the NEXTWAY AI Agent architecture.');
+assert.ok(partnerMessages.every(message=>/sto costruendo NEXTWAY AI/i.test(message)),
+  'NEXTWAY AI must be described as being built, not falsely presented as a fully deployed service.');
+assert.ok(![...professionalMessages,...customerMessages,...partnerMessages].some(message=>/azienda senza concorrenza|nessuna concorrenza/i.test(message)),
+  'Commercial copy must not make an unsubstantiated no-competition claim.');
