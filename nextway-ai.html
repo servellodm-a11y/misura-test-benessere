@@ -374,13 +374,13 @@ function renderLeadMessageDraft(lead){
   function tailoredCore(audience,angle){
    const personFocus=profileHighlights(audience).join(' e ');
    const proposal=documentedCommercialProposal(audience);
-   const proposalText=proposal?' '+proposal:'';
+   const proposalText=proposal?proposal+' ':'';
    if(audience==='professional'){
     const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+personFocus+'. ';
     const messages={
-     compare:focus+'Le scrivo perché sto approfondendo strumenti e documentazione che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. '+proposalText+' Dove potrebbe essere utile nel suo ambito?',
-     client_value:focus+'Nel rapporto con le persone che segue, può essere utile partire da obiettivi chiari e da elementi documentati, verificandoli nel tempo quando appropriato. '+proposalText+' È un tema che potrebbe interessarle?',
-     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. '+proposalText+' Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
+     compare:focus+'Le scrivo perché sto approfondendo strumenti e documentazione che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. '+proposalText+'Dove potrebbe essere utile nel suo ambito?',
+     client_value:focus+'Nel rapporto con le persone che segue, può essere utile partire da obiettivi chiari e da elementi documentati, verificandoli nel tempo quando appropriato. '+proposalText+'È un tema che potrebbe interessarle?',
+     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. '+proposalText+'Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
      curiosity:focus+'Quanto ritiene utile che ogni strumento proposto sia sostenuto da documentazione verificabile e coerente con il proprio ambito professionale? '+proposalText
     };return messages[angle]||messages.compare;
    }
@@ -390,9 +390,9 @@ function renderLeadMessageDraft(lead){
      :'Vorrei capire meglio quali temi le interessano. ';
     // proposalText is shared by all audience-specific approaches.
     const messages={
-     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+' Le andrebbe di raccontarmelo?',
-     client_value:focus+'Se c’è un aspetto che desidera approfondire, posso aiutarla a valutare le informazioni disponibili con calma. '+proposalText+' C’è qualcosa in particolare che le interessa?',
-     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposalText+' Le va di raccontarmelo?',
+     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+'Le andrebbe di raccontarmelo?',
+     client_value:focus+'Se c’è un aspetto che desidera approfondire, posso aiutarla a valutare le informazioni disponibili con calma. '+proposalText+'C’è qualcosa in particolare che le interessa?',
+     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposalText+'Le va di raccontarmelo?',
      curiosity:focus+'Quando valuta una proposta per il benessere, da cosa preferisce partire: da ciò che cerca o dalle informazioni disponibili?'+proposalText
     };return messages[angle]||messages.compare;
    }
@@ -400,7 +400,7 @@ function renderLeadMessageDraft(lead){
    const messages={
     compare:focus+'Sto sviluppando un progetto nel settore del benessere e mi interessa confrontarmi con persone che hanno un percorso come il suo. '+proposalText,
     client_value:focus+'Nel progetto distinguiamo il percorso cliente, la documentazione dei prodotti e le regole del percorso Partner. '+proposalText,
-    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. '+proposalText+' Le interesserebbe valutare il modello?',
+    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. '+proposalText+'Le interesserebbe valutare il modello?',
     curiosity:focus+'Nel valutare un progetto professionale, quanto conta poter consultare documenti ufficiali e distinguere le regole verificate dalle ipotesi? '+proposalText
    };return messages[angle]||messages.compare;
   }
