@@ -500,18 +500,18 @@ Deno.serve(async (req: Request) => {
       const sourceEvidence = safeSources(prospect, url);
       const professional = extractProfessionalProfile(sourceEvidence);
       if (professional.profession) profile.profession = professional.profession;
-      else delete profile.profession;
+      else profile.profession = null;
       profile.profession_status = professional.profession_status;
       if (professional.headline) profile.headline = professional.headline;
-      else delete profile.headline;
+      else profile.headline = null;
       if (professional.current_role) profile.current_role = professional.current_role;
-      else delete profile.current_role;
+      else profile.current_role = null;
       if (professional.organization) profile.organization = professional.organization;
-      else delete profile.organization;
+      else profile.organization = null;
       const candidateName = isLikelyPersonName(profile.name) ? String(profile.name) :
         (isLikelyPersonName(prospect.title) ? cleanString(prospect.title, 120) : extractPersonName(sourceEvidence));
       if (candidateName) profile.name = candidateName;
-      else delete profile.name;
+      else profile.name = null;
       const displayName = candidateName || "Identità da verificare";
       const identityKeys = stringArray(prospect.identity_keys, 19, 500);
       const normalizedKeys = [...new Set([ "url:" + url, ...identityKeys.map((key) =>
