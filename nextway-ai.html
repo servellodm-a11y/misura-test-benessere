@@ -347,32 +347,59 @@ function renderLeadMessageDraft(lead){
    }
    return details.slice(0,2);
   }
+  function documentedCommercialProposal(audience){
+   const config=window.NEXTWAY_COMPANY_CONFIG?.active||{};
+   const knowledge=config.knowledgeBase||{};
+   const documents=Array.isArray(knowledge.documents)?knowledge.documents:[];
+   const available=key=>documents.some(doc=>doc.key===key&&doc.approvalStatus==='approved'&&doc.extractionStatus==='extracted'&&doc.languageCode==='it'&&(doc.marketCode==='IT'||(key.startsWith('compensation')&&doc.marketCode==='EU')));
+   const evidence=raw.toLowerCase();
+   const balanceTestInterest=/balancetest|test degli acidi grassi|test acidi grassi|profilo degli acidi grassi/.test(evidence);
+   const omegaInterest=/balanceoil|omega[\s-]*3|acidi grassi omega/.test(evidence);
+   const rewardsInterest=/zinocash|zinzino4free|programma premi|premi cliente|programma cliente/.test(evidence);
+   if(audience==='customer'){
+    if(balanceTestInterest&&available('balance_test'))return 'Nel workspace è disponibile la scheda ufficiale italiana di BalanceTest. Se è un tema che le interessa, posso condividerla per illustrarle ciò che è documentato, senza interpretare risultati personali.';
+    if(omegaInterest&&available('balance_oil_plus'))return 'È disponibile la scheda ufficiale italiana di BalanceOil+: posso condividerla, così può valutare direttamente le informazioni sul prodotto. Prezzo e disponibilità vanno verificati sulla scheda e al checkout.';
+    if(rewardsInterest&&available('customer_rewards'))return 'È disponibile la documentazione del programma premi clienti; prima di indicare vantaggi o requisiti specifici, verifichiamo le condizioni aggiornate.';
+    if(available('customer_catalog'))return 'Preferisco partire da ciò che cerca: il catalogo presente è un indice orientativo e la scheda del singolo prodotto va verificata prima di formulare una proposta.';
+    return 'Prima di indicare un prodotto, vorrei capire quale aspetto le interessa davvero.';
+   }
+   if(audience==='professional'){
+    if(balanceTestInterest&&available('balance_test'))return 'La Knowledge Base contiene la scheda italiana ufficiale di BalanceTest: possiamo valutarne la documentazione come possibile strumento complementare, lasciando a lei ogni valutazione professionale.';
+    if(omegaInterest&&available('balance_oil_plus'))return 'È presente la scheda italiana ufficiale di BalanceOil+: se pertinente al suo ambito, posso condividerla per un esame autonomo, senza sovrappormi alle sue competenze.';
+    if(available('balance_test')&&available('balance_oil_plus'))return 'La documentazione italiana disponibile comprende le schede ufficiali BalanceTest e BalanceOil+: le prenderei in considerazione soltanto se coerenti con il suo ambito e con le esigenze espresse dalle persone che segue.';
+    return 'La proposta va definita solo dopo aver verificato la pertinenza rispetto al suo ambito e mantenendo piena autonomia professionale.';
+   }
+   if(available('partner_program')&&available('compensation_plan'))return 'Nel workspace sono disponibili la documentazione del percorso Partner e il Piano Compensi europeo 2025, confermato per il mercato italiano. Le regole sono consultabili, ma i calcoli automatici restano disabilitati: nessuna promessa di guadagno o simulazione non verificata.';
+   if(available('partner_program'))return 'È disponibile la documentazione del percorso Partner; possiamo esaminare requisiti e kit sulla fonte ufficiale, senza anticipare prezzi o condizioni non aggiornati.';
+   return 'Possiamo approfondire il modello di collaborazione e verificare le condizioni ufficiali prima di qualsiasi valutazione.';
+  }
   function tailoredCore(audience,angle){
    const personFocus=profileHighlights(audience).join(' e ');
+   const proposal=documentedCommercialProposal(audience);
    if(audience==='professional'){
     const focus='Ho letto con interesse il suo percorso come '+role+', in particolare '+personFocus+'. ';
     const messages={
-     compare:focus+'Le scrivo perché sto approfondendo strumenti di misurazione e monitoraggio del benessere che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. Dove potrebbero essere utili nel suo ambito?',
-     client_value:focus+'Nel rapporto con le persone che segue, può essere utile affiancare agli obiettivi del percorso elementi osservabili nel tempo. L’approccio parte dai bisogni e prevede una verifica successiva dei dati disponibili, anche a 120 giorni. È un tema che potrebbe interessarle?',
-     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
-     curiosity:focus+'Quanto ritiene utile partire dai bisogni reali della persona e verificare nel tempo, attraverso dati confrontabili, l’andamento del percorso?'
+     compare:focus+'Le scrivo perché sto approfondendo strumenti e documentazione che possano affiancare il lavoro dei professionisti, senza sostituirne competenze o valutazioni. '+proposal+' Dove potrebbe essere utile nel suo ambito?',
+     client_value:focus+'Nel rapporto con le persone che segue, può essere utile partire da obiettivi chiari e da elementi documentati, verificandoli nel tempo quando appropriato. '+proposal+' È un tema che potrebbe interessarle?',
+     collaboration:focus+'Sto valutando confronti con professionisti che desiderano esplorare strumenti e prodotti complementari alla propria attività, mantenendo piena autonomia sul proprio metodo. '+proposal+' Mi farebbe piacere capire se esistono punti di contatto con il suo lavoro.',
+     curiosity:focus+'Quanto ritiene utile che ogni strumento proposto sia sostenuto da documentazione verificabile e coerente con il proprio ambito professionale? '+proposal
     };return messages[angle]||messages.compare;
    }
    if(audience==='customer'){
     const focus='Ho notato '+personFocus+'. ';
     const messages={
-     compare:focus+'Vorrei presentarle un approccio al benessere che non parte da una proposta uguale per tutti: prima si chiariscono i bisogni, poi si valutano prodotti e strumenti pertinenti e infine si osservano i dati nel tempo. Le andrebbe di capire come funziona?',
-     client_value:focus+'Il punto non è aggiungere un prodotto qualsiasi, ma capire se esiste una soluzione coerente con ciò che cerca. Il percorso prevede una situazione iniziale e una verifica successiva, anche a 120 giorni, confrontando i dati effettivamente disponibili, senza promesse di risultato. Le interessa approfondire?',
-     collaboration:focus+'Mi farebbe piacere capire quali aspetti del benessere considera davvero importanti, prima ancora di parlare di soluzioni. Se emergerà una corrispondenza, potrò mostrarle gli strumenti e i prodotti pertinenti e come verificarne nel tempo l’utilità.',
-     curiosity:focus+'Quando valuta una proposta per il benessere, preferisce affidarsi alle impressioni oppure avere anche dati iniziali e una verifica successiva per capire cosa è cambiato?'
+     compare:focus+'Vorrei capire che cosa cerca prima di presentarle una soluzione. '+proposal+' Le andrebbe di approfondire?',
+     client_value:focus+'Il punto non è aggiungere un prodotto qualsiasi, ma individuare se esiste una proposta coerente con il suo interesse. '+proposal+' Le interessa approfondire?',
+     collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposal,
+     curiosity:focus+'Quando valuta una proposta per il benessere, preferisce prima chiarire il bisogno e poi esaminare la documentazione del prodotto, senza affidarsi a promesse generiche? '+proposal
     };return messages[angle]||messages.compare;
    }
    const focus='Ho notato '+personFocus+'. ';
    const messages={
-    compare:focus+'Sto sviluppando un progetto nel settore del benessere e mi interessa confrontarmi con persone che hanno un percorso come il suo. L’approccio parte dall’ascolto dei bisogni, propone soluzioni coerenti e verifica nel tempo i dati disponibili, invece di basarsi soltanto su promesse.',
-    client_value:focus+'Nel progetto uniamo prodotti e strumenti per il benessere a un metodo misurabile: si parte dalla situazione iniziale e si programma una verifica a 120 giorni, confrontando i dati raccolti. La proposta viene valutata sui fatti, non su risultati garantiti.',
-    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. L’obiettivo è ridurre il lavoro dispersivo e concentrarsi sulle relazioni e sulle attività di valore. Le interesserebbe valutare il modello?',
-    curiosity:focus+'Nel valutare un progetto professionale, quanto conta per lei poter partire dai bisogni reali delle persone, proporre una soluzione pertinente e poi verificarne l’andamento con dati concreti? È il metodo che stiamo costruendo.'
+    compare:focus+'Sto sviluppando un progetto nel settore del benessere e mi interessa confrontarmi con persone che hanno un percorso come il suo. '+proposal,
+    client_value:focus+'Nel progetto distinguiamo il percorso cliente, la documentazione dei prodotti e le regole del percorso Partner. '+proposal,
+    collaboration:focus+'Per chi decide di sviluppare l’attività mettiamo a disposizione formazione, affiancamento e strumenti operativi, compreso NEXTWAY AI, senza costi di gestione per il suo utilizzo da parte del collaboratore. '+proposal+' Le interesserebbe valutare il modello?',
+    curiosity:focus+'Nel valutare un progetto professionale, quanto conta poter consultare documenti ufficiali e distinguere le regole verificate dalle ipotesi? '+proposal
    };return messages[angle]||messages.compare;
   }
   function drafts(mode){
