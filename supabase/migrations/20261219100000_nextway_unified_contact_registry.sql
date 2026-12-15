@@ -127,6 +127,24 @@ create policy nextway_contact_points_owner_delete on public.nextway_contact_poin
     )
   );
 
+
+-- Preserve manually registered email contacts while moving Gmail to the shared registry.
+insert into public.nextway_contact_points (
+  owner_profile_id, workspace_id, lead_id, contact_type, display_value, normalized_value,
+  source_type, source_url, source_title, verification_status, verified_at, verified_by,
+  first_seen_at, last_seen_at
+)
+select
+  old.owner_profile_id, lead.workspace_id, old.lead_id, 'email', old.email, lower(btrim(old.email)),
+  'manual', lead.source_url, 'Indirizzo email confermato manualmente prima del registro unico',
+  'verified', old.created_at, old.owner_profile_id, old.created_at, old.created_at
+from public.nextway_lead_email_contacts old
+join public.nextway_leads lead
+  on lead.id = old.lead_id and lead.owner_profile_id = old.owner_profile_id
+on conflict (owner_profile_id, lead_id, contact_type, normalized_value)
+  where lead_id is not null
+do nothing;
+
 create or replace function public.nextway_sync_prospect_contact_points(
   p_actor_id uuid,
   p_workspace_id uuid,
@@ -148,6 +166,7 @@ declare
   v_type text;
   v_count integer := 0;
   v_item jsonb;
+  v_existing_lead_point uuid;
 begin
   if auth.role() is distinct from 'service_role' or p_actor_id is null
      or p_workspace_id is null or p_identity_id is null then
@@ -223,30 +242,47 @@ begin
       v_normalized := lower(regexp_replace(v_value, '[?#].*$', ''));
     end if;
 
-    insert into public.nextway_contact_points (
-      owner_profile_id, workspace_id, prospect_identity_id, lead_id,
-      contact_type, display_value, normalized_value, source_type,
-      source_url, source_title, source_snippet, verification_status,
-      first_seen_at, last_seen_at, updated_at
-    ) values (
-      p_actor_id, p_workspace_id, p_identity_id, v_lead_id,
-      v_type, v_value, v_normalized, 'public_source',
-      v_source_url, v_source_title, v_source_snippet, 'unverified',
-      clock_timestamp(), clock_timestamp(), clock_timestamp()
-    )
-    on conflict (owner_profile_id, prospect_identity_id, contact_type, normalized_value)
-      where prospect_identity_id is not null
-    do update set
-      display_value = excluded.display_value,
-      source_url = coalesce(excluded.source_url, nextway_contact_points.source_url),
-      source_title = coalesce(excluded.source_title, nextway_contact_points.source_title),
-      source_snippet = coalesce(excluded.source_snippet, nextway_contact_points.source_snippet),
-      verification_status = case
-        when nextway_contact_points.verification_status = 'verified' then 'verified'
-        when nextway_contact_points.verification_status = 'rejected' then 'rejected'
-        else 'unverified' end,
-      last_seen_at = clock_timestamp(),
-      updated_at = clock_timestamp();
+    v_existing_lead_point := null;
+    if v_lead_id is not null then
+      select id into v_existing_lead_point
+      from public.nextway_contact_points
+      where owner_profile_id = p_actor_id and lead_id = v_lead_id
+        and contact_type = v_type and normalized_value = v_normalized
+      limit 1 for update;
+    end if;
+    if v_existing_lead_point is not null then
+      update public.nextway_contact_points
+      set source_url = coalesce(source_url, v_source_url),
+          source_title = coalesce(source_title, v_source_title),
+          source_snippet = coalesce(source_snippet, v_source_snippet),
+          last_seen_at = clock_timestamp(), updated_at = clock_timestamp()
+      where id = v_existing_lead_point;
+    else
+      insert into public.nextway_contact_points (
+        owner_profile_id, workspace_id, prospect_identity_id, lead_id,
+        contact_type, display_value, normalized_value, source_type,
+        source_url, source_title, source_snippet, verification_status,
+        first_seen_at, last_seen_at, updated_at
+      ) values (
+        p_actor_id, p_workspace_id, p_identity_id, v_lead_id,
+        v_type, v_value, v_normalized, 'public_source',
+        v_source_url, v_source_title, v_source_snippet, 'unverified',
+        clock_timestamp(), clock_timestamp(), clock_timestamp()
+      )
+      on conflict (owner_profile_id, prospect_identity_id, contact_type, normalized_value)
+        where prospect_identity_id is not null
+      do update set
+        display_value = excluded.display_value,
+        source_url = coalesce(excluded.source_url, nextway_contact_points.source_url),
+        source_title = coalesce(excluded.source_title, nextway_contact_points.source_title),
+        source_snippet = coalesce(excluded.source_snippet, nextway_contact_points.source_snippet),
+        verification_status = case
+          when nextway_contact_points.verification_status = 'verified' then 'verified'
+          when nextway_contact_points.verification_status = 'rejected' then 'rejected'
+          else 'unverified' end,
+        last_seen_at = clock_timestamp(),
+        updated_at = clock_timestamp();
+    end if;
     v_count := v_count + 1;
   end loop;
 
