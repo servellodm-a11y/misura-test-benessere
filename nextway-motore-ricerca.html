@@ -1396,8 +1396,8 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
   if(heading){name=validPersonName(heading[1]);if(name)nameSource='Intestazione nominativa della fonte';}
  }
  if(!name){
-  const named=pageText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})(?=[,;.!?]|$)/iu)||
-   snippetText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})(?=[,;.!?]|$)/iu);
+  const named=pageText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})(?=[,;.!?]|\s+(?:e|sono|lavoro|mi occupo|attualmente)\b|$)/iu)||
+   snippetText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})(?=[,;.!?]|\s+(?:e|sono|lavoro|mi occupo|attualmente)\b|$)/iu);
   if(named){name=validPersonName(named[1]);if(name)nameSource='Dichiarazione testuale nella fonte';}
  }
  const field=(label,text)=>{
