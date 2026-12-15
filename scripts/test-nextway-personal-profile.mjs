@@ -25,12 +25,12 @@ has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProf
 has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");
+has(cloud, "website_url:url('website_url')");
 
 for (const field of ["display_name", "public_email", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
-has(ui, "Sito web pubblico");
 has(ui, "Sito web pubblico");
 has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
 has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato;");
