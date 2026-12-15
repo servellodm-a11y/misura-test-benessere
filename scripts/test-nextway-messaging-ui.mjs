@@ -168,6 +168,13 @@ assert.match(pageSource, /nwm-demo-inbox/);
 assert.match(pageSource, /Anteprima grafica/);
 assert.match(pageSource, /dati inventati/i);
 assert.match(pageSource, /if\(!NEXTWAY_DEMO_MODE\)/);
+assert.match(pageSource, /Recapiti pubblici · DA VERIFICARE/);
+assert.match(pageSource, /const publicContacts=item\.public_contacts/);
+assert.match(pageSource, /contactGroups=\[\['Email',publicContacts\.emails\],\['Telefono',publicContacts\.phones\],\['WhatsApp',publicContacts\.whatsapp\],\['Profili social',publicContacts\.socials\]\]/);
+assert.match(pageSource, /contactLine\.textContent=String\(label\)\+': '\+value\+' · DA VERIFICARE'/);
+assert.match(pageSource, /row\.append\(title,meta,source,detail,contactsBlock,action\)/);
+assert.match(pageSource, /Nessun recapito pubblico archiviato\./);
+
 assert.match(cloudSource, /previewHost/);
 assert.match(cloudSource, /if\(new URLSearchParams\(location\.search\)\.get\('nextway_demo'\)==='1'&&previewHost\)return/);
 console.log("NEXTWAY safe preview contract: PASS (10 assertions)");

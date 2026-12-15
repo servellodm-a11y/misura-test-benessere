@@ -840,9 +840,21 @@ el('loadCentralProspects').addEventListener('click',async()=>{
    const meta=document.createElement('p');meta.className='small';meta.textContent=[item.profile_data?.profession,item.company_name,item.profile_data?.location].filter(Boolean).join(' · ')||'Profilo professionale da verificare';
    const source=document.createElement('a');source.href=item.canonical_url;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Apri fonte originale';source.className='small';
    const detail=document.createElement('p');detail.className='small';const evidence=item.source_evidence?.[0];detail.textContent=String(evidence?.evidence||evidence?.snippet||'Nessuna evidenza testuale archiviata: aprire la fonte e verificare manualmente.');
+   const contactsBlock=document.createElement('div');contactsBlock.className='small';contactsBlock.style.cssText='margin:8px 0;padding:8px 10px;background:#f3f6fb;border-radius:8px;overflow-wrap:anywhere';
+   const contactsHeading=document.createElement('strong');contactsHeading.textContent='Recapiti pubblici · DA VERIFICARE';contactsBlock.append(contactsHeading);
+   const publicContacts=item.public_contacts&&typeof item.public_contacts==='object'&&!Array.isArray(item.public_contacts)?item.public_contacts:{};
+   const contactGroups=[['Email',publicContacts.emails],['Telefono',publicContacts.phones],['WhatsApp',publicContacts.whatsapp],['Profili social',publicContacts.socials]];
+   let visibleContactCount=0;
+   contactGroups.forEach(([label,values])=>{
+    const safeValues=Array.isArray(values)?[...new Set(values.filter(value=>typeof value==='string').map(value=>value.trim()).filter(Boolean))].slice(0,5):[];
+    safeValues.forEach(value=>{
+     const contactLine=document.createElement('p');contactLine.style.cssText='margin:4px 0';contactLine.textContent=String(label)+': '+value+' · DA VERIFICARE';contactsBlock.append(contactLine);visibleContactCount++;
+    });
+   });
+   if(!visibleContactCount){const emptyContacts=document.createElement('p');emptyContacts.style.cssText='margin:4px 0';emptyContacts.textContent='Nessun recapito pubblico archiviato.';contactsBlock.append(emptyContacts);}
    const action=document.createElement('button');action.type='button';action.className='btn alt';action.textContent='Prepara nel modulo Lead';
    action.addEventListener('click',()=>{try{prepareCentralProspect(item,workspaceId);}catch(error){centralProspectsFeedback.textContent=error.message;}});
-   row.append(title,meta,source,detail,action);centralProspectsList.append(row);
+   row.append(title,meta,source,detail,contactsBlock,action);centralProspectsList.append(row);
   });
  }catch(error){centralProspectsFeedback.textContent='Caricamento non riuscito: '+(error.message||'errore non specificato');}
  finally{button.disabled=false;}
