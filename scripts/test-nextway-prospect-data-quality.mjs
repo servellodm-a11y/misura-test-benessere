@@ -71,4 +71,4 @@ for (const item of profileCases) {
   if (item.organization) assert.equal(parsed.organization, item.organization, item.name + " organization");
 }
 assert.equal(extractProfessionalProfile([{ evidence: "Profilo senza campi professionali strutturati" }]).profession, "");
-console.log("NEXTWAY professional profile quality: PASS (22 assertions)");
+console.log("NEXTWAY professional profile quality: PASS (30 assertions)");
