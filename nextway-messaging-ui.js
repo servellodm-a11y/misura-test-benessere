@@ -199,6 +199,13 @@
         <div id="nwm-contact-details" class="nwm-contact-summary" aria-live="polite">Seleziona una conversazione per vedere i dettagli del Lead.</div>
       </div>
       <div class="nwm-card">
+        <h3 style="margin:0 0 6px">Messaggi multicanale per questo Lead</h3>
+        <p class="nwm-muted">Prepara un testo distinto per ogni recapito verificato e approva ciascun canale separatamente. La registrazione accoda le bozze: nessun invio esterno è attivo.</p>
+        <div id="nwm-multichannel-contacts" class="nwm-muted">Seleziona un Lead per caricare i recapiti verificati.</div>
+        <button id="nwm-multichannel-save" type="button" class="secondary" disabled>Registra i messaggi approvati per canale</button>
+        <p id="nwm-multichannel-status" class="nwm-muted" role="status" aria-live="polite"></p>
+      </div>
+      <div class="nwm-card">
         <h3 style="margin:0 0 6px">1. Autorizzazione al contatto</h3>
         <p class="nwm-muted">Compila solo se l'autorizzazione è stata realmente acquisita e puoi indicarne la prova. NEXTWAY non presume il consenso dalla semplice presenza del Lead nel CRM.</p>
         <div class="nwm-grid">
@@ -506,6 +513,69 @@
         target.append(button);
       });
     }
+
+    const multichannelTypes={email:"email",whatsapp:"whatsapp",facebook:"facebook_messenger",instagram:"instagram_direct",linkedin:"linkedin"};
+    let multichannelContacts=[];
+    async function loadMultichannelContacts(record){
+      const target=$("nwm-multichannel-contacts"),button=$("nwm-multichannel-save");
+      target.replaceChildren();button.disabled=true;multichannelContacts=[];
+      if(!record){target.textContent="Seleziona un Lead per caricare i recapiti verificati.";return;}
+      target.textContent="Caricamento dei recapiti verificati…";
+      try{
+        const result=await gmailContactsAction({action:"list",lead_id:record.lead_id});
+        multichannelContacts=(Array.isArray(result.contacts)?result.contacts:[]).filter(contact=>contact&&contact.verification_status==="verified"&&multichannelTypes[String(contact.contact_type||"").toLowerCase()]);
+        target.replaceChildren();
+        if(!multichannelContacts.length){target.textContent="Nessun recapito verificato e supportato. Verifica prima i recapiti Facebook, LinkedIn, Instagram, WhatsApp o email.";return;}
+        multichannelContacts.forEach((contact,index)=>{
+          const channel=multichannelTypes[String(contact.contact_type).toLowerCase()];
+          const card=document.createElement("section");card.className="nwm-row";card.style.cssText="margin:8px 0;padding:12px;border:1px solid #dce4ef;border-radius:10px";
+          const heading=document.createElement("strong");heading.textContent=String(contact.contact_type).toUpperCase()+" · "+String(contact.display_value||"Recapito verificato");
+          const source=document.createElement("p");source.className="nwm-muted";source.textContent="Recapito verificato · Canale: "+channel;
+          const message=document.createElement("textarea");message.maxLength=5000;message.rows=3;message.placeholder="Scrivi il messaggio specifico per questo canale";message.dataset.multichannelMessage=String(index);message.style.cssText="width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit";
+          const approve=document.createElement("input");approve.type="checkbox";approve.dataset.multichannelApprove=String(index);
+          const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:flex-start;font-size:13px";
+          const labelText=document.createElement("span");labelText.textContent="Ho verificato l'autorizzazione per questo canale e approvo personalmente questo testo.";
+          label.append(approve,labelText);card.append(heading,source,message,label);target.append(card);
+        });
+        button.disabled=false;
+      }catch(error){target.textContent="Recapiti non disponibili: "+error.message;}
+    }
+    $("nwm-multichannel-save").addEventListener("click",async()=>{
+      const record=selectedRecord(),button=$("nwm-multichannel-save");
+      if(!record){$("nwm-multichannel-status").textContent="Seleziona un Lead idoneo.";return;}
+      const basis=$("nwm-basis").value.trim(),evidence=$("nwm-evidence").value.trim();
+      if(!basis||!evidence){$("nwm-multichannel-status").textContent="Inserisci la base giuridica documentata e il riferimento della prova.";return;}
+      const targets=multichannelContacts.map((contact,index)=>({
+        contact_id:String(contact.id||""),contact_type:String(contact.contact_type||"").toLowerCase(),
+        verification_status:contact.verification_status,
+        approved:!!$("nwm-multichannel-contacts").querySelector('[data-multichannel-approve="'+index+'"]')?.checked,
+        first_message:$("nwm-multichannel-contacts").querySelector('[data-multichannel-message="'+index+'"]')?.value||""
+      })).filter(item=>item.approved);
+      if(!targets.length){$("nwm-multichannel-status").textContent="Approva almeno un messaggio selezionando la conferma del relativo canale.";return;}
+      if(targets.some(item=>!item.contact_id||!item.first_message.trim())){$("nwm-multichannel-status").textContent="Ogni canale approvato deve avere un recapito identificato e un testo non vuoto.";return;}
+      button.disabled=true;
+      try{
+        const now=new Date().toISOString(),validDate=$("nwm-valid-until").value?new Date($("nwm-valid-until").value+"T23:59:59.000Z").toISOString():null;
+        const {c,s}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
+        const result=buildMultiChannelPlans(planner,{
+          now,actor_id:s.user.id,workspace_id:record.workspace_id,lead_id:record.lead_id,
+          conversation_id:record.conversation_id,legal_basis:basis,evidence_ref:evidence,valid_until:validDate,
+          sequence_prefix:"nw-"+record.lead_id+"-"+now.slice(0,10).replace(/-/g,""),targets
+        });
+        let saved=0;
+        for(const plan of result.plans){
+          const authorization={workspace_id:record.workspace_id,lead_id:record.lead_id,purpose:"direct_marketing",legal_basis:basis,basis,channels:[plan.channel],evidence_ref:evidence,status:"approved",reviewed_at:now,valid_until:validDate,expires_at:validDate};
+          await persistence.saveAuthorization(authorization);
+          const queued=await persistence.enqueueSequence(plan);
+          if(queued&&queued.status==="duplicate")throw new Error("duplicate_sequence_for_"+plan.channel);
+          saved++;
+        }
+        $("nwm-multichannel-status").textContent=saved+" canali registrati separatamente. Nessun messaggio è stato inviato.";
+        await loadSelected();
+      }catch(error){$("nwm-multichannel-status").textContent="Registrazione parziale o non completata: "+error.message+". Controlla la coda prima di riprovare.";}
+      finally{button.disabled=false;}
+    });
+
     function renderContactDetails(record){
       const target=$("nwm-contact-details");target.replaceChildren();
       if(!record){target.textContent="Seleziona una conversazione per vedere i dettagli del Lead.";return;}
@@ -608,6 +678,7 @@
       const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderFollowUps(null);renderContactDetails(null);return;}
       renderContactDetails(record);renderConversationList();renderFollowUps(record);
       await loadAuthorizations(record);
+      await loadMultichannelContacts(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
     }
