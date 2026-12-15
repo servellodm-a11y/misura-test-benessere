@@ -40,6 +40,25 @@ assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
 assert.equal(fullNamePattern.test('Prospect'), false);
 assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
 assert.equal(fullNamePattern.test(''), false);
+const centralPrepareStart = html.indexOf("function prepareCentralProspect(item,workspaceId){");
+const centralPrepareEnd = html.indexOf("\\nel('loadCentralProspects')", centralPrepareStart);
+const centralPrepare = html.slice(centralPrepareStart, centralPrepareEnd);
+assert.ok(centralPrepareStart >= 0 && centralPrepareEnd > centralPrepareStart,
+  'central prospect transfer handler is present');
+assert.match(centralPrepare, /!duplicate\\.cloud_id&&duplicate\\.identity_check!==['"]confirmed['"]&&duplicate\\.manual_review_confirmed!==true&&duplicate\\.status===['"]Da verificare['"]&&duplicate\\.category===['"]research_result['"]/,
+  'only unsynchronized, unverified research-result duplicates may be refreshed');
+assert.match(centralPrepare, /duplicate\\.name=name/,
+  'a corrected central person name must refresh the existing local draft');
+assert.match(centralPrepare, /duplicate\\.company_brand=company/,
+  'the existing local draft must receive the corrected current-company value, including an empty value');
+assert.match(centralPrepare, /duplicate\\.profession=profession/,
+  'the existing local draft must receive the source-derived profession');
+assert.match(centralPrepare, /persist\\(\\{redraw:false\\}\\)/,
+  'the refreshed local draft must be persisted and verified before being reopened');
+assert.match(centralPrepare, /openExistingLocalLead\\(duplicate\\)/,
+  'the refreshed record must be reopened instead of creating a duplicate');
+assert.doesNotMatch(centralPrepare, /duplicate\\.(?:cloud_id|identity_check|manual_review_confirmed|status|category)\\s*=/,
+  'refreshing a draft must not change synchronization or human-review gates');
 console.log('NEXTWAY prospect name verification: PASS');
 
 
