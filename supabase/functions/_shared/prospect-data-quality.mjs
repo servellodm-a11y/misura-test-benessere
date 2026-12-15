@@ -70,7 +70,7 @@ function rolesAreConsistent(currentRole, headline) {
   const title = normalize(headline);
   if (current.some((word) => title.includes(word))) return true;
   const groups = [
-    ["dietista", "nutrizionista"],
+    ["dietista", "nutrizionista", "nutrizionale"],
     ["personal", "trainer"],
     ["osteopata", "fisioterapista"],
   ];
