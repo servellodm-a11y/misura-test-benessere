@@ -94,7 +94,7 @@ create policy nextway_contact_points_owner_insert on public.nextway_contact_poin
     and exists (
       select 1 from public.nextway_leads l
       where l.id = lead_id and l.owner_profile_id = auth.uid()
-        and l.workspace_id = nextway_contact_points.workspace_id
+        and l.workspace_id is not distinct from nextway_contact_points.workspace_id
     )
   );
 
@@ -323,7 +323,7 @@ begin
       from public.nextway_contact_points
       where owner_profile_id = new.owner_user_id and lead_id = v_lead_id
         and contact_type = v_point.contact_type and normalized_value = v_point.normalized_value
-        and id <> v_point.id
+        and id <> v_point.id and (prospect_identity_id is null or prospect_identity_id = new.id)
       limit 1 for update;
       if v_existing_id is not null then
         update public.nextway_contact_points existing
@@ -342,6 +342,15 @@ begin
         where existing.id = v_existing_id and source.id = v_point.id;
         delete from public.nextway_contact_points where id = v_point.id;
       else
+        if exists (
+          select 1 from public.nextway_contact_points conflict
+          where conflict.owner_profile_id = new.owner_user_id and conflict.lead_id = v_lead_id
+            and conflict.contact_type = v_point.contact_type
+            and conflict.normalized_value = v_point.normalized_value
+            and conflict.id <> v_point.id
+        ) then
+          continue;
+        end if;
         update public.nextway_contact_points
         set lead_id = v_lead_id, updated_at = clock_timestamp()
         where id = v_point.id;
