@@ -109,7 +109,7 @@ export function extractProfessionalProfile(sourceEvidence) {
     organization = currentCompany.slice(0, 180);
   } else if (!currentCompany && !selfEmployed) {
     const experience = text.match(/##\s*Experience\s*([\s\S]*?)(?=##\s|$)/i)?.[1] ?? "";
-    const currentEmployer = experience.match(/(?:^|\n)\s*[-*]\s*(?:\*\*)?[^*\n]+?(?:\*\*)?\s+at\s+([^\n(]+)\s*\([^) \n]*(?:present|current|oggi|attuale)[^)\n]*\)/i)?.[1]?.trim() ?? "";
+    const currentEmployer = experience.match(/(?:^|\n)\s*[-*]\s*(?:\*\*)?[^*\n]+?(?:\*\*)?\s+at\s+([^\n(]+)\s*\([^)\n]*(?:present|current|oggi|attuale)[^)\n]*\)/i)?.[1]?.trim() ?? "";
     if (currentEmployer && !/^(?:autonom[oa]|liber[oa] professionista|freelance|self[ -]?employed|independent)$/i.test(currentEmployer)) {
       organization = currentEmployer.slice(0, 180);
     }
