@@ -314,7 +314,8 @@ begin
   order by l.created_at desc limit 1;
   if v_lead_id is not null then
     for v_point in
-      select id, contact_type, normalized_value
+      select id, contact_type, normalized_value, source_url, source_title, source_snippet,
+             verification_status, verified_at, verified_by, last_seen_at
       from public.nextway_contact_points
       where prospect_identity_id = new.id and owner_profile_id = new.owner_user_id and lead_id is null
       for update
@@ -326,21 +327,20 @@ begin
         and id <> v_point.id and (prospect_identity_id is null or prospect_identity_id = new.id)
       limit 1 for update;
       if v_existing_id is not null then
+        delete from public.nextway_contact_points where id = v_point.id;
         update public.nextway_contact_points existing
         set prospect_identity_id = new.id,
-            source_url = coalesce(existing.source_url, source.source_url),
-            source_title = coalesce(existing.source_title, source.source_title),
-            source_snippet = coalesce(existing.source_snippet, source.source_snippet),
+            source_url = coalesce(existing.source_url, v_point.source_url),
+            source_title = coalesce(existing.source_title, v_point.source_title),
+            source_snippet = coalesce(existing.source_snippet, v_point.source_snippet),
             verification_status = case
               when existing.verification_status in ('verified','rejected') then existing.verification_status
-              else source.verification_status end,
-            verified_at = coalesce(existing.verified_at, source.verified_at),
-            verified_by = coalesce(existing.verified_by, source.verified_by),
-            last_seen_at = greatest(existing.last_seen_at, source.last_seen_at),
+              else v_point.verification_status end,
+            verified_at = coalesce(existing.verified_at, v_point.verified_at),
+            verified_by = coalesce(existing.verified_by, v_point.verified_by),
+            last_seen_at = greatest(existing.last_seen_at, v_point.last_seen_at),
             updated_at = clock_timestamp()
-        from public.nextway_contact_points source
-        where existing.id = v_existing_id and source.id = v_point.id;
-        delete from public.nextway_contact_points where id = v_point.id;
+        where existing.id = v_existing_id;
       else
         if exists (
           select 1 from public.nextway_contact_points conflict
