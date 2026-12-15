@@ -103,7 +103,7 @@ export function extractProfessionalProfile(sourceEvidence) {
 
   let organization = "";
   const currentCompany = extractLabeledEvidence(text, "Current company");
-  const selfEmployed = /(?:attualmente|currently|oggi)[^.! \n]{0,100}\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b|\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b[^.! \n]{0,80}(?:attualmente|currently|oggi)/i.test(text);
+  const selfEmployed = /(?:attualmente|currently|oggi)[^.!\n]{0,100}\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b|\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b[^.!\n]{0,80}(?:attualmente|currently|oggi)/i.test(text);
   const isSelfEmploymentLabel = /^(?:autonom[oa]|liber[oa] professionista|freelance|self[ -]?employed|independent)$/i.test(currentCompany);
   if (currentCompany && !isSelfEmploymentLabel) {
     organization = currentCompany.slice(0, 180);
