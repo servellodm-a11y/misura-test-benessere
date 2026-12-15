@@ -2,7 +2,7 @@ function cleanString(value, max = 240) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-export function isLikelyPersonName(value): boolean {
+export function isLikelyPersonName(value) {
   const name = cleanString(value, 120).replace(/\s+/g, " ");
   if (!name || name.length < 5 || name.length > 100) return false;
   const parts = name.split(" ");
@@ -13,7 +13,7 @@ export function isLikelyPersonName(value): boolean {
     .some((fragment) => normalized.includes(fragment));
 }
 
-export function extractPersonName(value): string {
+export function extractPersonName(value) {
   if (!Array.isArray(value)) return "";
   for (const item of value.slice(0, 3)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
