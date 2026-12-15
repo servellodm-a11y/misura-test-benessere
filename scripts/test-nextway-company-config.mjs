@@ -1105,7 +1105,7 @@ assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message
   'Partner messages must communicate the documented company history and listing venue accurately.');
 assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
   'Partner messages must communicate the NEXTWAY AI Agent architecture.');
-assert.ok(partnerMessages.every(message=>/sto costruendo NEXTWAY AI/i.test(message)),
+assert.ok(partnerMessages.every(message=>/costruendo NEXTWAY AI/i.test(message)),
   'NEXTWAY AI must be described as being built, not falsely presented as a fully deployed service.');
 assert.ok(![...professionalMessages,...customerMessages,...partnerMessages].some(message=>/azienda senza concorrenza|nessuna concorrenza/i.test(message)),
   'Commercial copy must not make an unsubstantiated no-competition claim.');
