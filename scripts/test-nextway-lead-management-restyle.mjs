@@ -5,6 +5,11 @@ const html = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf
 
 assert.match(html, /nw-lead-layout/);
 assert.match(html, /nw-form-disclosure/);
+assert.match(html, /function startEdit\(lead\)/);
+assert.match(html, /form\.closest\('details\.nw-form-disclosure'\)/);
+assert.match(html, /if\(disclosure\)disclosure\.open=true/);
+assert.match(html, /function cancelEdit\(\)/);
+assert.match(html, /disclosure\.open=false/);
 assert.match(html, /nw-advanced-filters/);
 assert.match(html, /nw-archive-tools/);
 assert.match(html, /Array\.from\(archivePanel\.children\)\.find\(node=>node\.classList\?\.contains\('actions'\)\)/);
