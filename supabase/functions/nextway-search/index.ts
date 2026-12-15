@@ -93,11 +93,11 @@ function isLikelyPhone(value: string, canonicalUrl = ""): boolean {
   return true;
 }
 
-function publicContacts(prospect: Record<string, unknown>) {
+function publicContacts(prospect: Record<string, unknown>, canonicalUrl = "") {
   const emails = stringArray(prospect.emails, 5, 254)
     .filter((value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value));
   const phones = stringArray(prospect.phones, 5, 40)
-    .filter((value) => isLikelyPhone(value));
+    .filter((value) => isLikelyPhone(value, canonicalUrl));
   const whatsapp = stringArray(prospect.whatsapp, 5, 500).map(safeUrl).filter(Boolean);
   const socials = stringArray(prospect.socials, 5, 500).map(safeUrl).filter(Boolean);
   return { emails, phones, whatsapp, socials };
@@ -324,6 +324,7 @@ Deno.serve(async (req: Request) => {
       const recoveredName = isLikelyPersonName(profile.name) ? String(profile.name) :
         (isLikelyPersonName(row.display_name) ? String(row.display_name) : extractPersonName(sourceEvidence));
       if (recoveredName) profile.name = recoveredName;
+      else delete profile.name;
       const rawContacts = row.public_contacts && typeof row.public_contacts === "object" && !Array.isArray(row.public_contacts)
         ? row.public_contacts as Record<string, unknown>
         : {};
@@ -333,7 +334,7 @@ Deno.serve(async (req: Request) => {
         display_name: recoveredName || "Identità da verificare",
         company_name: cleanString(row.company_name, 180),
         profile_data: profile,
-        public_contacts: publicContacts(rawContacts),
+        public_contacts: publicContacts(rawContacts, canonicalUrl),
         source_evidence: safeSources({ source_evidence: row.source_evidence }, canonicalUrl),
         target_type: cleanString(row.target_type, 40),
         partner_segment: cleanString(row.partner_segment, 60),
@@ -527,6 +528,7 @@ Deno.serve(async (req: Request) => {
       const candidateName = isLikelyPersonName(profile.name) ? String(profile.name) :
         (isLikelyPersonName(prospect.title) ? cleanString(prospect.title, 120) : extractPersonName(sourceEvidence));
       if (candidateName) profile.name = candidateName;
+      else delete profile.name;
       const displayName = candidateName || "Identità da verificare";
       const identityKeys = stringArray(prospect.identity_keys, 19, 500);
       const normalizedKeys = [...new Set([ "url:" + url, ...identityKeys.map((key) =>
@@ -550,7 +552,7 @@ Deno.serve(async (req: Request) => {
         p_display_name: displayName,
         p_company_name: cleanString(profile.organization, 240),
         p_profile_data: profile,
-        p_public_contacts: publicContacts(prospect),
+        p_public_contacts: publicContacts(prospect, url),
         p_source_evidence: sourceEvidence,
         p_target_type: targetType,
         p_partner_segment: partnerSegment(prospect.segment),
