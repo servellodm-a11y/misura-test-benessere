@@ -360,7 +360,7 @@ function renderLeadMessageDraft(lead){
     else if(/osteopat/i.test(role)){add(/sportiv|atlet/i,'l’attenzione rivolta anche al mondo dello sport');add(/postur/i,'il lavoro sulla postura');}
     else if(/personal trainer|fitness trainer|professionista fitness/i.test(role)){add(/preparazione atletica|sport agonist/i,'la preparazione atletica');add(/personal training|allenamento individual/i,'il lavoro di allenamento personalizzato');}
     else if(/farmacist/i.test(role))add(/consulenza|educazione alla salute|benessere/i,'l’attività di consulenza e informazione');
-    if(!details.length)details.push(roleFocus);
+    if(!details.length&&/(nutrizion|diet|fisioterap|osteopat|personal trainer|fitness|farmac|medic|ostetric|psicolog|logoped|biolog|chinesiolog|wellness|salute|riabilit)/i.test(role+' '+roleFocus))details.push(roleFocus);
    }else if(audience==='customer'){
     add(/nutrizion|alimentazion|dieta/i,'l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr/i,'misurazioni e dati');add(/sonno|riposo|recupero/i,'il recupero e il riposo');
    }else{
@@ -418,9 +418,9 @@ function renderLeadMessageDraft(lead){
      ?'Le piacerebbe capire quali informazioni può offrire una misurazione e come si può monitorare nel tempo?'
      :'Le interesserebbe conoscere un metodo per partire da dati misurabili, anziché da supposizioni?';
     const messages={
-     compare:focus+principle+closingQuestion,
+     compare:focus+principle+boundary+closingQuestion,
      client_value:focus+'Prima di acquistare o assumere un integratore, può essere utile chiedersi su quali dati si basa la scelta. Alcuni test permettono di misurare specifici parametri, osservare il punto di partenza e ripetere la verifica nel tempo per vedere se quei valori cambiano. '+boundary+closingQuestion,
-     collaboration:focus+'Non si tratta di aggiungere integratori a caso, ma di conoscere meglio alcuni parametri, valutare le informazioni disponibili e confrontarsi con un professionista quando serve. La tecnologia può aiutare a misurare il punto di partenza e a controllare nel tempo i parametri che il test rileva. '+closingQuestion,
+     collaboration:focus+'Non si tratta di aggiungere integratori a caso, ma di conoscere meglio alcuni parametri, valutare le informazioni disponibili e confrontarsi con un professionista quando serve. La tecnologia può aiutare a misurare il punto di partenza e a controllare nel tempo i parametri che il test rileva. '+boundary+closingQuestion,
      curiosity:focus+'E se, invece di scegliere un integratore sulla base di una moda o di una suggestione, potesse partire da una misurazione, conoscere il suo punto di partenza e verificare nel tempo l’andamento dei parametri rilevati? '+boundary+closingQuestion
     };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
    }
