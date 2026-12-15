@@ -35,7 +35,7 @@ function createDemoLead(){
  const lead={
   id:'nextway-demo-only-001',
   name:'Martina Rossi · LEAD DIMOSTRATIVO',
-  profession:'Professione non verificata · dato dimostrativo',
+  profession:'Dietista e nutrizionista · profilo fittizio di collaudo',
   company_brand:'Studio dimostrativo',
   location:'Milano (dato fittizio)',
   category:'research_result',
@@ -43,7 +43,7 @@ function createDemoLead(){
   commercial_audience:'',
   source:'Nessuna fonte reale · dato fittizio',
   url:'',
-  evidence:'Record fittizio creato esclusivamente per verificare la visualizzazione della scheda. Non rappresenta una persona reale. Il numero 277082236 compare soltanto nello slug della fonte dimostrativa e non è un recapito telefonico.',
+  evidence:'Profilo interamente fittizio per collaudo: interesse per nutrizione sportiva, alimentazione, attività fisica, misurazioni e recupero; esperienza dichiarata nel network marketing, nello sviluppo di team, nella formazione e nelle relazioni commerciali. Nessun dato riguarda una persona reale.',
   status:'Da verificare',
   identity_check:'pending',
   qualification:'Da approfondire',
@@ -277,7 +277,7 @@ function renderLeadMessageDraft(lead){
   ['collaboration','Collaborazione'],
   ['curiosity','Curiosità e approfondimento']
  ]);
- const professionalAngleWrap=document.createElement('div');
+ const professionalAngleWrap=document.createElement('div');professionalAngleWrap.className='crm-message-angle';professionalAngleWrap.style.cssText='display:block!important;visibility:visible!important;margin:10px 0';
  const channel=makeSelect([['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']]);
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
@@ -382,7 +382,7 @@ function renderLeadMessageDraft(lead){
  let refreshVersion=0;
  async function refresh(){
   const version=++refreshVersion;
-  professionalAngleWrap.hidden=false;
+  professionalAngleWrap.hidden=false;professionalAngleWrap.style.display='block';
   let message=drafts(approach.value);
   status.textContent='';
   if(meetingInterest.checked||websiteInterest.checked){
@@ -1245,7 +1245,7 @@ document.head.append(leadManagementStyle);
 applyLeadManagementLayout();
 draw();
 if(NEXTWAY_DEMO_MODE){
- document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});
+ document.querySelectorAll('button,input,select,textarea').forEach(control=>{if(!control.closest('.crm-message-draft'))control.disabled=true;});
 }
 </script><script type="application/x-nextway-deferred" defer src="/nextway-public-config.js"></script><script type="application/x-nextway-deferred" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="application/x-nextway-deferred" defer src="/nextway-cloud.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-profile.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-persistence.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-setter.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-crm.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-adapters.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-gmail-readonly.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-ui.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-i18n.js"></script><script>if(!NEXTWAY_DEMO_MODE){const scripts=[{src:"/nextway-public-config.js"},{src:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",ready:true},{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"},{src:"/nextway-messaging.js"},{src:"/nextway-messaging-persistence.js"},{src:"/nextway-setter.js"},{src:"/nextway-messaging-crm.js"},{src:"/nextway-messaging-adapters.js"},{src:"/nextway-messaging-gmail-readonly.js"},{src:"/nextway-messaging-ui.js"},{src:"/nextway-i18n.js"}];scripts.forEach(item=>{const script=document.createElement("script");script.src=item.src;script.defer=true;script.async=false;if(item.ready)script.onload=()=>window.dispatchEvent(new Event("nextway:supabase-ready"));document.body.append(script);});}</script>
 <script defer src="/nextway-navigation.js"></script>
