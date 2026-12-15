@@ -290,7 +290,15 @@ function renderLeadMessageDraft(lead){
  const websiteInterest=document.createElement('input');websiteInterest.type='checkbox';websiteInterest.checked=false;websiteInterest.style.marginTop='3px';
  const websiteText=document.createElement('span');websiteText.textContent='Il Lead ha chiesto informazioni o approfondimenti: aggiungi il mio sito web pubblico alla bozza.';
  websiteGate.append(websiteInterest,websiteText);
- const raw=[lead.name,lead.profession,lead.evidence,lead.notes].filter(Boolean).join(' ').replace(/\s+/g,' ').trim();
+ const prospectMetadata=readProspectMetadata(lead);
+ const sourceContext=(Array.isArray(prospectMetadata.sources)?prospectMetadata.sources:[])
+  .filter(source=>source&&typeof source==='object'&&/^https:\/\//i.test(String(source.url||'')))
+  .slice(0,8)
+  .flatMap(source=>[source.title,source.evidence,source.snippet])
+  .filter(value=>typeof value==='string'&&value.trim())
+  .map(value=>value.trim().slice(0,700));
+ const raw=[lead.name,lead.profession,lead.company_brand,lead.category,lead.partner_type,lead.networker_stage,lead.signal_type,lead.public_signal,lead.evidence,lead.public_evidence,visibleLeadNotes(lead),...sourceContext]
+  .filter(Boolean).join(' ').replace(/\s+/g,' ').trim().slice(0,9000);
  const rolePatterns=[
   [/nutrizionist|dietist/i,'nutrizionista','nutrizione e abitudini alimentari'],
   [/naturopat/i,'naturopata','approccio naturopatico e accompagnamento della persona'],
