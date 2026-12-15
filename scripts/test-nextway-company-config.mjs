@@ -1089,6 +1089,8 @@ const buildAudienceMessages=(audience,role,roleFocus,raw)=> {
   return ['compare','client_value','collaboration','curiosity'].map(angle=>tailored(audience,angle));
 };
 const professionalMessages=buildAudienceMessages('professional','nutrizionista','nutrizione clinica','nutrizionista');
+const professionalSelectedForNetworker=buildAudienceMessages('professional','professionista del network marketing','sviluppo delle relazioni e attività commerciale','network marketing sviluppo delle relazioni attività commerciale');
+assert.ok(professionalSelectedForNetworker.every(message=>/percorso professionale/i.test(message)&&!/network marketing|vendita diretta|opportunità imprenditoriale|Nasdaq First North/i.test(message)), 'When Professional is manually selected, Partner-specific identity and commercial hooks must not leak into the professional message.');
 const customerMessages=buildAudienceMessages('customer','cliente','alimentazione e attività fisica','alimentazione attività fisica');
 const partnerMessages=buildAudienceMessages('partner','networker','network marketing e sviluppo team','network marketing team');
 for(const [audience,messages] of [['professional',professionalMessages],['customer',customerMessages],['partner',partnerMessages]]){
