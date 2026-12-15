@@ -426,12 +426,12 @@ function renderLeadMessageDraft(lead){
    }
    const focus='Ho notato '+personFocus+'. ';
    const companyStory='Zinzino è un progetto nato nel 2005 e presente su Nasdaq First North dal 2014: una realtà internazionale che ha costruito il proprio approccio sul benessere personalizzato e sui test. ';
-   const nextwayVision='In parallelo sto costruendo NEXTWAY AI: un’architettura con AI Agent pensata per supportare ricerca e organizzazione dei contatti, qualificazione, preparazione dei messaggi e follow-up, così da ridurre il lavoro dispersivo e lasciare più tempo alle relazioni. ';
+   const nextwayVision='In parallelo, NEXTWAY AI mette a disposizione un sistema di supporto al lavoro commerciale: AI Agent progettati per aiutare nella ricerca e organizzazione dei contatti, nella qualificazione, nella preparazione personalizzata dei messaggi e nella gestione dei follow-up. L’obiettivo è ridurre il lavoro dispersivo e lasciare più tempo alle relazioni. ';
    const messages={
     compare:focus+companyStory+nextwayVision+'Mi interessa confrontarmi con persone che conoscono il valore di un progetto con una storia consolidata e una visione orientata all’innovazione, e che vogliono ridurre il lavoro dispersivo nella ricerca e gestione dei contatti. '+proposalText,
     client_value:focus+companyStory+nextwayVision+'L’idea è mettere insieme un’opportunità imprenditoriale e un metodo di lavoro più organizzato, senza affidare tutto alla ricerca manuale dei contatti. '+proposalText,
     collaboration:focus+companyStory+nextwayVision+'Per chi sceglie di sviluppare l’attività sono previsti formazione, affiancamento e strumenti operativi; l’utilizzo di NEXTWAY AI da parte del collaboratore non comporta costi di gestione, secondo le condizioni previste. '+proposalText+'Le interesserebbe valutare come funziona il progetto?',
-    curiosity:focus+'Quanto conta per lei entrare in un progetto con una storia iniziata nel 2005 e quotato su Nasdaq First North dal 2014, affiancato da NEXTWAY AI, un’architettura con AI Agent che sto costruendo per supportare ricerca, organizzazione dei contatti e follow-up? '+proposalText
+    curiosity:focus+'Quanto conta per lei entrare in un progetto con una storia iniziata nel 2005 e quotato su Nasdaq First North dal 2014, affiancato da NEXTWAY AI, un sistema con AI Agent che supportano ricerca, organizzazione dei contatti, qualificazione e follow-up? '+proposalText
    };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
   }
   function drafts(mode){
