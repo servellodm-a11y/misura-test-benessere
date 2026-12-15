@@ -19,7 +19,7 @@
     const authorization={purpose:"direct_marketing",basis,status:"approved",channels:[channel],reviewed_at:now,evidence_ref:evidenceRef,expires_at:input.valid_until||null};
     const messages=steps.map(step=>({body:step.body,delay_hours:step.delay_hours,approved:true,approved_at:now,approved_by:actorId}));
     const planned=planner.planSequence({
-      workspace_id:workspaceId,lead_id:leadId,recipient_key:leadId,sequence_key:sequenceKey,channel,
+      workspace_id:workspaceId,lead_id:leadId,recipient_key:String(input.recipient_key||leadId),sequence_key:sequenceKey,channel,
       start_at:new Date(Date.parse(now)+60*1000).toISOString(),authorization,messages
     },[],now);
     if(!planned||planned.accepted!==true||!Array.isArray(planned.jobs)||!planned.jobs.length)
@@ -54,6 +54,7 @@
       const plan=buildApprovedPlan(planner,{
         ...base,
         channel,
+        recipient_key:contactId,
         first_message:firstMessage,
         follow_ups:Array.isArray(target.follow_ups)?target.follow_ups:[],
         sequence_key:String(base.sequence_prefix||("nw-"+base.lead_id))+"-"+channel+"-"+contactId
