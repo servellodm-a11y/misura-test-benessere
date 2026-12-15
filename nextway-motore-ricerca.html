@@ -479,7 +479,8 @@ function build(){
    const lane=getProspectSearchLane(i,platform,companyTerms.length>0);
    const includeCompanyContext=i===4&&companyTerms.length>0;
    const modifier=includeCompanyContext?companyTerms[(i-4+companyTerms.length)%companyTerms.length]:[];
-   const full=buildProspectSearchQuery(q,area,platform,extra,seg,modifier,includeCompanyContext,lane.scope);
+   const laneQuery=i===4?q+' (\"email\" OR \"contatti\" OR \"telefono\" OR \"WhatsApp\" OR \"wa.me\")':q;
+   const full=buildProspectSearchQuery(laneQuery,area,platform,extra,seg,modifier,includeCompanyContext,lane.scope);
    const baseLabel=lang==='en'?((Array.isArray(englishQueries[i])?englishQueries[i][0]:null)||'Ricerca in inglese '+(i+1)):lang==='both'&&i>=3?((Array.isArray(englishQueries[i-3])?englishQueries[i-3][0]:null)||('English search '+(i-2))):(refined[i]?.[0]||base[i]?.[0]||'Ricerca');
    const label=baseLabel+' · '+lane.label+(includeCompanyContext?' · focus '+(activeCompany?.name||'azienda'):'');
    return {label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:includeCompanyContext};
