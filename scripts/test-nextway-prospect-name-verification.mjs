@@ -41,3 +41,39 @@ assert.equal(fullNamePattern.test('Prospect'), false);
 assert.equal(fullNamePattern.test('Ilaria Di Lorenzo'), true);
 assert.equal(fullNamePattern.test(''), false);
 console.log('NEXTWAY prospect name verification: PASS');
+
+
+const searchHtml = fs.readFileSync(new URL('../nextway-motore-ricerca.html', import.meta.url), 'utf8');
+const profileStart = searchHtml.indexOf('function buildProspectProfile(');
+const profileEnd = searchHtml.indexOf('function canonicalProspectUrl(', profileStart);
+assert.ok(profileStart >= 0 && profileEnd > profileStart, 'estrattore profilo prospect presente');
+const profileSandbox = { safeUrl: value => String(value || '') };
+const profileSource = searchHtml.slice(profileStart, profileEnd) + ';this.buildProspectProfile=buildProspectProfile;';
+await import('node:vm').then(({default: vm}) => vm.runInNewContext(profileSource, profileSandbox));
+const buildProfile = profileSandbox.buildProspectProfile;
+const verifiedAssessment = { individual: true, score: 90, entityType: 'Possibile profilo individuale' };
+const target = { primary: 'Professionista coerente', segment: 'health_wellness', confidence: 'media' };
+const contacts = { emails: [], phones: [], whatsapp: [], socials: [] };
+
+const badFragment = buildProfile('una dietista specializzata', 'una dietista specializzata in nutrizione sportiva', '', 'https://linkedin.com/in/example', contacts, verifiedAssessment, target);
+assert.equal(badFragment.name, 'Non rilevato con certezza', 'una descrizione in minuscolo non può diventare nome proprio');
+assert.equal(badFragment.name_candidate, '');
+
+const badWorkFragment = buildProfile('Lavoro online come', 'Lavoro online come networker', '', 'https://linkedin.com/in/example2', contacts, verifiedAssessment, target);
+assert.equal(badWorkFragment.name, 'Non rilevato con certezza', 'un frammento di frase non può diventare nominativo');
+
+const profileText = '# Eleonora Sundas\\n\\n**Headline:** Dietista Nutrizionista specializzata in nutrizione sportiva e clinica\\n**Current role:** Dietista Nutrizionista\\n**Current company:** Studio Alfa\\n**Location:** Roma, Lazio, Italia';
+const goodProfile = buildProfile('una dietista specializzata', 'Profilo professionale', profileText, 'https://linkedin.com/in/eleonora', contacts, verifiedAssessment, target);
+assert.equal(goodProfile.name, 'Eleonora Sundas', 'il nominativo viene recuperato dall’intestazione esplicita della fonte');
+assert.equal(goodProfile.profession, 'Dietista', 'la professione viene letta dal campo Headline strutturato');
+assert.equal(goodProfile.organization, 'Studio Alfa', 'l’organizzazione viene letta solo da un campo esplicito');
+assert.equal(goodProfile.location, 'Roma, Lazio, Italia', 'la località viene letta dal campo Location');
+
+const selfDeclared = buildProfile('Professionista wellness', 'Mi chiamo Paolo Falco e sono osteopata', 'Mi chiamo Paolo Falco. Sono osteopata.', 'https://example.com/paolo', contacts, verifiedAssessment, target);
+assert.equal(selfDeclared.name, 'Paolo Falco', 'una dichiarazione “mi chiamo” con nome proprio è utilizzabile');
+assert.equal(selfDeclared.profession, 'Osteopata', 'il ruolo viene estratto dal titolo o dalla dichiarazione strutturata');
+assert.equal(selfDeclared.organization, 'Non rilevata', '“il mio studio” non viene trasformato in un nome aziendale');
+
+const unverified = buildProfile('Eleonora Sundas - Dietista', '', '', 'https://linkedin.com/in/eleonora', contacts, { individual: false, score: 90, entityType: 'Identità individuale non confermata' }, target);
+assert.equal(unverified.name, 'Non rilevato con certezza', 'il nome candidato non diventa identità confermata quando la fonte non è classificata come profilo individuale');
+assert.equal(unverified.name_candidate, 'Eleonora Sundas');
