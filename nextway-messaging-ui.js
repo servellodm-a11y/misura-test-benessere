@@ -27,6 +27,42 @@
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
   }
 
+  function buildMultiChannelPlans(planner, input) {
+    const base=input||{};
+    const targets=Array.isArray(base.targets)?base.targets:[];
+    if(!targets.length)throw new Error("multichannel_targets_required");
+    const allowed={
+      email:"email",
+      whatsapp:"whatsapp",
+      facebook:"facebook_messenger",
+      instagram:"instagram_direct",
+      linkedin:"linkedin"
+    };
+    const seen=new Set();
+    const plans=[];
+    targets.forEach(target=>{
+      if(!target||target.verification_status!=="verified"||target.approved!==true)
+        throw new Error("multichannel_target_must_be_verified_and_individually_approved");
+      const channel=allowed[String(target.contact_type||"").toLowerCase()];
+      if(!channel)throw new Error("multichannel_contact_type_unsupported");
+      if(seen.has(channel))throw new Error("multichannel_duplicate_channel");
+      seen.add(channel);
+      const contactId=String(target.contact_id||"").trim();
+      if(!contactId)throw new Error("multichannel_contact_id_required");
+      const firstMessage=String(target.first_message||"").trim();
+      if(!firstMessage)throw new Error("multichannel_message_required:"+channel);
+      const plan=buildApprovedPlan(planner,{
+        ...base,
+        channel,
+        first_message:firstMessage,
+        follow_ups:Array.isArray(target.follow_ups)?target.follow_ups:[],
+        sequence_key:String(base.sequence_prefix||("nw-"+base.lead_id))+"-"+channel+"-"+contactId
+      });
+      plans.push({...plan,contact_id:contactId,contact_type:target.contact_type,channel,provider_dispatch_enabled:false});
+    });
+    return {accepted:true,lead_id:String(base.lead_id||""),plans,channels:plans.map(plan=>plan.channel),provider_dispatch_enabled:false};
+  }
+
   function buildRecoverableDraft(jobs, sequenceId) {
     const eligible=(Array.isArray(jobs)?jobs:[])
       .filter(job=>job&&job.sequence_id===sequenceId&&["scheduled","paused"].includes(job.status)&&Number.isInteger(Number(job.step))&&Number(job.step)>=0&&Number(job.step)<=4)
@@ -696,5 +732,5 @@
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildRecoverableDraft,eventResultMessage,providerStatus,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildMultiChannelPlans,buildRecoverableDraft,eventResultMessage,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);
