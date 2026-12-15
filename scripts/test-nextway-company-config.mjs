@@ -979,3 +979,66 @@ assert.ok(archiveHtml.includes("category:'research_result'")&&archiveHtml.includ
 assert.ok(archiveHtml.includes("segment:'unclassified'")&&archiveHtml.includes("target_classification:{role:'',primary:'unclassified',segment:'unclassified'}"), 'Demo lead must not infer a wellness segment or role without authentic evidence.');
 assert.ok(archiveHtml.includes("priority:'Da approfondire'")&&archiveHtml.includes("evidence_quality:{score:0,identityScore:0,relevanceScore:0,evidenceScore:0"), 'Demo lead must not receive high documentary priority without authentic evidence.');
 assert.ok(archiveHtml.includes("Scheda dimostrativa: cronologia, attività, archiviazione, conversione e altre azioni sono disabilitate."), 'Demo-only action notice must not imply actions can be enabled by cloud sync.');
+
+
+// Commercial audience regression: healthcare professionals and business partners
+// must follow distinct message paths, even when the CRM category is broad or stale.
+const audienceHelperStart=archiveHtml.indexOf('function resolveMessageAudience(');
+const audienceHelperEnd=archiveHtml.indexOf('\nfunction renderLeadMessageDraft(',audienceHelperStart);
+assert.ok(audienceHelperStart>=0&&audienceHelperEnd>audienceHelperStart,'The commercial audience resolver must be available for isolated regression testing.');
+const audienceSandbox={
+  visibleLeadNotes:lead=>String(lead?.notes||'')
+};
+vm.runInNewContext(
+  archiveHtml.slice(audienceHelperStart,audienceHelperEnd)+';this.resolveMessageAudience=resolveMessageAudience;',
+  audienceSandbox
+);
+const resolveAudience=audienceSandbox.resolveMessageAudience;
+const partnerSource=['network marketing','sviluppo delle relazioni e attività commerciale'];
+assert.equal(
+  resolveAudience('professional',{profession:'Professionista del network marketing',category:'wellness_professional'},'Professionista del network marketing',partnerSource),
+  'partner',
+  'A network marketing professional must receive the Partner path, not the wellness-professional path.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'Networker',category:'wellness_professional'},'Networker',[]),
+  'partner',
+  'An explicit networker profile must override a generic wellness-professional CRM category.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'Ex-networker',category:'research_result'},'Ex-networker',[]),
+  'partner',
+  'An ex-networker must be classified on the Partner path.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'Imprenditore',category:'research_result'},'Imprenditore',[]),
+  'partner',
+  'An entrepreneur must be classified on the Partner path.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'',category:'research_result',public_evidence:'Sta cercando una seconda entrata'},'seconda entrata',[]),
+  'partner',
+  'A documented interest in a second income must use the Partner path.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'Medico',category:'wellness_professional',public_evidence:'Interesse per il network marketing'},'Medico network marketing',[]),
+  'professional',
+  'A healthcare professional who also has network-marketing context must retain the option to use the professional path.'
+);
+assert.equal(
+  resolveAudience('partner',{profession:'Medico',category:'wellness_professional'},'Medico',[]),
+  'partner',
+  'A dual-profile healthcare professional must still be able to choose the Partner path.'
+);
+assert.equal(
+  resolveAudience('customer',{profession:'Networker',category:'potential_partner'},'Networker',[]),
+  'customer',
+  'An explicit customer message choice must remain available.'
+);
+assert.equal(
+  resolveAudience('professional',{profession:'Consulente commerciale',category:'research_result'},'Consulente commerciale',[]),
+  'professional',
+  'Generic commercial experience alone must not trigger automatic Partner classification.'
+);
+assert.ok(archiveHtml.includes("const audience=resolveMessageAudience(mode,lead,raw,sourceContext)"),'Every generated draft must use the resolved commercial audience.');
+assert.ok(archiveHtml.includes('Percorso Partner selezionato automaticamente'),'The UI must explain automatic Partner-path classification.');
