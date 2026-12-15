@@ -406,7 +406,7 @@ function renderLeadMessageDraft(lead){
      client_value:focus+'Oggi la tecnologia permette di affiancare alle osservazioni professionali misurazioni specifiche e verifiche nel tempo. La ricerca e i test possono aggiungere elementi utili alla valutazione, senza trasformarsi in diagnosi o indicazioni automatiche. '+proposalText+'Quanto ritiene interessante questo approccio nel suo ambito?',
      collaboration:focus+'Vorrei conoscere il suo punto di vista su un possibile dialogo tra competenza professionale, innovazione tecnologica e ricerca supportata da test scientifici. L’obiettivo è offrire strumenti complementari, lasciando piena autonomia sul suo metodo. '+proposalText+'Potrebbe essere un tema di confronto?',
      curiosity:focus+'Quanto pensa che innovazione tecnologica, ricerca e test scientifici, insieme a misurazioni oggettive e verifiche nel tempo, possano arricchire il lavoro del professionista quando sono utilizzati nel corretto ambito?'+proposalText
-    };return messages[angle]||messages.compare;
+    };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
    }
    if(audience==='customer'){
     const focus=personFocus
@@ -422,7 +422,7 @@ function renderLeadMessageDraft(lead){
      client_value:focus+'Prima di acquistare o assumere un integratore, può essere utile chiedersi su quali dati si basa la scelta. Alcuni test permettono di misurare specifici parametri, osservare il punto di partenza e ripetere la verifica nel tempo per vedere se quei valori cambiano. '+boundary+closingQuestion,
      collaboration:focus+'Non si tratta di aggiungere integratori a caso, ma di conoscere meglio alcuni parametri, valutare le informazioni disponibili e confrontarsi con un professionista quando serve. La tecnologia può aiutare a misurare il punto di partenza e a controllare nel tempo i parametri che il test rileva. '+closingQuestion,
      curiosity:focus+'E se, invece di scegliere un integratore sulla base di una moda o di una suggestione, potesse partire da una misurazione, conoscere il suo punto di partenza e verificare nel tempo l’andamento dei parametri rilevati? '+boundary+closingQuestion
-    };return messages[angle]||messages.compare;
+    };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
    }
    const focus='Ho notato '+personFocus+'. ';
    const companyStory='Zinzino è un progetto nato nel 2005 e presente su Nasdaq First North dal 2014: una realtà internazionale che ha costruito il proprio approccio sul benessere personalizzato e sui test. ';
@@ -432,7 +432,7 @@ function renderLeadMessageDraft(lead){
     client_value:focus+companyStory+nextwayVision+'L’idea è mettere insieme un’opportunità imprenditoriale e un metodo di lavoro più organizzato, senza affidare tutto alla ricerca manuale dei contatti. '+proposalText,
     collaboration:focus+companyStory+nextwayVision+'Per chi sceglie di sviluppare l’attività sono previsti formazione, affiancamento e strumenti operativi; l’utilizzo di NEXTWAY AI da parte del collaboratore non comporta costi di gestione, secondo le condizioni previste. '+proposalText+'Le interesserebbe valutare come funziona il progetto?',
     curiosity:focus+'Quanto conta per lei entrare in un progetto con una storia iniziata nel 2005 e quotato su Nasdaq First North dal 2014, affiancato da NEXTWAY AI, un’architettura con AI Agent che sto costruendo per supportare ricerca, organizzazione dei contatti e follow-up? '+proposalText
-   };return messages[angle]||messages.compare;
+   };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
   }
   function drafts(mode){
    const audience=resolveMessageAudience(mode,lead,raw,sourceContext);
