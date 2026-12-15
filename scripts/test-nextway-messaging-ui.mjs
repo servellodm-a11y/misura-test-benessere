@@ -61,6 +61,8 @@ assert.equal(multiChannel.plans[0].authorization.channels[0], "facebook_messenge
 assert.equal(multiChannel.plans[1].authorization.channels[0], "linkedin");
 assert.equal(multiChannel.plans[0].contact_id, "fb-contact-1");
 assert.equal(multiChannel.plans[1].contact_id, "li-contact-1");
+assert.equal(multiChannel.plans[0].jobs[0].recipient_key, "fb-contact-1");
+assert.equal(multiChannel.plans[1].jobs[0].recipient_key, "li-contact-1");
 assert.equal(multiChannel.provider_dispatch_enabled, false);
 assert.equal(multiChannel.plans.every(item => item.provider_dispatch_enabled === false), true);
 assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
