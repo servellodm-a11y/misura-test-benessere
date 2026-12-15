@@ -18,7 +18,7 @@ assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be gran
 
 has(cloud, "async function getPersonalProfile()");
 has(cloud, "async function savePersonalProfile(input)");
-has(cloud, "window.NEXTWAY_CLOUD={active,getPersonalProfile,savePersonalProfile,");
+has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,");
 has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");
