@@ -389,8 +389,11 @@ function renderLeadMessageDraft(lead){
      ?'Mi sembra di aver capito che '+(personFocus.includes(' e ')?'le interessino ':'le interessi ')+personFocus+'. '
      :'Vorrei capire meglio quali temi le interessano. ';
     // proposalText is shared by all audience-specific approaches.
+    const closingQuestion=personFocus
+     ?'C’è un aspetto di questi temi che oggi le interessa approfondire in modo particolare?'
+     :'C’è un tema che oggi le interessa approfondire in modo particolare?';
     const messages={
-     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+'Le andrebbe di raccontarmelo?',
+     compare:focus+'Prima di suggerirle qualcosa, vorrei capire che cosa sta cercando davvero. '+proposalText+closingQuestion,
      client_value:focus+'Se c’è un aspetto che desidera approfondire, posso aiutarla a valutare le informazioni disponibili con calma. '+proposalText+'C’è qualcosa in particolare che le interessa?',
      collaboration:focus+'Mi farebbe piacere capire quali aspetti considera davvero importanti, prima ancora di parlare di soluzioni. '+proposalText+'Le va di raccontarmelo?',
      curiosity:focus+'Quando valuta una proposta per il benessere, da cosa preferisce partire: da ciò che cerca o dalle informazioni disponibili?'+proposalText
