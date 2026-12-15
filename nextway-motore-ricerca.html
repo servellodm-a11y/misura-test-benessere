@@ -1389,14 +1389,14 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
   return tokens.length>=2&&tokens.length<=4&&tokens.every(token=>/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]*$/u.test(token))&&
    !/^(?:una|un|lavoro|cerco|sono|profilo|esperienza|attività|servizi|consulente)$/iu.test(tokens[0])?candidate:'';
  };
- const titleHead=titleText.split(/\s+[|–—]\s+|\s+-\s+/)[0].trim();
+ const titleHead=titleText.split(/\s+[|–—]\s+|\s+-\s+/)[0].replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
  let name=validPersonName(titleHead),nameSource=name?'Titolo della pagina':'';
  if(!name){
   const heading=pageText.match(/(?:^|\n)\s*#\s+([^\n]+)/);
   if(heading){name=validPersonName(heading[1]);if(name)nameSource='Intestazione nominativa della fonte';}
  }
  if(!name){
-  const named=pageText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/u)||
+  const named=pageText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/iu)||
    snippetText.match(/\bmi chiamo\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]+){1,2})/u);
   if(named){name=validPersonName(named[1]);if(name)nameSource='Dichiarazione testuale nella fonte';}
  }
