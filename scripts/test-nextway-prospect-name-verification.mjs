@@ -62,7 +62,7 @@ assert.equal(badFragment.name_candidate, '');
 const badWorkFragment = buildProfile('Lavoro online come', 'Lavoro online come networker', '', 'https://linkedin.com/in/example2', contacts, verifiedAssessment, target);
 assert.equal(badWorkFragment.name, 'Non rilevato con certezza', 'un frammento di frase non può diventare nominativo');
 
-const profileText = '# Eleonora Sundas\\n\\n**Headline:** Dietista Nutrizionista specializzata in nutrizione sportiva e clinica\\n**Current role:** Dietista Nutrizionista\\n**Current company:** Studio Alfa\\n**Location:** Roma, Lazio, Italia';
+const profileText = '# Eleonora Sundas\n\n**Headline:** Dietista Nutrizionista specializzata in nutrizione sportiva e clinica\n**Current role:** Dietista Nutrizionista\n**Current company:** Studio Alfa\n**Location:** Roma, Lazio, Italia';
 const goodProfile = buildProfile('una dietista specializzata', 'Profilo professionale', profileText, 'https://linkedin.com/in/eleonora', contacts, verifiedAssessment, target);
 assert.equal(goodProfile.name, 'Eleonora Sundas', 'il nominativo viene recuperato dall’intestazione esplicita della fonte');
 assert.equal(goodProfile.profession, 'Dietista', 'la professione viene letta dal campo Headline strutturato');
