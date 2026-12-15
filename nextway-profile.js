@@ -24,6 +24,7 @@ function init(){
  <label>LinkedIn · URL profilo<input name="linkedin_url" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/..."></label>
  <label>Facebook · URL profilo<input name="facebook_url" type="url" maxlength="500" placeholder="https://www.facebook.com/..."></label>
  <label>Instagram · URL profilo<input name="instagram_url" type="url" maxlength="500" placeholder="https://www.instagram.com/..."></label>
+ <label>Sito web pubblico<input name="website_url" type="url" maxlength="500" placeholder="https://www.tuosito.it"></label>
  <label>Calendly · prenotazione Zoom<input name="calendly_url" type="url" maxlength="500" value="https://calendly.com/mimmo_servello"></label>
  </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
  <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
@@ -42,7 +43,7 @@ function init(){
   try{
    const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
    const data=await api.getPersonalProfile();
-   for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','calendly_url'])form.elements[key].value=data[key]||'';
+   for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
    setStatus(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.');
   }catch(error){
    const message=error&&error.message?error.message:String(error);
