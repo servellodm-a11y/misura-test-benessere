@@ -26,6 +26,10 @@ Le email già associate manualmente ai Lead nella precedente tabella Gmail vengo
 4. Nel Centro comunicazioni si possono consultare, aggiungere, confermare, rifiutare o rimuovere i recapiti del Lead.
 5. Gmail consulta soltanto indirizzi email con stato `verified` e collegati a un Lead. Rimane in sola lettura.
 
+## Recupero dei recapiti già archiviati
+
+La migrazione di recupero trasferisce nel registro unico i recapiti pubblici già presenti nella memoria centrale, mantenendoli collegati all'identità prospect e marcandoli `unverified`. Non modifica le righe CRM Lead. La migrazione è idempotente e non sovrascrive recapiti manuali o stati `verified` / `rejected` già presenti.
+
 ## Limiti e garanzie
 
 - Un recapito rilevato da una pagina pubblica non è automaticamente considerato verificato o intestato alla persona.
