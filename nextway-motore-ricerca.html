@@ -460,7 +460,7 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
   {scope:'site:instagram.com',label:'Instagram · profili pubblici'},
   {scope:'site:facebook.com',label:'Facebook · contenuti pubblici'},
   {scope:'',label:'Web aperto · profili e siti personali'},
-  {scope:'',label:hasCompanyTerms?'Web aperto · contesto aziendale':'Web aperto · ricerca complementare'}
+  {scope:'',label:'Recapiti professionali pubblici · email, telefono e WhatsApp'}
  ];
  const lane=lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
  if(selected)return {scope:selected==='linkedin.com'?'site:linkedin.com/in':'site:'+selected,label:selected==='linkedin.com'?'LinkedIn · profili individuali':selected.replace(/\.com$/,'')+' · ricerca mirata'};
