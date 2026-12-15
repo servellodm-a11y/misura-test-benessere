@@ -1103,7 +1103,9 @@ assert.ok(customerMessages.every(message=>/integrator|misurazion|parametri|punto
 assert.ok(customerMessages.some(message=>/non stabilisce da solo ogni necessità dell’organismo|non sostituisce il parere di un professionista sanitario/i.test(message)),
   'Customer messaging must retain the limitation that a test does not determine every individual need.');
 assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message)),
-  'Partner messages must communicate the documented company history and listing venue accurately.');
+  'Partner messages must communicate the documented project history and company listing venue accurately.');
+assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every(message=>!/\\bZinzino\\b/i.test(message)),
+  'The company brand name must never appear in first-contact messages for any audience.');
 assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
   'Partner messages must communicate the NEXTWAY AI Agent architecture.');
 assert.ok(partnerMessages.every(message=>/AI Agent progettati per aiutare|AI Agent che supportano/i.test(message)),
