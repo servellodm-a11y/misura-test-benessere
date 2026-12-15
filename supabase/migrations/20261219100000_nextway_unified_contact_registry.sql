@@ -4,7 +4,7 @@ begin;
 create table if not exists public.nextway_contact_points (
   id uuid primary key default gen_random_uuid(),
   owner_profile_id uuid not null references auth.users(id) on delete cascade,
-  workspace_id uuid not null references public.nextway_workspaces(id) on delete restrict,
+  workspace_id uuid references public.nextway_workspaces(id) on delete restrict,
   prospect_identity_id uuid references public.nextway_prospect_identity_archive(id) on delete cascade,
   lead_id uuid,
   contact_type text not null check (contact_type in (
@@ -25,9 +25,9 @@ create table if not exists public.nextway_contact_points (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint nextway_contact_points_parent_check
-    check (prospect_identity_id is not null or lead_id is not null),
+    check ((prospect_identity_id is not null and workspace_id is not null) or lead_id is not null),
   constraint nextway_contact_points_source_url_check
-    check (source_url is null or source_url ~* '^https?://(\\[[0-9a-f:.]+\\]|[a-z0-9.-]+)(:[0-9]{1,5})?([/?#]|$)')
+    check (source_url is null or source_url ~* '^https?://(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(:[0-9]{1,5})?([/?#]|$)')
 );
 
 create unique index if not exists nextway_contact_points_prospect_uidx
@@ -35,6 +35,9 @@ create unique index if not exists nextway_contact_points_prospect_uidx
   where prospect_identity_id is not null;
 create index if not exists nextway_contact_points_lead_idx
   on public.nextway_contact_points(owner_profile_id, lead_id, contact_type, verification_status)
+  where lead_id is not null;
+create unique index if not exists nextway_contact_points_lead_uidx
+  on public.nextway_contact_points(owner_profile_id, lead_id, contact_type, normalized_value)
   where lead_id is not null;
 create index if not exists nextway_contact_points_workspace_idx
   on public.nextway_contact_points(workspace_id, last_seen_at desc);
@@ -199,9 +202,9 @@ begin
     union all
     select jsonb_build_object(
       'type', case
-        when lower(value) ~ '^https?://(www\\.)?linkedin\\.com/' then 'linkedin'
-        when lower(value) ~ '^https?://(www\\.)?facebook\\.com/' then 'facebook'
-        when lower(value) ~ '^https?://(www\\.)?instagram\\.com/' then 'instagram'
+        when lower(value) ~ '^https?://(www\.)?linkedin\.com/' then 'linkedin'
+        when lower(value) ~ '^https?://(www\.)?facebook\.com/' then 'facebook'
+        when lower(value) ~ '^https?://(www\.)?instagram\.com/' then 'instagram'
         else 'social_profile' end,
       'value',value
     )
@@ -210,7 +213,7 @@ begin
     v_type := v_item ->> 'type';
     v_value := left(btrim(v_item ->> 'value'),500);
     if v_type = 'email' then
-      if v_value !~* '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then continue; end if;
+      if v_value !~* '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then continue; end if;
       v_normalized := lower(v_value);
     elsif v_type = 'phone' then
       v_normalized := regexp_replace(v_value, '[^0-9+]', '', 'g');
@@ -263,6 +266,8 @@ set search_path = pg_catalog, public
 as $$
 declare
   v_lead_id uuid;
+  v_point record;
+  v_existing_id uuid;
 begin
   if new.archive_status <> 'acquired' or new.canonical_url is null then return new; end if;
   select l.id into v_lead_id
@@ -272,11 +277,40 @@ begin
     and lower(btrim(l.source_url)) = lower(btrim(new.canonical_url))
   order by l.created_at desc limit 1;
   if v_lead_id is not null then
-    update public.nextway_contact_points
-    set lead_id = v_lead_id, updated_at = clock_timestamp()
-    where prospect_identity_id = new.id
-      and owner_profile_id = new.owner_user_id
-      and lead_id is null;
+    for v_point in
+      select id, contact_type, normalized_value
+      from public.nextway_contact_points
+      where prospect_identity_id = new.id and owner_profile_id = new.owner_user_id and lead_id is null
+      for update
+    loop
+      select id into v_existing_id
+      from public.nextway_contact_points
+      where owner_profile_id = new.owner_user_id and lead_id = v_lead_id
+        and contact_type = v_point.contact_type and normalized_value = v_point.normalized_value
+        and id <> v_point.id
+      limit 1 for update;
+      if v_existing_id is not null then
+        update public.nextway_contact_points existing
+        set prospect_identity_id = new.id,
+            source_url = coalesce(existing.source_url, source.source_url),
+            source_title = coalesce(existing.source_title, source.source_title),
+            source_snippet = coalesce(existing.source_snippet, source.source_snippet),
+            verification_status = case
+              when existing.verification_status in ('verified','rejected') then existing.verification_status
+              else source.verification_status end,
+            verified_at = coalesce(existing.verified_at, source.verified_at),
+            verified_by = coalesce(existing.verified_by, source.verified_by),
+            last_seen_at = greatest(existing.last_seen_at, source.last_seen_at),
+            updated_at = clock_timestamp()
+        from public.nextway_contact_points source
+        where existing.id = v_existing_id and source.id = v_point.id;
+        delete from public.nextway_contact_points where id = v_point.id;
+      else
+        update public.nextway_contact_points
+        set lead_id = v_lead_id, updated_at = clock_timestamp()
+        where id = v_point.id;
+      end if;
+    end loop;
   end if;
   return new;
 end;
