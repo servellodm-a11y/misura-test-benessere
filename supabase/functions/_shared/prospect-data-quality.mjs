@@ -103,13 +103,13 @@ export function extractProfessionalProfile(sourceEvidence) {
 
   let organization = "";
   const currentCompany = extractLabeledEvidence(text, "Current company");
-  const selfEmployed = /(?:attualmente|currently|oggi)[^.!\\n]{0,100}\\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\\b|\\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\\b[^.!\\n]{0,80}(?:attualmente|currently|oggi)/i.test(text);
+  const selfEmployed = /(?:attualmente|currently|oggi)[^.! \n]{0,100}\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b|\b(?:liber[oa] professionista|freelance|self[ -]?employed|autonom[oa])\b[^.! \n]{0,80}(?:attualmente|currently|oggi)/i.test(text);
   const isSelfEmploymentLabel = /^(?:autonom[oa]|liber[oa] professionista|freelance|self[ -]?employed|independent)$/i.test(currentCompany);
   if (currentCompany && !isSelfEmploymentLabel) {
     organization = currentCompany.slice(0, 180);
   } else if (!currentCompany && !selfEmployed) {
-    const experience = text.match(/##\\s*Experience\\s*([\\s\\S]*?)(?=##\\s|$)/i)?.[1] ?? "";
-    const currentEmployer = experience.match(/(?:^|\\n)\\s*[-*]\\s*(?:\\*\\*)?[^*\\n]+?(?:\\*\\*)?\\s+at\\s+([^\\n(]+)\\s*\\([^)\\n]*(?:present|current|oggi|attuale)[^)\\n]*\\)/i)?.[1]?.trim() ?? "";
+    const experience = text.match(/##\s*Experience\s*([\s\S]*?)(?=##\s|$)/i)?.[1] ?? "";
+    const currentEmployer = experience.match(/(?:^|\n)\s*[-*]\s*(?:\*\*)?[^*\n]+?(?:\*\*)?\s+at\s+([^\n(]+)\s*\([^) \n]*(?:present|current|oggi|attuale)[^)\n]*\)/i)?.[1]?.trim() ?? "";
     if (currentEmployer && !/^(?:autonom[oa]|liber[oa] professionista|freelance|self[ -]?employed|independent)$/i.test(currentEmployer)) {
       organization = currentEmployer.slice(0, 180);
     }
