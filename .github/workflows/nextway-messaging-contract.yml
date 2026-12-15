@@ -23,6 +23,9 @@ on:
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
       - "scripts/test-nextway-messaging-ui.mjs"
+      - "supabase/functions/nextway-search/index.ts"
+      - "supabase/functions/_shared/prospect-data-quality.mjs"
+      - "scripts/test-nextway-prospect-data-quality.mjs"
       - "supabase/migrations/20261110001200_nextway_lead_activities.sql"
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
@@ -99,6 +102,8 @@ jobs:
         run: node scripts/test-nextway-legacy-archive-recovery.mjs
       - name: Validate prospect name extraction and human review
         run: node scripts/test-nextway-prospect-name-verification.mjs
+      - name: Validate prospect names and phone values
+        run: node scripts/test-nextway-prospect-data-quality.mjs
       - name: Validate messaging safety contract
         run: node scripts/test-nextway-messaging-core.mjs
       - name: Validate messaging provider adapters safety
