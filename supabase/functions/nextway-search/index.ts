@@ -498,6 +498,16 @@ Deno.serve(async (req: Request) => {
       }
       const profile = safeProfile(prospect.profile);
       const sourceEvidence = safeSources(prospect, url);
+      const professional = extractProfessionalProfile(sourceEvidence);
+      if (professional.profession) profile.profession = professional.profession;
+      else delete profile.profession;
+      profile.profession_status = professional.profession_status;
+      if (professional.headline) profile.headline = professional.headline;
+      else delete profile.headline;
+      if (professional.current_role) profile.current_role = professional.current_role;
+      else delete profile.current_role;
+      if (professional.organization) profile.organization = professional.organization;
+      else delete profile.organization;
       const candidateName = isLikelyPersonName(profile.name) ? String(profile.name) :
         (isLikelyPersonName(prospect.title) ? cleanString(prospect.title, 120) : extractPersonName(sourceEvidence));
       if (candidateName) profile.name = candidateName;
@@ -523,7 +533,7 @@ Deno.serve(async (req: Request) => {
         p_identity_fingerprints: fingerprints,
         p_canonical_url: url,
         p_display_name: displayName,
-        p_company_name: cleanString(profile.organization, 240),
+        p_company_name: cleanString(professional.organization, 240),
         p_profile_data: profile,
         p_public_contacts: publicContacts(prospect, url),
         p_source_evidence: sourceEvidence,
