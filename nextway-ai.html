@@ -289,7 +289,7 @@ function renderLeadMessageDraft(lead){
  const makeSelect=(items)=>{const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';items.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)});return select};
  const approach=makeSelect([['customer','Come potenziale cliente'],['professional','Come professionista'],['partner','Come potenziale partner']]);
  const partnerType=String(lead.partner_type||'').toLowerCase(),category=String(lead.category||'').toLowerCase();
- const initialAudience=category==='final_customer'?'customer':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner':'professional';
+ const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':'professional';
  approach.value=initialAudience;
  const professionalAngle=makeSelect([
   ['compare','Confronto'],
