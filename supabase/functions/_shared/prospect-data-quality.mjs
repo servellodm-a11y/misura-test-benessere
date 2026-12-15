@@ -1,4 +1,8 @@
-export function isLikelyPersonName(value: unknown): boolean {
+function cleanString(value, max = 240) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+export function isLikelyPersonName(value): boolean {
   const name = cleanString(value, 120).replace(/\s+/g, " ");
   if (!name || name.length < 5 || name.length > 100) return false;
   const parts = name.split(" ");
@@ -9,11 +13,11 @@ export function isLikelyPersonName(value: unknown): boolean {
     .some((fragment) => normalized.includes(fragment));
 }
 
-export function extractPersonName(value: unknown): string {
+export function extractPersonName(value): string {
   if (!Array.isArray(value)) return "";
   for (const item of value.slice(0, 3)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const source = item as Record<string, unknown>;
+    const source = item;
     for (const field of ["snippet", "evidence", "title"]) {
       const text = cleanString(source[field], 1200);
       const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+){1,3})\s*$/m);
@@ -23,7 +27,7 @@ export function extractPersonName(value: unknown): string {
   return "";
 }
 
-export function isLikelyPhone(value: string, canonicalUrl = ""): boolean {
+export function isLikelyPhone(value, canonicalUrl = ""): boolean {
   const raw = value.trim();
   const digits = raw.replace(/\D/g, "");
   if (digits.length < 9 || digits.length > 15) return false;
