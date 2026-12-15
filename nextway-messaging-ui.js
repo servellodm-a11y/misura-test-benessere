@@ -133,12 +133,18 @@
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
             <div class="nwm-contact-summary">
-              <strong>Filtro email dei Lead</strong>
-              <p class="nwm-muted">Aggiungi soltanto indirizzi email verificati del Lead selezionato. Gmail mostrerà esclusivamente conversazioni con messaggi in entrata da questi mittenti. Gli altri messaggi non vengono restituiti all'interfaccia.</p>
+              <strong>Registro unico dei recapiti professionali</strong>
+              <p class="nwm-muted">Email, telefono, WhatsApp, profili social e sito sono collegati alla stessa scheda Lead. I recapiti rilevati dalla ricerca restano da verificare. Gmail utilizza esclusivamente email confermate; non abilita chiamate o invii.</p>
               <label>Lead<select id="nwm-gmail-contact-lead"><option value="">Caricamento Lead attivi…</option></select></label>
-              <label>Email del Lead<input id="nwm-gmail-contact-email" type="email" maxlength="254" autocomplete="off" placeholder="nome@dominio.it"></label>
-              <button id="nwm-gmail-contact-add" class="secondary" type="button">Associa email al Lead selezionato</button>
-              <div id="nwm-gmail-contacts" aria-live="polite" class="nwm-muted">Seleziona un Lead per gestire i suoi indirizzi email.</div>
+              <label>Tipo di recapito<select id="nwm-gmail-contact-type">
+                <option value="email">Email</option><option value="phone">Telefono · solo dato</option><option value="whatsapp">WhatsApp · link messaggistica</option>
+                <option value="linkedin">LinkedIn</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option>
+                <option value="website">Sito web</option><option value="social_profile">Altro profilo pubblico</option>
+              </select></label>
+              <label>Recapito<input id="nwm-gmail-contact-value" type="text" maxlength="500" autocomplete="off" placeholder="Email, numero o URL pubblico"></label>
+              <label>Fonte pubblica (facoltativa)<input id="nwm-gmail-contact-source" type="url" maxlength="500" autocomplete="off" placeholder="https://..."></label>
+              <button id="nwm-gmail-contact-add" class="secondary" type="button">Aggiungi / conferma recapito</button>
+              <div id="nwm-gmail-contacts" aria-live="polite" class="nwm-muted">Seleziona un Lead per gestire i suoi recapiti professionali.</div>
             </div>
             <div id="nwm-gmail-threads" aria-live="polite"></div>
             <p class="nwm-muted">Gmail resta in sola lettura. Puoi registrare manualmente una conversazione nello storico di un Lead selezionato; vengono salvati soltanto metadati e anteprima, mai il contenuto integrale. L’identificativo del thread impedisce duplicati.</p>
@@ -402,29 +408,50 @@
     async function loadGmailLeadContacts(){
       const target=$("nwm-gmail-contacts"),leadId=$("nwm-gmail-contact-lead").value;
       target.replaceChildren();
-      if(!leadId){target.textContent="Seleziona un Lead per gestire i suoi indirizzi email.";return;}
+      if(!leadId){target.textContent="Seleziona un Lead per gestire i suoi recapiti professionali.";return;}
       target.textContent="Caricamento recapiti del Lead…";
       try{
         const result=await gmailContactsAction({action:"list",lead_id:leadId});
         target.replaceChildren();
-        const title=document.createElement("p");title.className="nwm-muted";title.textContent="Indirizzi associati al Lead selezionato: "+result.contacts.length;target.append(title);
-        if(!result.contacts.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessun indirizzo associato. Gmail non restituirà conversazioni finché non aggiungi un recapito verificato.";target.append(empty);}
+        const title=document.createElement("p");title.className="nwm-muted";title.textContent="Recapiti registrati: "+result.contacts.length+" · i dati rilevati automaticamente non sono considerati verificati.";target.append(title);
+        if(!result.contacts.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessun recapito associato al Lead.";target.append(empty);}
+        const labels={email:"Email",phone:"Telefono",whatsapp:"WhatsApp",linkedin:"LinkedIn",facebook:"Facebook",instagram:"Instagram",website:"Sito web",social_profile:"Profilo pubblico"};
         result.contacts.forEach(contact=>{
           const row=document.createElement("div");row.className="nwm-row";row.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
-          const email=document.createElement("span");email.textContent=contact.email;
+          const detail=document.createElement("div");
+          const value=document.createElement("strong");value.textContent=(labels[contact.contact_type]||contact.contact_type)+": "+contact.display_value;
+          const status=document.createElement("p");status.className="nwm-muted";status.textContent=(contact.verification_status==="verified"?"VERIFICATO":contact.verification_status==="rejected"?"RIFIUTATO":"DA VERIFICARE")+" · "+(contact.source_type==="manual"?"inserito manualmente":"fonte pubblica");
+          detail.append(value,status);
+          if(contact.source_url){const source=document.createElement("a");source.href=contact.source_url;source.target="_blank";source.rel="noopener noreferrer";source.textContent=contact.source_title||"Apri fonte";detail.append(source);}
+          const actions=document.createElement("div");actions.style.cssText="display:flex;gap:6px;flex-wrap:wrap";
+          if(contact.verification_status!=="verified"){
+            const verify=document.createElement("button");verify.type="button";verify.className="secondary";verify.textContent="Conferma";
+            verify.addEventListener("click",async()=>{verify.disabled=true;try{await gmailContactsAction({action:"verify",lead_id:leadId,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito verificato manualmente.";}catch(error){$("nwm-gmail-status").textContent=error.message;verify.disabled=false;}});
+            actions.append(verify);
+          }else{
+            const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Rifiuta";
+            reject.addEventListener("click",async()=>{reject.disabled=true;try{await gmailContactsAction({action:"reject",lead_id:leadId,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito escluso dalla lista dei verificati.";}catch(error){$("nwm-gmail-status").textContent=error.message;reject.disabled=false;}});
+            actions.append(reject);
+          }
           const remove=document.createElement("button");remove.type="button";remove.className="secondary";remove.textContent="Rimuovi";
-          remove.addEventListener("click",async()=>{remove.disabled=true;try{await gmailContactsAction({action:"remove",lead_id:leadId,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito rimosso dal filtro Gmail.";}catch(error){$("nwm-gmail-status").textContent=error.message;remove.disabled=false;}});
-          row.append(email,remove);target.append(row);
+          remove.addEventListener("click",async()=>{remove.disabled=true;try{await gmailContactsAction({action:"remove",lead_id:leadId,contact_id:contact.id});await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Recapito rimosso dal registro centrale.";}catch(error){$("nwm-gmail-status").textContent=error.message;remove.disabled=false;}});
+          actions.append(remove);row.append(detail,actions);target.append(row);
         });
       }catch(error){target.textContent="Recapiti non disponibili: "+error.message;}
     }
     $("nwm-gmail-contact-lead").addEventListener("change",loadGmailLeadContacts);
     $("nwm-gmail-contact-add").addEventListener("click",async()=>{
-      const leadId=$("nwm-gmail-contact-lead").value,input=$("nwm-gmail-contact-email"),button=$("nwm-gmail-contact-add");
+      const leadId=$("nwm-gmail-contact-lead").value,button=$("nwm-gmail-contact-add");
+      const type=$("nwm-gmail-contact-type").value,value=$("nwm-gmail-contact-value").value.trim(),source=$("nwm-gmail-contact-source").value.trim();
       if(!leadId){$("nwm-gmail-status").textContent="Seleziona prima un Lead.";return;}
-      const email=input.value.trim().toLowerCase();if(!email){$("nwm-gmail-status").textContent="Inserisci l'indirizzo email da associare al Lead.";return;}
+      if(!value){$("nwm-gmail-status").textContent="Inserisci il recapito da associare al Lead.";return;}
       button.disabled=true;
-      try{await gmailContactsAction({action:"add",lead_id:leadId,email});input.value="";await loadGmailLeadContacts();$("nwm-gmail-status").textContent="Indirizzo associato al Lead. Le prossime letture Gmail useranno questo filtro.";}
+      try{
+        await gmailContactsAction({action:"add",lead_id:leadId,contact_type:type,value,source_url:source||null});
+        $("nwm-gmail-contact-value").value="";$("nwm-gmail-contact-source").value="";
+        await loadGmailLeadContacts();
+        $("nwm-gmail-status").textContent=type==="email"?"Email confermata e inserita nel filtro Gmail in sola lettura.":"Recapito inserito nel registro centrale; nessuna chiamata o messaggio è stato inviato.";
+      }
       catch(error){$("nwm-gmail-status").textContent="Recapito non salvato: "+error.message;}
       finally{button.disabled=false;}
     });

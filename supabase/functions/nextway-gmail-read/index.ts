@@ -39,9 +39,11 @@ Deno.serve(async req => {
   if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
   const body = await req.json().catch(() => ({}));
   if (body.status_only === true) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false }, 200, origin);
-  const { data: leadContacts, error: contactsError } = await admin.from("nextway_lead_email_contacts").select("email").eq("owner_profile_id", auth.user.id).limit(20);
-  if (contactsError) return json({ error: "Filtro contatti Lead non disponibile: lettura Gmail bloccata." }, 503, origin);
-  const contactEmails = [...new Set((leadContacts || []).map((row: Record<string, unknown>) => String(row.email || "").trim().toLowerCase()).filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
+  const { data: leadContacts, error: contactsError } = await admin.from("nextway_contact_points")
+    .select("normalized_value").eq("owner_profile_id", auth.user.id)
+    .eq("contact_type", "email").eq("verification_status", "verified").not("lead_id", "is", null).limit(100);
+  if (contactsError) return json({ error: "Registro recapiti verificati non disponibile: lettura Gmail bloccata." }, 503, origin);
+  const contactEmails = [...new Set((leadContacts || []).map((row: Record<string, unknown>) => String(row.normalized_value || "").trim().toLowerCase()).filter((email: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))];
   if (!contactEmails.length) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false, threads: [], filter: "lead_contacts_only", reason: "Nessun indirizzo email confermato nei Lead: nessuna ricerca Gmail eseguita.", registered_contacts: 0 }, 200, origin);
   try {
     let accessToken = await decryptToken(connection.access_token_ciphertext, connection.access_token_iv, keyBytes);
