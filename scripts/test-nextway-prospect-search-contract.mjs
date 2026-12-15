@@ -37,7 +37,7 @@ assert.ok(page.includes("['Facebook','site:facebook.com']"), 'Facebook verificat
 assert.ok(page.includes("['Instagram','site:instagram.com']"), 'Instagram verification link required');
 assert.ok(page.includes("['WhatsApp Business','(WhatsApp OR wa.me)']"), 'WhatsApp Business public-source verification required');
 assert.ok(page.includes('email') && page.includes('telefono') && page.includes('WhatsApp'), 'public contact discovery lane required');
-assert.ok(page.includes('nessun credito Tavily'), 'manual cross-source verification must not consume Tavily units');
+assert.ok(page.includes('alcun credito Tavily'), 'manual cross-source verification must not consume Tavily units');
 assert.doesNotMatch(page, /massimo 5 risultati|un solo risultato richiesto/,
   'stale five-result and single-result status messages must not return');
 
