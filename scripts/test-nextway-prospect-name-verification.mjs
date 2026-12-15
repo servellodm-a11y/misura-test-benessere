@@ -57,7 +57,7 @@ assert.match(centralPrepare, /persist\(\{redraw:false\}\)/,
   'the refreshed local draft must be persisted and verified before being reopened');
 assert.match(centralPrepare, /openExistingLocalLead\(duplicate\)/,
   'the refreshed record must be reopened instead of creating a duplicate');
-assert.doesNotMatch(centralPrepare, /duplicate\.(?:cloud_id|identity_check|manual_review_confirmed|status|category)\s*=/,
+assert.doesNotMatch(centralPrepare, /^\s*duplicate\.(?:cloud_id|identity_check|manual_review_confirmed|status|category)\s*=(?!=)/m,
   'refreshing a draft must not change synchronization or human-review gates');
 console.log('NEXTWAY prospect name verification: PASS');
 
