@@ -27,7 +27,7 @@ export function extractPersonName(value) {
   return "";
 }
 
-export function isLikelyPhone(value, canonicalUrl = ""): boolean {
+export function isLikelyPhone(value, canonicalUrl = "") {
   const raw = value.trim();
   const digits = raw.replace(/\D/g, "");
   if (digits.length < 9 || digits.length > 15) return false;
