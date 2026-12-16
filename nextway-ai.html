@@ -474,10 +474,8 @@ function renderLeadMessageDraft(lead){
   }
   if(version!==refreshVersion)return;
   if(profile){
-   const signature=String(profile.message_signature||[profile.display_name,profile.professional_role,profile.organization_name].filter(Boolean).join(' · ')).trim();
+   const signature=String(profile.message_signature||profile.display_name||'').trim();
    if(signature)message+='\n\n'+signature;
-   const professionalDescriptor=[profile.professional_role,profile.organization_name].map(value=>String(value||'').trim()).filter(Boolean).join(' · ');
-   if(professionalDescriptor&&profile.message_signature&&!signature.includes(professionalDescriptor))message+='\n'+professionalDescriptor;
    if(identityInterest.checked&&String(profile.professional_bio||'').trim())message+='\n\n'+String(profile.professional_bio).trim();
   }else if(identityInterest.checked){status.textContent=status.textContent||'Presentazione personale non aggiunta: profilo centrale non disponibile.';}
   if(meetingInterest.checked||websiteInterest.checked){
