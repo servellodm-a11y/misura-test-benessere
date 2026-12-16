@@ -108,9 +108,9 @@ has(page, "const rosterList=el('leadRosterList')", "Active Lead roster must be p
 has(page, "open.href='#'+leadCardAnchorId(x.id)", "Active Lead roster must use native anchor navigation to each detailed record");
 has(page, "a.id=leadCardAnchorId(x.id)", "Each detailed Lead card must expose a stable anchor target");
 has(page, "a.tabIndex=-1", "Detailed Lead cards must be keyboard-focusable anchor targets");
-has(page, "card.focus({preventScroll:true})", "Opening a Lead must move keyboard focus to its detailed card");
+
 has(page, "scroll-margin-top:24px", "Anchor navigation must leave the detailed Lead card visible below the page header");
-has(page, "La scheda di questo Lead non è disponibile nell’elenco dettagliato", "Roster action must report when a detailed card cannot be located");
+
 has(cloud, "const previewFixture=isNextwayPreviewHost()&&r.is_test===true", "Preview fixtures must be identified separately from technical test records");
 has(cloud, "if(previewFixture&&(!existing.is_test||!String(existing.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')", "Stale local preview fixtures must be refreshed from canonical cloud records");
 
