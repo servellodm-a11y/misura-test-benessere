@@ -91,7 +91,7 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       draw();
     });
     const martinaRosterLink = page.locator("#leadRosterList a").filter({ hasText: "Apri scheda" }).first();
-    report.checks.rosterLinkPresent = await martinaRosterLink.count() === 1;
+    report.checks.rosterLinkPresent = await martinaRosterLink.count() > 0;
     report.checks.rosterTargetInitiallyFilteredOut = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 0;
     if (report.checks.rosterLinkPresent) {
       await page.locator("#leadRosterList").getByText("Martina Rossi · TEST COLLAUDO").locator("..").locator("..").getByText("Apri scheda").click();
