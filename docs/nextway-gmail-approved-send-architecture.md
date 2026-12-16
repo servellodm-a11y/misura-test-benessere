@@ -91,4 +91,17 @@ La migration `20261216110000_nextway_gmail_send_persistence.sql` introduce tre t
 - `gmail_approvals`: destinatario, oggetto, corpo, hash SHA-256 del MIME, account mittente, autorizzazione, autore e data dell'approvazione. I campi che definiscono il contenuto sono immutabili; una modifica richiede una nuova approvazione.
 - `gmail_send_attempts`: un solo tentativo per approvazione e chiave idempotente. Gli stati terminali sono `sent`, `failed` e `uncertain`; non è consentito riaprire o ripetere automaticamente un tentativo incerto.
 
-Le tabelle hanno RLS attiva e privilegi revocati ai ruoli browser `anon` e `authenticated`; l'accesso è riservato al ruolo server `service_role`. Nessun endpoint o trasporto Gmail è stato aggiunto: le tabelle sono soltanto la base persistente e i test CI usano un database PostgreSQL effimero.
+Le tabelle hanno RLS attiva e privilegi revocati ai ruoli browser `anon` e `authenticated`; l'accesso è riservato al ruolo server `service_role`. È stato aggiunto un endpoint di preflight server-side, ma non un trasporto Gmail: i test CI usano un database PostgreSQL effimero.
+
+## 10. Preflight server-side implementato
+
+La migration `20261216120000_nextway_gmail_send_preflight.sql` aggiunge `public.nextway_gmail_send_preflight`, una funzione `SECURITY DEFINER` con esecuzione revocata ai ruoli browser e concessa soltanto a `service_role`. L'Edge Function `nextway-gmail-send-preflight`:
+
+1. verifica il bearer token con Supabase Auth tramite `getUser()`;
+2. verifica che il profilo NEXTWAY sia attivo;
+3. invoca la funzione SQL usando il ruolo server;
+4. restituisce soltanto l'esito dei controlli, senza esporre il testo del messaggio al browser.
+
+La funzione SQL rivalida workspace, account mittente, scope Gmail send, autorizzazione email attiva, Lead non archiviato con identità confermata e revisione manuale, recapito email presente nel registro manuale del Lead, assenza di opt-out e assenza di tentativi precedenti.
+
+**Il preflight non crea un tentativo e non invia.** Il risultato include sempre `dispatch_enabled: false`. Il successivo sviluppo dovrà aggiungere un'operazione atomica di claim del tentativo e solo dopo, con ambiente isolato e autorizzazioni esplicite, il trasporto Gmail.
