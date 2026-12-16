@@ -32,7 +32,7 @@ jobs:
           NEXTWAY_PREVIEW_URL: https://feat-nextway-personal-profil.misura-test-benessere.pages.dev/nextway-ai
         run: |
           for attempt in $(seq 1 18); do
-            if curl --silent --show-error --fail --max-time 20 "$NEXTWAY_PREVIEW_URL" -o /tmp/nextway-preview.html; then
+            if curl --silent --show-error --fail --max-time 20 "$NEXTWAY_PREVIEW_URL" -o /tmp/nextway-preview.html && grep -q "Includi la mia presentazione professionale nella bozza" /tmp/nextway-preview.html; then
               break
             fi
             sleep 10
