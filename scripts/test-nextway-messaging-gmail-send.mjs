@@ -26,7 +26,7 @@ const valid = {
     approved: true,
     confirmed_by_human: true,
     approved_by: "operator-fixture",
-    approved_at: "2026-12-16T08:00:00.000Z"
+    approved_at: "2020-01-01T08:00:00.000Z"
   },
   subject: "Informazioni richieste",
   body: "Buongiorno, questo è un messaggio di prova non inviato.",
