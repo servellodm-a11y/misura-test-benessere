@@ -66,6 +66,11 @@ has(page, "profile.organization_name");
 has(page, "profile.professional_bio");
 has(page, "identityInterest.checked");
 has(page, "const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at)");
+const verificationGateIndex=page.indexOf("const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at)");
+const audienceSelectionIndex=page.indexOf("const initialAudience=evidenceReviewComplete?");
+assert.ok(verificationGateIndex>=0&&audienceSelectionIndex>verificationGateIndex,"Lead verification must be initialized before audience selection");
+assert.equal((page.match(/const evidenceReviewComplete=/g)||[]).length,1,"Lead verification state must be declared exactly once");
+
 has(page, "evidenceReviewComplete?resolveMessageAudience(approach.value,lead,raw,sourceContext):initialAudience");
 has(page, "Lead non ancora verificato: la bozza resta generica");
 has(page, "const professionalDescriptor=[profile.professional_role,profile.organization_name]");
