@@ -76,7 +76,7 @@ has(page, "Lead non ancora verificato: la bozza resta generica");
 has(page, "const professionalDescriptor=[profile.professional_role,profile.organization_name]");
 has(page, "Nessun invio effettuato.");
 has(cloud, "function isNextwayPreviewHost()");
-has(cloud, "if(isTechnicalTestLead(r)&&!(isNextwayPreviewHost()&&r.is_test===true&&String(r.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')))");
+has(cloud, "if(isTechnicalTestLead(r)&&!previewFixture)");
 has(page, "NEXTWAY_PREVIEW_HOST&&x.is_test===true&&String(x.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')");
 has(page, "Seleziona manualmente il destinatario");
 has(page, "if(!evidenceReviewComplete)audienceNote.textContent='Lead non verificato: seleziona manualmente il destinatario.");
