@@ -91,8 +91,8 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       document.getElementById("cat").value = "final_customer";
       draw();
     });
-    report.checks.leadMessageDraftsRendered = await page.locator("#records .crm-message-draft").count() === 2;
-    report.checks.optionalProfessionalBioToggle = await page.locator("#records .crm-message-draft label").filter({ hasText: "Includi la mia presentazione professionale nella bozza" }).count() === 2;
+    report.checks.leadMessageDraftsRendered = await page.locator("#records .crm-message-draft").count() === 1;
+    report.checks.optionalProfessionalBioToggle = await page.locator("#records .crm-message-draft label").filter({ hasText: "Includi la mia presentazione professionale nella bozza" }).count() === 1;
     const martinaRosterLink = page.locator("#leadRosterList a").filter({ hasText: "Apri scheda" }).first();
     report.checks.rosterLinkPresent = await martinaRosterLink.count() > 0;
     report.checks.rosterTargetInitiallyFilteredOut = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 0;
@@ -100,12 +100,14 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       await page.locator("#leadRosterList").getByText("Martina Rossi · TEST COLLAUDO").locator("..").locator("..").getByText("Apri scheda").click();
       report.checks.rosterLinkOpensFilteredLead = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 1;
       report.checks.rosterLinkSetsTargetHash = page.url().endsWith("#nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485");
+      report.checks.bothLeadDraftsRenderedAfterOpen = await page.locator("#records .crm-message-draft").count() === 2;
+      report.checks.optionalBioToggleAvailableForBoth = await page.locator("#records .crm-message-draft label").filter({ hasText: "Includi la mia presentazione professionale nella bozza" }).count() === 2;
     } else {
       report.checks.rosterLinkOpensFilteredLead = false;
       report.checks.rosterLinkSetsTargetHash = false;
     }
 
-    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle"];
+    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle","bothLeadDraftsRenderedAfterOpen","optionalBioToggleAvailableForBoth"];
     report.result = report.httpStatus === 200 &&
       required.every(k => report.checks[k]) &&
       report.pageErrors.length === 0 ? "PASS" : "FAIL";
