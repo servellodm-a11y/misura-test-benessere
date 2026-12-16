@@ -77,10 +77,10 @@ function init(){
  function isMissingSchemaColumn(error,column){const message=String(error?.message||'').toLowerCase(),details=String(error?.details||'').toLowerCase(),hint=String(error?.hint||'').toLowerCase(),text=message+' '+details+' '+hint;return ((error?.code==='42703'||error?.code==='PGRST204'||error?.code==='PGRST200')&&text.includes(String(column).toLowerCase()))||(text.includes('could not find the')&&text.includes(String(column).toLowerCase()))||(text.includes('column')&&text.includes(String(column).toLowerCase())&&text.includes('does not exist'));}
  async function getPersonalProfile(){
   const {c,s}=await active();
-  let result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
+  let result=await c.from('nextway_personal_profile').select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(result.error&&isMissingSchemaColumn(result.error,'website_url'))result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(result.error)throw result.error;
-  return {...(result.data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),website_url:result.data?.website_url||''};
+  return {...(result.data||{display_name:'',professional_role:'',organization_name:'',professional_bio:'',message_signature:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),professional_role:result.data?.professional_role||'',organization_name:result.data?.organization_name||'',professional_bio:result.data?.professional_bio||'',message_signature:result.data?.message_signature||'',website_url:result.data?.website_url||''};
  }
  async function savePersonalProfile(input){
   const {c,s}=await active(),value=input&&typeof input==='object'?input:{};
@@ -90,12 +90,12 @@ function init(){
   const url=(key)=>{const raw=clean(key,500);if(!raw)return '';let parsed;try{parsed=new URL(raw)}catch{throw new Error('Collegamento non valido: '+key)}if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('Usa un collegamento HTTPS pubblico per '+key+'.');return parsed.href};
   const calendly=url('calendly_url')||'https://calendly.com/mimmo_servello';
   if(!/^https:\/\/(www\.)?calendly\.com\//i.test(calendly))throw new Error('Inserisci un collegamento Calendly valido.');
-  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
-  let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
+  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),professional_role:clean('professional_role',120),organization_name:clean('organization_name',160),professional_bio:clean('professional_bio',1200),message_signature:clean('message_signature',500),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
+  let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
   if(result.error&&isMissingSchemaColumn(result.error,'website_url')){
    if(row.website_url)throw new Error('Il sito web pubblico non è ancora supportato dal database di test. Gli altri dati del profilo non sono stati salvati: rimuovi temporaneamente il sito web e riprova.');
    const {website_url,...compatibleRow}=row;
-   result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
+   result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
   }
   if(result.error)throw result.error;
   return {...result.data,website_url:result.data?.website_url||''};
