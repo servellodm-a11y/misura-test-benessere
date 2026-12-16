@@ -118,6 +118,7 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       await page.waitForFunction(() => document.querySelector("#records .crm-message-draft textarea")?.value.includes("Firma di collaudo NEXTWAY"), { timeout: 5000 });
       const defaultDraftText = await draftOutput.inputValue();
       report.checks.profileSignatureIncludedByDefault = defaultDraftText.includes("Firma di collaudo NEXTWAY");
+      report.checks.legacyProfessionalDescriptorExcludedByDefault = !defaultDraftText.includes("Consulente · NEXTWAY");
       report.checks.professionalBioExcludedByDefault = !defaultDraftText.includes("Presentazione professionale di collaudo NEXTWAY");
       await verifiedDraft.locator('input[type="checkbox"]').nth(2).check();
       await page.waitForFunction(() => document.querySelector("#records .crm-message-draft textarea")?.value.includes("Presentazione professionale di collaudo NEXTWAY"), { timeout: 5000 });
