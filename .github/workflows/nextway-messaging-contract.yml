@@ -36,6 +36,11 @@ on:
       - "supabase/migrations/20261216110000_nextway_gmail_send_persistence.sql"
       - "supabase/migrations/20261216120000_nextway_gmail_send_preflight.sql"
       - "supabase/migrations/20261216130000_nextway_gmail_atomic_claim_oauth.sql"
+      - "supabase/migrations/20261216140000_nextway_gmail_send_oauth_credentials.sql"
+      - "supabase/functions/nextway-gmail-send-oauth-start/**"
+      - "supabase/functions/nextway-gmail-send-oauth-callback/**"
+      - "scripts/test-nextway-gmail-send-oauth.mjs"
+      - "scripts/test-nextway-gmail-send-oauth.sql"
       - "scripts/test-nextway-gmail-atomic-claim.sql"
       - "scripts/test-nextway-gmail-atomic-claim.mjs"
       - "supabase/functions/nextway-gmail-send-preflight/**"
@@ -128,6 +133,8 @@ jobs:
         run: node scripts/test-nextway-messaging-gmail-send.mjs
       - name: Validate Gmail atomic claim and OAuth preparation
         run: node scripts/test-nextway-gmail-atomic-claim.mjs
+      - name: Validate dedicated Gmail send OAuth flow
+        run: node scripts/test-nextway-gmail-send-oauth.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract
