@@ -333,18 +333,6 @@
         const detail=document.createElement("p");detail.className="nwm-muted";
         detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);
-        if(["scheduled","paused"].includes(String(job.status||""))&&String(job.body||"").trim()){
-          const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copia testo";
-          copy.addEventListener("click",async()=>{
-            const clipboard=root.navigator&&root.navigator.clipboard;
-            if(!clipboard||typeof clipboard.writeText!=="function"){setStatus("Copia automatica non disponibile in questo browser. Seleziona il testo visualizzato e copialo manualmente.");return;}
-            copy.disabled=true;
-            try{await clipboard.writeText(String(job.body));copy.textContent="Copiato";setStatus("Testo copiato negli appunti. L'invio resta manuale: NEXTWAY non ha trasmesso alcun messaggio.");}
-            catch(error){setStatus("Copia non riuscita: "+String(error.message||error)+". Puoi selezionare il testo visualizzato e copiarlo manualmente.");}
-            finally{copy.disabled=false;}
-          });
-          row.append(copy);
-        }
         target.append(row);
       });
     }
@@ -647,7 +635,25 @@
       const target=$("nwm-queue");target.replaceChildren();const jobs=snapshot&&Array.isArray(snapshot.jobs)?snapshot.jobs.filter(job=>job&&job.lead_id===leadId):[];
       if(!jobs.length){target.textContent="Nessun messaggio programmato per questo Lead.";return;}
       const sequences=(snapshot&&Array.isArray(snapshot.sequences)?snapshot.sequences:[]).filter(sequence=>sequence&&sequence.lead_id===leadId);
-      jobs.forEach(job=>{const row=document.createElement("div");row.className="nwm-row";const title=document.createElement("strong");title.textContent=String(job.channel||"Canale")+" · "+String(job.status||"stato non disponibile");const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Programmato: "+String(job.scheduled_at||"non indicato")+" · "+String(job.body||"");row.append(title,detail);target.append(row);});
+      jobs.forEach(job=>{
+        const row=document.createElement("div");row.className="nwm-row";
+        const title=document.createElement("strong");title.textContent=String(job.channel||"Canale")+" · "+String(job.status||"stato non disponibile");
+        const detail=document.createElement("p");detail.className="nwm-muted";detail.textContent="Programmato: "+String(job.scheduled_at||"non indicato")+" · "+String(job.body||"");
+        row.append(title,detail);
+        if(["scheduled","paused"].includes(String(job.status||""))&&String(job.body||"").trim()){
+          const copy=document.createElement("button");copy.type="button";copy.className="secondary";copy.textContent="Copia testo";
+          copy.addEventListener("click",async()=>{
+            const clipboard=root.navigator&&root.navigator.clipboard;
+            if(!clipboard||typeof clipboard.writeText!=="function"){setStatus("Copia automatica non disponibile in questo browser. Seleziona il testo visualizzato e copialo manualmente.");return;}
+            copy.disabled=true;
+            try{await clipboard.writeText(String(job.body));copy.textContent="Copiato";setStatus("Testo copiato negli appunti. L'invio resta manuale: NEXTWAY non ha trasmesso alcun messaggio.");}
+            catch(error){setStatus("Copia non riuscita: "+String(error.message||error)+". Puoi selezionare il testo visualizzato e copiarlo manualmente.");}
+            finally{copy.disabled=false;}
+          });
+          row.append(copy);
+        }
+        target.append(row);
+      });
       const recoverable=sequences.filter(sequence=>["scheduled","paused","draft"].includes(sequence.status));
       recoverable.forEach(sequence=>{
         const sequenceJobs=buildRecoverableDraft(jobs,sequence.id);
