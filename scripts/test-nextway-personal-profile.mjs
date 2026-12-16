@@ -65,6 +65,10 @@ has(page, "profile.professional_role");
 has(page, "profile.organization_name");
 has(page, "profile.professional_bio");
 has(page, "identityInterest.checked");
+has(page, "const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at)");
+has(page, "evidenceReviewComplete?resolveMessageAudience(approach.value,lead,raw,sourceContext):initialAudience");
+has(page, "Lead non ancora verificato: la bozza resta generica");
+has(page, "const professionalDescriptor=[profile.professional_role,profile.organization_name]");
 has(page, "Nessun invio effettuato.");
 assert.ok(!page.includes("/functions/v1/nextway-ai-setter") && !page.includes("api.openai.com"), "Local profile-aware draft generation must not call a paid AI endpoint");
 
