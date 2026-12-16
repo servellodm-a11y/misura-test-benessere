@@ -19,7 +19,8 @@ const valid = {
     purpose: "direct_marketing",
     channels: ["email"],
     legal_basis: "Base giuridica documentata nel fascicolo.",
-    evidence_ref: "evidence-fixture-001"
+    evidence_ref: "evidence-fixture-001",
+    reviewed_at: "2026-12-16T08:00:00.000Z"
   },
   approval: {
     approved: true,
