@@ -6,6 +6,7 @@ on:
       - "nextway-messaging.js"
       - "nextway-messaging-adapters.js"
       - "nextway-messaging-gmail-readonly.js"
+      - "nextway-messaging-gmail-send.js"
       - "nextway-messaging-crm.js"
       - "nextway-messaging-persistence.js"
       - "nextway-messaging-ui.js"
@@ -19,6 +20,7 @@ on:
       - "scripts/test-nextway-messaging-core.mjs"
       - "scripts/test-nextway-messaging-adapters.mjs"
       - "scripts/test-nextway-messaging-gmail-readonly.mjs"
+      - "scripts/test-nextway-messaging-gmail-send.mjs"
       - "scripts/test-nextway-messaging-crm.mjs"
       - "scripts/test-nextway-messaging-persistence.mjs"
       - "scripts/test-nextway-messaging-rpc-contract.mjs"
@@ -30,9 +32,26 @@ on:
       - "supabase/migrations/20261210085117_nextway_messaging_core.sql"
       - "supabase/migrations/20261210085740_nextway_messaging_rpcs.sql"
       - "supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql"
+      - "supabase/migrations/20261216100000_nextway_lead_email_contacts.sql"
+      - "supabase/migrations/20261216110000_nextway_gmail_send_persistence.sql"
+      - "supabase/migrations/20261216120000_nextway_gmail_send_preflight.sql"
+      - "supabase/migrations/20261216130000_nextway_gmail_atomic_claim_oauth.sql"
+      - "supabase/migrations/20261216140000_nextway_gmail_send_oauth_credentials.sql"
+      - "supabase/functions/nextway-gmail-send-oauth-start/**"
+      - "supabase/functions/nextway-gmail-send-oauth-callback/**"
+      - "scripts/test-nextway-gmail-send-oauth.mjs"
+      - "scripts/test-nextway-gmail-send-oauth.sql"
+      - "scripts/test-nextway-gmail-atomic-claim.sql"
+      - "scripts/test-nextway-gmail-atomic-claim.mjs"
+      - "supabase/functions/nextway-gmail-send-preflight/**"
+      - "scripts/test-nextway-gmail-send-preflight.mjs"
+      - "scripts/test-nextway-gmail-persistence.sql"
+      - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "scripts/nextway-messaging-postgres-bootstrap.sql"
       - "scripts/test-nextway-messaging-postgres.sql"
       - "scripts/test-nextway-messaging-postgres.sh"
+      - "scripts/test-nextway-gmail-persistence.sql"
+      - "supabase/migrations/20261216110000_nextway_gmail_send_persistence.sql"
       - "docs/nextway-messaging-automation-roadmap.md"
       - "docs/nextway-messaging-persistence-contract.md"
       - "docs/nextway-messaging-database-design.md"
@@ -96,6 +115,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Set up Deno for Edge Function type-check
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check dedicated Gmail send OAuth Edge Functions
+        run: >-
+          deno check --no-lock --no-config
+          supabase/functions/nextway-gmail-send-oauth-start/index.ts
+          supabase/functions/nextway-gmail-send-oauth-callback/index.ts
       - name: Validate cloud archive startup and Setter workspace selection
         run: node scripts/test-nextway-cloud-workspace-autoload.mjs
       - name: Validate safe legacy archive recovery
@@ -110,6 +138,12 @@ jobs:
         run: node scripts/test-nextway-messaging-adapters.mjs
       - name: Validate Gmail read-only scaffold
         run: node scripts/test-nextway-messaging-gmail-readonly.mjs
+      - name: Validate Gmail approved-send scaffold remains disabled
+        run: node scripts/test-nextway-messaging-gmail-send.mjs
+      - name: Validate Gmail atomic claim and OAuth preparation
+        run: node scripts/test-nextway-gmail-atomic-claim.mjs
+      - name: Validate dedicated Gmail send OAuth flow
+        run: node scripts/test-nextway-gmail-send-oauth.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract

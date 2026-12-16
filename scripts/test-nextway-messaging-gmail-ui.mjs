@@ -23,6 +23,11 @@ assert.match(ui, /Gmail resta in sola lettura/);
 assert.match(ui, /renderGmailThreads/);
 assert.match(reader, /status_only === true/);
 assert.match(reader, /format=metadata/);
-assert.doesNotMatch(ui, /users\/me\/messages\/send|gmail\.send|gmail\.modify/);
+assert.match(ui, /Gmail · autorizzazione separata per invio approvato/);
+assert.match(ui, /nextway-gmail-send-oauth-start/);
+assert.match(ui, /connected_send_authorized/);
+assert.match(ui, /L'invio NEXTWAY resta disabilitato/);
+assert.doesNotMatch(ui, /users\/me\/messages\/send|gmail\.modify/);
+assert.doesNotMatch(adapter, /gmail\.send|gmail\.modify/);
 
 console.log("NEXTWAY Gmail UI explicit OAuth and manual-read contract: PASS (19 assertions)");
