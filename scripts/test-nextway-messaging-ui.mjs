@@ -186,7 +186,7 @@ assert.match(uiSource, /renderFollowUps\(record\)/);
 assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
 assert.match(uiSource, /Nessun Lead selezionato/);
 assert.match(uiSource, /SCADUTO/);
-assert.match(uiSource, /Inserimento manuale — non verificato/);
+assert.match(uiSource, /Inserimento manuale · non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
 assert.match(uiSource, /item\.source_label\|\|"Fonte non specificata"/);
