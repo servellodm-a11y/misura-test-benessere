@@ -1,0 +1,84 @@
+# NEXTWAY — architettura integrazione Gmail con approvazione umana
+
+**Stato:** specifica tecnica progettuale; invio reale NON implementato e NON abilitato.  
+**Ambito:** un account Gmail autorizzato dall'operatore, invio di un singolo messaggio email a un Lead per volta.  
+**Vincoli:** nessun token OAuth richiesto o acquisito in questa fase; nessun invio, nessuna modifica al database di produzione.
+
+## 1. Decisione OAuth
+
+- Richiedere esclusivamente `https://www.googleapis.com/auth/gmail.send` per l'invio.
+- Non aggiungere `gmail.readonly`, `gmail.modify`, `mail.google.com` o altri scope non indispensabili.
+- Il collegamento dell'account deve essere avviato dall'operatore e accompagnato da consenso esplicito.
+- Prima del rilascio verificare in Google Cloud Console la classificazione effettiva dello scope, lo stato di verifica OAuth dell'app, il dominio verificato, le schermate di consenso, l'informativa privacy e gli eventuali requisiti Google applicabili.
+- Il refresh token, se rilasciato, non deve mai essere restituito al browser, scritto nei log o salvato in chiaro in una tabella accessibile al client.
+- Conservare credenziali e refresh token in un sistema di secret storage con cifratura e accesso server-only. La scelta concreta (Vault/secret manager) è un prerequisito da verificare sul progetto prima di implementare OAuth.
+
+## 2. Componenti previsti
+
+1. **UI NEXTWAY:** mostra account collegato, stato, messaggio e destinatario; richiede una nuova approvazione quando cambia anche un solo elemento del contenuto.
+2. **OAuth start/callback server-side:** genera e verifica state monouso, associa la sessione OAuth all'utente autenticato e valida il callback. Nessun client secret nel browser.
+3. **Endpoint di invio server-side:** accetta solo un identificativo di approvazione persistita; non accetta un payload libero di destinatario/corpo da inviare direttamente.
+4. **Registro invii persistente:** conserva stato, idempotency key, hash del contenuto approvato, account mittente, riferimenti Lead/workspace, timestamp e risposta provider essenziale.
+5. **Gmail API:** invoca `users.messages.send` soltanto dopo tutti i controlli server-side.
+
+## 3. Gate obbligatori prima dell'invio
+
+L'endpoint deve rivalidare, senza fidarsi dei soli controlli UI:
+
+- sessione autenticata e ruolo autorizzato nel workspace;
+- account Gmail collegato allo stesso operatore che approva;
+- Lead esistente nel workspace, identità confermata e revisione umana registrata;
+- recapito email verificato e coincidente esattamente con il destinatario approvato;
+- autorizzazione al contatto valida, non revocata/scaduta, con finalità e canale email;
+- base giuridica ed evidenza documentate, senza trattare la presenza dei campi come prova automatica di liceità;
+- approvazione umana esplicita, recente, non riutilizzata e associata all'hash del messaggio completo;
+- contenuto e intestazioni validi, senza header injection;
+- nessun opt-out, risposta, soppressione o blocco intervenuto dopo l'approvazione;
+- idempotency key unica e stato invio compatibile con una singola esecuzione.
+
+L'approvazione deve essere vincolata almeno a: workspace, Lead, account mittente, destinatario, oggetto, corpo, canale e hash del MIME finale. Qualsiasi modifica invalida l'approvazione precedente.
+
+## 4. Idempotenza e gestione degli esiti
+
+La registrazione dell'intenzione di invio deve avvenire in transazione prima della chiamata a Gmail, con vincolo univoco sull'idempotency key nel relativo ambito.
+
+Stati minimi:
+- `approved`: contenuto approvato, non ancora preso in carico;
+- `dispatching`: richiesta acquisita da un solo worker;
+- `sent`: Gmail ha restituito un esito positivo e un message id;
+- `failed`: errore certo che dimostra che il provider non ha accettato il messaggio;
+- `uncertain`: timeout/interruzione dopo l'inizio della richiesta, senza prova certa dell'esito.
+
+Regola critica: uno stato `uncertain` non deve essere reinviato automaticamente. Deve essere sottoposto a riconciliazione manuale per evitare duplicati. Non dichiarare consegna al destinatario: la risposta positiva di Gmail conferma l'accettazione dell'API, non la lettura o la consegna finale.
+
+## 5. Sicurezza e privacy
+
+- Tutte le chiamate Gmail avvengono esclusivamente server-side.
+- Token OAuth e client secret non sono esposti a JavaScript, HTML, log, errori o risposte API.
+- Verificare JWT, utente, workspace e permessi a ogni richiesta.
+- RLS e funzioni SQL devono impedire accessi cross-workspace e cross-account.
+- Non registrare il corpo integrale dell'email nel registro tecnico se non necessario; preferire hash e metadati minimi, con retention definita.
+- Prevedere revoca del collegamento Gmail, cancellazione/revoca credenziali, audit accessi e gestione degli errori OAuth.
+- Applicare GDPR/ePrivacy, informativa, opposizione/opt-out e policy Google prima di qualunque uso reale. La validazione tecnica non equivale a consulenza legale né certifica la liceità del contatto.
+
+## 6. Piano di implementazione
+
+**Fase A — specifica:** questa architettura e i requisiti di sicurezza.  
+**Fase B — persistenza:** migration isolata per account provider, approvazioni immutabili e registro invii; test PostgreSQL CI; nessuna migration produzione.  
+**Fase C — OAuth:** endpoint start/callback, secret storage, revoca e test con credenziali di test; nessun account reale collegato senza autorizzazione esplicita.  
+**Fase D — invio disabilitato:** endpoint server-side che esegue tutti i gate ma usa un trasporto simulato; test di concorrenza, duplicati, revoca e timeout.  
+**Fase E — attivazione controllata:** solo dopo ambiente isolato disponibile, revisione di sicurezza/privacy, verifica OAuth Google e autorizzazione esplicita dell'utente per collegare l'account e abilitare l'invio. Primo invio esclusivamente a un indirizzo di test controllato dall'utente.
+
+## 7. Condizioni di blocco
+
+Non implementare né attivare dispatch reale se:
+- non esiste un secret storage sicuro e verificato;
+- manca un database isolato per il collaudo;
+- i gate di autorizzazione/approvazione non sono verificati server-side;
+- l'app OAuth non soddisfa i requisiti Google applicabili;
+- l'esito di un precedente tentativo è incerto;
+- l'utente non ha autorizzato esplicitamente il collegamento dell'account e l'attivazione del canale.
+
+## 8. Stato attuale
+
+Il modulo `nextway-messaging-gmail-send.js` prepara MIME e valida i prerequisiti lato codice, ma `dispatchEnabled` resta `false`; `sendApproved` rifiuta l'invio e non effettua chiamate di rete. La presente specifica non cambia tale comportamento.
