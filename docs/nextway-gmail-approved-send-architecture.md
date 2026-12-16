@@ -119,3 +119,27 @@ La funzione di claim restituisce sempre `dispatch_enabled: false`. Non è colleg
 **Separazione OAuth:** gli endpoint OAuth esistenti continuano a chiedere esclusivamente `gmail.readonly`. Questa tranche non li modifica e non aggiunge `gmail.send` al consenso esistente. La futura connessione di invio dovrà usare un flusso di consenso distinto, scope minimo `gmail.send` (più eventuali scope identità strettamente necessari), state monouso, callback con redirect URI esatto e credenziali server-side. Prima di realizzarlo occorre verificare la disponibilità e la configurazione di secret storage; non sono stati richiesti né inseriti segreti.
 
 Test aggiunti nel PostgreSQL temporaneo CI: claim riuscito una sola volta, seconda richiesta bloccata, scope OAuth eccessivi rifiutati, state hash univoco e privilegi server-only.
+
+
+## 12. Flusso OAuth dedicato Gmail send implementato nel branch
+
+Sono stati aggiunti due endpoint distinti dal flusso Gmail read-only:
+
+- `nextway-gmail-send-oauth-start`: richiede un JWT NEXTWAY valido, accetta il workspace richiesto, genera uno state casuale di 256 bit e chiede al database di registrare soltanto l'hash. La RPC verifica che l'utente abbia ruolo `workspace_owner` o `workspace_admin`. Lo scope richiesto è esattamente `openid`, `userinfo.email` e `gmail.send`.
+- `nextway-gmail-send-oauth-callback`: endpoint pubblico Google OAuth callback, con state monouso, redirect URI confrontato con quello registrato, scambio server-side del codice, verifica dell'identità Google e controllo dell'insieme esatto degli scope concessi.
+
+La callback cifra il refresh token con AES-256-GCM usando una chiave a 256 bit letta esclusivamente da `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`. In Postgres viene conservato soltanto il ciphertext e il relativo IV nella tabella privata `gmail_send_credentials`; il client secret Google e la chiave di cifratura non sono nel repository, nel browser o nel database. L'access token non viene persistito. La chiave deve essere fornita attraverso Supabase Edge Function Secrets.
+
+Nuove variabili server richieste:
+- `GOOGLE_OAUTH_CLIENT_ID`
+- `GOOGLE_OAUTH_CLIENT_SECRET`
+- `NEXTWAY_GMAIL_SEND_REDIRECT_URI`
+- `NEXTWAY_GMAIL_SEND_RETURN_URL`
+- `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY` (32 byte codificati Base64)
+- `NEXTWAY_SERVICE_ROLE_KEY` (segreto server; mai nel client)
+
+La funzione di avvio usa `verify_jwt = true`; la callback usa `verify_jwt = false` perché Google non invia il JWT NEXTWAY, ma verifica lo state monouso tramite RPC server-only. Il flusso non invoca Gmail API per inviare messaggi e non abilita alcun dispatch. Gli endpoint sono soltanto nel branch/PR e non sono stati distribuiti.
+
+La migration `20261216140000_nextway_gmail_send_oauth_credentials.sql` crea la tabella credenziali cifrate e tre RPC con privilegi separati: creazione state autenticata e vincolata al workspace; consumo state riservato a `service_role`; salvataggio connessione riservato a `service_role`.
+
+Il collaudo statico e PostgreSQL CI include i privilegi, RLS, la separazione dei segreti, l'uso del solo scope Gmail send e l'assenza di chiamate a `users.messages.send`. Rimangono prerequisiti esterni: creare/configurare il client OAuth Google, verificare il dominio e la schermata di consenso, inserire i segreti in Supabase Edge Function Secrets e collaudare con un account Google di test. Non inserire mai questi valori in Git o in chat.
