@@ -40,4 +40,9 @@ jobs:
           python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/nextway-preview-demo-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 10); do
+            if curl --silent --fail http://127.0.0.1:4173/nextway-ai.html -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:4173/nextway-ai.html -o /dev/null
           node scripts/test-nextway-preview-demo.cjs
