@@ -105,3 +105,17 @@ La migration `20261216120000_nextway_gmail_send_preflight.sql` aggiunge `public.
 La funzione SQL rivalida workspace, account mittente, scope Gmail send, autorizzazione email attiva, Lead non archiviato con identità confermata e revisione manuale, recapito email presente nel registro manuale del Lead, assenza di opt-out e assenza di tentativi precedenti.
 
 **Il preflight non crea un tentativo e non invia.** Il risultato include sempre `dispatch_enabled: false`. Il successivo sviluppo dovrà aggiungere un'operazione atomica di claim del tentativo e solo dopo, con ambiente isolato e autorizzazioni esplicite, il trasporto Gmail.
+
+
+## 11. Claim atomico e preparazione OAuth send
+
+La migration `20261216130000_nextway_gmail_atomic_claim_oauth.sql` aggiunge:
+
+- `nextway_gmail_claim_send_attempt`: blocca la riga dell'approvazione con `FOR UPDATE`, ripete il preflight, registra un solo tentativo e consuma l'approvazione nella stessa transazione. La funzione è eseguibile soltanto da `service_role`.
+- `nextway_private.gmail_send_oauth_states`: conserva solo l'hash SHA-256 dello state OAuth, proprietario, workspace, redirect URI consentito, scope richiesti e scadenza. Nessun authorization code o token viene scritto in questa tabella. Lo state è univoco e monouso per la futura callback.
+
+La funzione di claim restituisce sempre `dispatch_enabled: false`. Non è collegata all'Edge Function di preflight e non esiste ancora un endpoint che la invochi. Il trasporto Gmail resta assente.
+
+**Separazione OAuth:** gli endpoint OAuth esistenti continuano a chiedere esclusivamente `gmail.readonly`. Questa tranche non li modifica e non aggiunge `gmail.send` al consenso esistente. La futura connessione di invio dovrà usare un flusso di consenso distinto, scope minimo `gmail.send` (più eventuali scope identità strettamente necessari), state monouso, callback con redirect URI esatto e credenziali server-side. Prima di realizzarlo occorre verificare la disponibilità e la configurazione di secret storage; non sono stati richiesti né inseriti segreti.
+
+Test aggiunti nel PostgreSQL temporaneo CI: claim riuscito una sola volta, seconda richiesta bloccata, scope OAuth eccessivi rifiutati, state hash univoco e privilegi server-only.
