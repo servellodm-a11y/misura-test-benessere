@@ -43,3 +43,11 @@ assert.equal("sendMessage" in gmail, false);
 assert.equal("createDraft" in gmail, false);
 
 console.log("NEXTWAY Gmail read-only adapter: PASS (25 assertions)");
+
+
+// Keep the Gmail send preparation contract inside the existing CI-triggered Gmail test path.
+const gmailSend = require("../nextway-messaging-gmail-send.js");
+assert.equal(gmailSend.dispatchEnabled, false);
+assert.equal(gmailSend.createAdapter().capabilities().can_send, false);
+await assert.rejects(() => gmailSend.createAdapter().sendApproved({}), /gmail_provider_dispatch_disabled/);
+console.log("NEXTWAY Gmail approved-send scaffold remains disabled: PASS");
