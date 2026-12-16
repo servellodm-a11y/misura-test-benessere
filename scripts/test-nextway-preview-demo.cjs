@@ -24,9 +24,9 @@ async function openPreview(browser, viewport, label) {
   });
 
   let response;
-  for (let attempt = 0; attempt < 12; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 30000 });
+      response = await page.goto(target, { waitUntil: "domcontentloaded", timeout: 10000 });
       if (response && response.status() === 200) break;
     } catch (error) {
       if (attempt === 11) throw error;
@@ -108,7 +108,7 @@ async function openPreview(browser, viewport, label) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ["--host-resolver-rules=MAP deploy-preview-152--misura-test-benessere.netlify.app 127.0.0.1"] });
+  const browser = await chromium.launch({ headless: true, args: ["--no-proxy-server", "--host-resolver-rules=MAP * 127.0.0.1"] });
   try {
     const desktop = await openPreview(browser, { width: 1440, height: 1000 }, "Desktop");
     const mobile = await openPreview(browser, { width: 390, height: 844 }, "Mobile");
