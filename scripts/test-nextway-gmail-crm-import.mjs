@@ -28,6 +28,9 @@ assert.match(crm, /Email importata manualmente da Gmail/);
 assert.match(crm, /Gmail · importazione manuale · sola lettura/);
 assert.match(crm, /source_system,source_external_id/);
 assert.match(html, /ev\.source_system==='gmail'/);
-assert.doesNotMatch(ui, /gmail\.send|gmail\.modify|users\/me\/messages\/send/);
+assert.match(ui, /Gmail · autorizzazione separata per invio approvato/);
+assert.match(ui, /nextway-gmail-send-oauth-start/);
+assert.match(ui, /L'invio NEXTWAY resta disabilitato/);
+assert.doesNotMatch(ui, /gmail\.modify|users\/me\/messages\/send/);
 
 console.log("NEXTWAY Gmail manual CRM import: PASS (20 assertions)");
