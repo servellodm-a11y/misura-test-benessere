@@ -593,8 +593,10 @@ if(rosterList){
     if(feedback)feedback.textContent='La scheda di questo Lead non è disponibile nell’elenco dettagliato. Ricarica l’archivio cloud e riprova.';
     return;
    }
-   records.querySelectorAll('article.lead.lead-roster-target').forEach(node=>node.classList.remove('lead-roster-target'));
+   records.querySelectorAll('article.lead.lead-roster-target').forEach(node=>{node.classList.remove('lead-roster-target');node.style.outline='';node.style.outlineOffset='';});
    card.classList.add('lead-roster-target');
+   card.style.outline='3px solid #2457d6';
+   card.style.outlineOffset='4px';
    card.setAttribute('tabindex','-1');
    card.setAttribute('aria-label','Scheda dettagliata di '+String(x.name||'Lead'));
    card.focus({preventScroll:true});
