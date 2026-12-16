@@ -17,6 +17,8 @@ PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_E
 "${PSQL[@]}" < scripts/test-nextway-gmail-persistence.sql
 "${PSQL[@]}" < supabase/migrations/20261216130000_nextway_gmail_atomic_claim_oauth.sql
 "${PSQL[@]}" < scripts/test-nextway-gmail-atomic-claim.sql
+"${PSQL[@]}" < supabase/migrations/20261216140000_nextway_gmail_send_oauth_credentials.sql
+"${PSQL[@]}" < scripts/test-nextway-gmail-send-oauth.sql
 
 # Add a test-only delay after the sequence row is inserted. This creates a real
 # two-session race window while enqueue still holds FOR SHARE on its authorization.
