@@ -131,6 +131,39 @@ Le tabelle pubbliche esaminate sono presenti in entrambi i progetti. La differen
 
 **Gate di autorizzazione:** le migrazioni sopra sono state soltanto analizzate. Non sono state applicate in questa fase. La migrazione di approvazione contiene una nota esplicita di non applicazione senza autorizzazione separata; richiede quindi conferma prima di qualsiasi modifica al database test.
 
+
+## 10. Riallineamento eseguito su nextway-test (16 dicembre)
+
+Autorizzazione utente ricevuta per intervenire esclusivamente sul progetto isolato `nextway-test`. Nessuna modifica a produzione.
+
+### Modifiche DB applicate e verificate
+- Applicata integralmente la migrazione repository `20261203114549_nextway_registration_approval.sql` (protezione account inattivi, helper autorizzazione, trigger di blocco scritture e policy owner/workspace).
+- Applicata la migrazione repository `20261219100000_nextway_unified_contact_registry.sql`.
+- Prima della migrazione registro contatti, rinominati i due vincoli creati dalla riparazione manuale (`nextway_contact_points_identity_or_lead` e `nextway_contact_points_owner_lead_fk`) con i nomi canonici. Evitata così una FK composta duplicata.
+- Rimosse tre policy duplicate create dal primo intervento parziale di riallineamento, mantenendo quelle canoniche della migrazione ufficiale.
+- Verificato: 15 trigger di protezione account; funzione `nextway_guard_inactive_profile_write()`; funzione `nextway_sync_prospect_contact_points(uuid,uuid,uuid)`; trigger `nextway_link_acquired_contact_points`; 4 policy del registro; 5 indici e 13 vincoli, con nomi coincidenti con produzione.
+- Il registro test contiene 0 righe; la tabella legacy email contiene 0 righe; l'archivio test ha 1 identità e nessuna identità con recapiti pubblici. Backfill non eseguito perché non ci sono record da migrare.
+- Le migrazioni applicate sono state registrate nel ledger Supabase; per la migrazione account sono presenti sia il primo record di intervento parziale sia il record di riconciliazione integrale. La seconda esecuzione ha applicato il file ufficiale completo e lo stato finale è stato verificato.
+
+### Edge Function
+- Distribuita su `nextway-test` la funzione `nextway-search` dal repository `main`, versione 3, con `verify_jwt=true`.
+- SHA sorgente repository: `cac5e4b7b838405533ed5d4f7030a871909a078f`.
+- File condiviso `_shared/prospect-data-quality.mjs` incluso nel deploy.
+- La versione installata contiene la chiamata alla nuova sincronizzazione recapiti.
+- Nessuna ricerca Tavily è stata eseguita; nessun credito/consumo provider è stato generato da questa distribuzione.
+
+### Differenze ancora fuori perimetro MVP manuale
+- Il progetto test non ha lo schema `nextway_private` e non ha le 7 funzioni Gmail-send/AI-analysis mancanti rispetto alla produzione. Gmail send e funzioni AI restano fuori dal collaudo corrente.
+- Restano 20 colonne mancanti rispetto a produzione, concentrate in Knowledge Base, attività e generazione Setter; 3 colonne specifiche test-only sulla tabella `nextway_setter_generation_requests`.
+- Le 3 differenze di policy rilevate dopo la prima applicazione sono state rimosse; confronto successivo delle policy public: nessuna policy produzione mancante.
+- Advisor Supabase sul test rilevano warning preesistenti di sicurezza/performance (incluse funzioni SECURITY DEFINER eseguibili da authenticated, tabelle RLS senza policy e policy permissive multiple). Non modificati in questa fase: richiedono revisione separata perché possono coinvolgere moduli e accessi fuori dal flusso MVP.
+
+### Limiti della verifica runtime
+- Non è stato possibile verificare la presenza dei secrets Edge Function tramite gli strumenti disponibili. Il codice cerca `NEXTWAY_SERVICE_ROLE_KEY` per scritture centrali e `TAVILY_API_KEY` per ricerche esterne.
+- La funzione è distribuita ma non è stata invocata con una sessione utente autenticata; quindi il comportamento HTTP/runtime resta da verificare.
+- La Preview Netlify rimane intenzionalmente `environment: 'blocked'`; nessun browser E2E autenticato eseguito.
+- Non è stata invocata la ricerca Tavily e non è stata consumata alcuna unità di ricerca.
+
 ## 8. Stato sintetico
 
 | Area | Stato |
