@@ -82,6 +82,12 @@ has(page, "Seleziona manualmente il destinatario");
 has(page, "if(!evidenceReviewComplete)audienceNote.textContent='Lead non verificato: seleziona manualmente il destinatario.");
 has(page, "if(!['customer','professional','partner'].includes(mode))return ''");
 has(page, "const previewMessageFixture=NEXTWAY_PREVIEW_HOST&&x.is_test===true");
+has(page, 'id="resetLeadFilters"', "Lead archive must provide a visible reset-filters action");
+has(page, 'id="leadFilterSummary"', "Lead archive must report how many records are visible after filters");
+has(page, "function resetLeadFilterValues()", "Lead filters must be reset when the authenticated archive is activated");
+has(page, "resetLeadFilterValues();draw();", "Account activation must clear stale filters before rendering the Lead archive");
+has(page, "el('resetLeadFilters').addEventListener('click',resetLeadFilters)", "Users must be able to reveal all active Leads with one action");
+has(page, "Visualizzati '+rows.length+' di '+matchingPool.length+' Lead", "Lead list must expose filtered and total result counts");
 
 assert.ok(!page.includes("/functions/v1/nextway-ai-setter") && !page.includes("api.openai.com"), "Local profile-aware draft generation must not call a paid AI endpoint");
 
