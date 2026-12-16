@@ -226,9 +226,9 @@ const publicConfig = await readFile(new URL("../nextway-public-config.js", impor
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
 const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 assert.match(publicConfig, /environment:'preview'/);
-assert.match(publicConfig, /supabaseUrl:\"https:\/\/kwpnigyjwjmiijaaatzr\\.supabase\\.co\"/);
+assert.match(publicConfig, /supabaseUrl:\"https:\/\/kwpnigyjwjmiijaaatzr\.supabase\.co\"/);
 assert.match(publicConfig, /supabasePublishableKey:\"sb_publishable_/);
-assert.match(publicConfig, /deploy-preview-\\\\d\+--misura-test-benessere/);
+assert.match(publicConfig, /deploy-preview-\\d\+--misura-test-benessere/);
 assert.match(publicConfig, /environment:'production'/);
 assert.match(publicConfig, /obqwbtlltxjfeirstsya/);
 assert.match(pageSource, /NEXTWAY_PREVIEW_HOST/);
