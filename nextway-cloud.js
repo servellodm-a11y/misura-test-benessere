@@ -74,11 +74,13 @@ function init(){
  $('nw-login').onclick=async()=>{try{const c=requireClient();const {data,error}=await c.auth.signInWithPassword({email:$('nw-email').value.trim(),password:$('nw-password').value});if(error)throw error;if(!data.user?.email_confirmed_at&&!data.user?.confirmed_at){await c.auth.signOut();session=null;clearLocalArchive();$('nw-password').value='';status();throw new Error('Conferma prima l’indirizzo email dal link ricevuto.');}const {data:accountProfile,error:accountProfileError}=await c.from('profiles').select('active').eq('id',data.user.id).maybeSingle();session=data.session;$('nw-password').value='';status();refreshOrgActivityVisibility();if(accountProfileError||!accountProfile){clearLocalArchive();throw new Error('Stato account non verificabile: '+(accountProfileError?.message||'profilo non disponibile'));}if(accountProfile.active!==true){clearLocalArchive();say('Email confermata. Account in attesa di approvazione da parte di un amministratore. Le funzioni operative e l’archivio personale restano bloccati.');return;}activateLocalArchive(session.user.id);say('Accesso effettuato. Caricamento archivio cloud e workspace autorizzati…');try{const archiveResult=await pullCloud({reload:false});await loadSearchWorkspaces(c,session.user.id);say('Accesso effettuato. Archivio cloud e workspace autorizzati caricati. Gli archivi legacy non associati a un profilo restano separati.');await resumePendingSync();if(archiveResult.added||archiveResult.refreshed)location.reload();}catch(workspaceError){say('Accesso effettuato, ma caricamento archivio, workspace o ripresa non riusciti: '+workspaceError.message);}}catch(e){say('Accesso non riuscito: '+e.message)}};
  $('nw-logout').onclick=async()=>{try{if(client)await client.auth.signOut();session=null;clearLocalArchive();$('nw-results').replaceChildren();$('nw-act-results').replaceChildren();status();refreshOrgActivityVisibility();say('Sessione chiusa. Archivio personale rimosso dalla memoria della pagina.');}catch(e){say(e.message)}};
  async function active(){const c=requireClient();const {data,error}=await c.auth.getSession();if(error)throw error;session=data.session;if(!session){clearLocalArchive();throw new Error('Accedi prima di procedere.');}if(!session.user?.email_confirmed_at&&!session.user?.confirmed_at){await c.auth.signOut();session=null;clearLocalArchive();status();throw new Error('Conferma prima l’indirizzo email.');}const {data:profile,error:profileError}=await c.from('profiles').select('active').eq('id',session.user.id).maybeSingle();if(profileError)throw new Error('Stato account non verificabile: '+profileError.message);if(!profile||profile.active!==true){clearLocalArchive();throw new Error('Account in attesa di approvazione da parte di un amministratore. Le funzioni operative restano bloccate.');}activateLocalArchive(session.user.id);return {c,s:session};}
+ function isMissingSchemaColumn(error,column){const message=String(error?.message||'').toLowerCase(),details=String(error?.details||'').toLowerCase(),hint=String(error?.hint||'').toLowerCase(),text=message+' '+details+' '+hint;return ((error?.code==='42703'||error?.code==='PGRST204'||error?.code==='PGRST200')&&text.includes(String(column).toLowerCase()))||(text.includes('could not find the')&&text.includes(String(column).toLowerCase()))||(text.includes('column')&&text.includes(String(column).toLowerCase())&&text.includes('does not exist'));}
  async function getPersonalProfile(){
   const {c,s}=await active();
-  const {data,error}=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
-  if(error)throw error;
-  return data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',website_url:'',calendly_url:'https://calendly.com/mimmo_servello'};
+  let result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
+  if(result.error&&isMissingSchemaColumn(result.error,'website_url'))result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
+  if(result.error)throw result.error;
+  return {...(result.data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),website_url:result.data?.website_url||''};
  }
  async function savePersonalProfile(input){
   const {c,s}=await active(),value=input&&typeof input==='object'?input:{};
@@ -89,9 +91,13 @@ function init(){
   const calendly=url('calendly_url')||'https://calendly.com/mimmo_servello';
   if(!/^https:\/\/(www\.)?calendly\.com\//i.test(calendly))throw new Error('Inserisci un collegamento Calendly valido.');
   const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
-  const {data,error}=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
-  if(error)throw error;
-  return data;
+  let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
+  if(result.error&&isMissingSchemaColumn(result.error,'website_url')){
+   const {website_url,...compatibleRow}=row;
+   result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
+  }
+  if(result.error)throw result.error;
+  return {...result.data,website_url:result.data?.website_url||''};
  }
  async function isPlatformAdmin(){
   const {c,s}=await active();
@@ -262,11 +268,14 @@ async function getLeadForConflict(cloudId){
  async function getLeadActivities(cloudId){
   if(!cloudId)throw new Error('Lead non collegato al cloud.');
   const {c}=await active();
-  const {data,error}=await c.from('nextway_lead_activities')
+  let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
-  if(error)throw error;
-  return data||[];
+  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+   .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at')
+   .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
+  if(result.error)throw result.error;
+  return (result.data||[]).map(item=>({...item,source_system:item.source_system||null,source_external_id:item.source_external_id||null}));
  }
  async function getOpenLeadActivities(limit=100){
   const {c}=await active();
@@ -282,11 +291,14 @@ async function getLeadForConflict(cloudId){
   const ids=[...new Set((Array.isArray(cloudIds)?cloudIds:[]).filter(id=>typeof id==='string'&&id.length>0))].slice(0,100);
   if(!ids.length)return [];
   const {c}=await active();
-  const {data,error}=await c.from('nextway_lead_activities')
+  let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
-  if(error)throw error;
-  return data||[];
+  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+   .select('id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status')
+   .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
+  if(result.error)throw result.error;
+  return (result.data||[]).map(item=>({...item,source_system:item.source_system||null,source_external_id:item.source_external_id||null}));
  }
  async function addLeadActivity(cloudId,activity){
   if(!cloudId)throw new Error('Sincronizza prima il Lead nel cloud.');
@@ -305,19 +317,23 @@ async function getLeadForConflict(cloudId){
   const occurredAt=activity.occurred_at?new Date(activity.occurred_at):new Date();
   const nextActionAt=activity.next_action_at?new Date(activity.next_action_at):null;
   if(Number.isNaN(occurredAt.getTime())||(nextActionAt&&Number.isNaN(nextActionAt.getTime())))throw new Error('Data attività o promemoria non valida.');
-  const payload={lead_id:lead.id,owner_profile_id:lead.owner_profile_id,created_by:s.user.id,activity_type:activity.activity_type,subject,details:details||null,source_system:sourceSystem||null,source_external_id:sourceExternalId||null,occurred_at:occurredAt.toISOString(),next_action_at:nextActionAt?nextActionAt.toISOString():null,next_action_status:'open'};
-  const columns='id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at';
+  const payload={lead_id:lead.id,owner_profile_id:lead.owner_profile_id,created_by:s.user.id,activity_type:activity.activity_type,subject,details:details||null,occurred_at:occurredAt.toISOString(),next_action_at:nextActionAt?nextActionAt.toISOString():null,next_action_status:'open'};
+  const legacyColumns='id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at';
+  const columns=legacyColumns+',source_system,source_external_id';
   if(sourceSystem){
-   const {data,error}=await c.from('nextway_lead_activities').upsert(payload,{onConflict:'owner_profile_id,source_system,source_external_id',ignoreDuplicates:true}).select(columns).maybeSingle();
+   const sourcePayload={...payload,source_system:sourceSystem,source_external_id:sourceExternalId};
+   const {data,error}=await c.from('nextway_lead_activities').upsert(sourcePayload,{onConflict:'owner_profile_id,source_system,source_external_id',ignoreDuplicates:true}).select(columns).maybeSingle();
+   if(error&&isMissingSchemaColumn(error,'source_system'))throw new Error('Importazione Gmail non disponibile in questo ambiente di test. Le attività CRM manuali restano utilizzabili.');
    if(error)throw error;
    if(data)return {...data,already_exists:false};
    const {data:existing,error:existingError}=await c.from('nextway_lead_activities').select(columns).eq('owner_profile_id',lead.owner_profile_id).eq('source_system',sourceSystem).eq('source_external_id',sourceExternalId).single();
    if(existingError)throw existingError;
    return {...existing,already_exists:true};
   }
-  const {data,error}=await c.from('nextway_lead_activities').insert(payload).select(columns).single();
-  if(error)throw error;
-  return data;
+  let result=await c.from('nextway_lead_activities').insert(payload).select(columns).single();
+  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities').insert(payload).select(legacyColumns).single();
+  if(result.error)throw result.error;
+  return {...result.data,source_system:null,source_external_id:null};
  }
  async function setLeadActivityStatus(activityId,status){
   if(!activityId||!['done','cancelled'].includes(status))throw new Error('Stato attività non valido.');
