@@ -17,23 +17,23 @@
 
   function safeHeader(value, field, max = 300) {
     const text = requiredText(value, field, max);
-    if (/[\\r\\n\\0]/.test(text)) throw new Error(field + "_header_injection");
+    if (/[\r\n\0]/.test(text)) throw new Error(field + "_header_injection");
     return text;
   }
 
   function validEmail(value) {
     return typeof value === "string" && value.length <= 254 &&
-      /^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(value);
+      /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
   }
 
   function base64Url(bytes) {
     let binary = "";
     for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
-    return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   }
 
   function wrapBase64(value) {
-    return value.match(/.{1,76}/g)?.join("\\r\\n") || "";
+    return value.match(/.{1,76}/g)?.join("\r\n") || "";
   }
 
   function encodeHeader(value) {
@@ -86,7 +86,7 @@
       "Content-Transfer-Encoding: base64",
       "",
       wrapBase64(btoa(Array.from(new TextEncoder().encode(body), byte => String.fromCharCode(byte)).join("")))
-    ].join("\\r\\n");
+    ].join("\r\n");
     return Object.freeze({
       provider: "gmail",
       channel: "email",
