@@ -28,7 +28,7 @@ assert.match(cloud, /if\(isTechnicalTestLead\(x\)\|\|x\.archived_at\)/);
 assert.match(cloud, /!isTechnicalTestLead\(x\)&&!x\.archived_at/);
 assert.match(cloud, /is_test:isTechnicalTestLead\(r\)/);
 assert.match(cloud, /function isNextwayPreviewHost\(\)/);
-assert.match(cloud, /if\(isTechnicalTestLead\(r\)&&!\(isNextwayPreviewHost\(\)&&r\.is_test===true&&String\(r\.notes\|\|''\)\.includes\('\[NEXTWAY_MESSAGE_TEST_FIXTURE_V1\]'\)\)\)/);
+assert.match(cloud, /const previewFixture=isNextwayPreviewHost\(\)&&r\.is_test===true&&String\(r\.notes\|\|''\)\.includes\('\[NEXTWAY_MESSAGE_TEST_FIXTURE_V1\]'\)/);\nassert.match(cloud, /if\(isTechnicalTestLead\(r\)&&!previewFixture\)/, "Technical test Leads must remain excluded unless they are explicit preview fixtures");
 assert.match(cloud, /test tecnici esclusi/);
 
 assert.match(crm, /function isTechnicalTestLead\(x\)/);
