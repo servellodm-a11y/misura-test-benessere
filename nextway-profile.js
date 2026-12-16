@@ -10,7 +10,7 @@ function init(){
  #nextway-personal-profile .np-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:12px 0}
  #nextway-personal-profile .np-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  #nextway-personal-profile label{display:block;font-size:13px;font-weight:650;margin:8px 0}
- #nextway-personal-profile input{display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px}
+ #nextway-personal-profile input,#nextway-personal-profile textarea{display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px;box-sizing:border-box} #nextway-personal-profile textarea{min-height:110px;resize:vertical}
  #nextway-personal-profile button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:8px 5px 0 0}
  #nextway-personal-profile .np-muted{color:#657187;font-size:12px}
  #nextway-personal-profile .np-status{padding:9px;background:#f2f5fa;border-radius:8px;margin-top:10px;white-space:pre-wrap}
@@ -20,12 +20,16 @@ function init(){
  <p class="np-muted">Un'unica anagrafica centrale per i riferimenti professionali di NEXTWAY. Il profilo è privato e accessibile solo al tuo account autenticato.</p>
  <form id="np-form"><div class="np-grid">
  <label>Nome visualizzato<input name="display_name" maxlength="120" autocomplete="name"></label>
+ <label>Ruolo professionale<input name="professional_role" maxlength="120" placeholder="Es. Networker professionista"></label>
+ <label>Attività / organizzazione<input name="organization_name" maxlength="160" placeholder="Nome dell’attività o dell’organizzazione"></label>
  <label>Email professionale<input name="public_email" type="email" maxlength="254" autocomplete="email"></label>
  <label>LinkedIn · URL profilo<input name="linkedin_url" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/..."></label>
  <label>Facebook · URL profilo<input name="facebook_url" type="url" maxlength="500" placeholder="https://www.facebook.com/..."></label>
  <label>Instagram · URL profilo<input name="instagram_url" type="url" maxlength="500" placeholder="https://www.instagram.com/..."></label>
  <label>Sito web pubblico<input name="website_url" type="url" maxlength="500" placeholder="https://www.tuosito.it"></label>
  <label>Calendly · prenotazione Zoom<input name="calendly_url" type="url" maxlength="500" value="https://calendly.com/mimmo_servello"></label>
+ <label style="grid-column:1/-1">Presentazione professionale<textarea name="professional_bio" maxlength="1200" placeholder="Descrivi in modo concreto la tua attività, il metodo e le persone che accompagni."></textarea></label>
+ <label style="grid-column:1/-1">Firma da usare nelle bozze<textarea name="message_signature" maxlength="500" placeholder="Nome e cognome · ruolo · attività · eventuale recapito pubblico"></textarea></label>
  </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
  <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
  <p class="np-muted"><strong>Telefono:</strong> non raccolto e non mostrato. <strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato; la messaggistica resta subordinata a una futura integrazione autorizzata. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
@@ -43,7 +47,7 @@ function init(){
   try{
    const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
    const data=await api.getPersonalProfile();
-   for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
+   for(const key of ['display_name','professional_role','organization_name','professional_bio','message_signature','public_email','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
    setStatus(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.');
   }catch(error){
    const message=error&&error.message?error.message:String(error);
