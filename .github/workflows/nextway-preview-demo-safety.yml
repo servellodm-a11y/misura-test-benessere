@@ -1,6 +1,13 @@
 name: NEXTWAY preview demo safety test
 
 on:
+  push:
+    branches:
+      - integration/nextway-multichannel-gmail-20261216
+    paths:
+      - "nextway-ai.html"
+      - "scripts/test-nextway-preview-demo.cjs"
+      - ".github/workflows/nextway-preview-demo-safety.yml"
   pull_request:
     paths:
       - "nextway-ai.html"
