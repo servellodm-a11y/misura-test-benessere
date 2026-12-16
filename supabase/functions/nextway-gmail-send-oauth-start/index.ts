@@ -51,6 +51,11 @@ Deno.serve(async req => {
   });
   const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
   if (userError || !userData.user) return json({ error: "Sessione NEXTWAY non valida." }, 401, origin || allowed[0] || "");
+  const { data: profile, error: profileError } = await userClient.from("profiles")
+    .select("active").eq("id", userData.user.id).maybeSingle();
+  if (profileError || profile?.active !== true) {
+    return json({ error: "Account NEXTWAY non attivo." }, 403, origin || allowed[0] || "");
+  }
 
   const rawState = new Uint8Array(32);
   crypto.getRandomValues(rawState);
