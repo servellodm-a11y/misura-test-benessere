@@ -102,4 +102,11 @@ has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
 assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
+
+has(page, 'id="leadRosterList"', "Lead archive must show a visible roster of active records independently of detail filters");
+has(page, "const rosterList=el('leadRosterList')", "Active Lead roster must be populated from cloud-loaded records");
+has(page, "open.textContent='Apri scheda'", "Active Lead roster must provide a direct route to each detailed record");
+has(cloud, "const previewFixture=isNextwayPreviewHost()&&r.is_test===true", "Preview fixtures must be identified separately from technical test records");
+has(cloud, "if(previewFixture&&(!existing.is_test||!String(existing.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')", "Stale local preview fixtures must be refreshed from canonical cloud records");
+
 console.log("NEXTWAY personal profile, professional fields, owner-only RLS, contact privacy, Calendly integration, profile-aware local drafts and reload feedback: PASS");
