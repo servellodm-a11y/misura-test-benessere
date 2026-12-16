@@ -46,6 +46,8 @@
     const to = safeHeader(value.to, "recipient", 254).toLowerCase();
     if (!validEmail(to)) throw new Error("recipient_email_invalid");
     if (value.contact_verification_status !== "verified") throw new Error("recipient_not_verified");
+    const verifiedEmail = safeHeader(value.verified_contact_email, "verified_contact_email", 254).toLowerCase();
+    if (!validEmail(verifiedEmail) || verifiedEmail !== to) throw new Error("recipient_does_not_match_verified_contact");
     if (value.channel !== "email") throw new Error("channel_must_be_email");
     if (value.lead_identity_status !== "confirmed" || value.lead_manually_reviewed !== true) {
       throw new Error("lead_not_verified_and_reviewed");
@@ -59,12 +61,17 @@
     }
     requiredText(value.authorization.legal_basis, "legal_basis", 2000);
     requiredText(value.authorization.evidence_ref, "evidence_ref", 1000);
+    if (!Number.isFinite(Date.parse(value.authorization.reviewed_at))) throw new Error("authorization_review_timestamp_invalid");
+    if (value.authorization.valid_until &&
+        (!Number.isFinite(Date.parse(value.authorization.valid_until)) || Date.parse(value.authorization.valid_until) <= Date.now())) {
+      throw new Error("email_authorization_expired");
+    }
     if (!value.approval || value.approval.approved !== true ||
         value.approval.confirmed_by_human !== true) {
       throw new Error("human_send_approval_required");
     }
     requiredText(value.approval.approved_by, "approved_by", 200);
-    if (!Number.isFinite(Date.parse(value.approval.approved_at))) {
+    if (!Number.isFinite(Date.parse(value.approval.approved_at)) || Date.parse(value.approval.approved_at) > Date.now()) {
       throw new Error("approval_timestamp_invalid");
     }
     const subject = safeHeader(value.subject, "subject", 300);
