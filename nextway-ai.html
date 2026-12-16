@@ -585,8 +585,20 @@ if(rosterList){
   const open=document.createElement('button');open.type='button';open.className='btn alt';open.textContent='Apri scheda';
   open.addEventListener('click',()=>{
    resetLeadFilterValues();draw();
-   const card=Array.from(el('records').children).find(node=>node.dataset.localId===String(x.id||''));
-   if(card)card.scrollIntoView({behavior:'smooth',block:'center'});
+   const records=el('records');
+   const targetId=String(x.id||'');
+   const card=Array.from(records.querySelectorAll('article.lead')).find(node=>node.dataset.localId===targetId);
+   if(!card){
+    const feedback=el('leadFilterSummary');
+    if(feedback)feedback.textContent='La scheda di questo Lead non è disponibile nell’elenco dettagliato. Ricarica l’archivio cloud e riprova.';
+    return;
+   }
+   records.querySelectorAll('article.lead.lead-roster-target').forEach(node=>node.classList.remove('lead-roster-target'));
+   card.classList.add('lead-roster-target');
+   card.setAttribute('tabindex','-1');
+   card.setAttribute('aria-label','Scheda dettagliata di '+String(x.name||'Lead'));
+   card.focus({preventScroll:true});
+   card.scrollIntoView({behavior:'smooth',block:'center'});
   });
   item.append(details,open);rosterList.append(item);
  });
