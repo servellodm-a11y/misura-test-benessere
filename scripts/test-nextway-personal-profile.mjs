@@ -52,7 +52,7 @@ has(page, "profile.organization_name");
 has(page, "profile.professional_bio");
 has(page, "identityInterest.checked");
 has(page, "Nessun invio effettuato.");
-assert.ok(!/fetch\\([^)]*openai|functions\\/v1\\/nextway-ai-setter/.test(page), "Local profile-aware draft generation must not call a paid AI endpoint");
+assert.ok(!page.includes("/functions/v1/nextway-ai-setter") && !page.includes("api.openai.com"), "Local profile-aware draft generation must not call a paid AI endpoint");
 
 has(ui, "async function load({manual=false}={})");
 has(ui, "Caricamento iniziale del profilo dal database centrale");
