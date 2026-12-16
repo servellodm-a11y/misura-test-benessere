@@ -60,15 +60,27 @@ function init(){
   if(includeBio.checked&&bio)sections.push(bio);
   if(signature)sections.push(signature);
   previewText.value=sections.join('\n\n');
+  copyPreview.disabled=!previewText.value;
   previewStatus.textContent='Anteprima generata dai dati attualmente caricati nel profilo. Nessun Lead creato, nessuna attività registrata e nessun messaggio inviato.';
  }
  copyPreview.addEventListener('click',async()=>{
   if(!previewText.value)return;
   try{
-   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(previewText.value);
-   else{previewText.focus();previewText.select();if(!document.execCommand('copy'))throw new Error('Copia non disponibile in questo browser.');}
+   if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(previewText.value);}
+    catch(clipboardError){
+     previewText.focus();previewText.select();
+     if(!document.execCommand('copy'))throw clipboardError;
+    }
+   }else{
+    previewText.focus();previewText.select();
+    if(!document.execCommand('copy'))throw new Error('Copia non disponibile in questo browser.');
+   }
    previewStatus.textContent='Anteprima copiata negli appunti. Nessun messaggio è stato inviato.';
-  }catch(error){previewStatus.textContent='Copia non riuscita: seleziona il testo e copialo manualmente. '+(error.message||'');}
+  }catch(error){
+   previewText.focus();previewText.select();
+   previewStatus.textContent='Copia automatica non riuscita. Il testo è selezionato: premi Ctrl+C (o ⌘C su Mac).';
+  }
  });
  generatePreview.addEventListener('click',generateProfilePreview);
  includeBio.addEventListener('change',()=>{if(previewText.value)generateProfilePreview();});
