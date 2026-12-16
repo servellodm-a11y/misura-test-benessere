@@ -31,6 +31,14 @@ function init(){
  <label style="grid-column:1/-1">Presentazione professionale<textarea name="professional_bio" maxlength="1200" placeholder="Descrivi in modo concreto la tua attività, il metodo e le persone che accompagni."></textarea></label>
  <label style="grid-column:1/-1">Firma da usare nelle bozze<textarea name="message_signature" maxlength="500" placeholder="Nome e cognome · ruolo · attività · eventuale recapito pubblico"></textarea></label>
  </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
+ <section class="np-card" id="np-draft-preview">
+ <h3 style="margin:0 0 6px">Anteprima presentazione e firma</h3>
+ <p class="np-muted">Prova la composizione usando il profilo centrale già salvato, senza creare un Lead, registrare attività o inviare messaggi.</p>
+ <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input id="np-include-bio" type="checkbox" style="width:auto;margin:0"> Includi anche la presentazione professionale</label>
+ <button id="np-generate-preview" type="button">Genera anteprima</button>
+ <textarea id="np-preview-text" rows="10" readonly aria-label="Anteprima del messaggio generato" style="width:100%;margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;white-space:pre-wrap"></textarea>
+ <p class="np-muted" id="np-preview-status" role="status" aria-live="polite">Ricarica il profilo centrale e genera l’anteprima.</p>
+ </section>
  <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
  <p class="np-muted"><strong>Telefono:</strong> non raccolto e non mostrato. <strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato; la messaggistica resta subordinata a una futura integrazione autorizzata. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
  </div>`;
@@ -38,6 +46,24 @@ function init(){
  if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load');
  const setStatus=value=>status.textContent=value;
+ const previewText=root.querySelector('#np-preview-text'),previewStatus=root.querySelector('#np-preview-status'),includeBio=root.querySelector('#np-include-bio'),generatePreview=root.querySelector('#np-generate-preview');
+ function generateProfilePreview(){
+  const name=String(form.elements.display_name.value||'').trim();
+  const role=String(form.elements.professional_role.value||'').trim();
+  const organization=String(form.elements.organization_name.value||'').trim();
+  const signature=String(form.elements.message_signature.value||'').trim()||[name,role,organization].filter(Boolean).join(' · ');
+  const bio=String(form.elements.professional_bio.value||'').trim();
+  const greeting=name?'Buongiorno, sono '+name+'.':'Buongiorno,';
+  const introduction='Mi occupo di networking e sviluppo di opportunità professionali. Mi farebbe piacere un breve confronto, se il tema è pertinente ai suoi interessi.';
+  const sections=[greeting,introduction];
+  if(includeBio.checked&&bio)sections.push(bio);
+  if(signature)sections.push(signature);
+  previewText.value=sections.join('\n\n');
+  previewStatus.textContent='Anteprima generata dai dati attualmente caricati nel profilo. Nessun Lead creato, nessuna attività registrata e nessun messaggio inviato.';
+ }
+ generatePreview.addEventListener('click',generateProfilePreview);
+ includeBio.addEventListener('change',()=>{if(previewText.value)generateProfilePreview();});
+
  async function load({manual=false}={}){
   if(loadButton.disabled)return;
   loadButton.disabled=true;
