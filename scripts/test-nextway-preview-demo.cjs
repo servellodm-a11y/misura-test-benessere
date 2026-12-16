@@ -108,7 +108,7 @@ async function openPreview(browser, viewport, label) {
 }
 
 (async () => {
-  const browser = await chromium.launch({ headless: true, args: ["--no-proxy-server", "--host-resolver-rules=MAP * 127.0.0.1"] });
+  const browser = await chromium.launch({ headless: true, args: ["--no-proxy-server"] });
   try {
     const desktop = await openPreview(browser, { width: 1440, height: 1000 }, "Desktop");
     const mobile = await openPreview(browser, { width: 390, height: 844 }, "Mobile");
