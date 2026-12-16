@@ -17,7 +17,15 @@ CREATE TABLE nextway_private.gmail_accounts (
     AND email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
   ),
   granted_scopes text[] NOT NULL
-    CHECK (cardinality(granted_scopes) = 1 AND granted_scopes <@ ARRAY['https://www.googleapis.com/auth/gmail.send']::text[]),
+    CHECK (
+      cardinality(granted_scopes) BETWEEN 1 AND 3
+      AND granted_scopes @> ARRAY['https://www.googleapis.com/auth/gmail.send']::text[]
+      AND granted_scopes <@ ARRAY[
+        'https://www.googleapis.com/auth/gmail.send',
+        'openid',
+        'https://www.googleapis.com/auth/userinfo.email'
+      ]::text[]
+    ),
   status text NOT NULL DEFAULT 'connected' CHECK (status IN ('connected','revoked')),
   connected_at timestamptz NOT NULL DEFAULT now(),
   revoked_at timestamptz,
