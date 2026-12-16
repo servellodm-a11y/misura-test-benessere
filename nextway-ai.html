@@ -1314,6 +1314,56 @@ draw();
 if(NEXTWAY_DEMO_MODE){
  document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});document.querySelectorAll('.crm-message-draft button,.crm-message-draft input,.crm-message-draft select,.crm-message-draft textarea').forEach(control=>{control.disabled=false;});
 }
+
+function renderDemoPersonalAndConnection(){
+ if(!NEXTWAY_DEMO_MODE||document.getElementById('nw-demo-personal-connection'))return;
+ const section=document.createElement('section');
+ section.id='nw-demo-personal-connection';
+ section.style.cssText='max-width:1480px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033';
+ section.innerHTML=`
+ <style>
+ #nw-demo-personal-connection .nw-demo-card{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:18px;margin:12px 0}
+ #nw-demo-personal-connection .nw-demo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ #nw-demo-personal-connection .nw-demo-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #nw-demo-personal-connection label{display:block;font-size:12px;font-weight:650;color:#536176}
+ #nw-demo-personal-connection input{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #d5deea;border-radius:8px;background:#f7f9fc;color:#34445c;font:inherit}
+ #nw-demo-personal-connection .nw-demo-note{font-size:12px;color:#657187;line-height:1.5}
+ #nw-demo-personal-connection .nw-demo-status{display:inline-block;padding:5px 9px;border-radius:20px;background:#fff3d8;color:#80520a;font-size:11px;font-weight:800;letter-spacing:.03em}
+ #nw-demo-personal-connection .nw-demo-row{padding:10px 0;border-top:1px solid #edf0f5;display:flex;justify-content:space-between;gap:12px}
+ #nw-demo-personal-connection .nw-demo-row span:last-child{text-align:right;color:#536176}
+ @media(max-width:760px){#nw-demo-personal-connection .nw-demo-grid,#nw-demo-personal-connection .nw-demo-fields{grid-template-columns:1fr}}
+ </style>
+ <div class="nw-demo-grid">
+  <section class="nw-demo-card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Profilo personale e recapiti</h2><span class="nw-demo-status">DATI DIMOSTRATIVI</span></div>
+   <p class="nw-demo-note">Anteprima grafica del modulo. I valori qui sotto sono esempi fittizi: non sono i dati salvati nel tuo account e non vengono letti né salvati.</p>
+   <div class="nw-demo-fields">
+    <label>Nome visualizzato<input readonly value="Profilo dimostrativo NEXTWAY"></label>
+    <label>Email professionale<input readonly value="demo@example.invalid"></label>
+    <label>LinkedIn · URL profilo<input readonly value="https://example.invalid/linkedin-demo"></label>
+    <label>Facebook · URL profilo<input readonly value="https://example.invalid/facebook-demo"></label>
+    <label>Instagram · URL profilo<input readonly value="https://example.invalid/instagram-demo"></label>
+    <label>Sito web pubblico<input readonly value="https://example.invalid/sito-demo"></label>
+    <label>Calendly · prenotazione Zoom<input readonly value="https://example.invalid/prenotazione-demo"></label>
+   </div>
+   <p class="nw-demo-note" style="margin-bottom:0">Telefono e WhatsApp: non configurati. Ricarica e salvataggio sono disattivati in questa anteprima.</p>
+  </section>
+  <section class="nw-demo-card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="margin:0">Connessione centrale</h2><span class="nw-demo-status">NON CONNESSA · DEMO</span></div>
+   <p class="nw-demo-note">Questa schermata mostra gli elementi della connessione senza aprire alcuna sessione e senza contattare Supabase.</p>
+   <div class="nw-demo-row"><strong>Ambiente</strong><span>Preview dimostrativa isolata</span></div>
+   <div class="nw-demo-row"><strong>Progetto database</strong><span>Non configurato</span></div>
+   <div class="nw-demo-row"><strong>Autenticazione</strong><span>Non eseguita</span></div>
+   <div class="nw-demo-row"><strong>Profilo account</strong><span>Non caricato</span></div>
+   <div class="nw-demo-row"><strong>Archivio centrale</strong><span>Nessuna lettura o scrittura</span></div>
+   <div class="nw-demo-row"><strong>Azioni operative</strong><span>Disattivate</span></div>
+   <p class="nw-demo-note" style="margin-bottom:0">Per vedere i dati reali del tuo profilo occorre accedere all'ambiente di produzione, non a questa preview.</p>
+  </section>
+ </div>`;
+ document.querySelector('header')?.insertAdjacentElement('afterend',section);
+}
+renderDemoPersonalAndConnection();
+
 </script><script type="application/x-nextway-deferred" defer src="/nextway-public-config.js"></script><script type="application/x-nextway-deferred" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script type="application/x-nextway-deferred" defer src="/nextway-cloud.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-profile.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-persistence.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-setter.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-crm.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-adapters.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-gmail-readonly.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-messaging-ui.js"></script><script type="application/x-nextway-deferred" defer src="/nextway-i18n.js"></script><script>if(!NEXTWAY_DEMO_MODE){const scripts=[{src:"/nextway-public-config.js"},{src:"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",ready:true},{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"},{src:"/nextway-messaging.js"},{src:"/nextway-messaging-persistence.js"},{src:"/nextway-setter.js"},{src:"/nextway-messaging-crm.js"},{src:"/nextway-messaging-adapters.js"},{src:"/nextway-messaging-gmail-readonly.js"},{src:"/nextway-messaging-ui.js"},{src:"/nextway-i18n.js"}];scripts.forEach(item=>{const script=document.createElement("script");script.src=item.src;script.defer=true;script.async=false;if(item.ready)script.onload=()=>window.dispatchEvent(new Event("nextway:supabase-ready"));document.body.append(script);});}</script>
 <script defer src="/nextway-navigation.js"></script>
 </body></html>
