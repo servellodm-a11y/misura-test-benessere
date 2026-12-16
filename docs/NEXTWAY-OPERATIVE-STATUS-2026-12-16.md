@@ -158,6 +158,25 @@ Autorizzazione utente ricevuta per intervenire esclusivamente sul progetto isola
 - Le 3 differenze di policy rilevate dopo la prima applicazione sono state rimosse; confronto successivo delle policy public: nessuna policy produzione mancante.
 - Advisor Supabase sul test rilevano warning di sicurezza/performance: 8 tabelle con RLS senza policy, 27 funzioni SECURITY DEFINER eseguibili da authenticated, policy permissive multiple e un indice duplicato. Non modificati in questa fase: richiedono revisione separata perché possono coinvolgere moduli e accessi fuori dal flusso MVP.
 
+
+### Collaudo SQL transazionale del flusso CRM (16 dicembre)
+Eseguiti sul solo progetto `nextway-test`, con il contesto dell'utente/workspace di test. Le prove che modificavano dati sono state eseguite dentro transazioni esplicitamente annullate:
+- **PASS** — accesso CRM: lookup autenticato della fonte del Lead esistente, una corrispondenza restituita.
+- **PASS** — memoria prospect: RPC `nextway_merge_prospect_identity` ha risolto l'URL/fingerprint di prova sull'identità già esistente. Modifiche annullate.
+- **PASS** — creazione CRM idempotente: la prima richiesta ha creato Lead + conversazione nella transazione; la ripetizione con la stessa chiave ha restituito gli stessi ID (`idempotent_replay=true`). Intera transazione annullata: nessun Lead/conversazione aggiunti.
+- **PASS** — revisione manuale: RPC `nextway_confirm_lead_manual_review` ha restituito la conferma attesa per il Lead di test già verificato e qualificato. Transazione annullata.
+- **PASS** — acquisizione centrale: RPC `nextway_mark_prospect_identity_acquired` ha collegato il Lead e l'identità già corrispondenti. Transazione annullata.
+- **PASS** — protezione account inattivo: simulata disattivazione temporanea del profilo e tentativo di aggiornamento del Lead; il trigger ha rifiutato la scrittura con SQLSTATE `42501`. Transazione annullata.
+- **PASS** — sincronizzazione recapiti: test precedente della RPC eseguito, 0 recapiti processati (nessun recapito presente nel fixture).
+
+Verifica finale dei conteggi: 1 Lead, 1 identità archivio, 0 conversazioni, 0 richieste di creazione, 0 recapiti nel registro, 0 contatti email legacy. Nessun record sintetico è rimasto nel database. L'identità presente risulta già associata al Lead esistente (`archive_status=acquired`).
+
+### Cosa resta non verificato
+- La Edge Function `nextway-search` non è stata chiamata via HTTP con JWT utente. Non è stato disponibile un contesto browser autenticato; la Preview resta bloccata per scelta di sicurezza.
+- Non è stato possibile verificare la presenza dei secrets Supabase Edge Function tramite gli strumenti connessi. Nessun secret è stato letto, modificato o richiesto.
+- La ricerca Tavily è rimasta deliberatamente esclusa: ogni query reale consuma un'unità provider.
+- I test SQL transazionali verificano le RPC e le policy database, ma non sostituiscono un collaudo browser end-to-end.
+
 ### Limiti della verifica runtime
 - Non è stato possibile verificare la presenza dei secrets Edge Function tramite gli strumenti disponibili. Il codice cerca `NEXTWAY_SERVICE_ROLE_KEY` per scritture centrali e `TAVILY_API_KEY` per ricerche esterne.
 - Test SQL transazionale della RPC di sincronizzazione recapiti: PASS, esecuzione con identità/workspace di test, 0 recapiti processati; transazione annullata dopo il test.
