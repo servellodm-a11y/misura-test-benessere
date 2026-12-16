@@ -97,12 +97,38 @@ SET search_path = ''
 AS $function$
 DECLARE
   v_account_id uuid;
+  v_profile_active boolean;
   v_expected text[] := ARRAY[
     'openid',
     'https://www.googleapis.com/auth/userinfo.email',
     'https://www.googleapis.com/auth/gmail.send'
   ]::text[];
 BEGIN
+  -- The RPC is service_role-only. Rebind the verified owner identity before
+  -- rechecking profile and workspace membership, including revocations
+  -- that may have happened after the OAuth state was created.
+  PERFORM pg_catalog.set_config('request.jwt.claim.sub', p_owner_profile_id::text, true);
+  PERFORM pg_catalog.set_config(
+    'request.jwt.claims',
+    pg_catalog.jsonb_set(
+      coalesce(nullif(pg_catalog.current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb),
+      '{sub}', pg_catalog.to_jsonb(p_owner_profile_id::text), true
+    )::text,
+    true
+  );
+  IF auth.uid() IS DISTINCT FROM p_owner_profile_id THEN
+    RAISE EXCEPTION 'gmail_send_connection_owner_mismatch';
+  END IF;
+  SELECT p.active INTO v_profile_active
+  FROM public.profiles p WHERE p.id = p_owner_profile_id;
+  IF v_profile_active IS DISTINCT FROM true THEN
+    RAISE EXCEPTION 'gmail_send_connection_profile_inactive';
+  END IF;
+  IF NOT public.nextway_has_workspace_access(
+    p_workspace_id,
+    ARRAY['workspace_owner','workspace_admin']::text[]
+  ) THEN RAISE EXCEPTION 'gmail_send_connection_workspace_access_denied'; END IF;
+
   IF p_workspace_id IS NULL OR p_owner_profile_id IS NULL
      OR length(btrim(coalesce(p_provider_subject,''))) NOT BETWEEN 1 AND 255
      OR lower(coalesce(p_email,'')) !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$'
