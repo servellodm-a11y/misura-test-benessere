@@ -50,8 +50,8 @@ assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...v
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...valid.authorization, channels: ["linkedin"] } }), /email_authorization_missing_or_invalid/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...valid.authorization, valid_until: "2020-01-01T00:00:00.000Z" } }), /email_authorization_expired/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, to: "bad-address" }), /recipient_email_invalid/);
-assert.throws(() => gmail.prepareApprovedEmail({ ...valid, to: "lead@example.com\\r\\nBcc: other@example.com" }), /recipient_header_injection/);
-assert.throws(() => gmail.prepareApprovedEmail({ ...valid, subject: "Hello\\r\\nBcc: other@example.com" }), /subject_header_injection/);
+assert.throws(() => gmail.prepareApprovedEmail({ ...valid, to: "lead@example.com\r\nBcc: other@example.com" }), /recipient_header_injection/);
+assert.throws(() => gmail.prepareApprovedEmail({ ...valid, subject: "Hello\r\nBcc: other@example.com" }), /subject_header_injection/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, idempotency_key: "" }), /idempotency_key_invalid/);
 
 const adapter = gmail.createAdapter({ dispatchEnabled: false, transport: async () => ({ sent: true }) });
