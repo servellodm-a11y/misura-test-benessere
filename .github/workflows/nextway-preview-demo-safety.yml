@@ -1,0 +1,32 @@
+name: NEXTWAY preview demo safety test
+
+on:
+  pull_request:
+    paths:
+      - "nextway-ai.html"
+      - "scripts/test-nextway-preview-demo.cjs"
+      - ".github/workflows/nextway-preview-demo-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preview-demo-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated Playwright runtime
+        run: |
+          npm install --prefix /tmp/nextway-playwright playwright
+          /tmp/nextway-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test isolated preview on desktop and mobile
+        env:
+          NODE_PATH: /tmp/nextway-playwright/node_modules
+          NEXTWAY_PREVIEW_URL: https://deploy-preview-152--misura-test-benessere.netlify.app/nextway-ai.html?nextway_demo=1
+        run: node scripts/test-nextway-preview-demo.cjs
