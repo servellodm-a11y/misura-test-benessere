@@ -48,6 +48,7 @@ assert.ok(testGate >= 0 && testGate < claim && testGate < budget && testGate < p
 assert.match(edge, /Record tecnico di test: escluso dalla generazione AI/);
 
 console.log("NEXTWAY technical test-record isolation: PASS");
-console.log("Legacy technical test Leads remain excluded; only explicit message fixtures are visible and cloud-loaded in preview hosts.");\nconsole.log("All test Leads remain blocked from CRM sync and AI Setter provider generation.");
+console.log("Legacy technical test Leads remain excluded; only explicit message fixtures are visible and cloud-loaded in preview hosts.");
+console.log("All test Leads remain blocked from CRM sync and AI Setter provider generation.");
 console.log("The Edge Function blocks test records before claim, budget reservation, and OpenAI.");
 console.log("Static only: no production database write, AI request, or record deletion.");
