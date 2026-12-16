@@ -1289,6 +1289,7 @@ function applyLeadManagementLayout(){
  const filters=archivePanel.querySelector('.filters');
  if(filters){
   const search=filters.querySelector('#query');
+  const reset=filters.querySelector('#resetLeadFilters');
   const advanced=document.createElement('details');
   advanced.className='nw-advanced-filters';
   const advancedSummary=document.createElement('summary');
@@ -1301,6 +1302,7 @@ function applyLeadManagementLayout(){
   filters.replaceChildren();
   if(search)filters.append(search);
   filters.append(advanced);
+  if(reset)filters.append(reset);
  }
  const actions=Array.from(archivePanel.children).find(node=>node.classList?.contains('actions'));
  const importPanel=Array.from(archivePanel.querySelectorAll('.panel')).find(node=>node.querySelector('#importFile'));
