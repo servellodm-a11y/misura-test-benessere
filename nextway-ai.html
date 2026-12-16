@@ -398,7 +398,7 @@ function renderLeadMessageDraft(lead){
    if(available('partner_program'))return 'Se desidera, possiamo guardare insieme le informazioni ufficiali sul percorso Partner.';
    return '';
   }
-  function tailoredCore(audience,angle){
+  function tailoredCore(audience,angle,evidenceReviewComplete=true){
    const personFocus=profileHighlights(audience).join(' e ');
    const proposal=documentedCommercialProposal(audience);
    const proposalText=proposal?' '+proposal+' ':'';
@@ -441,7 +441,7 @@ function renderLeadMessageDraft(lead){
   }
   function drafts(mode){
    const audience=['customer','professional','partner'].includes(mode)?mode:'professional';
-   const core=tailoredCore(audience,professionalAngle.value);
+   const core=tailoredCore(audience,professionalAngle.value,evidenceReviewComplete);
    const subject=audience==='customer'?'Un approccio al benessere basato su bisogni e dati':audience==='professional'?'Un confronto professionale su misurazione e benessere':'Un progetto professionale con metodo e strumenti';
     const style=channelStyle[channel.value]||channelStyle.whatsapp;
   let message=style.opening+core+style.closing;
