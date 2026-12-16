@@ -93,6 +93,7 @@ function init(){
   const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
   let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
   if(result.error&&isMissingSchemaColumn(result.error,'website_url')){
+   if(row.website_url)throw new Error('Il sito web pubblico non è ancora supportato dal database di test. Gli altri dati del profilo non sono stati salvati: rimuovi temporaneamente il sito web e riprova.');
    const {website_url,...compatibleRow}=row;
    result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
   }
