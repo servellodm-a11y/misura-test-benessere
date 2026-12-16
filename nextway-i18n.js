@@ -65,6 +65,8 @@
     "Nessun account in attesa di approvazione.": "No accounts are awaiting approval.",
     "L'account potrà essere approvato soltanto dopo la conferma dell'indirizzo email.": "The account can only be approved after the email address has been confirmed.",
     "Approva account": "Approve account",
+    "Lead attivi presenti nell’archivio": "Active Leads in the archive",
+    "Elenco completo dei Lead attivi caricati dal cloud, indipendente dai filtri della scheda dettagliata.": "Complete list of active Leads loaded from the cloud, independent of the detailed record filters.",
     "Lead attivi": "Active Leads",
     "Da verificare": "To be verified",
     "Priorità A": "Priority A",
