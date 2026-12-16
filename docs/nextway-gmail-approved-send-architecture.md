@@ -143,3 +143,22 @@ La funzione di avvio usa `verify_jwt = true`; la callback usa `verify_jwt = fals
 La migration `20261216140000_nextway_gmail_send_oauth_credentials.sql` crea la tabella credenziali cifrate e tre RPC con privilegi separati: creazione state autenticata e vincolata al workspace; consumo state riservato a `service_role`; salvataggio connessione riservato a `service_role`.
 
 Il collaudo statico e PostgreSQL CI include i privilegi, RLS, la separazione dei segreti, l'uso del solo scope Gmail send e l'assenza di chiamate a `users.messages.send`. Rimangono prerequisiti esterni: creare/configurare il client OAuth Google, verificare il dominio e la schermata di consenso, inserire i segreti in Supabase Edge Function Secrets e collaudare con un account Google di test. Non inserire mai questi valori in Git o in chat.
+
+
+### Configurazione esterna richiesta prima del collaudo OAuth
+
+Nel progetto Supabase, sezione **Edge Functions → Secrets**, il titolare del progetto dovrà configurare:
+
+- `GOOGLE_OAUTH_CLIENT_ID`
+- `GOOGLE_OAUTH_CLIENT_SECRET`
+- `NEXTWAY_GMAIL_SEND_REDIRECT_URI`
+- `NEXTWAY_GMAIL_SEND_RETURN_URL`
+- `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`
+
+La funzione callback utilizza la chiave server Supabase già iniettata (`SUPABASE_SECRET_KEYS` o, nei progetti legacy, `SUPABASE_SERVICE_ROLE_KEY`); è previsto anche il fallback `NEXTWAY_SERVICE_ROLE_KEY` per installazioni che lo configurano esplicitamente. Non duplicare chiavi se non necessario.
+
+La chiave AES deve essere generata con un generatore crittograficamente sicuro, deve rappresentare esattamente 32 byte in Base64 e deve essere conservata in un password manager e in Supabase Secrets. Non deve essere condivisa in chat, inserita in Git o inviata al browser.
+
+In Google Cloud Console il client OAuth di tipo Web deve registrare come redirect URI autorizzato l'URL pubblico della Edge Function `nextway-gmail-send-oauth-callback` sul progetto Supabase scelto. L'URL di ritorno NEXTWAY deve essere HTTPS e appartenere a un dominio controllato. L'app Google deve essere configurata per lo scope sensibile `gmail.send`, con schermata di consenso, domini e verifica secondo i requisiti Google.
+
+Questa configurazione non è stata eseguita: richiede accesso del proprietario alla console Google e ai segreti del progetto Supabase. Non è stato effettuato alcun deploy delle funzioni e non è stata applicata alcuna migration al database remoto.
