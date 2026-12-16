@@ -49,6 +49,8 @@ has(ui, 'id="np-copy-preview"');
 has(ui, "copyPreview.addEventListener('click'");
 has(ui, "navigator.clipboard?.writeText");
 has(ui, "document.execCommand('copy')");
+has(ui, "copyPreview.disabled=!previewText.value");
+has(ui, "catch(clipboardError)");
 has(ui, 'id="np-preview-text"');
 has(ui, "function generateProfilePreview()");
 has(ui, "profilo centrale");
