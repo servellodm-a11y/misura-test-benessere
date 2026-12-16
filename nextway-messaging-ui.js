@@ -186,6 +186,12 @@
             <div id="nwm-gmail-threads" aria-live="polite"></div>
             <p class="nwm-muted">Gmail resta in sola lettura. Puoi registrare manualmente una conversazione nello storico di un Lead selezionato; vengono salvati soltanto metadati e anteprima, mai il contenuto integrale. L’identificativo del thread impedisce duplicati.</p>
           </div>
+          <div class="nwm-row">
+            <strong>Gmail · autorizzazione separata per invio approvato</strong>
+            <p class="nwm-muted">Questa autorizzazione è distinta dalla sola lettura e richiede il permesso Gmail di invio. Serve a predisporre l'account mittente: non attiva l'invio, non crea bozze e non trasmette messaggi. Ogni futura email continuerà a richiedere approvazione umana e controlli server-side.</p>
+            <button id="nwm-gmail-send-connect" type="button">Autorizza Gmail per invio</button>
+            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Seleziona prima una conversazione/Lead del workspace da autorizzare.</div>
+          </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
         <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
@@ -360,6 +366,27 @@
       }catch(error){$("nwm-gmail-status").textContent="Collegamento non avviato: "+String(error.message||error);}
       finally{button.disabled=false;}
     });
+    $("nwm-gmail-send-connect").addEventListener("click",async()=>{
+      const button=$("nwm-gmail-send-connect"),feedback=$("nwm-gmail-send-status");
+      const record=selectedRecord();
+      if(!record||!record.workspace_id){feedback.textContent="Seleziona una conversazione appartenente al workspace da autorizzare.";return;}
+      button.disabled=true;feedback.textContent="Preparazione del consenso Google separato…";
+      try{
+        const {c}=await cloud.active();
+        const {data,error}=await c.functions.invoke("nextway-gmail-send-oauth-start",{body:{workspace_id:record.workspace_id}});
+        if(error)throw new Error(data&&data.error?data.error:error.message||"Avvio OAuth Gmail non disponibile.");
+        if(data&&data.error)throw new Error(data.error);
+        const authorizationUrl=typeof data?.authorization_url==="string"?data.authorization_url:"";
+        const parsed=new URL(authorizationUrl);
+        const expectedScopes=["openid","https://www.googleapis.com/auth/userinfo.email","https://www.googleapis.com/auth/gmail.send"];
+        const returnedScopes=Array.isArray(data?.scopes)?data.scopes:[];
+        if(parsed.protocol!=="https:"||parsed.hostname!=="accounts.google.com"||parsed.pathname!=="/o/oauth2/v2/auth"||
+          returnedScopes.length!==expectedScopes.length||expectedScopes.some(scope=>!returnedScopes.includes(scope))){
+          throw new Error("Richiesta OAuth non conforme agli scope Gmail previsti. Operazione interrotta.");
+        }
+        window.location.assign(parsed.href);
+      }catch(error){feedback.textContent="Autorizzazione non avviata: "+String(error.message||error);button.disabled=false;}
+    });
     let gmailLeadOptions=[];
     async function importGmailThread(thread,leadId,button,feedback){
       if(!thread||!thread.thread_id||!leadId){feedback.textContent="Seleziona il Lead corretto prima di registrare l’email.";return;}
@@ -430,6 +457,24 @@
       $("nwm-gmail-status").textContent=gmailCallback.message;
       if(gmailCallback.result==="connected_read_only")refreshGmailStatus();
     }else refreshGmailStatus();
+    const sendOAuthResult=new URLSearchParams(location.search).get("gmail_send_oauth");
+    if(sendOAuthResult){
+      const messages={
+        connected_send_authorized:"Account Google autorizzato per il permesso Gmail di invio. L'invio NEXTWAY resta disabilitato.",
+        authorization_denied:"Autorizzazione Gmail per invio rifiutata. Nessuna modifica all'account.",
+        authorization_state_invalid:"Richiesta OAuth scaduta o non valida. Riprova.",
+        server_configuration_missing:"Configurazione server OAuth incompleta. Nessun account è stato collegato.",
+        server_encryption_key_invalid:"Chiave di cifratura server non valida. Collegamento non completato.",
+        google_token_exchange_failed:"Google non ha completato lo scambio OAuth. Riprova.",
+        google_scope_mismatch:"I permessi concessi non corrispondono a quelli richiesti. Account non collegato.",
+        google_identity_unverified:"Identità Google non verificata. Account non collegato.",
+        connection_storage_failed:"Non è stato possibile conservare in modo sicuro il collegamento.",
+        authorization_processing_failed:"Elaborazione OAuth non completata. Riprova."
+      };
+      $("nwm-gmail-send-status").textContent=messages[sendOAuthResult]||"Esito del collegamento Gmail: "+sendOAuthResult;
+      const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("gmail_send_oauth");
+      history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+    }
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     async function gmailContactsAction(body){
       const {c}=await cloud.active();
