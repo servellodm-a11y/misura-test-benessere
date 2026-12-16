@@ -14,7 +14,7 @@ La priorità è rendere verificabile il flusso commerciale essenziale prima di a
 - Base della PR: `main@640df0c7cc376905c54f926a6485ce46b82fda2c`.
 - La correzione UI aggiunge la scheda `cards[8]` della coda persistente alla colonna centrale dell'inbox.
 - La funzione `Copia testo` è collocata nel rendering dei job e resta disponibile solo per bozze programmate/in pausa con testo; non invia messaggi.
-- Commit di lavoro più recente al momento della ricognizione: `691b49fd7cfd8b5d0389a1c2b0529b2ab186f79a`.
+- Commit di lavoro più recente al momento dell'aggiornamento: `448357a4aa72e7ab99f1d679b8946258860b7b37`.
 - Nessun merge, deploy di produzione o modifica al database di produzione effettuati in questa ricognizione.
 
 ## 3. CI osservata
@@ -27,7 +27,7 @@ Sul commit `d848af26932eb898577a6221760f9c43fe3bfd87`:
 - `NEXTWAY messaging contract`: SUCCESS.
 - `NEXTWAY static validation`: falliva allo step `Test NEXTWAY public runtime config bootstrap`, perché il test generale continuava a richiedere Preview visual-only mentre la configurazione della PR era stata cambiata per collegarla al database test.
 
-Decisione correttiva: mantenere Preview senza backend fino a quando il database test non sarà riconciliato e collaudabile. La configurazione Preview del branch è stata quindi riportata a `environment: 'blocked'` con URL e chiave vuoti; il test del contratto messaging è stato riallineato a tale scelta. I nuovi workflow sul commit `691b49f` sono da verificare.
+Decisione correttiva: mantenere Preview senza backend fino a quando il database test non sarà riconciliato e collaudabile. Il commit `691b49f` aveva riallineato il test al contratto visual-only, ma il file di configurazione non era stato effettivamente aggiornato e il workflow statico è quindi fallito ancora. La configurazione Preview è stata poi corretta nel commit `448357a` a `environment: 'blocked'`, con URL e chiave vuoti. I workflow per `448357a` non risultano ancora disponibili; il contratto è coerente nei file riletti, ma la CI resta DA VERIFICARE.
 
 ## 4. Stato Supabase — confronto read-only
 
