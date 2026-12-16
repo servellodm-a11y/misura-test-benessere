@@ -128,7 +128,7 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       report.checks.rosterLinkSetsTargetHash = false;
     }
 
-    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle","bothLeadDraftsRenderedAfterOpen","optionalBioToggleAvailableForBoth","profileSignatureIncludedByDefault","professionalBioExcludedByDefault","professionalBioIncludedOnlyAfterOptIn"];
+    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle","bothLeadDraftsRenderedAfterOpen","optionalBioToggleAvailableForBoth","profileSignatureIncludedByDefault","legacyProfessionalDescriptorExcludedByDefault","professionalBioExcludedByDefault","professionalBioIncludedOnlyAfterOptIn"];
     report.result = report.httpStatus === 200 &&
       required.every(k => report.checks[k]) &&
       report.pageErrors.length === 0 ? "PASS" : "FAIL";
