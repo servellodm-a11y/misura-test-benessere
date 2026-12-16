@@ -196,3 +196,28 @@ Verifica finale dei conteggi: 1 Lead, 1 identità archivio, 0 conversazioni, 0 r
 | Integrazioni social | SOSPESE, NON INIZIARE |
 | Produzione | NON MODIFICATA |
 
+## 9. Audit compatibilità frontend NEXTWAY con Supabase TEST (16 dicembre)
+
+È stata letta la pagina `nextway-ai.html` del branch PR #153 e i moduli JS caricati dalla pagina. Sono stati confrontati i campi effettivamente richiesti dal frontend con le colonne presenti in `nextway-test`. Verifica in sola lettura: nessun dato o schema modificato.
+
+### Incompatibilità concrete rilevate
+- **Profilo personale:** `nextway-cloud.js` legge e salva `website_url` su `nextway_personal_profile`; nel database TEST la colonna non esiste. La migrazione repository che la aggiunge è `20261218100000_nextway_public_website_profile.sql` (data successiva al collaudo). La pagina di profilo personale non è quindi compatibile con lo schema TEST attuale.
+- **Timeline attività CRM:** `nextway-cloud.js` e `nextway-messaging-crm.js` selezionano `source_system` e `source_external_id` da `nextway_lead_activities`; tali colonne non esistono nel database TEST. La migrazione repository che le aggiunge è `20261217100000_nextway_gmail_crm_activity_import.sql`. Anche se l'import Gmail resta escluso, la selezione dei campi può far fallire la lettura delle attività CRM.
+- Le tabelle principali usate dal modulo CRM/messaggistica risultano presenti in TEST: `nextway_leads`, `nextway_setter_conversations`, `nextway_lead_activities`, `nextway_messaging_events`, `nextway_messaging_authorizations`, `nextway_messaging_sequences`, `nextway_messaging_jobs`, `nextway_messaging_audit` e `nextway_workspaces`.
+- Le RPC principali del flusso Lead/CRM sono presenti in TEST: `nextway_list_accessible_workspaces`, `nextway_confirm_lead_manual_review`, `nextway_create_lead_with_conversation_idempotent_v2` e `nextway_create_lead_conversion_request`.
+
+### Decisione operativa
+- **Non** collegare ancora la Preview a Supabase TEST e non dichiarare completato il collaudo browser.
+- **Non** applicare migrazioni Gmail o altre migrazioni future senza una specifica autorizzazione: il collaudo richiesto esclude Gmail e invii reali.
+- Prima del collegamento Preview occorre rendere il frontend compatibile con lo schema TEST per i campi opzionali non presenti, oppure autorizzare e applicare le sole migrazioni strettamente necessarie dopo averne verificato dipendenze e impatto. La scelta più prudente per il perimetro MVP manuale è rendere opzionali i campi usati soltanto per il profilo web e l'idempotenza dell'import Gmail, senza attivare Gmail.
+- La disponibilità di una sessione browser autenticata resta un prerequisito distinto: gli strumenti correnti non forniscono un browser E2E autenticato.
+
+| Verifica | Esito |
+|---|---|
+| Lettura pagina e moduli JS della Preview | COMPLETATO E VERIFICATO (analisi sorgente) |
+| Confronto colonne frontend / TEST | COMPLETATO E VERIFICATO (sola lettura) |
+| Compatibilità profilo personale | BLOCCATA: manca `website_url` |
+| Compatibilità timeline CRM | BLOCCATA: mancano `source_system`, `source_external_id` |
+| Collegamento Preview a TEST | NON ESEGUITO, correttamente bloccato |
+| Browser E2E autenticato | DA COMPLETARE |
+
