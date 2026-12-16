@@ -37,12 +37,13 @@ jobs:
           NODE_PATH: /tmp/nextway-playwright/node_modules
           NEXTWAY_PREVIEW_URL: http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html?nextway_demo=1
         run: |
+          echo "127.0.0.1 deploy-preview-152--misura-test-benessere.netlify.app" | sudo tee -a /etc/hosts
           python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/nextway-preview-demo-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 10); do
-            if curl --silent --fail http://127.0.0.1:4173/nextway-ai.html -o /dev/null; then break; fi
+            if curl --silent --fail --resolve deploy-preview-152--misura-test-benessere.netlify.app:4173:127.0.0.1 http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html -o /dev/null; then break; fi
             sleep 1
           done
-          curl --silent --fail http://127.0.0.1:4173/nextway-ai.html -o /dev/null
+          curl --silent --fail --resolve deploy-preview-152--misura-test-benessere.netlify.app:4173:127.0.0.1 http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html -o /dev/null
           node scripts/test-nextway-preview-demo.cjs
