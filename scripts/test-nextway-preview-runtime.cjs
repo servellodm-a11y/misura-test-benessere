@@ -91,6 +91,8 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       document.getElementById("cat").value = "final_customer";
       draw();
     });
+    report.checks.leadMessageDraftsRendered = await page.locator("#records .crm-message-draft").count() === 2;
+    report.checks.optionalProfessionalBioToggle = await page.locator("#records .crm-message-draft label").filter({ hasText: "Includi la mia presentazione professionale nella bozza" }).count() === 2;
     const martinaRosterLink = page.locator("#leadRosterList a").filter({ hasText: "Apri scheda" }).first();
     report.checks.rosterLinkPresent = await martinaRosterLink.count() > 0;
     report.checks.rosterTargetInitiallyFilteredOut = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 0;
@@ -103,7 +105,7 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       report.checks.rosterLinkSetsTargetHash = false;
     }
 
-    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash"];
+    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle"];
     report.result = report.httpStatus === 200 &&
       required.every(k => report.checks[k]) &&
       report.pageErrors.length === 0 ? "PASS" : "FAIL";
