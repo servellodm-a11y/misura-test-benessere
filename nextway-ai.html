@@ -289,6 +289,7 @@ function renderLeadMessageDraft(lead){
  const makeSelect=(items)=>{const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';items.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)});return select};
  const approach=makeSelect([['','Seleziona manualmente il destinatario'],['customer','Come potenziale cliente'],['professional','Come professionista'],['partner','Come potenziale partner']]);
  const partnerType=String(lead.partner_type||'').toLowerCase(),category=String(lead.category||'').toLowerCase();
+ const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at);
  const initialAudience=evidenceReviewComplete?(category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':'professional'):'';
  approach.value=initialAudience;
  const professionalAngle=makeSelect([
@@ -311,7 +312,6 @@ function renderLeadMessageDraft(lead){
  const websiteText=document.createElement('span');websiteText.textContent='Il Lead ha chiesto informazioni o approfondimenti: aggiungi il mio sito web pubblico alla bozza.';
  websiteGate.append(websiteInterest,websiteText);
  const prospectMetadata=readProspectMetadata(lead);
- const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at);
  const sourceContext=evidenceReviewComplete?(Array.isArray(prospectMetadata.sources)?prospectMetadata.sources:[])
   .filter(source=>source&&typeof source==='object'&&/^https:\/\//i.test(String(source.url||'')))
   .slice(0,8)
