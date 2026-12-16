@@ -28,3 +28,36 @@ BEGIN
   ) THEN RAISE EXCEPTION 'gmail_send_connection_rpc_not_security_definer'; END IF;
 END $$;
 \echo 'NEXTWAY Gmail send OAuth credential storage contract: PASS'
+
+-- Exercise authenticated state creation and service-only one-time consumption.
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
+SET test.workspace_role = 'workspace_owner';
+SET ROLE authenticated;
+SELECT public.nextway_gmail_create_send_oauth_state(
+  '20000000-0000-4000-8000-000000000001',
+  repeat('e',64),
+  'https://oauth.example.test/callback',
+  ARRAY[
+    'openid',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/gmail.send'
+  ],
+  now() + interval '5 minutes'
+);
+RESET ROLE;
+
+DO $$
+DECLARE
+  v_first integer;
+  v_second integer;
+BEGIN
+  SELECT count(*) INTO v_first
+  FROM public.nextway_gmail_consume_send_oauth_state(repeat('e',64));
+  SELECT count(*) INTO v_second
+  FROM public.nextway_gmail_consume_send_oauth_state(repeat('e',64));
+  IF v_first <> 1 OR v_second <> 0 THEN
+    RAISE EXCEPTION 'gmail_send_oauth_state_not_single_use';
+  END IF;
+END $$;
+\echo 'NEXTWAY Gmail send OAuth state one-time-use contract: PASS'
