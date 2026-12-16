@@ -38,7 +38,11 @@ Deno.serve(async req => {
   if (!state || state.length > 256) return redirect("authorization_state_invalid");
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const secretKeys = (() => {
+    try { return JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); } catch { return {}; }
+  })();
+  const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? secretKeys.default;
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID");
   const clientSecret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   const redirectUri = Deno.env.get("NEXTWAY_GMAIL_SEND_REDIRECT_URI");
