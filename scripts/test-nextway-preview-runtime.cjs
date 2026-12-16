@@ -102,12 +102,32 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       report.checks.rosterLinkSetsTargetHash = page.url().endsWith("#nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485");
       report.checks.bothLeadDraftsRenderedAfterOpen = await page.locator("#records .crm-message-draft").count() === 2;
       report.checks.optionalBioToggleAvailableForBoth = await page.locator("#records .crm-message-draft label").filter({ hasText: "Includi la mia presentazione professionale nella bozza" }).count() === 2;
+
+      await page.evaluate(() => {
+        window.NEXTWAY_CLOUD.getPersonalProfile = async () => ({
+          display_name: "Domenico Servello",
+          professional_role: "Consulente",
+          organization_name: "NEXTWAY",
+          message_signature: "Firma di collaudo NEXTWAY",
+          professional_bio: "Presentazione professionale di collaudo NEXTWAY"
+        });
+      });
+      const verifiedDraft = page.locator("#records .crm-message-draft").first();
+      await verifiedDraft.getByRole("button", { name: "Prepara messaggio" }).click();
+      const draftOutput = verifiedDraft.locator("textarea").first();
+      await page.waitForFunction(() => document.querySelector("#records .crm-message-draft textarea")?.value.includes("Firma di collaudo NEXTWAY"), { timeout: 5000 });
+      const defaultDraftText = await draftOutput.inputValue();
+      report.checks.profileSignatureIncludedByDefault = defaultDraftText.includes("Firma di collaudo NEXTWAY");
+      report.checks.professionalBioExcludedByDefault = !defaultDraftText.includes("Presentazione professionale di collaudo NEXTWAY");
+      await verifiedDraft.locator('input[type="checkbox"]').nth(2).check();
+      await page.waitForFunction(() => document.querySelector("#records .crm-message-draft textarea")?.value.includes("Presentazione professionale di collaudo NEXTWAY"), { timeout: 5000 });
+      report.checks.professionalBioIncludedOnlyAfterOptIn = (await draftOutput.inputValue()).includes("Presentazione professionale di collaudo NEXTWAY");
     } else {
       report.checks.rosterLinkOpensFilteredLead = false;
       report.checks.rosterLinkSetsTargetHash = false;
     }
 
-    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle","bothLeadDraftsRenderedAfterOpen","optionalBioToggleAvailableForBoth"];
+    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash","leadMessageDraftsRendered","optionalProfessionalBioToggle","bothLeadDraftsRenderedAfterOpen","optionalBioToggleAvailableForBoth","profileSignatureIncludedByDefault","professionalBioExcludedByDefault","professionalBioIncludedOnlyAfterOptIn"];
     report.result = report.httpStatus === 200 &&
       required.every(k => report.checks[k]) &&
       report.pageErrors.length === 0 ? "PASS" : "FAIL";
