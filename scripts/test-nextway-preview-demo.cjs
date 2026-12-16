@@ -74,12 +74,8 @@ async function openPreview(browser, viewport, label) {
   assert.equal(globals.cloud, "undefined", label + ": API cloud non caricata");
   assert.equal(globals.supabase, "undefined", label + ": client Supabase non caricato");
 
-  const draftToggle = page.locator(".crm-message-draft button").filter({ hasText: "Prepara messaggio" }).first();
-  if (await draftToggle.count()) {
-    await draftToggle.click();
-    assert.equal(await draftToggle.evaluate(node => node.parentElement.querySelector("div").hidden), false,
-      label + ": apertura locale della bozza");
-  }
+  assert.equal(await page.locator(".crm-message-draft").count(), 0,
+    label + ": nessun compositore operativo o messaggio di Lead caricato nella demo isolata");
 
   await page.waitForTimeout(500);
   const unsafeRequests = requests.filter(url => forbidden.test(url));
