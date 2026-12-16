@@ -452,13 +452,20 @@ function renderLeadMessageDraft(lead){
   professionalAngleWrap.hidden=false;professionalAngleWrap.style.display='block';
   let message=drafts(approach.value);
   status.textContent='';
+  const api=window.NEXTWAY_CLOUD;
+  let profile=null;
+  if(api?.getPersonalProfile){
+   try{profile=await api.getPersonalProfile();}catch(error){if(version!==refreshVersion)return;status.textContent='Profilo professionale non disponibile: '+error.message;}
+  }
+  if(version!==refreshVersion)return;
+  if(profile){
+   const signature=String(profile.message_signature||[profile.display_name,profile.professional_role,profile.organization_name].filter(Boolean).join(' · ')).trim();
+   if(signature)message+='\n\n'+signature;
+   if(identityInterest.checked&&String(profile.professional_bio||'').trim())message+='\n\n'+String(profile.professional_bio).trim();
+  }else if(identityInterest.checked){status.textContent=status.textContent||'Presentazione personale non aggiunta: profilo centrale non disponibile.';}
   if(meetingInterest.checked||websiteInterest.checked){
-   const api=window.NEXTWAY_CLOUD;
-   if(!api?.getPersonalProfile){status.textContent='Profilo centrale non disponibile: collegamenti non aggiunti.';output.value=message;return;}
-   status.textContent='Lettura dei collegamenti dal profilo centrale…';
-   try{
-    const profile=await api.getPersonalProfile();
-    if(version!==refreshVersion)return;
+   if(!profile){status.textContent=status.textContent||'Collegamenti del profilo non disponibili.';}
+   else{
     if(meetingInterest.checked){
      const link=String(profile?.calendly_url||'').trim();
      if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link)){
@@ -474,15 +481,15 @@ function renderLeadMessageDraft(lead){
       status.textContent='Sito web aggiunto alla bozza su richiesta. Nessun invio effettuato.';
      }else status.textContent='Nel profilo centrale non è configurato un sito web pubblico valido.';
     }
-   }catch(error){if(version!==refreshVersion)return;status.textContent='Collegamenti del profilo non disponibili: '+error.message;}
+   }
   }
   if(version===refreshVersion)output.value=message;
  }
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
- approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);
+ approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);identityInterest.addEventListener('change',refresh);
  professionalAngleWrap.append(makeLabel('Approccio del messaggio'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,identityGate,output,copy,status);panel.append(toggle,body);return panel;
 }
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);
