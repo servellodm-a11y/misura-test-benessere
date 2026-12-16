@@ -98,13 +98,27 @@
     const leadIds = [...new Set(rows.map(row => row && row.lead_id).filter(Boolean))];
     let activities = [];
     if (leadIds.length) {
-      const result = await client.from("nextway_lead_activities")
+      let result = await client.from("nextway_lead_activities")
         .select("id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status")
         .in("lead_id", leadIds)
         .order("occurred_at", { ascending: false })
         .limit(500);
+      const activityErrorText = String(result.error?.message || "") + " " + String(result.error?.details || "");
+      const missingSourceColumns = ["source_system", "source_external_id"].some(column =>
+        (result.error?.code === "42703" || result.error?.code === "PGRST204" || /could not find the|does not exist/i.test(activityErrorText))
+        && activityErrorText.toLowerCase().includes(column)
+      );
+      if (result.error && missingSourceColumns) {
+        result = await client.from("nextway_lead_activities")
+          .select("id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status")
+          .in("lead_id", leadIds)
+          .order("occurred_at", { ascending: false })
+          .limit(500);
+      }
       if (result.error) throw result.error;
-      activities = result.data || [];
+      activities = (result.data || []).map(item => ({
+        ...item, source_system: item.source_system || null, source_external_id: item.source_external_id || null
+      }));
     }
 
     let events = [];
