@@ -76,6 +76,61 @@ La presenza di codice e test statici non prova che ogni percorso sia operativo n
 - Nessun merge o deploy di produzione senza nuova autorizzazione specifica.
 - Non dichiarare una funzione completata sulla sola base di test statici o codice presente.
 
+
+## 9. Verifica approfondita database e funzioni runtime (16 dicembre)
+
+### CI PR #153
+Sul commit `78c4b5fb217734df85928647c0e7249cf5414e2c` entrambi i workflow risultano completati con esito SUCCESS:
+- `NEXTWAY messaging contract`
+- `NEXTWAY static validation`
+
+La PR è ancora aperta, draft e non merged.
+
+### Differenze strutturali rilevate (query SQL read-only)
+| Indicatore | Test | Produzione |
+|---|---:|---:|
+| Tabelle public | 38 | 38 |
+| Tabelle nextway_private | 0 | 5 |
+| Funzioni public/private | 69 | 78 |
+| Tabelle con RLS | 38 | 43 |
+| Policy RLS | 74 | 76 |
+| Edge Functions NEXTWAY/altre elencate | 6 | 14 |
+
+Le tabelle pubbliche esaminate sono presenti in entrambi i progetti. La differenza principale è nelle funzioni, nei trigger, nello schema privato e nelle versioni delle Edge Functions.
+
+### Blocco specifico del flusso di acquisizione
+- `nextway-search` in test è versione 2 (SHA `f4356a63...`); in produzione è versione 17 (SHA `4fbf5c4a...`).
+- Il file `supabase/functions/nextway-search/index.ts` nel repository contiene la chiamata a `nextway_sync_prospect_contact_points`; la versione installata in test non la contiene.
+- La funzione `nextway_sync_prospect_contact_points(uuid,uuid,uuid)` non esiste nel test.
+- In produzione esistono anche `nextway_link_acquired_contact_points()` e il relativo trigger `nextway_link_acquired_contact_points` sulla tabella `nextway_prospect_identity_archive`; nel test mancano entrambi.
+- Conseguenza: il test non rappresenta il comportamento corrente dell'archiviazione/sincronizzazione dei recapiti. Aggiornare solo la Edge Function nel test causerebbe errori RPC; prima vanno riallineati schema, funzione e trigger.
+
+### Ulteriori differenze di sicurezza
+- Produzione dispone di `nextway_guard_inactive_profile_write()` e del trigger `nextway_active_profile_write_guard` su tabelle operative (Lead, attività, conversazioni, messaggi, follow-up, workspace membership, ecc.).
+- Nel test tale funzione e i trigger corrispondenti non risultano presenti.
+- La migrazione repository `20261203114549_nextway_registration_approval.sql` contiene questa protezione e altre policy di sicurezza; il registro migrazioni test non la riporta, mentre produzione la riporta.
+- Il test ha una funzione `nextway_is_profile_active()` creata come prerequisito manuale, ma questo non equivale alla migrazione completa di approvazione/guardie.
+
+### Registro contatti: drift causato dalla riparazione manuale
+- La tabella `nextway_contact_points` nel test ha colonne, indici e policy sostanzialmente allineati alla produzione nei controlli eseguiti.
+- Il test usa il vincolo FK composto chiamato `nextway_contact_points_owner_lead_fk`; la migrazione ufficiale repository controlla invece il nome `nextway_contact_points_lead_owner_fk`. Applicare la migrazione senza normalizzare questo nome aggiungerebbe una seconda FK equivalente.
+- Il test ha anche un nome diverso per il check del parent. La tabella non è quindi una copia perfetta della migrazione ufficiale.
+- Il registro migrazioni test contiene riparazioni manuali `nextway_test_*` non versionate come migrazioni repository.
+
+### Conteggi dati (solo aggregati, nessun dato personale letto o copiato)
+- Test: 1 Lead, 1 identità archivio, 0 contatti nel registro, 0 conversazioni/coda messaggi.
+- Produzione: 2 Lead, 9 identità archivio, 12 contatti nel registro, 0 conversazioni/coda messaggi.
+- Nessun dato di produzione è stato copiato nel test.
+
+### Migrazioni da riconciliare prima di abilitare lo staging
+1. Applicare al solo progetto test la migrazione repository di approvazione/guardie `20261203114549_nextway_registration_approval.sql`, dopo revisione delle precondizioni.
+2. Riconciliare il registro contatti test con la migrazione ufficiale `20261219100000_nextway_unified_contact_registry.sql`, correggendo il nome del vincolo preesistente prima di eseguirla; verificare poi funzione di sync, trigger, policy e indici.
+3. Applicare/validare la backfill del registro contatti soltanto su dati sintetici o dati test già presenti; mai copiare i record produzione.
+4. Solo dopo le verifiche DB, aggiornare nel progetto test la Edge Function `nextway-search` alla versione del repository e verificare la presenza delle variabili server richieste senza mostrarne i valori.
+5. Le 8 funzioni Edge mancanti non sono tutte necessarie al flusso MVP manuale; Gmail e AI Setter restano fuori dal collaudo senza costi/crediti. Non distribuire funzioni non necessarie.
+
+**Gate di autorizzazione:** le migrazioni sopra sono state soltanto analizzate. Non sono state applicate in questa fase. La migrazione di approvazione contiene una nota esplicita di non applicazione senza autorizzazione separata; richiede quindi conferma prima di qualsiasi modifica al database test.
+
 ## 8. Stato sintetico
 
 | Area | Stato |
