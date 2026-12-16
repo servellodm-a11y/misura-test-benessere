@@ -247,3 +247,30 @@ Sono stati aggiornati i moduli frontend sul branch PR #153, senza migrazioni o s
 | Build Preview Netlify | COMPLETATO E VERIFICATO |
 | Collegamento Preview al progetto TEST | BLOCCATO intenzionalmente in attesa di sessione/account di test |
 | Collaudo browser autenticato | DA COMPLETARE |
+
+## 11. Preview collegata al progetto TEST (16 dicembre)
+
+La configurazione pubblica del branch PR #153 è stata aggiornata:
+- Host Preview Netlify e Preview Cloudflare → progetto Supabase `nextway-test` (`kwpnigyjwjmiijaaatzr`), usando esclusivamente la publishable key del progetto TEST.
+- Dominio di produzione → progetto `nextway-platform`, configurazione invariata.
+- La Preview ignora sempre configurazioni Supabase salvate nel localStorage e rende URL/chiave non modificabili dalla pagina.
+- La chiave inserita è una publishable key browser, non una service-role key né un secret.
+- Nessun dato personale è stato copiato fra progetti.
+
+### Test automatici dopo l'isolamento Preview
+- **PASS** — NEXTWAY static validation, commit `4ca47aa1ad5c23e241ae5c53eff961692725c2ad`.
+- **PASS** — NEXTWAY messaging contract, commit `4ca47aa1ad5c23e241ae5c53eff961692725c2ad`.
+- Il primo run dopo il cambio di configurazione aveva rilevato un test legacy che si aspettava la Preview bloccata; le asserzioni sono state aggiornate per verificare il collegamento al solo progetto TEST. I run successivi sul commit finale sono PASS.
+- **PASS** — Netlify Deploy Preview pronta: `https://deploy-preview-153--misura-test-benessere.netlify.app/nextway-ai.html`.
+
+### Collaudo ancora necessario
+La Preview ora è collegata al backend TEST, ma non è stata effettuata una sessione autenticata nel browser. Per completare il collaudo serve l'accesso con un account esistente nel progetto TEST. Le credenziali produzione non sono condivise con il progetto TEST e non vanno inviate in chat. Non è stato eseguito alcun accesso per conto dell'utente.
+
+| Verifica | Stato |
+|---|---|
+| Frontend compatibile con le colonne mancanti del CRM manuale | COMPLETATO E VERIFICATO (test automatici) |
+| Preview collegata esclusivamente a Supabase TEST | COMPLETATO E VERIFICATO (configurazione sorgente e build) |
+| Produzione separata e invariata | COMPLETATO E VERIFICATO (configurazione sorgente) |
+| Accesso autenticato in Preview | DA COMPLETARE |
+| Collaudo browser CRM/coda con account TEST | DA COMPLETARE |
+| Merge e deploy produzione | NON ESEGUITI |
