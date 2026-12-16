@@ -221,3 +221,29 @@ Verifica finale dei conteggi: 1 Lead, 1 identità archivio, 0 conversazioni, 0 r
 | Collegamento Preview a TEST | NON ESEGUITO, correttamente bloccato |
 | Browser E2E autenticato | DA COMPLETARE |
 
+## 10. Compatibilità frontend con schema TEST — correzione (16 dicembre)
+
+Sono stati aggiornati i moduli frontend sul branch PR #153, senza migrazioni o scritture database:
+- `nextway-cloud.js`: lettura profilo con fallback quando `website_url` non esiste; salvataggio dei campi supportati. Se il sito web è valorizzato ma la colonna manca, il salvataggio viene interrotto con messaggio esplicito, evitando di dichiarare salvato un dato che andrebbe perso.
+- `nextway-cloud.js`: lettura attività CRM e riepiloghi con fallback senza `source_system` / `source_external_id`; creazione attività manuali compatibile con lo schema legacy.
+- Importazione Gmail con riferimento esterno: resta esplicitamente non disponibile in TEST se mancano le colonne, senza degradare a una nota manuale e senza creare record parziali.
+- `nextway-messaging-crm.js`: snapshot conversazioni/attività con fallback sulle colonne legacy; i campi Gmail assenti vengono normalizzati a null.
+
+### Verifiche automatiche
+- **PASS** — NEXTWAY static validation, commit `b9c81c1b4c95f14d5b96cba786086106a22fc286`.
+- **PASS** — NEXTWAY messaging contract, commit `b9c81c1b4c95f14d5b96cba786086106a22fc286`.
+- **PASS** — Netlify Deploy Preview generata dal branch PR #153.
+
+### Limiti ancora presenti
+- La Preview continua a usare intenzionalmente la configurazione `environment: 'blocked'`: non è stata collegata al progetto TEST e non è stata avviata una sessione autenticata.
+- Nessun test browser end-to-end è stato eseguito; la build pronta non prova il comportamento nel browser.
+- Nessuna migrazione ulteriore, nessun accesso Gmail, nessun invio, nessuna ricerca esterna, nessun secret modificato.
+- Le differenze di schema relative a Knowledge Base e generazione AI Setter restano fuori dal collaudo CRM manuale.
+
+| Verifica | Stato |
+|---|---|
+| Fallback profilo e attività CRM nel codice | ESEGUITO |
+| Test statici e contratto messaggistica sul commit finale | COMPLETATO E VERIFICATO |
+| Build Preview Netlify | COMPLETATO E VERIFICATO |
+| Collegamento Preview al progetto TEST | BLOCCATO intenzionalmente in attesa di sessione/account di test |
+| Collaudo browser autenticato | DA COMPLETARE |
