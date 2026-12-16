@@ -35,6 +35,9 @@ on:
       - "supabase/migrations/20261216100000_nextway_lead_email_contacts.sql"
       - "supabase/migrations/20261216110000_nextway_gmail_send_persistence.sql"
       - "supabase/migrations/20261216120000_nextway_gmail_send_preflight.sql"
+      - "supabase/migrations/20261216130000_nextway_gmail_atomic_claim_oauth.sql"
+      - "scripts/test-nextway-gmail-atomic-claim.sql"
+      - "scripts/test-nextway-gmail-atomic-claim.mjs"
       - "supabase/functions/nextway-gmail-send-preflight/**"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "scripts/test-nextway-gmail-persistence.sql"
@@ -123,6 +126,8 @@ jobs:
         run: node scripts/test-nextway-messaging-gmail-readonly.mjs
       - name: Validate Gmail approved-send scaffold remains disabled
         run: node scripts/test-nextway-messaging-gmail-send.mjs
+      - name: Validate Gmail atomic claim and OAuth preparation
+        run: node scripts/test-nextway-gmail-atomic-claim.mjs
       - name: Validate CRM bridge contract
         run: node scripts/test-nextway-messaging-crm.mjs
       - name: Validate persistence adapter contract
