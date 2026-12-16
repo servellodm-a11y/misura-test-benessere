@@ -105,11 +105,11 @@ assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial loa
 
 has(page, 'id="leadRosterList"', "Lead archive must show a visible roster of active records independently of detail filters");
 has(page, "const rosterList=el('leadRosterList')", "Active Lead roster must be populated from cloud-loaded records");
-has(page, "open.textContent='Apri scheda'", "Active Lead roster must provide a direct route to each detailed record");
-has(page, "records.querySelectorAll('article.lead')", "Roster action must locate the rendered detailed Lead card");
-has(page, "card.classList.add('lead-roster-target')", "Opening a Lead must visibly highlight its detailed card");
+has(page, "open.href='#'+leadCardAnchorId(x.id)", "Active Lead roster must use native anchor navigation to each detailed record");
+has(page, "a.id=leadCardAnchorId(x.id)", "Each detailed Lead card must expose a stable anchor target");
+has(page, "a.tabIndex=-1", "Detailed Lead cards must be keyboard-focusable anchor targets");
 has(page, "card.focus({preventScroll:true})", "Opening a Lead must move keyboard focus to its detailed card");
-has(page, "card.scrollIntoView({behavior:'smooth',block:'center'})", "Opening a Lead must scroll the detailed card into view");
+has(page, "scroll-margin-top:24px", "Anchor navigation must leave the detailed Lead card visible below the page header");
 has(page, "La scheda di questo Lead non è disponibile nell’elenco dettagliato", "Roster action must report when a detailed card cannot be located");
 has(cloud, "const previewFixture=isNextwayPreviewHost()&&r.is_test===true", "Preview fixtures must be identified separately from technical test records");
 has(cloud, "if(previewFixture&&(!existing.is_test||!String(existing.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')", "Stale local preview fixtures must be refreshed from canonical cloud records");
