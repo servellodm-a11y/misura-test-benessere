@@ -25,10 +25,12 @@ jobs:
         run: |
           npm install --prefix /tmp/nextway-playwright playwright
           /tmp/nextway-playwright/node_modules/.bin/playwright install --with-deps chromium
-      - name: Serve the exact PR checkout under the protected preview hostname
-        run: python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/nextway-preview-demo-http.log 2>&1 &
       - name: Test isolated preview on desktop and mobile
         env:
           NODE_PATH: /tmp/nextway-playwright/node_modules
           NEXTWAY_PREVIEW_URL: http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html?nextway_demo=1
-        run: node scripts/test-nextway-preview-demo.cjs
+        run: |
+          python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/nextway-preview-demo-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          node scripts/test-nextway-preview-demo.cjs
