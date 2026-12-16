@@ -59,7 +59,50 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
       report.checks.formDisclosureResponds = await formDetails.evaluate(e => e.open) !== wasOpen;
     } else report.checks.formDisclosureResponds = false;
 
-    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds"];
+    await page.evaluate(() => {
+      activeOwnerId = "affe0493-41c8-469a-bca-bca0-d359a6d1b51a";
+      data = [{
+        id: "a2492edb-ebf3-4ad9-aa26-608652bae485", is_test: true,
+        name: "Martina Rossi · TEST COLLAUDO", profession: "Networker",
+        company_brand: "Studio dimostrativo", location: "Milano",
+        category: "potential_partner", partner_type: "networkers",
+        commercial_audience: "partner", source: "Contenuto fittizio di collaudo",
+        url: "https://example.invalid/martina-rossi/post-demo",
+        evidence: "Contenuto fittizio per test tecnico.", status: "Verificato",
+        identity_check: "confirmed", verified_at: "2026-12-16",
+        category_manual_confirmed: true, qualification: "Da approfondire",
+        fit: 0, activity: 0, presence: 0, interest: 0, approach: 0,
+        notes: "[NEXTWAY_MESSAGE_TEST_FIXTURE_V1] [NEXTWAY_PROSPECT_METADATA_V1]"
+      }, {
+        id: "ee89a9fa-e125-4c2e-b0fe-8f73f1ca543f", is_test: true,
+        name: "Luca Bianchi · TEST COLLAUDO", profession: "Professione non verificata",
+        company_brand: "Studio dimostrativo", location: "Milano",
+        category: "final_customer", partner_type: "",
+        commercial_audience: "", source: "Contenuto fittizio di collaudo",
+        url: "https://example.invalid/luca-bianchi/post-demo",
+        evidence: "Contenuto fittizio per test tecnico.", status: "Da verificare",
+        identity_check: "pending", verified_at: "",
+        category_manual_confirmed: false, qualification: "Da approfondire",
+        fit: 0, activity: 0, presence: 0, interest: 0, approach: 0,
+        notes: "[NEXTWAY_MESSAGE_TEST_FIXTURE_V1] [NEXTWAY_PROSPECT_METADATA_V1]"
+      }];
+      resetLeadFilterValues();
+      document.getElementById("cat").value = "final_customer";
+      draw();
+    });
+    const martinaRosterLink = page.locator("#leadRosterList a").filter({ hasText: "Apri scheda" }).first();
+    report.checks.rosterLinkPresent = await martinaRosterLink.count() === 1;
+    report.checks.rosterTargetInitiallyFilteredOut = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 0;
+    if (report.checks.rosterLinkPresent) {
+      await page.locator("#leadRosterList").getByText("Martina Rossi · TEST COLLAUDO").locator("..").locator("..").getByText("Apri scheda").click();
+      report.checks.rosterLinkOpensFilteredLead = await page.locator("#records #nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485").count() === 1;
+      report.checks.rosterLinkSetsTargetHash = page.url().endsWith("#nextway-lead-a2492edb-ebf3-4ad9-aa26-608652bae485");
+    } else {
+      report.checks.rosterLinkOpensFilteredLead = false;
+      report.checks.rosterLinkSetsTargetHash = false;
+    }
+
+    const required = ["resetButtonPresent","resetButtonEnabled","resetButtonResponds","priorityButtonPresent","priorityButtonEnabled","priorityButtonResponds","formDisclosurePresent","formDisclosureResponds","rosterLinkPresent","rosterTargetInitiallyFilteredOut","rosterLinkOpensFilteredLead","rosterLinkSetsTargetHash"];
     report.result = report.httpStatus === 200 &&
       required.every(k => report.checks[k]) &&
       report.pageErrors.length === 0 ? "PASS" : "FAIL";
