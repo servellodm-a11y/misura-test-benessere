@@ -153,14 +153,15 @@ Autorizzazione utente ricevuta per intervenire esclusivamente sul progetto isola
 - Nessuna ricerca Tavily è stata eseguita; nessun credito/consumo provider è stato generato da questa distribuzione.
 
 ### Differenze ancora fuori perimetro MVP manuale
-- Il progetto test non ha lo schema `nextway_private` e non ha le 7 funzioni Gmail-send/AI-analysis mancanti rispetto alla produzione. Gmail send e funzioni AI restano fuori dal collaudo corrente.
+- Il progetto test non ha lo schema `nextway_private` e non ha le 7 funzioni Gmail-send e 1 funzione AI-analysis mancanti rispetto alla produzione. Gmail send e funzioni AI restano fuori dal collaudo corrente.
 - Restano 20 colonne mancanti rispetto a produzione, concentrate in Knowledge Base, attività e generazione Setter; 3 colonne specifiche test-only sulla tabella `nextway_setter_generation_requests`.
 - Le 3 differenze di policy rilevate dopo la prima applicazione sono state rimosse; confronto successivo delle policy public: nessuna policy produzione mancante.
-- Advisor Supabase sul test rilevano warning preesistenti di sicurezza/performance (incluse funzioni SECURITY DEFINER eseguibili da authenticated, tabelle RLS senza policy e policy permissive multiple). Non modificati in questa fase: richiedono revisione separata perché possono coinvolgere moduli e accessi fuori dal flusso MVP.
+- Advisor Supabase sul test rilevano warning di sicurezza/performance: 8 tabelle con RLS senza policy, 27 funzioni SECURITY DEFINER eseguibili da authenticated, policy permissive multiple e un indice duplicato. Non modificati in questa fase: richiedono revisione separata perché possono coinvolgere moduli e accessi fuori dal flusso MVP.
 
 ### Limiti della verifica runtime
 - Non è stato possibile verificare la presenza dei secrets Edge Function tramite gli strumenti disponibili. Il codice cerca `NEXTWAY_SERVICE_ROLE_KEY` per scritture centrali e `TAVILY_API_KEY` per ricerche esterne.
-- La funzione è distribuita ma non è stata invocata con una sessione utente autenticata; quindi il comportamento HTTP/runtime resta da verificare.
+- Test SQL transazionale della RPC di sincronizzazione recapiti: PASS, esecuzione con identità/workspace di test, 0 recapiti processati; transazione annullata dopo il test.
+- La Edge Function è distribuita ma non è stata invocata con una sessione utente autenticata; quindi il comportamento HTTP/runtime resta da verificare.
 - La Preview Netlify rimane intenzionalmente `environment: 'blocked'`; nessun browser E2E autenticato eseguito.
 - Non è stata invocata la ricerca Tavily e non è stata consumata alcuna unità di ricerca.
 
