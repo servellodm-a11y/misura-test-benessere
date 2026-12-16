@@ -106,6 +106,10 @@ assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial loa
 has(page, 'id="leadRosterList"', "Lead archive must show a visible roster of active records independently of detail filters");
 has(page, "const rosterList=el('leadRosterList')", "Active Lead roster must be populated from cloud-loaded records");
 has(page, "open.href='#'+leadCardAnchorId(x.id)", "Active Lead roster must use native anchor navigation to each detailed record");
+has(page, "open.addEventListener('click',event=>", "Opening a roster item must run an explicit navigation handler");
+has(page, "resetLeadFilterValues();", "Roster navigation must clear filters before locating a Lead card");
+has(page, "target.focus({preventScroll:true})", "Roster navigation must focus the matching detailed Lead card");
+has(page, "target.scrollIntoView({behavior:'smooth',block:'center'})", "Roster navigation must scroll the matching detailed Lead card into view");
 has(page, "a.id=leadCardAnchorId(x.id)", "Each detailed Lead card must expose a stable anchor target");
 has(page, "a.tabIndex=-1", "Detailed Lead cards must be keyboard-focusable anchor targets");
 
