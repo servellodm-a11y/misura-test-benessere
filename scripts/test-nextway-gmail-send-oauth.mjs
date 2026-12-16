@@ -12,6 +12,8 @@ for (const token of [
   "nextway_gmail_create_send_oauth_state",
   "nextway_gmail_consume_send_oauth_state",
   "nextway_gmail_store_send_connection",
+  "nextway_has_workspace_access",
+  "v_profile_active",
   "TO authenticated",
   "TO service_role",
   "REVOKE ALL",
