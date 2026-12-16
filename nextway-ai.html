@@ -583,6 +583,20 @@ if(rosterList){
   const meta=document.createElement('p');meta.className='small';meta.textContent=[x.status||'Stato non indicato',x.category||'Categoria non indicata',x.identity_check==='confirmed'?'Identità confermata':'Identità da verificare'].join(' · ');
   details.append(name,meta);
   const open=document.createElement('a');open.href='#'+leadCardAnchorId(x.id);open.className='btn alt';open.textContent='Apri scheda';
+  open.addEventListener('click',event=>{
+   event.preventDefault();
+   resetLeadFilterValues();
+   draw();
+   const target=el('records')?.querySelector('#'+CSS.escape(leadCardAnchorId(x.id)));
+   if(!target){
+    const summary=el('leadFilterSummary');
+    if(summary)summary.textContent='Non è stato possibile aprire la scheda: aggiorna l’archivio cloud e riprova.';
+    return;
+   }
+   history.replaceState(null,'','#'+target.id);
+   target.focus({preventScroll:true});
+   target.scrollIntoView({behavior:'smooth',block:'center'});
+  });
   item.append(details,open);rosterList.append(item);
  });
 }
