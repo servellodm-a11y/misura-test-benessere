@@ -18,7 +18,8 @@ if (!target) throw new Error("NEXTWAY_PREVIEW_URL non configurata");
     await page.waitForTimeout(5000);
 
     report.runtime = await page.evaluate(() => ({
-      readyState: document.readyState,\n      documentVisibility: document.visibilityState,
+      readyState: document.readyState,
+      documentVisibility: document.visibilityState,
       demoMode: typeof NEXTWAY_DEMO_MODE === "boolean" ? NEXTWAY_DEMO_MODE : null,
       cloudApiLoaded: !!window.NEXTWAY_CLOUD,
       supabaseLoaded: !!window.supabase,
