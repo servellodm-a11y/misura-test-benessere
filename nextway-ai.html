@@ -311,15 +311,19 @@ function renderLeadMessageDraft(lead){
  const websiteText=document.createElement('span');websiteText.textContent='Il Lead ha chiesto informazioni o approfondimenti: aggiungi il mio sito web pubblico alla bozza.';
  websiteGate.append(websiteInterest,websiteText);
  const prospectMetadata=readProspectMetadata(lead);
- const sourceContext=(Array.isArray(prospectMetadata.sources)?prospectMetadata.sources:[])
+ const evidenceReviewComplete=String(lead.identity_check||'').toLowerCase()==='confirmed'&&Boolean(lead.verified_at);
+ const sourceContext=evidenceReviewComplete?(Array.isArray(prospectMetadata.sources)?prospectMetadata.sources:[])
   .filter(source=>source&&typeof source==='object'&&/^https:\/\//i.test(String(source.url||'')))
   .slice(0,8)
   .flatMap(source=>[source.title,source.evidence,source.snippet])
   .filter(value=>typeof value==='string'&&value.trim())
-  .map(value=>value.trim().slice(0,700));
- const raw=[lead.name,lead.profession,lead.company_brand,lead.category,lead.partner_type,lead.networker_stage,lead.signal_type,lead.public_signal,lead.evidence,lead.public_evidence,visibleLeadNotes(lead),...sourceContext]
-  .filter(Boolean).join(' ').replace(/\s+/g,' ').trim().slice(0,9000);
- const resolvedInitialAudience=resolveMessageAudience(approach.value,lead,raw,sourceContext);
+  .map(value=>value.trim().slice(0,700)):[];
+ const raw=evidenceReviewComplete?[lead.name,lead.profession,lead.company_brand,lead.category,lead.partner_type,lead.networker_stage,lead.signal_type,lead.public_signal,lead.evidence,lead.public_evidence,visibleLeadNotes(lead),...sourceContext]
+  .filter(Boolean).join(' ').replace(/\s+/g,' ').trim().slice(0,9000):'';
+ note.textContent=evidenceReviewComplete
+  ?'Bozza locale basata sui dati del Lead e sulle fonti pubbliche dopo conferma manuale di identità e verifica. Controlla sempre il testo prima di usarlo.'
+  :'Lead non ancora verificato: la bozza resta generica e non utilizza professione, interessi o contenuti pubblici non confermati. Nessuna ricerca, funzione AI o invio automatico.';
+ const resolvedInitialAudience=evidenceReviewComplete?resolveMessageAudience(approach.value,lead,raw,sourceContext):initialAudience;
  approach.value=resolvedInitialAudience;
  if(resolvedInitialAudience!==initialAudience)audienceNote.textContent='Percorso Partner selezionato automaticamente: le informazioni documentate indicano un profilo orientato al network marketing, all’imprenditoria o a una seconda entrata.';
  const rolePatterns=[
@@ -335,7 +339,7 @@ function renderLeadMessageDraft(lead){
   [/coach/i,'coach','accompagnamento e crescita personale']
  ];
  const matchedRole=rolePatterns.find(([pattern])=>pattern.test(raw));
- const role=matchedRole?.[1]||String(lead.profession||'professionista').trim();
+ const role=matchedRole?.[1]||(evidenceReviewComplete?String(lead.profession||'professionista').trim():'professionista');
  const roleFocus=matchedRole?.[2]||'attività professionale e relazione con i clienti';
  const name=String(lead.name||'').trim().replace(/\s*[·|—–-]\s*(?:LEAD\s+)?(?:DIMOSTRATIVO|TEST(?:\s+TECNICO)?|DEMO)\b.*$/i,'').trim();
  const greetingName=name.split(/\s+/)[0]||name;
@@ -399,7 +403,7 @@ function renderLeadMessageDraft(lead){
    const proposal=documentedCommercialProposal(audience);
    const proposalText=proposal?' '+proposal+' ':'';
    if(audience==='professional'){
-    const focus='Ho letto con interesse il suo percorso professionale'+(personFocus?', in particolare '+personFocus:'')+'. ';
+    const focus=evidenceReviewComplete?'Ho letto con interesse il suo percorso professionale'+(personFocus?', in particolare '+personFocus:'')+'. ':'Le scrivo per condividere un possibile tema di confronto professionale. ';
     const innovation='Sto approfondendo un approccio che unisce innovazione tecnologica, ricerca e test scientifici: strumenti di misurazione che possono offrire dati oggettivi e un punto di partenza da valutare, senza sostituire le competenze o il giudizio del professionista. ';
     const messages={
      compare:focus+innovation+'Mi interessa confrontarmi con professionisti aperti a valutare come queste innovazioni possano affiancare il loro lavoro.'+proposalText,
@@ -409,7 +413,7 @@ function renderLeadMessageDraft(lead){
     };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
    }
    if(audience==='customer'){
-    const focus=personFocus
+    const focus=evidenceReviewComplete&&personFocus
      ?'Mi sembra di aver capito che '+(personFocus.includes(' e ')?'le interessino ':'le interessi ')+personFocus+'. '
      :'Vorrei capire meglio quali aspetti del benessere le interessano. ';
     const principle='Spesso si scelgono integratori seguendo mode, consigli generici o semplici supposizioni. Un approccio più consapevole parte invece da dati misurabili: capire il punto di partenza, valutare con criterio cosa può essere pertinente e verificare nel tempo come cambiano i parametri misurati. ';
@@ -424,7 +428,7 @@ function renderLeadMessageDraft(lead){
      curiosity:focus+'E se, invece di scegliere un integratore sulla base di una moda o di una suggestione, potesse partire da una misurazione, conoscere il suo punto di partenza e verificare nel tempo l’andamento dei parametri rilevati? '+boundary+closingQuestion
     };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
    }
-   const focus='Ho notato '+personFocus+'. ';
+   const focus=evidenceReviewComplete?'Ho notato '+personFocus+'. ':'Le scrivo per presentarle un progetto professionale che potrà valutare liberamente, se in linea con i suoi interessi. ';
    const companyStory='Si tratta di un progetto internazionale nel settore del benessere personalizzato, avviato nel 2005. La società di riferimento è quotata su Nasdaq First North dal 2014 e ha sviluppato un approccio basato su ricerca, test e misurazioni. ';
    const italyDevelopment='In Italia stiamo sviluppando una nuova fase di crescita e diffusione di questo approccio. È un settore in evoluzione, nel quale chi entra in questa fase può contribuire a far conoscere l’innovazione e a costruire nuove relazioni e opportunità di sviluppo. ';
    const nextwayVision='Per il mio team metto a disposizione NEXTWAY AI, un sistema tecnologico di supporto alla mia rete. I suoi AI Agent aiutano nella ricerca e organizzazione dei contatti, nella qualificazione, nella preparazione personalizzata dei messaggi e nella gestione dei follow-up. Non è un prodotto da acquistare né un’attività parallela da sviluppare: è uno strumento operativo che offro ai collaboratori per rendere il lavoro più organizzato, ridurre le attività dispersive e lasciare più tempo alle relazioni. ';
@@ -461,6 +465,8 @@ function renderLeadMessageDraft(lead){
   if(profile){
    const signature=String(profile.message_signature||[profile.display_name,profile.professional_role,profile.organization_name].filter(Boolean).join(' · ')).trim();
    if(signature)message+='\n\n'+signature;
+   const professionalDescriptor=[profile.professional_role,profile.organization_name].map(value=>String(value||'').trim()).filter(Boolean).join(' · ');
+   if(professionalDescriptor&&profile.message_signature&&!signature.includes(professionalDescriptor))message+='\n'+professionalDescriptor;
    if(identityInterest.checked&&String(profile.professional_bio||'').trim())message+='\n\n'+String(profile.professional_bio).trim();
   }else if(identityInterest.checked){status.textContent=status.textContent||'Presentazione personale non aggiunta: profilo centrale non disponibile.';}
   if(meetingInterest.checked||websiteInterest.checked){
