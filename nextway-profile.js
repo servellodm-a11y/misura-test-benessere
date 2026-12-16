@@ -36,6 +36,7 @@ function init(){
  <p class="np-muted">Prova la composizione usando il profilo centrale già salvato, senza creare un Lead, registrare attività o inviare messaggi.</p>
  <label style="display:flex;align-items:center;gap:8px;font-weight:600"><input id="np-include-bio" type="checkbox" style="width:auto;margin:0"> Includi anche la presentazione professionale</label>
  <button id="np-generate-preview" type="button">Genera anteprima</button>
+ <button id="np-copy-preview" type="button" disabled style="background:#edf1f7;color:#24344d">Copia anteprima</button>
  <textarea id="np-preview-text" rows="10" readonly aria-label="Anteprima del messaggio generato" style="width:100%;margin-top:10px;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;white-space:pre-wrap"></textarea>
  <p class="np-muted" id="np-preview-status" role="status" aria-live="polite">Ricarica il profilo centrale e genera l’anteprima.</p>
  </section>
@@ -46,7 +47,7 @@ function init(){
  if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load');
  const setStatus=value=>status.textContent=value;
- const previewText=root.querySelector('#np-preview-text'),previewStatus=root.querySelector('#np-preview-status'),includeBio=root.querySelector('#np-include-bio'),generatePreview=root.querySelector('#np-generate-preview');
+ const previewText=root.querySelector('#np-preview-text'),previewStatus=root.querySelector('#np-preview-status'),includeBio=root.querySelector('#np-include-bio'),generatePreview=root.querySelector('#np-generate-preview'),copyPreview=root.querySelector('#np-copy-preview');
  function generateProfilePreview(){
   const name=String(form.elements.display_name.value||'').trim();
   const role=String(form.elements.professional_role.value||'').trim();
@@ -61,6 +62,14 @@ function init(){
   previewText.value=sections.join('\n\n');
   previewStatus.textContent='Anteprima generata dai dati attualmente caricati nel profilo. Nessun Lead creato, nessuna attività registrata e nessun messaggio inviato.';
  }
+ copyPreview.addEventListener('click',async()=>{
+  if(!previewText.value)return;
+  try{
+   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(previewText.value);
+   else{previewText.focus();previewText.select();if(!document.execCommand('copy'))throw new Error('Copia non disponibile in questo browser.');}
+   previewStatus.textContent='Anteprima copiata negli appunti. Nessun messaggio è stato inviato.';
+  }catch(error){previewStatus.textContent='Copia non riuscita: seleziona il testo e copialo manualmente. '+(error.message||'');}
+ });
  generatePreview.addEventListener('click',generateProfilePreview);
  includeBio.addEventListener('change',()=>{if(previewText.value)generateProfilePreview();});
 
