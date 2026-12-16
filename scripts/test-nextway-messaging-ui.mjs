@@ -40,6 +40,47 @@ assert.equal(plan.lead_id, "30000000-0000-4000-8000-000000000001");
 assert.equal(plan.conversation_id, "40000000-0000-4000-8000-000000000001");
 assert.equal(plan.sequence_key, "ui-sequence-1");
 assert.equal(plan.provider_dispatch_enabled, false);
+
+const multiChannel = globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now,
+  actor_id: "10000000-0000-4000-8000-000000000001",
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  legal_basis: "documented_permission",
+  evidence_ref: "fixture:multi-channel-consent",
+  targets: [
+    {contact_id:"fb-contact-1",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"Messaggio Facebook personalizzato"},
+    {contact_id:"li-contact-1",contact_type:"linkedin",verification_status:"verified",approved:true,first_message:"Messaggio LinkedIn personalizzato"}
+  ]
+});
+assert.equal(multiChannel.accepted, true);
+assert.deepEqual(multiChannel.channels, ["facebook_messenger","linkedin"]);
+assert.equal(multiChannel.plans.length, 2);
+assert.notEqual(multiChannel.plans[0].jobs[0].body, multiChannel.plans[1].jobs[0].body);
+assert.equal(multiChannel.plans[0].jobs[0].authorization.channels[0], "facebook_messenger");
+assert.equal(multiChannel.plans[1].jobs[0].authorization.channels[0], "linkedin");
+assert.equal(multiChannel.plans[0].contact_id, "fb-contact-1");
+assert.equal(multiChannel.plans[1].contact_id, "li-contact-1");
+assert.equal(multiChannel.plans[0].jobs[0].recipient_key, "fb-contact-1");
+assert.equal(multiChannel.plans[1].jobs[0].recipient_key, "li-contact-1");
+assert.equal(multiChannel.provider_dispatch_enabled, false);
+assert.equal(multiChannel.plans.every(item => item.provider_dispatch_enabled === false), true);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[{contact_id:"fb-1",contact_type:"facebook",verification_status:"unverified",approved:true,first_message:"Test"}]
+}), /multichannel_target_must_be_verified_and_individually_approved/);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[
+    {contact_id:"fb-1",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"A"},
+    {contact_id:"fb-2",contact_type:"facebook",verification_status:"verified",approved:true,first_message:"B"}
+  ]
+}), /multichannel_duplicate_channel/);
+assert.throws(() => globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
+  now, actor_id:"user",workspace_id:"workspace",lead_id:"lead",legal_basis:"basis",evidence_ref:"proof",
+  targets:[{contact_id:"li-1",contact_type:"linkedin",verification_status:"verified",approved:false,first_message:"Test"}]
+}), /multichannel_target_must_be_verified_and_individually_approved/);
+
 assert.deepEqual(plan.jobs.map(job => job.sequence_step), [1, 2, 3]);
 assert.deepEqual(plan.jobs.map(job => job.approval.approved_by), [
   "10000000-0000-4000-8000-000000000001",
@@ -125,6 +166,15 @@ const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.met
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
+assert.match(uiSource, /Messaggi multicanale per questo Lead/);
+assert.match(uiSource, /nwm-multichannel-contacts/);
+assert.match(uiSource, /loadMultichannelContacts\(record\)/);
+assert.match(uiSource, /verification_status==="verified"/);
+assert.match(uiSource, /data-multichannel-approve/);
+assert.match(uiSource, /Ho verificato l'autorizzazione per questo canale/);
+assert.match(uiSource, /buildMultiChannelPlans\(planner/);
+assert.match(uiSource, /Nessun messaggio è stato inviato/);
+
 assert.match(uiSource, /nwm-conversation-list/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
@@ -136,7 +186,7 @@ assert.match(uiSource, /renderFollowUps\(record\)/);
 assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
 assert.match(uiSource, /Nessun Lead selezionato/);
 assert.match(uiSource, /SCADUTO/);
-assert.match(uiSource, /Inserimento manuale — non verificato/);
+assert.match(uiSource, /Inserimento manuale · non verificato/);
 assert.match(uiSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
 assert.match(uiSource, /item\.source_label\|\|"Fonte non specificata"/);
@@ -154,7 +204,14 @@ assert.match(uiSource, /Identità del Lead non confermata/);
 assert.match(uiSource, /Revisione manuale non completata/);
 assert.match(uiSource, /renderExcluded\(records\.filter\(record=>record\.eligibility==="excluded"\)\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
-console.log("NEXTWAY messaging UI contract: PASS (35 assertions)");
+assert.match(uiSource, /Gmail · autorizzazione separata per invio approvato/);
+assert.match(uiSource, /nwm-gmail-send-connect/);
+assert.match(uiSource, /nextway-gmail-send-oauth-start/);
+assert.match(uiSource, /gmail\.send/);
+assert.match(uiSource, /connected_send_authorized/);
+assert.match(uiSource, /L'invio NEXTWAY resta disabilitato/);
+assert.match(uiSource, /window\.location\.assign\(parsed\.href\)/);
+console.log("NEXTWAY messaging UI contract: PASS (43 assertions)");
 
 const publicConfig = await readFile(new URL("../nextway-public-config.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");

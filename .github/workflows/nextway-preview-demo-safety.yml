@@ -1,0 +1,48 @@
+name: NEXTWAY preview demo safety test
+
+on:
+  push:
+    branches:
+      - integration/nextway-multichannel-gmail-20261216
+    paths:
+      - "nextway-ai.html"
+      - "scripts/test-nextway-preview-demo.cjs"
+      - ".github/workflows/nextway-preview-demo-safety.yml"
+  pull_request:
+    paths:
+      - "nextway-ai.html"
+      - "scripts/test-nextway-preview-demo.cjs"
+      - ".github/workflows/nextway-preview-demo-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preview-demo-safety:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install isolated Playwright runtime
+        run: |
+          npm install --prefix /tmp/nextway-playwright playwright
+          /tmp/nextway-playwright/node_modules/.bin/playwright install --with-deps chromium
+      - name: Test isolated preview on desktop and mobile
+        env:
+          NODE_PATH: /tmp/nextway-playwright/node_modules
+          NEXTWAY_PREVIEW_URL: http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html?nextway_demo=1
+        run: |
+          python3 -m http.server 4173 --bind 0.0.0.0 >/tmp/nextway-preview-demo-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 10); do
+            if curl --silent --fail http://127.0.0.1:4173/nextway-ai.html -o /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail --resolve deploy-preview-152--misura-test-benessere.netlify.app:4173:127.0.0.1 http://deploy-preview-152--misura-test-benessere.netlify.app:4173/nextway-ai.html -o /dev/null
+          node scripts/test-nextway-preview-demo.cjs

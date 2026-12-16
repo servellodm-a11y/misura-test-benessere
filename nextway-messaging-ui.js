@@ -19,12 +19,49 @@
     const authorization={purpose:"direct_marketing",basis,status:"approved",channels:[channel],reviewed_at:now,evidence_ref:evidenceRef,expires_at:input.valid_until||null};
     const messages=steps.map(step=>({body:step.body,delay_hours:step.delay_hours,approved:true,approved_at:now,approved_by:actorId}));
     const planned=planner.planSequence({
-      workspace_id:workspaceId,lead_id:leadId,recipient_key:leadId,sequence_key:sequenceKey,channel,
+      workspace_id:workspaceId,lead_id:leadId,recipient_key:String(input.recipient_key||leadId),sequence_key:sequenceKey,channel,
       start_at:new Date(Date.parse(now)+60*1000).toISOString(),authorization,messages
     },[],now);
     if(!planned||planned.accepted!==true||!Array.isArray(planned.jobs)||!planned.jobs.length)
       throw new Error((planned&&planned.errors||["messaging_plan_rejected"]).join(", "));
     return {...planned,workspace_id:workspaceId,lead_id:leadId,conversation_id:input.conversation_id||null,sequence_key:sequenceKey,provider_dispatch_enabled:false};
+  }
+
+  function buildMultiChannelPlans(planner, input) {
+    const base=input||{};
+    const targets=Array.isArray(base.targets)?base.targets:[];
+    if(!targets.length)throw new Error("multichannel_targets_required");
+    const allowed={
+      email:"email",
+      whatsapp:"whatsapp",
+      facebook:"facebook_messenger",
+      instagram:"instagram_direct",
+      linkedin:"linkedin"
+    };
+    const seen=new Set();
+    const plans=[];
+    targets.forEach(target=>{
+      if(!target||target.verification_status!=="verified"||target.approved!==true)
+        throw new Error("multichannel_target_must_be_verified_and_individually_approved");
+      const channel=allowed[String(target.contact_type||"").toLowerCase()];
+      if(!channel)throw new Error("multichannel_contact_type_unsupported");
+      if(seen.has(channel))throw new Error("multichannel_duplicate_channel");
+      seen.add(channel);
+      const contactId=String(target.contact_id||"").trim();
+      if(!contactId)throw new Error("multichannel_contact_id_required");
+      const firstMessage=String(target.first_message||"").trim();
+      if(!firstMessage)throw new Error("multichannel_message_required:"+channel);
+      const plan=buildApprovedPlan(planner,{
+        ...base,
+        channel,
+        recipient_key:contactId,
+        first_message:firstMessage,
+        follow_ups:Array.isArray(target.follow_ups)?target.follow_ups:[],
+        sequence_key:String(base.sequence_prefix||("nw-"+base.lead_id))+"-"+channel+"-"+contactId
+      });
+      plans.push({...plan,contact_id:contactId,contact_type:target.contact_type,channel,provider_dispatch_enabled:false});
+    });
+    return {accepted:true,lead_id:String(base.lead_id||""),plans,channels:plans.map(plan=>plan.channel),provider_dispatch_enabled:false};
   }
 
   function buildRecoverableDraft(jobs, sequenceId) {
@@ -149,6 +186,12 @@
             <div id="nwm-gmail-threads" aria-live="polite"></div>
             <p class="nwm-muted">Gmail resta in sola lettura. Puoi registrare manualmente una conversazione nello storico di un Lead selezionato; vengono salvati soltanto metadati e anteprima, mai il contenuto integrale. L’identificativo del thread impedisce duplicati.</p>
           </div>
+          <div class="nwm-row">
+            <strong>Gmail · autorizzazione separata per invio approvato</strong>
+            <p class="nwm-muted">Questa autorizzazione è distinta dalla sola lettura e richiede il permesso Gmail di invio. Serve a predisporre l'account mittente: non attiva l'invio, non crea bozze e non trasmette messaggi. Ogni futura email continuerà a richiedere approvazione umana e controlli server-side.</p>
+            <button id="nwm-gmail-send-connect" type="button">Autorizza Gmail per invio</button>
+            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Seleziona prima una conversazione/Lead del workspace da autorizzare.</div>
+          </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
         <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
@@ -161,6 +204,13 @@
       <div class="nwm-card">
         <h3 style="margin:0 0 6px">Dettagli del contatto</h3>
         <div id="nwm-contact-details" class="nwm-contact-summary" aria-live="polite">Seleziona una conversazione per vedere i dettagli del Lead.</div>
+      </div>
+      <div class="nwm-card">
+        <h3 style="margin:0 0 6px">Messaggi multicanale per questo Lead</h3>
+        <p class="nwm-muted">Prepara un testo distinto per ogni recapito verificato e approva ciascun canale separatamente. La registrazione accoda le bozze: nessun invio esterno è attivo.</p>
+        <div id="nwm-multichannel-contacts" class="nwm-muted">Seleziona un Lead per caricare i recapiti verificati.</div>
+        <button id="nwm-multichannel-save" type="button" class="secondary" disabled>Registra i messaggi approvati per canale</button>
+        <p id="nwm-multichannel-status" class="nwm-muted" role="status" aria-live="polite"></p>
       </div>
       <div class="nwm-card">
         <h3 style="margin:0 0 6px">1. Autorizzazione al contatto</h3>
@@ -316,6 +366,27 @@
       }catch(error){$("nwm-gmail-status").textContent="Collegamento non avviato: "+String(error.message||error);}
       finally{button.disabled=false;}
     });
+    $("nwm-gmail-send-connect").addEventListener("click",async()=>{
+      const button=$("nwm-gmail-send-connect"),feedback=$("nwm-gmail-send-status");
+      const record=selectedRecord();
+      if(!record||!record.workspace_id){feedback.textContent="Seleziona una conversazione appartenente al workspace da autorizzare.";return;}
+      button.disabled=true;feedback.textContent="Preparazione del consenso Google separato…";
+      try{
+        const {c}=await cloud.active();
+        const {data,error}=await c.functions.invoke("nextway-gmail-send-oauth-start",{body:{workspace_id:record.workspace_id}});
+        if(error)throw new Error(data&&data.error?data.error:error.message||"Avvio OAuth Gmail non disponibile.");
+        if(data&&data.error)throw new Error(data.error);
+        const authorizationUrl=typeof data?.authorization_url==="string"?data.authorization_url:"";
+        const parsed=new URL(authorizationUrl);
+        const expectedScopes=["openid","https://www.googleapis.com/auth/userinfo.email","https://www.googleapis.com/auth/gmail.send"];
+        const returnedScopes=Array.isArray(data?.scopes)?data.scopes:[];
+        if(parsed.protocol!=="https:"||parsed.hostname!=="accounts.google.com"||parsed.pathname!=="/o/oauth2/v2/auth"||
+          returnedScopes.length!==expectedScopes.length||expectedScopes.some(scope=>!returnedScopes.includes(scope))){
+          throw new Error("Richiesta OAuth non conforme agli scope Gmail previsti. Operazione interrotta.");
+        }
+        window.location.assign(parsed.href);
+      }catch(error){feedback.textContent="Autorizzazione non avviata: "+String(error.message||error);button.disabled=false;}
+    });
     let gmailLeadOptions=[];
     async function importGmailThread(thread,leadId,button,feedback){
       if(!thread||!thread.thread_id||!leadId){feedback.textContent="Seleziona il Lead corretto prima di registrare l’email.";return;}
@@ -386,6 +457,24 @@
       $("nwm-gmail-status").textContent=gmailCallback.message;
       if(gmailCallback.result==="connected_read_only")refreshGmailStatus();
     }else refreshGmailStatus();
+    const sendOAuthResult=new URLSearchParams(location.search).get("gmail_send_oauth");
+    if(sendOAuthResult){
+      const messages={
+        connected_send_authorized:"Account Google autorizzato per il permesso Gmail di invio. L'invio NEXTWAY resta disabilitato.",
+        authorization_denied:"Autorizzazione Gmail per invio rifiutata. Nessuna modifica all'account.",
+        authorization_state_invalid:"Richiesta OAuth scaduta o non valida. Riprova.",
+        server_configuration_missing:"Configurazione server OAuth incompleta. Nessun account è stato collegato.",
+        server_encryption_key_invalid:"Chiave di cifratura server non valida. Collegamento non completato.",
+        google_token_exchange_failed:"Google non ha completato lo scambio OAuth. Riprova.",
+        google_scope_mismatch:"I permessi concessi non corrispondono a quelli richiesti. Account non collegato.",
+        google_identity_unverified:"Identità Google non verificata. Account non collegato.",
+        connection_storage_failed:"Non è stato possibile conservare in modo sicuro il collegamento.",
+        authorization_processing_failed:"Elaborazione OAuth non completata. Riprova."
+      };
+      $("nwm-gmail-send-status").textContent=messages[sendOAuthResult]||"Esito del collegamento Gmail: "+sendOAuthResult;
+      const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("gmail_send_oauth");
+      history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+    }
     function selectedRecord(){return records.find(record=>record.conversation_id===$("nwm-candidate").value)||null;}
     async function gmailContactsAction(body){
       const {c}=await cloud.active();
@@ -470,6 +559,69 @@
         target.append(button);
       });
     }
+
+    const multichannelTypes={email:"email",whatsapp:"whatsapp",facebook:"facebook_messenger",instagram:"instagram_direct",linkedin:"linkedin"};
+    let multichannelContacts=[];
+    async function loadMultichannelContacts(record){
+      const target=$("nwm-multichannel-contacts"),button=$("nwm-multichannel-save");
+      target.replaceChildren();button.disabled=true;multichannelContacts=[];
+      if(!record){target.textContent="Seleziona un Lead per caricare i recapiti verificati.";return;}
+      target.textContent="Caricamento dei recapiti verificati…";
+      try{
+        const result=await gmailContactsAction({action:"list",lead_id:record.lead_id});
+        multichannelContacts=(Array.isArray(result.contacts)?result.contacts:[]).filter(contact=>contact&&contact.verification_status==="verified"&&multichannelTypes[String(contact.contact_type||"").toLowerCase()]);
+        target.replaceChildren();
+        if(!multichannelContacts.length){target.textContent="Nessun recapito verificato e supportato. Verifica prima i recapiti Facebook, LinkedIn, Instagram, WhatsApp o email.";return;}
+        multichannelContacts.forEach((contact,index)=>{
+          const channel=multichannelTypes[String(contact.contact_type).toLowerCase()];
+          const card=document.createElement("section");card.className="nwm-row";card.style.cssText="margin:8px 0;padding:12px;border:1px solid #dce4ef;border-radius:10px";
+          const heading=document.createElement("strong");heading.textContent=String(contact.contact_type).toUpperCase()+" · "+String(contact.display_value||"Recapito verificato");
+          const source=document.createElement("p");source.className="nwm-muted";source.textContent="Recapito verificato · Canale: "+channel;
+          const message=document.createElement("textarea");message.maxLength=5000;message.rows=3;message.placeholder="Scrivi il messaggio specifico per questo canale";message.dataset.multichannelMessage=String(index);message.style.cssText="width:100%;box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit";
+          const approve=document.createElement("input");approve.type="checkbox";approve.dataset.multichannelApprove=String(index);
+          const label=document.createElement("label");label.style.cssText="display:flex;gap:8px;align-items:flex-start;font-size:13px";
+          const labelText=document.createElement("span");labelText.textContent="Ho verificato l'autorizzazione per questo canale e approvo personalmente questo testo.";
+          label.append(approve,labelText);card.append(heading,source,message,label);target.append(card);
+        });
+        button.disabled=false;
+      }catch(error){target.textContent="Recapiti non disponibili: "+error.message;}
+    }
+    $("nwm-multichannel-save").addEventListener("click",async()=>{
+      const record=selectedRecord(),button=$("nwm-multichannel-save");
+      if(!record){$("nwm-multichannel-status").textContent="Seleziona un Lead idoneo.";return;}
+      const basis=$("nwm-basis").value.trim(),evidence=$("nwm-evidence").value.trim();
+      if(!basis||!evidence){$("nwm-multichannel-status").textContent="Inserisci la base giuridica documentata e il riferimento della prova.";return;}
+      const targets=multichannelContacts.map((contact,index)=>({
+        contact_id:String(contact.id||""),contact_type:String(contact.contact_type||"").toLowerCase(),
+        verification_status:contact.verification_status,
+        approved:!!$("nwm-multichannel-contacts").querySelector('[data-multichannel-approve="'+index+'"]')?.checked,
+        first_message:$("nwm-multichannel-contacts").querySelector('[data-multichannel-message="'+index+'"]')?.value||""
+      })).filter(item=>item.approved);
+      if(!targets.length){$("nwm-multichannel-status").textContent="Approva almeno un messaggio selezionando la conferma del relativo canale.";return;}
+      if(targets.some(item=>!item.contact_id||!item.first_message.trim())){$("nwm-multichannel-status").textContent="Ogni canale approvato deve avere un recapito identificato e un testo non vuoto.";return;}
+      button.disabled=true;
+      try{
+        const now=new Date().toISOString(),validDate=$("nwm-valid-until").value?new Date($("nwm-valid-until").value+"T23:59:59.000Z").toISOString():null;
+        const {c,s}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
+        const result=buildMultiChannelPlans(planner,{
+          now,actor_id:s.user.id,workspace_id:record.workspace_id,lead_id:record.lead_id,
+          conversation_id:record.conversation_id,legal_basis:basis,evidence_ref:evidence,valid_until:validDate,
+          sequence_prefix:"nw-"+record.lead_id+"-"+now.slice(0,10).replace(/-/g,""),targets
+        });
+        let saved=0;
+        for(const plan of result.plans){
+          const authorization={workspace_id:record.workspace_id,lead_id:record.lead_id,purpose:"direct_marketing",legal_basis:basis,basis,channels:[plan.channel],evidence_ref:evidence,status:"approved",reviewed_at:now,valid_until:validDate,expires_at:validDate};
+          await persistence.saveAuthorization(authorization);
+          const queued=await persistence.enqueueSequence(plan);
+          if(queued&&queued.status==="duplicate")throw new Error("duplicate_sequence_for_"+plan.channel);
+          saved++;
+        }
+        $("nwm-multichannel-status").textContent=saved+" canali registrati separatamente. Nessun messaggio è stato inviato.";
+        await loadSelected();
+      }catch(error){$("nwm-multichannel-status").textContent="Registrazione parziale o non completata: "+error.message+". Controlla la coda prima di riprovare.";}
+      finally{button.disabled=false;}
+    });
+
     function renderContactDetails(record){
       const target=$("nwm-contact-details");target.replaceChildren();
       if(!record){target.textContent="Seleziona una conversazione per vedere i dettagli del Lead.";return;}
@@ -569,9 +721,10 @@
       });
     }
     async function loadSelected(){
-      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderFollowUps(null);renderContactDetails(null);return;}
+      const record=selectedRecord();if(!record){$("nwm-authorizations").textContent="Seleziona una conversazione idonea.";$("nwm-queue").textContent="Nessun Lead selezionato.";renderHistory(null,null);renderFollowUps(null);renderContactDetails(null);await loadMultichannelContacts(null);return;}
       renderContactDetails(record);renderConversationList();renderFollowUps(record);
       await loadAuthorizations(record);
+      await loadMultichannelContacts(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
     }
@@ -696,5 +849,5 @@
     });
   }
   if(root.document){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();}
-  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildRecoverableDraft,eventResultMessage,providerStatus,init});
+  root.NEXTWAYMessagingUI=Object.freeze({buildApprovedPlan,buildMultiChannelPlans,buildRecoverableDraft,eventResultMessage,providerStatus,init});
 })(typeof globalThis!=="undefined"?globalThis:this);

@@ -64,3 +64,10 @@ verify_jwt = true
 
 [functions.nextway-gmail-contacts]
 verify_jwt = true
+
+# Dedicated send OAuth endpoints. The callback validates one-time state itself.
+[functions.nextway-gmail-send-oauth-start]
+verify_jwt = true
+
+[functions.nextway-gmail-send-oauth-callback]
+verify_jwt = false
