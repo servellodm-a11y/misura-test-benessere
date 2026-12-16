@@ -12,6 +12,16 @@ async function openPreview(browser, viewport, label) {
   const consoleErrors = [];
   const storageWrites = [];
   page.on("request", request => requests.push(request.url()));
+  await page.route("**/*", async route => {
+    const requested = new URL(route.request().url());
+    if (requested.hostname === "deploy-preview-152--misura-test-benessere.netlify.app") {
+      const localUrl = "http://127.0.0.1:4173" + requested.pathname + requested.search;
+      const response = await route.fetch({ url: localUrl });
+      await route.fulfill({ response });
+    } else {
+      await route.continue();
+    }
+  });
   page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
   await page.addInitScript(() => {
