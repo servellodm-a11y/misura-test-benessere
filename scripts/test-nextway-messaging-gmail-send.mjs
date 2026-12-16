@@ -10,6 +10,7 @@ assert.equal(gmail.SCOPE, "https://www.googleapis.com/auth/gmail.send");
 const valid = {
   to: "lead@example.com",
   contact_verification_status: "verified",
+  verified_contact_email: "lead@example.com",
   channel: "email",
   lead_identity_status: "confirmed",
   lead_manually_reviewed: true,
@@ -42,10 +43,12 @@ assert.equal(prepared.provider_dispatch_enabled, false);
 assert.ok(prepared.raw.length > 20);
 
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, contact_verification_status: "unverified" }), /recipient_not_verified/);
+assert.throws(() => gmail.prepareApprovedEmail({ ...valid, verified_contact_email: "other@example.com" }), /recipient_does_not_match_verified_contact/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, lead_identity_status: "pending" }), /lead_not_verified_and_reviewed/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, approval: { ...valid.approval, confirmed_by_human: false } }), /human_send_approval_required/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...valid.authorization, status: "revoked", revoked_at: "2026-12-16T08:01:00Z" } }), /email_authorization_missing_or_invalid/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...valid.authorization, channels: ["linkedin"] } }), /email_authorization_missing_or_invalid/);
+assert.throws(() => gmail.prepareApprovedEmail({ ...valid, authorization: { ...valid.authorization, valid_until: "2020-01-01T00:00:00.000Z" } }), /email_authorization_expired/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, to: "bad-address" }), /recipient_email_invalid/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, to: "lead@example.com\\r\\nBcc: other@example.com" }), /recipient_header_injection/);
 assert.throws(() => gmail.prepareApprovedEmail({ ...valid, subject: "Hello\\r\\nBcc: other@example.com" }), /subject_header_injection/);
@@ -59,4 +62,4 @@ await assert.rejects(() => adapter.sendApproved(prepared), /gmail_provider_dispa
 const incomplete = gmail.createAdapter({ dispatchEnabled: true });
 await assert.rejects(() => incomplete.sendApproved(prepared), /gmail_provider_dispatch_disabled/);
 
-console.log("NEXTWAY Gmail approved-send scaffold: PASS (20 assertions)");
+console.log("NEXTWAY Gmail approved-send scaffold: PASS");
