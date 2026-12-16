@@ -166,9 +166,9 @@ const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.met
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
-assert.match(uiSource, /6\\. Coda persistente/);
+assert.match(uiSource, /6\. Coda persistente/);
 assert.match(uiSource, /id="nwm-queue"/);
-assert.match(uiSource, /center\\.append\\(cards\\[4\\],cards\\[3\\],cards\\[5\\],cards\\[8\\]\\)/, "persistent queue card must be mounted in the inbox grid");
+assert.match(uiSource, /center\.append\(cards\[4\],cards\[3\],cards\[5\],cards\[8\]\)/, "persistent queue card must be mounted in the inbox grid");
 assert.match(uiSource, /Messaggi multicanale per questo Lead/);
 assert.match(uiSource, /nwm-multichannel-contacts/);
 assert.match(uiSource, /loadMultichannelContacts\(record\)/);
