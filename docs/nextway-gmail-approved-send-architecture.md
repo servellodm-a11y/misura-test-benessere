@@ -162,3 +162,10 @@ La chiave AES deve essere generata con un generatore crittograficamente sicuro, 
 In Google Cloud Console il client OAuth di tipo Web deve registrare come redirect URI autorizzato l'URL pubblico della Edge Function `nextway-gmail-send-oauth-callback` sul progetto Supabase scelto. L'URL di ritorno NEXTWAY deve essere HTTPS e appartenere a un dominio controllato. L'app Google deve essere configurata per lo scope sensibile `gmail.send`, con schermata di consenso, domini e verifica secondo i requisiti Google.
 
 Questa configurazione non è stata eseguita: richiede accesso del proprietario alla console Google e ai segreti del progetto Supabase. Non è stato effettuato alcun deploy delle funzioni e non è stata applicata alcuna migration al database remoto.
+
+
+La UI del Centro comunicazioni ora mostra due operazioni chiaramente distinte:
+- **Collega Gmail**: consenso già esistente in sola lettura.
+- **Autorizza Gmail per invio**: nuovo consenso separato, disponibile dopo aver selezionato una conversazione e quindi il workspace corretto.
+
+Il secondo pulsante valida l'URL restituito da Google e gli scope previsti prima di reindirizzare l'operatore. Al ritorno, NEXTWAY mostra l'esito e rimuove il parametro OAuth dall'URL. Anche in caso di autorizzazione riuscita, la UI comunica esplicitamente che l'invio resta disabilitato. Nessun endpoint di invio è collegato al pulsante.
