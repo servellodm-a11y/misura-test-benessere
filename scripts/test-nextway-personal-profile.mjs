@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const migration = readFileSync("supabase/migrations/20261214100000_nextway_personal_profile.sql", "utf8");
 const extensionMigration = readFileSync("supabase/migrations/20261218100000_nextway_public_website_profile.sql", "utf8");
+const professionalFieldsMigration = readFileSync("supabase/migrations/20261220100000_nextway_personal_profile_professional_fields.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const ui = readFileSync("nextway-profile.js", "utf8");
 const page = readFileSync("nextway-ai.html", "utf8");
@@ -17,6 +18,11 @@ has(migration, "public.nextway_is_profile_active()");
 has(migration, "grant select, insert, update on public.nextway_personal_profile to authenticated");
 has(extensionMigration, "add column if not exists website_url text not null");
 has(extensionMigration, "https://misura-test-benessere.netlify.app/");
+for (const field of ["professional_role", "organization_name", "professional_bio", "message_signature"]) {
+  has(professionalFieldsMigration, "add column if not exists " + field, "Missing professional profile migration field: " + field);
+  has(cloud, field, "Cloud profile adapter must read and write " + field);
+  has(ui, field, "Profile form must expose " + field);
+}
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
 has(cloud, "async function getPersonalProfile()");
@@ -39,6 +45,14 @@ has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
 has(page, '{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"}');
+has(page, "const api=window.NEXTWAY_CLOUD");
+has(page, "profile.message_signature");
+has(page, "profile.professional_role");
+has(page, "profile.organization_name");
+has(page, "profile.professional_bio");
+has(page, "identityInterest.checked");
+has(page, "Nessun invio effettuato.");
+assert.ok(!/fetch\\([^)]*openai|functions\\/v1\\/nextway-ai-setter/.test(page), "Local profile-aware draft generation must not call a paid AI endpoint");
 
 has(ui, "async function load({manual=false}={})");
 has(ui, "Caricamento iniziale del profilo dal database centrale");
@@ -51,4 +65,4 @@ has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
 assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
-console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");
+console.log("NEXTWAY personal profile, professional fields, owner-only RLS, contact privacy, Calendly integration, profile-aware local drafts and reload feedback: PASS");
