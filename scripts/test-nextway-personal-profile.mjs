@@ -47,7 +47,7 @@ has(ui, 'id="np-include-bio"');
 has(ui, 'id="np-generate-preview"');
 has(ui, 'id="np-preview-text"');
 has(ui, "function generateProfilePreview()");
-has(ui, "profile centrale");
+has(ui, "profilo centrale");
 has(ui, "includeBio.checked&&bio");
 has(ui, "Nessun Lead creato, nessuna attività registrata e nessun messaggio inviato.");
 has(ui, 'aria-live="polite"');
