@@ -17,6 +17,10 @@ BEGIN
      OR NOT has_table_privilege('service_role','nextway_private.gmail_send_attempts','UPDATE') THEN
     RAISE EXCEPTION 'gmail_server_role_privileges_missing';
   END IF;
+  IF has_function_privilege('authenticated','public.nextway_gmail_send_preflight(uuid,uuid,uuid)','EXECUTE')
+     OR NOT has_function_privilege('service_role','public.nextway_gmail_send_preflight(uuid,uuid,uuid)','EXECUTE') THEN
+    RAISE EXCEPTION 'gmail_preflight_function_privileges_invalid';
+  END IF;
   IF EXISTS (
     SELECT 1 FROM information_schema.columns
     WHERE table_schema='nextway_private'
@@ -37,6 +41,7 @@ DECLARE
   v_attempt uuid;
   v_failed boolean;
   v_count integer;
+  v_preflight jsonb;
 BEGIN
   INSERT INTO public.nextway_messaging_authorizations(
     workspace_id,lead_id,owner_profile_id,purpose,legal_basis,channels,
@@ -62,6 +67,16 @@ BEGIN
     'gmail-approval-idempotency-fixture',v_actor,now()
   ) RETURNING id INTO v_approval;
 
+  INSERT INTO public.nextway_lead_email_contacts(owner_profile_id,lead_id,email)
+  VALUES (v_actor,v_lead,'lead@example.test');
+
+  PERFORM set_config('test.workspace_id',v_workspace::text,true);
+  PERFORM set_config('test.workspace_role','workspace_owner',true);
+  v_preflight := public.nextway_gmail_send_preflight(v_workspace,v_approval,v_actor);
+  IF v_preflight->>'ready' <> 'true' OR v_preflight->>'dispatch_enabled' <> 'false' THEN
+    RAISE EXCEPTION 'gmail_server_preflight_did_not_validate_safe_approval: %',v_preflight;
+  END IF;
+
   v_failed := false;
   BEGIN
     UPDATE nextway_private.gmail_approvals
@@ -80,6 +95,14 @@ BEGIN
   UPDATE nextway_private.gmail_send_attempts
   SET status='uncertain',error_code='provider_outcome_unknown',completed_at=now()
   WHERE id=v_attempt;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.nextway_gmail_send_preflight(v_workspace,v_approval,v_actor);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('gmail_preflight_attempt_already_exists' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'gmail_preflight_allowed_duplicate_attempt'; END IF;
 
   v_failed := false;
   BEGIN
