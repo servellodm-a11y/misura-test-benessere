@@ -317,6 +317,10 @@ function renderLeadMessageDraft(lead){
  const websiteInterest=document.createElement('input');websiteInterest.type='checkbox';websiteInterest.checked=false;websiteInterest.style.marginTop='3px';
  const websiteText=document.createElement('span');websiteText.textContent='Il Lead ha chiesto informazioni o approfondimenti: aggiungi il mio sito web pubblico alla bozza.';
  websiteGate.append(websiteInterest,websiteText);
+ const identityGate=document.createElement('label');identityGate.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600';
+ const identityInterest=document.createElement('input');identityInterest.type='checkbox';identityInterest.checked=false;identityInterest.style.marginTop='3px';
+ const identityText=document.createElement('span');identityText.textContent='Includi la mia presentazione professionale nella bozza: sarà aggiunta soltanto se selezioni questa opzione.';
+ identityGate.append(identityInterest,identityText);
  const prospectMetadata=readProspectMetadata(lead);
  const sourceContext=evidenceReviewComplete?(Array.isArray(prospectMetadata.sources)?prospectMetadata.sources:[])
   .filter(source=>source&&typeof source==='object'&&/^https:\/\//i.test(String(source.url||'')))
