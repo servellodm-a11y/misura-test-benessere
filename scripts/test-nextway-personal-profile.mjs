@@ -70,6 +70,14 @@ has(page, "evidenceReviewComplete?resolveMessageAudience(approach.value,lead,raw
 has(page, "Lead non ancora verificato: la bozza resta generica");
 has(page, "const professionalDescriptor=[profile.professional_role,profile.organization_name]");
 has(page, "Nessun invio effettuato.");
+has(cloud, "function isNextwayPreviewHost()");
+has(cloud, "if(isTechnicalTestLead(r)&&!isNextwayPreviewHost())");
+has(page, "NEXTWAY_PREVIEW_HOST&&x.is_test===true&&String(x.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')");
+has(page, "Seleziona manualmente il destinatario");
+has(page, "if(!evidenceReviewComplete)audienceNote.textContent='Lead non verificato: seleziona manualmente il destinatario.");
+has(page, "if(!['customer','professional','partner'].includes(mode))return ''");
+has(page, "const previewMessageFixture=NEXTWAY_PREVIEW_HOST&&x.is_test===true");
+
 assert.ok(!page.includes("/functions/v1/nextway-ai-setter") && !page.includes("api.openai.com"), "Local profile-aware draft generation must not call a paid AI endpoint");
 
 has(ui, "async function load({manual=false}={})");
