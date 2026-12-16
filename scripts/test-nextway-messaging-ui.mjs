@@ -204,7 +204,14 @@ assert.match(uiSource, /Identità del Lead non confermata/);
 assert.match(uiSource, /Revisione manuale non completata/);
 assert.match(uiSource, /renderExcluded\(records\.filter\(record=>record\.eligibility==="excluded"\)\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
-console.log("NEXTWAY messaging UI contract: PASS (35 assertions)");
+assert.match(uiSource, /Gmail · autorizzazione separata per invio approvato/);
+assert.match(uiSource, /nwm-gmail-send-connect/);
+assert.match(uiSource, /nextway-gmail-send-oauth-start/);
+assert.match(uiSource, /gmail\.send/);
+assert.match(uiSource, /connected_send_authorized/);
+assert.match(uiSource, /L'invio NEXTWAY resta disabilitato/);
+assert.match(uiSource, /window\.location\.assign\(parsed\.href\)/);
+console.log("NEXTWAY messaging UI contract: PASS (43 assertions)");
 
 const publicConfig = await readFile(new URL("../nextway-public-config.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
