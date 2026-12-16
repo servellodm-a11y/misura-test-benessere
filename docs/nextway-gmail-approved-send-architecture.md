@@ -82,3 +82,13 @@ Non implementare né attivare dispatch reale se:
 ## 8. Stato attuale
 
 Il modulo `nextway-messaging-gmail-send.js` prepara MIME e valida i prerequisiti lato codice, ma `dispatchEnabled` resta `false`; `sendApproved` rifiuta l'invio e non effettua chiamate di rete. La presente specifica non cambia tale comportamento.
+
+## 9. Persistenza server-side aggiunta nella tranche successiva
+
+La migration `20261216110000_nextway_gmail_send_persistence.sql` introduce tre tabelle nello schema non esposto `nextway_private`:
+
+- `gmail_accounts`: identità Google, proprietario, workspace, scope minimi concessi e stato di revoca. Non contiene access token, refresh token o client secret.
+- `gmail_approvals`: destinatario, oggetto, corpo, hash SHA-256 del MIME, account mittente, autorizzazione, autore e data dell'approvazione. I campi che definiscono il contenuto sono immutabili; una modifica richiede una nuova approvazione.
+- `gmail_send_attempts`: un solo tentativo per approvazione e chiave idempotente. Gli stati terminali sono `sent`, `failed` e `uncertain`; non è consentito riaprire o ripetere automaticamente un tentativo incerto.
+
+Le tabelle hanno RLS attiva e privilegi revocati ai ruoli browser `anon` e `authenticated`; l'accesso è riservato al ruolo server `service_role`. Nessun endpoint o trasporto Gmail è stato aggiunto: le tabelle sono soltanto la base persistente e i test CI usano un database PostgreSQL effimero.
