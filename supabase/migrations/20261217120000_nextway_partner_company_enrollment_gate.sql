@@ -18,6 +18,27 @@ create table if not exists public.nextway_workspace_company_requirements (
 alter table public.nextway_workspace_company_requirements enable row level security;
 revoke all on public.nextway_workspace_company_requirements from anon, authenticated;
 grant all on public.nextway_workspace_company_requirements to service_role;
+grant select, insert, update on public.nextway_workspace_company_requirements to authenticated;
+
+create policy nextway_company_requirements_admin_read
+on public.nextway_workspace_company_requirements
+for select to authenticated
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role::text = 'platform_admin' and p.active = true
+));
+
+create policy nextway_company_requirements_admin_write
+on public.nextway_workspace_company_requirements
+for all to authenticated
+using (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role::text = 'platform_admin' and p.active = true
+))
+with check (exists (
+  select 1 from public.profiles p
+  where p.id = auth.uid() and p.role::text = 'platform_admin' and p.active = true
+));
 
 alter table public.nextway_lead_conversion_requests
   add column if not exists company_key text,
