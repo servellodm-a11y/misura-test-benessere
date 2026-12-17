@@ -91,6 +91,13 @@ Deno.serve(async (req) => {
           requires_partner_id: true, requires_proof_reference: true, is_active: true },
           { onConflict: "workspace_id,company_key" });
       if (requirementError) throw requirementError;
+      const base = clean(Deno.env.get("NEXTWAY_PUBLIC_REGISTRATION_URL"), 500) ||
+        (origin ? new URL("/nextway-ai.html", origin).toString() : "");
+      if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
+      const registrationUrl = new URL(base);
+      if (!origin || registrationUrl.origin !== origin || !allowedOrigins.includes(origin)) {
+        return reply({ error: "L’URL di registrazione deve appartenere all’anteprima autorizzata." }, 403, origin);
+      }
 
       const rawToken = secret();
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -101,10 +108,6 @@ Deno.serve(async (req) => {
           created_by: auth.user.id, expires_at: expiresAt })
         .select("id,expires_at").single();
       if (insertError) throw insertError;
-      const base = clean(Deno.env.get("NEXTWAY_PUBLIC_REGISTRATION_URL"), 500) ||
-        (origin ? new URL("/nextway-ai.html", origin).toString() : "");
-      if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
-      const registrationUrl = new URL(base);
       registrationUrl.searchParams.set("partner_register", rawToken);
       return reply({ success: true, link_id: link.id, registration_url: registrationUrl.toString(),
         expires_at: link.expires_at }, 200, origin);
@@ -165,6 +168,13 @@ Deno.serve(async (req) => {
       const inviteRedirect = clean(Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL"), 500) ||
         (origin ? new URL("/nextway-ai.html", origin).toString() : "");
       if (!inviteRedirect) return reply({ error: "URL di destinazione invito non configurato." }, 503, origin);
+      let inviteUrl: URL;
+      try { inviteUrl = new URL(inviteRedirect); } catch {
+        return reply({ error: "URL di destinazione invito non valido." }, 400, origin);
+      }
+      if (!origin || inviteUrl.origin !== origin || !allowedOrigins.includes(origin)) {
+        return reply({ error: "L’invito può reindirizzare soltanto all’anteprima autorizzata." }, 403, origin);
+      }
       const claimToken = crypto.randomUUID();
       const { data: claim, error: claimError } = await admin.rpc(
         "nextway_claim_partner_registration_activation",
@@ -198,7 +208,7 @@ Deno.serve(async (req) => {
           } else {
             const { data: resent, error: resendError } = await admin.auth.admin.inviteUserByEmail(
               String(claim.email), { data: metadata,
-                redirectTo: inviteRedirect },
+                redirectTo: inviteUrl.toString() },
             );
             if (resendError || !resent.user || resent.user.id !== existingUser.id) {
               throw resendError ?? new Error("Reinvio invito non coerente con l'account esistente.");
