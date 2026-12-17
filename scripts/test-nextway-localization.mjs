@@ -11,6 +11,7 @@ const pages = [
   "nextway-ricerca.html",
   "nextway-motore-ricerca.html",
   "nextway-reset-password.html",
+  "nextway-partner-register.html",
 ];
 
 assert.match(runtime, /const translations = \{/);
