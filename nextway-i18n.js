@@ -3,6 +3,11 @@
 
   const translations = {
     "NEXTWAY": "NEXTWAY",
+    "Confermi che l’iscrizione presso ": "Confirm that enrollment with ",
+    "Confermi la creazione dell’account Partner NEXTWAY e l’invio di un invito email a ": "Confirm creating the NEXTWAY Partner account and sending an invitation email to ",
+    "Hai verificato personalmente che questo codice appartiene a un Partner Zinzino realmente iscritto e collegato alla tua rete?": "Have you personally verified that this code belongs to a Zinzino Partner who is actually enrolled and connected to your network?",
+    "Motivo del rifiuto:": "Reason for rejection:",
+
     "Registrazione Partner NEXTWAY": "NEXTWAY Partner registration",
     "Registrazione Partner": "Partner registration",
     "Compila i dati richiesti. Il tuo referente verificherà personalmente la tua iscrizione Zinzino prima di autorizzare l’account NEXTWAY. L’invio non crea un account e non invia email.": "Complete the required fields. Your sponsor will personally verify your Zinzino enrollment before authorizing your NEXTWAY account. Submitting this form does not create an account or send an email.",
