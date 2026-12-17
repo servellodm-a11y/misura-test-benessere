@@ -1376,6 +1376,51 @@ if(NEXTWAY_DEMO_MODE){
  document.querySelectorAll('button,input,select,textarea').forEach(control=>{control.disabled=true;});
 }
 
+
+function renderManualReviewSimulation(){
+ if(!NEXTWAY_PREVIEW_HOST||document.getElementById('nw-manual-review-simulation'))return;
+ const panel=document.createElement('section');
+ panel.id='nw-manual-review-simulation';
+ panel.className='panel';
+ panel.style.cssText='max-width:1480px;margin:18px auto;padding:18px;border:2px dashed #b7791f;background:#fffdf7';
+ panel.innerHTML=`
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <h2 style="margin:0">Simulatore revisione manuale · SOLO TEST</h2>
+   <span class="tag">NESSUNA SCRITTURA NEL DATABASE</span>
+  </div>
+  <p class="small">Questa procedura riproduce i controlli principali del modulo Lead, usando esclusivamente valori dimostrativi. Non conferma l'identità di Martina o di altre persone, non salva dati e non abilita conversazioni o contatti.</p>
+  <div class="grid2">
+   <div class="field"><label for="nwReviewIdentity">Identità dimostrativa</label><select id="nwReviewIdentity"><option value="pending">Da verificare</option><option value="confirmed">Confermata (solo simulazione)</option><option value="uncertain">Incerta</option></select></div>
+   <div class="field"><label for="nwReviewQualification">Esito prequalificazione</label><select id="nwReviewQualification"><option>Da approfondire</option><option selected>Qualificato</option><option>Escluso</option></select></div>
+   <div class="field"><label for="nwReviewScore">Punteggio dimostrativo (0–100)</label><input id="nwReviewScore" type="number" min="0" max="100" value="60"></div>
+   <div class="field"><label><input id="nwReviewAttestation" type="checkbox"> Simula la conferma manuale (non è una verifica reale)</label></div>
+  </div>
+  <button class="btn" id="nwRunReviewSimulation" type="button">Esegui simulazione</button>
+  <p id="nwReviewSimulationResult" class="notice" role="status" aria-live="polite">Imposta i valori e avvia la simulazione. Nessuna azione è stata eseguita.</p>
+ `;
+ const run=panel.querySelector('#nwRunReviewSimulation');
+ run.addEventListener('click',()=>{
+  const identity=panel.querySelector('#nwReviewIdentity').value;
+  const qualification=panel.querySelector('#nwReviewQualification').value;
+  const score=Math.max(0,Math.min(100,Number(panel.querySelector('#nwReviewScore').value)||0));
+  const attested=panel.querySelector('#nwReviewAttestation').checked;
+  const result=panel.querySelector('#nwReviewSimulationResult');
+  const failures=[];
+  if(identity!=='confirmed'&&qualification==='Qualificato')failures.push('Identità non confermata: la qualifica viene bloccata.');
+  if(qualification==='Qualificato'&&score<50)failures.push('Punteggio inferiore a 50: la qualifica viene bloccata.');
+  if(qualification==='Qualificato'&&!attested)failures.push('Conferma di revisione manuale assente: la qualifica viene bloccata.');
+  if(failures.length){
+   result.textContent='SIMULAZIONE BLOCCATA — '+failures.join(' ');
+   result.style.background='#fff6df';
+  }else{
+   result.textContent='SIMULAZIONE SUPERATA — Le condizioni dimostrative selezionate soddisfano i controlli principali. Nessuna revisione è stata registrata, nessun Lead è stato modificato e nessun contatto è stato abilitato.';
+   result.style.background='#edf8f0';
+  }
+ });
+ document.querySelector('main.wrap')?.append(panel);
+}
+renderManualReviewSimulation();
+
 function renderDemoPersonalAndConnection(){
  if(!NEXTWAY_DEMO_MODE||document.getElementById('nw-demo-personal-connection'))return;
  const section=document.createElement('section');
