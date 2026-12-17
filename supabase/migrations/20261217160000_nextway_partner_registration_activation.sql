@@ -5,6 +5,11 @@ alter table public.nextway_partner_registration_requests
   add constraint nextway_partner_registration_requests_status_check
   check (status in ('pending','approved','provisioning','activated','rejected'));
 
+drop index if exists public.nextway_partner_registration_active_email_uidx;
+create unique index nextway_partner_registration_active_email_uidx
+  on public.nextway_partner_registration_requests(lower(email))
+  where status in ('pending','approved','provisioning');
+
 alter table public.nextway_partner_registration_requests
   add column if not exists activation_claim_token uuid,
   add column if not exists activation_claimed_at timestamptz;
@@ -33,7 +38,7 @@ begin
   if coalesce(auth.role(), '') = 'service_role' then
     if not (
       (old.status = 'approved' and new.status = 'provisioning')
-      or (old.status = 'provisioning' and new.status in ('approved','activated'))
+      or (old.status = 'provisioning' and new.status in ('provisioning','approved','activated'))
     ) then
       raise exception 'Transizione provisioning non consentita.';
     end if;
