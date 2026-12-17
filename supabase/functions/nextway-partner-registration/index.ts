@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
           { onConflict: "workspace_id,company_key" });
       if (requirementError) throw requirementError;
       const base = clean(Deno.env.get("NEXTWAY_PUBLIC_REGISTRATION_URL"), 500) ||
-        (origin ? new URL("/nextway-ai.html", origin).toString() : "");
+        (origin ? new URL("/nextway-partner-register.html", origin).toString() : "");
       if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
       const registrationUrl = new URL(base);
       if (!origin || registrationUrl.origin !== origin || !allowedOrigins.includes(origin)) {
@@ -252,6 +252,71 @@ Deno.serve(async (req) => {
           { p_request_id: requestId, p_claim_token: claimToken });
         throw error;
       }
+    }
+
+    if (action === "list_partner_accounts" || action === "set_partner_access") {
+      const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+      if (!token) return reply({ error: "Autenticazione richiesta." }, 401, origin);
+      const caller = createClient(url, publishable, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: auth, error: authError } = await caller.auth.getUser(token);
+      if (authError || !auth.user) return reply({ error: "Sessione non valida." }, 401, origin);
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("role,active").eq("id", auth.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.role !== "platform_admin" || profile.active !== true) {
+        return reply({ error: "Operazione riservata a un amministratore attivo." }, 403, origin);
+      }
+
+      if (action === "list_partner_accounts") {
+        const { data: profiles, error: profilesError } = await admin.from("profiles")
+          .select("id,email,full_name,role,active,created_at").eq("role", "partner")
+          .order("created_at", { ascending: false }).limit(500);
+        if (profilesError) throw profilesError;
+        const ids = (profiles ?? []).map((item: any) => item.id);
+        const [{ data: details, error: detailsError }, { data: memberships, error: membershipsError }] =
+          await Promise.all([
+            ids.length ? admin.from("partner_details").select("profile_id,first_name,last_name,status,sponsor_profile_id,team_side").in("profile_id", ids) : Promise.resolve({ data: [], error: null }),
+            ids.length ? admin.from("nextway_workspace_memberships").select("user_id,workspace_id,membership_status,workspace_role").in("user_id", ids) : Promise.resolve({ data: [], error: null }),
+          ]);
+        if (detailsError) throw detailsError;
+        if (membershipsError) throw membershipsError;
+        return reply({ success: true, partners: (profiles ?? []).map((item: any) => ({
+          ...item,
+          partner_details: (details ?? []).find((d: any) => d.profile_id === item.id) ?? null,
+          memberships: (memberships ?? []).filter((m: any) => m.user_id === item.id),
+        })) }, 200, origin);
+      }
+
+      const partnerId = clean(body.partner_id, 36);
+      const operation = clean(body.operation, 24);
+      if (!uuid.test(partnerId) || !["suspend", "deactivate", "reactivate"].includes(operation)) {
+        return reply({ error: "Partner o operazione non validi." }, 400, origin);
+      }
+      if (partnerId === auth.user.id) return reply({ error: "Non puoi modificare il tuo account amministratore." }, 403, origin);
+      const { data: target, error: targetError } = await admin.from("profiles")
+        .select("id,role,active").eq("id", partnerId).maybeSingle();
+      if (targetError) throw targetError;
+      if (!target || target.role !== "partner") return reply({ error: "Account Partner non trovato." }, 404, origin);
+      const now = new Date().toISOString();
+      const active = operation === "reactivate";
+      const detailStatus = operation === "deactivate" ? "inactive" : (active ? "active" : "suspended");
+      const { error: profileUpdateError } = await admin.from("profiles")
+        .update({ active, updated_at: now }).eq("id", partnerId);
+      if (profileUpdateError) throw profileUpdateError;
+      const { error: detailUpdateError } = await admin.from("partner_details")
+        .update({ status: detailStatus, updated_at: now }).eq("profile_id", partnerId);
+      if (detailUpdateError) throw detailUpdateError;
+      const { error: membershipUpdateError } = await admin.from("nextway_workspace_memberships")
+        .update({ membership_status: active ? "active" : "suspended",
+          ...(active ? { activated_at: now } : {}), updated_at: now }).eq("user_id", partnerId);
+      if (membershipUpdateError) throw membershipUpdateError;
+      return reply({ success: true, partner_id: partnerId, operation, active,
+        message: operation === "suspend" ? "Partner bloccato. L'accesso è sospeso e può essere riattivato."
+          : operation === "deactivate" ? "Account Partner disattivato. I dati sono conservati e l'accesso è revocato."
+          : "Account Partner riattivato." }, 200, origin);
     }
 
     return reply({ error: "Azione non riconosciuta." }, 400, origin);
