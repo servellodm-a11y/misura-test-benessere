@@ -91,8 +91,7 @@ Deno.serve(async (req) => {
           requires_partner_id: true, requires_proof_reference: true, is_active: true },
           { onConflict: "workspace_id,company_key" });
       if (requirementError) throw requirementError;
-      const base = clean(Deno.env.get("NEXTWAY_PUBLIC_REGISTRATION_URL"), 500) ||
-        (origin ? new URL("/nextway-partner-register.html", origin).toString() : "");
+      const base = origin ? new URL("/nextway-partner-register.html", origin).toString() : "";
       if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
       const registrationUrl = new URL(base);
       if (!origin || registrationUrl.origin !== origin || !allowedOrigins.includes(origin)) {
