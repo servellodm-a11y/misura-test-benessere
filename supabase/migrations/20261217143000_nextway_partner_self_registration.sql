@@ -44,6 +44,9 @@ create index if not exists nextway_partner_registration_requests_owner_status_id
   on public.nextway_partner_registration_requests(owner_profile_id, status, created_at desc);
 create index if not exists nextway_partner_registration_requests_workspace_idx
   on public.nextway_partner_registration_requests(workspace_id, created_at desc);
+create unique index if not exists nextway_partner_registration_active_email_uidx
+  on public.nextway_partner_registration_requests(lower(email))
+  where status in ('pending','approved');
 
 alter table public.nextway_partner_registration_links enable row level security;
 alter table public.nextway_partner_registration_requests enable row level security;
