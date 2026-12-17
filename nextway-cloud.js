@@ -1,5 +1,12 @@
 (function(){
 'use strict';
+const legacyPartnerRegistrationToken=new URLSearchParams(location.search).get('partner_register');
+if(legacyPartnerRegistrationToken){
+ const destination=new URL('/nextway-partner-register.html',location.origin);
+ destination.searchParams.set('partner_register',legacyPartnerRegistrationToken);
+ location.replace(destination.toString());
+ return;
+}
 const previewHost=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(location.hostname)||(/\.misura-test-benessere\.pages\.dev$/.test(location.hostname)&&location.hostname!=='misura-test-benessere.pages.dev');
 if(new URLSearchParams(location.search).get('nextway_demo')==='1'&&previewHost)return;
 const CFG='nextway_supabase_config_v1',KEY='nextway_ai_records_v1';
