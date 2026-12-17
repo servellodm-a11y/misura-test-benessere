@@ -302,9 +302,6 @@ Deno.serve(async (req) => {
       const now = new Date().toISOString();
       const active = operation === "reactivate";
       const detailStatus = operation === "deactivate" ? "inactive" : (active ? "active" : "suspended");
-      const { error: profileUpdateError } = await admin.from("profiles")
-        .update({ active, updated_at: now }).eq("id", partnerId);
-      if (profileUpdateError) throw profileUpdateError;
       const { error: detailUpdateError } = await admin.from("partner_details")
         .update({ status: detailStatus, updated_at: now }).eq("profile_id", partnerId);
       if (detailUpdateError) throw detailUpdateError;
@@ -312,6 +309,10 @@ Deno.serve(async (req) => {
         .update({ membership_status: active ? "active" : "suspended",
           ...(active ? { activated_at: now } : {}), updated_at: now }).eq("user_id", partnerId);
       if (membershipUpdateError) throw membershipUpdateError;
+      // Flip the profile's global access flag last: partial failures never unlock a Partner prematurely.
+      const { error: profileUpdateError } = await admin.from("profiles")
+        .update({ active, updated_at: now }).eq("id", partnerId);
+      if (profileUpdateError) throw profileUpdateError;
       return reply({ success: true, partner_id: partnerId, operation, active,
         message: operation === "suspend" ? "Partner bloccato. L'accesso è sospeso e può essere riattivato."
           : operation === "deactivate" ? "Account Partner disattivato. I dati sono conservati e l'accesso è revocato."
