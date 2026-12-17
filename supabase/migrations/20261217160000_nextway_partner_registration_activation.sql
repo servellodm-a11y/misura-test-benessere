@@ -57,6 +57,12 @@ begin
      ) then
     raise exception 'La richiesta Partner può essere approvata o rifiutata soltanto da un amministratore attivo.';
   end if;
+  if new.activation_user_id is distinct from old.activation_user_id
+     or new.activated_at is distinct from old.activated_at
+     or new.activation_claim_token is distinct from old.activation_claim_token
+     or new.activation_claimed_at is distinct from old.activation_claimed_at then
+    raise exception 'I dati di attivazione sono modificabili soltanto dal servizio di provisioning.';
+  end if;
   if new.status = 'rejected' and nullif(btrim(new.review_notes), '') is null then
     raise exception 'Il motivo del rifiuto è obbligatorio.';
   end if;
