@@ -309,6 +309,11 @@ Deno.serve(async (req) => {
       const now = new Date().toISOString();
       const active = operation === "reactivate";
       const detailStatus = operation === "deactivate" ? "inactive" : (active ? "active" : "suspended");
+      // Ban at the Auth layer as well, so an already-open session cannot keep authenticating after suspension.
+      if (!active) {
+        const { error: banError } = await admin.auth.admin.updateUserById(partnerId, { ban_duration: "876000h" });
+        if (banError) throw banError;
+      }
       const { error: detailUpdateError } = await admin.from("partner_details")
         .update({ status: detailStatus, updated_at: now }).eq("profile_id", partnerId);
       if (detailUpdateError) throw detailUpdateError;
@@ -320,6 +325,10 @@ Deno.serve(async (req) => {
       const { error: profileUpdateError } = await admin.from("profiles")
         .update({ active, updated_at: now }).eq("id", partnerId);
       if (profileUpdateError) throw profileUpdateError;
+      if (active) {
+        const { error: unbanError } = await admin.auth.admin.updateUserById(partnerId, { ban_duration: "none" });
+        if (unbanError) throw unbanError;
+      }
       return reply({ success: true, partner_id: partnerId, operation, active,
         message: operation === "suspend" ? "Partner bloccato. L'accesso è sospeso e può essere riattivato."
           : operation === "deactivate" ? "Account Partner disattivato. I dati sono conservati e l'accesso è revocato."
