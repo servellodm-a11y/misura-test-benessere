@@ -28,7 +28,7 @@ create table if not exists public.nextway_partner_registration_requests (
   company_key text not null,
   company_partner_id text not null check (char_length(btrim(company_partner_id)) between 2 and 80),
   status text not null default 'pending'
-    check (status in ('pending','approved','rejected','provisioning','activated')),
+    check (status in ('pending','approved','rejected')),
   review_notes text,
   reviewed_by uuid references public.profiles(id),
   reviewed_at timestamptz,
