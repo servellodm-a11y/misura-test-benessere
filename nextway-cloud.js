@@ -160,11 +160,45 @@ function init(){
     item.append(title,lead,meta);
     if(queueStatus==='pending'){
      const actions=document.createElement('div');actions.className='actions';
-     const ready=document.createElement('button');ready.textContent='Verifica e prepara attivazione';
-     ready.addEventListener('click',async()=>{const notes=prompt('Nota amministrativa (facoltativa):','Dati verificati. Pronta per la fase di attivazione.');if(notes===null)return;if(!confirm('Confermi che i dati sono stati verificati? Questa azione NON crea ancora account, profili o clienti.'))return;ready.disabled=true;try{await reviewLeadConversionRequest(req.id,'ready_for_activation',notes);await loadLeadConversionQueue('pending');}catch(err){status.textContent='Revisione non completata: '+err.message;ready.disabled=false;}});
+     if(req.conversion_type==='partner'){
+      const enrollment=document.createElement('div');enrollment.className='nwbox';
+      const heading=document.createElement('strong');heading.textContent='Verifica iscrizione presso l’azienda';
+      const help=document.createElement('p');help.className='nwmuted';help.textContent='Obbligatoria prima dell’accesso Partner NEXTWAY. Inserisci il codice Partner e un riferimento alla conferma ufficiale. Non caricare documenti o dati sensibili.';
+      const grid=document.createElement('div');grid.className='nwgrid';
+      const companyLabel=document.createElement('label');companyLabel.textContent='Azienda / programma';
+      const company=document.createElement('input');company.maxLength=120;company.placeholder='Es. Zinzino';companyLabel.append(company);
+      const keyLabel=document.createElement('label');keyLabel.textContent='Codice azienda (chiave tecnica)';
+      const companyKey=document.createElement('input');companyKey.maxLength=64;companyKey.placeholder='Es. zinzino';companyKey.value=String(req.workspace?.partner_name||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9_-]+/g,'-').replace(/^-|-$/g,'').slice(0,64);keyLabel.append(companyKey);
+      const partnerLabel=document.createElement('label');partnerLabel.textContent='Codice / ID Partner aziendale';
+      const partnerId=document.createElement('input');partnerId.maxLength=160;partnerId.placeholder='Codice assegnato dall’azienda';partnerLabel.append(partnerId);
+      const proofLabel=document.createElement('label');proofLabel.textContent='Riferimento conferma ufficiale iscrizione';
+      const proof=document.createElement('input');proof.maxLength=500;proof.placeholder='Numero iscrizione, riferimento email o pratica';proofLabel.append(proof);
+      grid.append(companyLabel,keyLabel,partnerLabel,proofLabel);
+      const confirmLabel=document.createElement('label');const confirmBox=document.createElement('input');confirmBox.type='checkbox';confirmBox.style.width='auto';confirmLabel.append(confirmBox,document.createTextNode(' Confermo di aver verificato direttamente l’iscrizione Partner presso l’azienda.'));
+      const ready=document.createElement('button');ready.textContent='Conferma verifica e prepara attivazione';
+      ready.addEventListener('click',async()=>{
+       const companyName=company.value.trim(),key=companyKey.value.trim().toLowerCase(),partnerCode=partnerId.value.trim(),proofRef=proof.value.trim();
+       if(!req.workspace_id){status.textContent='Bloccato: la richiesta non è associata a un workspace.';return;}
+       if(!companyName||! /^[a-z0-9][a-z0-9_-]{1,63}$/.test(key)||!partnerCode||!proofRef||!confirmBox.checked){status.textContent='Completa azienda, chiave, codice Partner, riferimento ufficiale e conferma amministrativa.';return;}
+       if(!confirm('Confermi che l’iscrizione presso '+companyName+' è stata verificata su una conferma ufficiale? Nessun account o invito sarà creato in questa fase.'))return;
+       ready.disabled=true;
+       try{
+        const {c,s}=await active();if(!(await isPlatformAdmin()))throw new Error('Operazione riservata a platform_admin.');
+        const {error:configError}=await c.from('nextway_workspace_company_requirements').upsert({workspace_id:req.workspace_id,company_key:key,company_display_name:companyName,requires_partner_id:true,requires_proof_reference:true,is_active:true},{onConflict:'workspace_id,company_key'});
+        if(configError)throw configError;
+        await reviewLeadConversionRequest(req.id,'ready_for_activation','Iscrizione aziendale verificata da amministratore.',{company_key:key,company_partner_id:partnerCode,enrollment_proof_reference:proofRef,enrollment_verified_at:new Date().toISOString(),enrollment_verified_by:s.user.id});
+        await loadLeadConversionQueue('pending');
+       }catch(err){status.textContent='Verifica non completata: '+err.message;ready.disabled=false;}
+      });
+      enrollment.append(heading,help,grid,confirmLabel,ready);item.append(enrollment);
+     }else{
+      const ready=document.createElement('button');ready.textContent='Verifica e prepara attivazione';
+      ready.addEventListener('click',async()=>{const notes=prompt('Nota amministrativa (facoltativa):','Dati verificati. Pronta per la fase di attivazione.');if(notes===null)return;if(!confirm('Confermi che i dati sono stati verificati? Questa azione NON crea ancora account, profili o clienti.'))return;ready.disabled=true;try{await reviewLeadConversionRequest(req.id,'ready_for_activation',notes);await loadLeadConversionQueue('pending');}catch(err){status.textContent='Revisione non completata: '+err.message;ready.disabled=false;}});
+      actions.append(ready);
+     }
      const reject=document.createElement('button');reject.className='secondary';reject.textContent='Respinge richiesta';
      reject.addEventListener('click',async()=>{const notes=prompt('Motivo del rifiuto (obbligatorio):','');if(notes===null)return;if(!notes.trim()){alert('Inserisci il motivo del rifiuto.');return;}if(!confirm('Confermi il rifiuto della richiesta?'))return;reject.disabled=true;try{await reviewLeadConversionRequest(req.id,'rejected',notes);await loadLeadConversionQueue('pending');}catch(err){status.textContent='Revisione non completata: '+err.message;reject.disabled=false;}});
-     actions.append(ready,reject);item.append(actions);
+     actions.append(reject);item.append(actions);
     }else{
      const state=document.createElement('p');state.className='nwmuted';state.textContent='Verificata da amministratore · pronta per l’attivazione.';item.append(state);
      if(req.review_notes){const note=document.createElement('p');note.className='nwmuted';note.textContent='Nota amministrativa: '+req.review_notes;item.append(note);}
@@ -384,19 +418,19 @@ async function getLeadForConflict(cloudId){
   const {c}=await active();
   if(!(await isPlatformAdmin()))throw new Error('Accesso riservato a platform_admin.');
   const {data,error}=await c.from('nextway_lead_conversion_requests')
-   .select('id,lead_id,workspace_id,owner_profile_id,sponsor_profile_id,created_by,conversion_type,full_name,email,phone,status,review_notes,reviewed_at,created_at,lead:nextway_leads(display_name),workspace:nextway_workspaces(name,partner_name)')
+   .select('id,lead_id,workspace_id,owner_profile_id,sponsor_profile_id,created_by,conversion_type,full_name,email,phone,status,company_key,company_partner_id,enrollment_proof_reference,enrollment_verified_at,enrollment_verified_by,review_notes,reviewed_at,created_at,lead:nextway_leads(display_name),workspace:nextway_workspaces(name,partner_name)')
    .eq('status',status).order('created_at',{ascending:true}).limit(100);
   if(error)throw error;
   return data||[];
  }
- async function reviewLeadConversionRequest(requestId,status,notes=''){
+ async function reviewLeadConversionRequest(requestId,status,notes='',enrollment=null){
   if(!requestId||!['ready_for_activation','rejected'].includes(status))throw new Error('Esito di revisione non valido.');
   const reviewNotes=String(notes||'').trim().slice(0,1000);
   if(status==='rejected'&&!reviewNotes)throw new Error('Per respingere una richiesta devi indicare il motivo.');
   const {c,s}=await active();
   if(!(await isPlatformAdmin()))throw new Error('Operazione riservata a platform_admin.');
   const {data,error}=await c.from('nextway_lead_conversion_requests').update({
-   status,review_notes:reviewNotes||null,reviewed_by:s.user.id,reviewed_at:new Date().toISOString()
+   status,review_notes:reviewNotes||null,reviewed_by:s.user.id,reviewed_at:new Date().toISOString(),...(enrollment&&typeof enrollment==='object'?enrollment:{})
   }).eq('id',requestId).eq('status','pending')
    .select('id,status,review_notes,reviewed_at').maybeSingle();
   if(error)throw error;
