@@ -42,9 +42,9 @@ Deno.serve(async (req) => {
   if (secretKeys) {
     try { serviceKey = JSON.parse(secretKeys)?.default ?? serviceKey; } catch { /* use explicit fallback */ }
   }
-  const publishable = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
-    (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}")?.default ?? ""; } catch { return ""; } })() ??
-    Deno.env.get("SUPABASE_ANON_KEY") ?? "";
+  const publishable = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ||
+    (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}")?.default ?? ""; } catch { return ""; } })() ||
+    Deno.env.get("SUPABASE_ANON_KEY") || "";
   if (!url || !serviceKey || !publishable) return reply({ error: "Servizio di registrazione non configurato." }, 503, origin);
 
   let body: Record<string, unknown>;
