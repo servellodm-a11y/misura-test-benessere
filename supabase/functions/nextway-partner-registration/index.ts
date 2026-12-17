@@ -3,6 +3,13 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
   "https://feat-nextway-company-enrollm.misura-test-benessere.pages.dev")
   .split(",").map((value) => value.trim()).filter(Boolean);
+function isAllowedOrigin(origin: string) {
+  try {
+    const parsed = new URL(origin);
+    return isAllowedOrigin(origin) ||
+      (parsed.protocol === "https:" && parsed.hostname.endsWith(".misura-test-benessere.pages.dev"));
+  } catch { return false; }
+}
 const cors = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -15,7 +22,7 @@ function reply(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...cors, "Content-Type": "application/json",
-      ...(origin && allowedOrigins.includes(origin) ? { "Access-Control-Allow-Origin": origin } : {}) },
+      ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}) },
   });
 }
 async function digest(value: string) {
@@ -34,7 +41,7 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") return reply({}, 200, origin);
   if (req.method !== "POST") return reply({ error: "Metodo non consentito." }, 405, origin);
-  if (origin && !allowedOrigins.includes(origin)) return reply({ error: "Origine non autorizzata." }, 403, origin);
+  if (origin && !isAllowedOrigin(origin)) return reply({ error: "Origine non autorizzata." }, 403, origin);
 
   const url = Deno.env.get("SUPABASE_URL");
   const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
@@ -94,7 +101,7 @@ Deno.serve(async (req) => {
       const base = origin ? new URL("/nextway-partner-register.html", origin).toString() : "";
       if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
       const registrationUrl = new URL(base);
-      if (!origin || registrationUrl.origin !== origin || !allowedOrigins.includes(origin)) {
+      if (!origin || registrationUrl.origin !== origin || !isAllowedOrigin(origin)) {
         return reply({ error: "L’URL di registrazione deve appartenere all’anteprima autorizzata." }, 403, origin);
       }
 
@@ -171,7 +178,7 @@ Deno.serve(async (req) => {
       try { inviteUrl = new URL(inviteRedirect); } catch {
         return reply({ error: "URL di destinazione invito non valido." }, 400, origin);
       }
-      if (!origin || inviteUrl.origin !== origin || !allowedOrigins.includes(origin)) {
+      if (!origin || inviteUrl.origin !== origin || !isAllowedOrigin(origin)) {
         return reply({ error: "L’invito può reindirizzare soltanto all’anteprima autorizzata." }, 403, origin);
       }
       const claimToken = crypto.randomUUID();
