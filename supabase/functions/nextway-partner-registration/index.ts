@@ -160,6 +160,9 @@ Deno.serve(async (req) => {
       }
       const requestId = clean(body.request_id, 36);
       if (!uuid.test(requestId)) return reply({ error: "Identificativo richiesta non valido." }, 400, origin);
+      const inviteRedirect = clean(Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL"), 500) ||
+        (origin ? new URL("/nextway-ai.html", origin).toString() : "");
+      if (!inviteRedirect) return reply({ error: "URL di destinazione invito non configurato." }, 503, origin);
       const claimToken = crypto.randomUUID();
       const { data: claim, error: claimError } = await admin.rpc(
         "nextway_claim_partner_registration_activation",
@@ -193,8 +196,7 @@ Deno.serve(async (req) => {
           } else {
             const { data: resent, error: resendError } = await admin.auth.admin.inviteUserByEmail(
               String(claim.email), { data: metadata,
-                redirectTo: Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL") ??
-                  "https://misura-test-benessere.netlify.app/nextway-ai.html" },
+                redirectTo: inviteRedirect },
             );
             if (resendError || !resent.user || resent.user.id !== existingUser.id) {
               throw resendError ?? new Error("Reinvio invito non coerente con l'account esistente.");
@@ -204,8 +206,7 @@ Deno.serve(async (req) => {
         } else {
           const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
             String(claim.email), { data: metadata,
-              redirectTo: Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL") ??
-                "https://misura-test-benessere.netlify.app/nextway-ai.html" },
+              redirectTo: inviteRedirect },
           );
           if (inviteError || !invite.user) throw inviteError ?? new Error("Invito Auth non creato.");
           invitedUserId = invite.user.id;
