@@ -289,7 +289,7 @@ function init(){
   button.disabled=true;status.textContent='Caricamento…';target.replaceChildren();
   try{
    const {c,s}=await active();if(!(await isPlatformAdmin()))throw new Error('Operazione riservata a platform_admin.');
-   const {data,error}=await c.from('nextway_partner_registration_requests').select('id,full_name,email,phone,company_key,company_partner_id,status,created_at,workspace_id,review_notes').eq('status','pending').order('created_at',{ascending:true}).limit(100);
+   const {data,error}=await c.from('nextway_partner_registration_requests').select('id,full_name,email,phone,company_key,company_partner_id,status,created_at,workspace_id,review_notes').in('status',['pending','approved']).order('created_at',{ascending:true}).limit(100);
    if(error)throw error;
    if(!data?.length){status.textContent='Nessuna richiesta Partner in attesa.';return;}
    status.textContent=data.length+' richieste in attesa di verifica.';
@@ -298,11 +298,13 @@ function init(){
     const title=document.createElement('strong');title.textContent=req.full_name+' · '+req.email;
     const details=document.createElement('p');details.className='nwmuted';details.textContent='Codice Partner Zinzino: '+req.company_partner_id+' · Telefono: '+(req.phone||'non indicato')+' · Ricevuta: '+new Date(req.created_at).toLocaleString('it-IT');
     const info=document.createElement('p');info.className='nwmuted';info.textContent='Verifica personalmente l’iscrizione Zinzino e il collegamento al tuo codice sponsor prima di approvare.';
+    const activate=document.createElement('button');activate.textContent='Crea account e invia invito';activate.hidden=req.status!=='approved';
+    activate.addEventListener('click',async()=>{if(!confirm('Confermi la creazione dell’account Partner NEXTWAY e l’invio di un invito email a '+req.email+'? L’operazione invierà una vera email.'))return;activate.disabled=true;try{const cfg=getConfig(),response=await fetch(cfg.url+'/functions/v1/nextway-partner-registration',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':cfg.key},body:JSON.stringify({action:'activate_approved',request_id:req.id})});const payload=await response.json();if(!response.ok||!payload.success)throw new Error(payload.error||'Attivazione non completata.');status.textContent='Account Partner creato e invito email inviato.';await loadPartnerRegistrationRequests();}catch(e){status.textContent='Attivazione non riuscita: '+e.message;activate.disabled=false;}});
     const approve=document.createElement('button');approve.textContent='Confermo iscrizione e approvo';
     approve.addEventListener('click',async()=>{if(!confirm('Hai verificato personalmente che questo codice appartiene a un Partner Zinzino realmente iscritto e collegato alla tua rete?'))return;approve.disabled=true;try{const {data:updated,error:updateError}=await c.from('nextway_partner_registration_requests').update({status:'approved',reviewed_by:s.user.id,reviewed_at:new Date().toISOString(),review_notes:'Iscrizione Zinzino verificata e approvata manualmente dal referente.'}).eq('id',req.id).eq('status','pending').select('id').maybeSingle();if(updateError)throw updateError;if(!updated)throw new Error('Richiesta già gestita.');await loadPartnerRegistrationRequests();}catch(e){status.textContent='Approvazione non riuscita: '+e.message;approve.disabled=false;}});
     const reject=document.createElement('button');reject.className='secondary';reject.textContent='Rifiuta';
     reject.addEventListener('click',async()=>{const reason=prompt('Motivo del rifiuto:','Iscrizione Zinzino non verificata.');if(reason===null)return;if(!reason.trim())return alert('Inserisci il motivo del rifiuto.');reject.disabled=true;try{const {error:updateError}=await c.from('nextway_partner_registration_requests').update({status:'rejected',reviewed_by:s.user.id,reviewed_at:new Date().toISOString(),review_notes:reason.trim().slice(0,1000)}).eq('id',req.id).eq('status','pending');if(updateError)throw updateError;await loadPartnerRegistrationRequests();}catch(e){status.textContent='Rifiuto non riuscito: '+e.message;reject.disabled=false;}});
-    item.append(title,details,info,approve,reject);target.append(item);
+    if(req.status==='pending'){item.append(approve,reject);}else{const state=document.createElement('p');state.className='nwmuted';state.textContent='Iscrizione Zinzino approvata manualmente. Account non ancora attivato.';item.append(state,activate);}target.append(item);
    });
   }catch(error){status.textContent='Coda non disponibile: '+error.message;}
   finally{button.disabled=false;}
