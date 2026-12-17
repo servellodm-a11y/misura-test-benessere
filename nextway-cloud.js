@@ -292,7 +292,7 @@ function init(){
    const {data,error}=await c.from('nextway_partner_registration_requests').select('id,full_name,email,phone,company_key,company_partner_id,status,created_at,workspace_id,review_notes').in('status',['pending','approved']).order('created_at',{ascending:true}).limit(100);
    if(error)throw error;
    if(!data?.length){status.textContent='Nessuna richiesta Partner in attesa.';return;}
-   status.textContent=data.length+' richieste in attesa di verifica.';
+   status.textContent=data.length+' richieste: da verificare o approvate in attesa di attivazione.';
    data.forEach(req=>{
     const item=document.createElement('div');item.className='nwresult';
     const title=document.createElement('strong');title.textContent=req.full_name+' · '+req.email;
