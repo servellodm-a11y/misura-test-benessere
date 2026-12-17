@@ -142,6 +142,105 @@ Deno.serve(async (req) => {
       return reply({ success: true, request_id: request.id, status: request.status,
         message: "Richiesta ricevuta. Il tuo referente verificherà l’iscrizione Zinzino prima di autorizzare l’account NEXTWAY." }, 201, origin);
     }
+
+    if (action === "activate_approved") {
+      const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+      if (!token) return reply({ error: "Autenticazione richiesta." }, 401, origin);
+      const caller = createClient(url, publishable, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: auth, error: authError } = await caller.auth.getUser(token);
+      if (authError || !auth.user) return reply({ error: "Sessione non valida." }, 401, origin);
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("role,active").eq("id", auth.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.role !== "platform_admin" || profile.active !== true) {
+        return reply({ error: "Operazione riservata a un amministratore attivo." }, 403, origin);
+      }
+      const requestId = clean(body.request_id, 36);
+      if (!uuid.test(requestId)) return reply({ error: "Identificativo richiesta non valido." }, 400, origin);
+      const claimToken = crypto.randomUUID();
+      const { data: claim, error: claimError } = await admin.rpc(
+        "nextway_claim_partner_registration_activation",
+        { p_request_id: requestId, p_claim_token: claimToken },
+      );
+      if (claimError) throw claimError;
+      if (claim?.already_activated) {
+        return reply({ success: true, already_activated: true, request_id: requestId,
+          auth_user_id: claim.activation_user_id }, 200, origin);
+      }
+
+      let invitedUserId: string | null = null;
+      let inviteCreatedByThisAttempt = false;
+      try {
+        let existingUser: any = null;
+        for (let page = 1; page <= 10; page++) {
+          const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
+          if (error) throw error;
+          existingUser = data.users.find((user: any) =>
+            String(user.email ?? "").toLowerCase() === String(claim.email).toLowerCase());
+          if (existingUser || data.users.length < 1000) break;
+        }
+        const metadata = { full_name: String(claim.full_name),
+          nextway_partner_registration_request_id: requestId };
+        if (existingUser) {
+          if (existingUser.user_metadata?.nextway_partner_registration_request_id !== requestId) {
+            throw new Error("Esiste già un account con questa email non associato alla richiesta. Verifica manuale necessaria.");
+          }
+          if (existingUser.email_confirmed_at) {
+            invitedUserId = existingUser.id;
+          } else {
+            const { data: resent, error: resendError } = await admin.auth.admin.inviteUserByEmail(
+              String(claim.email), { data: metadata,
+                redirectTo: Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL") ??
+                  "https://misura-test-benessere.netlify.app/nextway-ai.html" },
+            );
+            if (resendError || !resent.user || resent.user.id !== existingUser.id) {
+              throw resendError ?? new Error("Reinvio invito non coerente con l'account esistente.");
+            }
+            invitedUserId = existingUser.id;
+          }
+        } else {
+          const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
+            String(claim.email), { data: metadata,
+              redirectTo: Deno.env.get("NEXTWAY_PARTNER_INVITE_REDIRECT_URL") ??
+                "https://misura-test-benessere.netlify.app/nextway-ai.html" },
+          );
+          if (inviteError || !invite.user) throw inviteError ?? new Error("Invito Auth non creato.");
+          invitedUserId = invite.user.id;
+          inviteCreatedByThisAttempt = true;
+        }
+
+        const { data: finalized, error: finalizeError } = await admin.rpc(
+          "nextway_finalize_partner_registration_activation",
+          { p_request_id: requestId, p_claim_token: claimToken, p_auth_user_id: invitedUserId },
+        );
+        if (finalizeError) {
+          const { data: current, error: currentError } = await admin.from("nextway_partner_registration_requests")
+            .select("status,activation_user_id").eq("id", requestId).maybeSingle();
+          if (currentError) throw finalizeError;
+          if (current?.status === "activated") {
+            return reply({ success: true, already_activated: true, request_id: requestId,
+              auth_user_id: current.activation_user_id }, 200, origin);
+          }
+          if (invitedUserId && inviteCreatedByThisAttempt) {
+            const { data: check } = await admin.auth.admin.getUserById(invitedUserId);
+            if (check.user && !check.user.email_confirmed_at) {
+              await admin.auth.admin.deleteUser(invitedUserId);
+            }
+          }
+          throw finalizeError;
+        }
+        return reply({ success: true, already_activated: false, request_id: requestId,
+          auth_user_id: invitedUserId, result: finalized }, 200, origin);
+      } catch (error) {
+        await admin.rpc("nextway_release_partner_registration_activation",
+          { p_request_id: requestId, p_claim_token: claimToken });
+        throw error;
+      }
+    }
+
     return reply({ error: "Azione non riconosciuta." }, 400, origin);
   } catch (error) {
     console.error("NEXTWAY Partner registration error", error);
