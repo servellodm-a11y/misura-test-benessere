@@ -2,6 +2,7 @@
   "use strict";
 
   const translations = {
+    "NEXTWAY": "NEXTWAY",
     "Registrazione Partner NEXTWAY": "NEXTWAY Partner registration",
     "Registrazione Partner": "Partner registration",
     "Compila i dati richiesti. Il tuo referente verificherà personalmente la tua iscrizione Zinzino prima di autorizzare l’account NEXTWAY. L’invio non crea un account e non invia email.": "Complete the required fields. Your sponsor will personally verify your Zinzino enrollment before authorizing your NEXTWAY account. Submitting this form does not create an account or send an email.",
