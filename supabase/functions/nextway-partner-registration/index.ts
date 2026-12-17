@@ -6,7 +6,7 @@ const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
 function isAllowedOrigin(origin: string) {
   try {
     const parsed = new URL(origin);
-    return isAllowedOrigin(origin) ||
+    return allowedOrigins.includes(origin) ||
       (parsed.protocol === "https:" && parsed.hostname.endsWith(".misura-test-benessere.pages.dev"));
   } catch { return false; }
 }
