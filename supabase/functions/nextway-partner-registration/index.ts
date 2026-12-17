@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
         .select("id,expires_at").single();
       if (insertError) throw insertError;
       const base = clean(Deno.env.get("NEXTWAY_PUBLIC_REGISTRATION_URL"), 500) ||
-        "https://misura-test-benessere.netlify.app/nextway-ai.html";
+        (origin ? new URL("/nextway-ai.html", origin).toString() : "");
+      if (!base) return reply({ error: "URL di registrazione pubblica non configurato." }, 503, origin);
       const registrationUrl = new URL(base);
       registrationUrl.searchParams.set("partner_register", rawToken);
       return reply({ success: true, link_id: link.id, registration_url: registrationUrl.toString(),
