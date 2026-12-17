@@ -200,9 +200,11 @@ function init(){
      reject.addEventListener('click',async()=>{const notes=prompt('Motivo del rifiuto (obbligatorio):','');if(notes===null)return;if(!notes.trim()){alert('Inserisci il motivo del rifiuto.');return;}if(!confirm('Confermi il rifiuto della richiesta?'))return;reject.disabled=true;try{await reviewLeadConversionRequest(req.id,'rejected',notes);await loadLeadConversionQueue('pending');}catch(err){status.textContent='Revisione non completata: '+err.message;reject.disabled=false;}});
      actions.append(reject);item.append(actions);
     }else{
-     const state=document.createElement('p');state.className='nwmuted';state.textContent='Verificata da amministratore · pronta per l’attivazione.';item.append(state);
+     const enrollmentReady=req.conversion_type!=='partner'||Boolean(req.company_key&&req.company_partner_id&&req.enrollment_proof_reference&&req.enrollment_verified_at&&req.enrollment_verified_by);
+     const state=document.createElement('p');state.className='nwmuted';state.textContent=enrollmentReady?'Verificata da amministratore · pronta per l’attivazione.':'Attivazione Partner bloccata: verifica aziendale non registrata.';item.append(state);
+     if(req.conversion_type==='partner'&&enrollmentReady){const details=document.createElement('p');details.className='nwmuted';details.textContent='Azienda: '+req.company_key+' · Codice Partner: '+req.company_partner_id+' · Riferimento ufficiale: '+req.enrollment_proof_reference+' · Verifica: '+new Date(req.enrollment_verified_at).toLocaleString('it-IT');item.append(details);}
      if(req.review_notes){const note=document.createElement('p');note.className='nwmuted';note.textContent='Nota amministrativa: '+req.review_notes;item.append(note);}
-     const activate=document.createElement('button');activate.textContent=req.conversion_type==='partner'?'Invita e attiva partner':'Registra cliente';
+     const activate=document.createElement('button');activate.textContent=req.conversion_type==='partner'?'Invita e attiva partner':'Registra cliente';activate.disabled=!enrollmentReady;
      activate.addEventListener('click',async()=>{
       const action=req.conversion_type==='partner'?'creare l’account e inviare l’invito al partner':'registrare il cliente nell’archivio del proprietario';
       if(!confirm('Confermi di '+action+'? L’operazione non è reversibile dalla coda conversioni.'))return;
