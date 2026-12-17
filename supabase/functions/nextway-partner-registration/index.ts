@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-  "https://misura-test-benessere.netlify.app")
+  "https://feat-nextway-company-enrollm.misura-test-benessere.pages.dev")
   .split(",").map((value) => value.trim()).filter(Boolean);
 const cors = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -38,12 +38,13 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL");
   const secretKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
-  let serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? "";
+  let serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   if (secretKeys) {
     try { serviceKey = JSON.parse(secretKeys)?.default ?? serviceKey; } catch { /* use explicit fallback */ }
   }
   const publishable = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ??
-    (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}")?.default ?? ""; } catch { return ""; } })();
+    (() => { try { return JSON.parse(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "{}")?.default ?? ""; } catch { return ""; } })() ??
+    Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   if (!url || !serviceKey || !publishable) return reply({ error: "Servizio di registrazione non configurato." }, 503, origin);
 
   let body: Record<string, unknown>;
