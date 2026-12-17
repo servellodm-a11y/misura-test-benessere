@@ -830,7 +830,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
    const context=profile?'Mi farebbe piacere approfondire con lei alcuni spunti collegati alla sua attività ('+profile+'). ':'';
    const conversation=latestConversationContext?'Riprendendo quanto annotato nel nostro ultimo contatto: «'+latestConversationContext+'». ':'';
    if(selectedOutcome==='interested'){
-    const opening=greeting+'\n\nGrazie per avermi manifestato il suo interesse. '+context+conversation+'Le propongo una breve videochiamata su Zoom, così posso illustrarle il progetto con chiarezza e rispondere alle sue domande.';
+    const opening=greeting+'\n\nMi fa piacere che abbia interesse ad approfondire. '+context+conversation+'Le propongo una breve videochiamata su Zoom, così posso illustrarle il progetto con chiarezza e rispondere alle sue domande.';
     zoomText.value=opening+'\n\nSe le fa piacere, possiamo concordare insieme il giorno e l’orario più comodi.';
     zoomHint.textContent='Interesse esplicito selezionato: recupero il link Calendly dal profilo centrale…';
     try{
