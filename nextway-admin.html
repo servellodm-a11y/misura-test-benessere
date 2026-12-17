@@ -236,5 +236,33 @@
 
 <script defer src="/nextway-i18n.js"></script>
 <script defer src="/nextway-navigation.js"></script>
+
+<script id="review-sim-simulator-init">
+(function(){
+ const host=String(location.hostname||'').toLowerCase();
+ const preview=host==='feat-nextway-personal-profil.misura-test-benessere.pages.dev'||/^deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(host);
+ if(!preview)return;
+ const panel=document.getElementById('conversion-review-simulator');
+ if(!panel)return;
+ panel.hidden=false;
+ document.getElementById('review-sim-run').addEventListener('click',()=>{
+  const type=document.getElementById('review-sim-type').value;
+  const decision=document.getElementById('review-sim-decision').value;
+  const notes=document.getElementById('review-sim-notes').value.trim();
+  const result=document.getElementById('review-sim-result');
+  const label=type==='partner'?'Collaboratore / Partner':'Cliente';
+  if(decision==='rejected'&&!notes){
+   result.textContent='SIMULAZIONE BLOCCATA — per respingere una richiesta è obbligatorio indicare il motivo.';
+   return;
+  }
+  if(decision==='ready_for_activation'){
+   result.textContent='SIMULAZIONE SUPERATA — richiesta '+label+' verificata e portata allo stato dimostrativo “Pronta per l’attivazione”. Nessun dato è stato letto o modificato nel database; nessun account è stato creato e nessun invito è stato inviato.';
+  }else{
+   result.textContent='SIMULAZIONE SUPERATA — richiesta '+label+' respinta nello scenario dimostrativo. La motivazione è stata controllata solo in questa pagina. Nessun dato è stato salvato e nessuna richiesta reale è stata respinta.';
+  }
+ });
+})();
+</script>
+
 </body>
 </html>
