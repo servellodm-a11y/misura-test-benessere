@@ -273,7 +273,7 @@ async function getLeadForConflict(cloudId){
   let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities')
    .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
   if(result.error)throw result.error;
@@ -296,7 +296,7 @@ async function getLeadForConflict(cloudId){
   let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities')
    .select('id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
   if(result.error)throw result.error;
@@ -325,7 +325,7 @@ async function getLeadForConflict(cloudId){
   if(sourceSystem){
    const sourcePayload={...payload,source_system:sourceSystem,source_external_id:sourceExternalId};
    const {data,error}=await c.from('nextway_lead_activities').upsert(sourcePayload,{onConflict:'owner_profile_id,source_system,source_external_id',ignoreDuplicates:true}).select(columns).maybeSingle();
-   if(error&&isMissingSchemaColumn(error,'source_system'))throw new Error('Importazione Gmail non disponibile in questo ambiente di test. Le attività CRM manuali restano utilizzabili.');
+   if(error&&(isMissingSchemaColumn(error,'source_system')||isMissingSchemaColumn(error,'source_external_id')))throw new Error('Importazione Gmail non disponibile in questo ambiente di test. Le attività CRM manuali restano utilizzabili.');
    if(error)throw error;
    if(data)return {...data,already_exists:false};
    const {data:existing,error:existingError}=await c.from('nextway_lead_activities').select(columns).eq('owner_profile_id',lead.owner_profile_id).eq('source_system',sourceSystem).eq('source_external_id',sourceExternalId).single();
@@ -333,7 +333,7 @@ async function getLeadForConflict(cloudId){
    return {...existing,already_exists:true};
   }
   let result=await c.from('nextway_lead_activities').insert(payload).select(columns).single();
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities').insert(payload).select(legacyColumns).single();
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities').insert(payload).select(legacyColumns).single();
   if(result.error)throw result.error;
   return {...result.data,source_system:null,source_external_id:null};
  }
