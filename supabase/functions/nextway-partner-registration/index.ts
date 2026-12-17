@@ -85,11 +85,11 @@ Deno.serve(async (req) => {
         .select("id,status").eq("id", workspaceId).maybeSingle();
       if (workspaceError) throw workspaceError;
       if (!workspace || workspace.status !== "active") return reply({ error: "Workspace non attivo." }, 409, origin);
-      const { data: requirement, error: requirementError } = await admin
-        .from("nextway_workspace_company_requirements").select("company_key,is_active")
-        .eq("workspace_id", workspaceId).eq("company_key", companyKey).maybeSingle();
+      const { error: requirementError } = await admin.from("nextway_workspace_company_requirements")
+        .upsert({ workspace_id: workspaceId, company_key: companyKey, company_display_name: "Zinzino",
+          requires_partner_id: true, requires_proof_reference: true, is_active: true },
+          { onConflict: "workspace_id,company_key" });
       if (requirementError) throw requirementError;
-      if (!requirement?.is_active) return reply({ error: "Configura prima i requisiti dell’azienda nel workspace." }, 409, origin);
 
       const rawToken = secret();
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
