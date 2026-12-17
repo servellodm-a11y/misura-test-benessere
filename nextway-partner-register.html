@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registrazione Partner NEXTWAY</title>
+<style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px}.card{width:min(100%,560px);background:#fff;border:1px solid #dfe5ee;border-radius:16px;padding:28px;box-shadow:0 12px 35px #17203312}h1{font-size:25px;margin:0 0 8px}.muted{color:#667085;line-height:1.55}.field{margin:16px 0}.field label{display:block;font-weight:650;font-size:14px;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}.btn{width:100%;border:0;border-radius:9px;padding:13px;background:#2457d6;color:#fff;font-weight:700;font-size:15px;cursor:pointer}.btn:disabled{opacity:.55;cursor:not-allowed}.status{margin-top:16px;padding:12px;border-radius:9px;background:#f2f5fa;white-space:pre-wrap}.status.success{background:#eaf7ef;color:#155b32}.status.error{background:#fff0ef;color:#9d2b24}.brand{font-weight:750;letter-spacing:.04em;color:#2457d6;margin-bottom:24px}.foot{font-size:12px;margin-top:20px;color:#7a8495}
+</style>
+<script src="/nextway-public-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main class="card">
+<div class="brand">NEXTWAY</div>
+<h1>Registrazione Partner</h1>
+<p class="muted">Compila i dati richiesti. Il tuo referente verificherà personalmente la tua iscrizione Zinzino prima di autorizzare l’account NEXTWAY. L’invio non crea un account e non invia email.</p>
+<form id="registration" novalidate>
+<div class="field"><label for="name">Nome e cognome *</label><input id="name" name="name" autocomplete="name" maxlength="160" required></div>
+<div class="field"><label for="email">Email *</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" required></div>
+<div class="field"><label for="phone">Telefono (facoltativo)</label><input id="phone" name="phone" autocomplete="tel" maxlength="40"></div>
+<div class="field"><label for="partner">Codice identificativo Partner Zinzino *</label><input id="partner" name="partner" maxlength="80" required></div>
+<button class="btn" id="submit" type="submit">Invia richiesta di registrazione</button>
+</form>
+<div id="status" class="status" role="status" aria-live="polite" hidden></div>
+<p class="foot">La richiesta sarà visibile esclusivamente al referente autorizzato per la verifica e l’approvazione.</p>
+</main>
+<script>
+(()=>{'use strict';
+const form=document.getElementById('registration'),button=document.getElementById('submit'),status=document.getElementById('status');
+const token=new URLSearchParams(location.search).get('partner_register')||'';
+function message(text,kind){status.hidden=false;status.className='status '+kind;status.textContent=text;}
+if(!/^[a-f0-9]{64}$/i.test(token)){form.hidden=true;message('Link di registrazione mancante o non valido. Chiedi al tuo referente di generare un nuovo link.','error');return;}
+form.addEventListener('submit',async event=>{
+ event.preventDefault();if(!form.reportValidity())return;
+ const config=window.NEXTWAY_PUBLIC_CONFIG||{};
+ if(config.environment!=='preview'||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(config.supabaseUrl||'')||!config.supabasePublishableKey){message('Ambiente di registrazione non disponibile. Contatta il referente.','error');return;}
+ button.disabled=true;button.textContent='Invio in corso…';
+ try{
+  const response=await fetch(config.supabaseUrl.replace(/\/$/,'')+'/functions/v1/nextway-partner-registration',{method:'POST',headers:{'Content-Type':'application/json','apikey':config.supabasePublishableKey},body:JSON.stringify({action:'submit_registration',token,full_name:document.getElementById('name').value.trim(),email:document.getElementById('email').value.trim(),phone:document.getElementById('phone').value.trim(),company_partner_id:document.getElementById('partner').value.trim()})});
+  const payload=await response.json();if(!response.ok||!payload.success)throw new Error(payload.error||'Richiesta non inviata.');
+  form.hidden=true;message(payload.message+' Nessun account è stato creato o attivato.','success');
+ }catch(error){message('Registrazione non completata: '+error.message,'error');button.disabled=false;button.textContent='Invia richiesta di registrazione';}
+});
+})();
+</script>
+</body></html>
