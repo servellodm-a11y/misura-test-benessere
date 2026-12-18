@@ -71,3 +71,13 @@ verify_jwt = true
 
 [functions.nextway-gmail-send-oauth-callback]
 verify_jwt = false
+
+# LinkedIn OpenID Connect: start requires a NEXTWAY user JWT; callback validates one-time state.
+[functions.nextway-linkedin-oauth-start]
+verify_jwt = true
+
+[functions.nextway-linkedin-oauth-callback]
+verify_jwt = false
+
+[functions.nextway-linkedin-oauth-status]
+verify_jwt = true

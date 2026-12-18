@@ -109,8 +109,9 @@
     if(!root.document||document.getElementById("nw-messaging-workflow"))return;
     const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence,adaptersApi=root.NEXTWAYMessagingAdapters;
     const gmailApi=root.NEXTWAYMessagingGmailReadOnly;
+    const linkedinApi=root.NEXTWAYMessagingLinkedIn;
     const anchor=document.querySelector(".layout")||document.querySelector("main")||document.body;
-    if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!gmailApi||!anchor)return;
+    if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!gmailApi||!linkedinApi||!anchor)return;
     const registry=adaptersApi.createRegistry();
     const panel=document.createElement("section");panel.id="nw-messaging-workflow";
     panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
@@ -169,6 +170,7 @@
             <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
+            <div class="nwm-row"><strong>LinkedIn · collegamento account NEXTWAY</strong><p class="nwm-muted">Collega il tuo account LinkedIn a NEXTWAY con OpenID Connect. Questo collega l’identità e i dati base del profilo; non abilita lettura dei post, messaggi o pubblicazione.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div></div>
             <div class="nwm-contact-summary">
               <strong>Registro unico dei recapiti professionali</strong>
               <p class="nwm-muted">Email, telefono, WhatsApp, profili social e sito sono collegati alla stessa scheda Lead. I recapiti rilevati dalla ricerca restano da verificare. Gmail utilizza esclusivamente email confermate; non abilita chiamate o invii.</p>
@@ -289,7 +291,7 @@
     ownerProfileActions.append(ownerProfileRefresh,editProfile);
     ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
-    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null,gmailConnection=gmailApi.status();
+    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null,gmailConnection=gmailApi.status(),linkedinConnection=linkedinApi.status();
     // The central personal profile is the single source for sender identity and public contact links.
     function renderOwnerProfile(profile){
       const target=$("nwm-owner-profile");target.replaceChildren();
@@ -331,7 +333,7 @@
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
         title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
+        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?"Account LinkedIn collegato tramite OpenID Connect. Lettura dei post, messaggi e pubblicazione restano disabilitati.":linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
       });
     }
@@ -357,6 +359,42 @@
         readButton.disabled=true;
       }
     }
+    async function refreshLinkedInStatus(){
+      const target=$("nwm-linkedin-status"),button=$("nwm-linkedin-connect");
+      target.textContent="Verifica collegamento LinkedIn…";
+      try{
+        const {c}=await cloud.active();
+        linkedinConnection=await linkedinApi.getStatus(c);
+        renderProviderStatus();
+        if(linkedinConnection.connected){
+          const expiry=linkedinConnection.token_expires_at?new Date(linkedinConnection.token_expires_at):null;
+          target.textContent="LinkedIn collegato correttamente"+(expiry&&Number.isFinite(expiry.getTime())?". Token valido fino al "+expiry.toLocaleDateString("it-IT")+".":".")+" Accesso limitato all’identità del profilo.";
+          button.textContent="LinkedIn collegato";button.disabled=true;
+        }else{
+          target.textContent=linkedinConnection.unavailable?"Stato non disponibile: "+(linkedinConnection.error||"servizio temporaneamente non disponibile"):"Nessun account LinkedIn collegato.";
+          button.textContent="Collega LinkedIn";button.disabled=false;
+        }
+      }catch(error){
+        linkedinConnection={...linkedinApi.status(),unavailable:true,error:String(error.message||error)};
+        renderProviderStatus();target.textContent="Accedi a NEXTWAY per verificare LinkedIn: "+linkedinConnection.error;
+      }
+    }
+    $("nwm-linkedin-connect").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-connect"),feedback=$("nwm-linkedin-status");button.disabled=true;
+      feedback.textContent="Preparazione del collegamento sicuro a LinkedIn…";
+      try{
+        const {c}=await cloud.active();
+        const authorizationUrl=await linkedinApi.startOAuth(c);
+        window.location.assign(authorizationUrl);
+      }catch(error){feedback.textContent="Collegamento non avviato: "+String(error.message||error);button.disabled=false;}
+    });
+    const linkedinCallback=linkedinApi.callbackMessage(location.search);
+    if(linkedinCallback){
+      const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("linkedin_oauth");
+      history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search+cleanUrl.hash);
+      $("nwm-linkedin-status").textContent=linkedinCallback.message;
+      refreshLinkedInStatus();
+    }else refreshLinkedInStatus();
     $("nwm-gmail-connect").addEventListener("click",async()=>{
       const button=$("nwm-gmail-connect");button.disabled=true;
       try{
