@@ -108,7 +108,10 @@ on:
       - "scripts/test-nextway-gmail-crm-import.mjs"
       - "scripts/test-nextway-gmail-oauth-readonly.mjs"
       - "nextway-messaging-gmail-readonly.js"
+      - "nextway-messaging-linkedin.js"
       - "nextway-messaging-ui.js"
+      - "supabase/functions/nextway-linkedin-oauth-*/**"
+      - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-gmail-ui.mjs"
       - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
       - "scripts/test-nextway-staging-config.py"
@@ -243,6 +246,9 @@ on:
       - "scripts/test-nextway-admin-ui.mjs"
       - "scripts/test-nextway-local-cors.mjs"
       - "nextway-messaging-ui.js"
+      - "nextway-messaging-linkedin.js"
+      - "supabase/functions/nextway-linkedin-oauth-*/**"
+      - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-ui.mjs"
       - ".github/workflows/nextway-static-validation.yml"
 
@@ -345,6 +351,8 @@ jobs:
         run: node scripts/test-nextway-messaging-profile-integration.mjs
       - name: Validate NEXTWAY Gmail OAuth UI and manual read contract
         run: node scripts/test-nextway-messaging-gmail-ui.mjs
+      - name: Validate NEXTWAY LinkedIn OAuth UI adapter
+        run: node scripts/test-nextway-linkedin-oauth-ui.mjs
       - name: Validate manual Gmail to CRM import and idempotency
         run: node scripts/test-nextway-gmail-crm-import.mjs
       - name: Validate NEXTWAY messaging history and follow-up tasks
@@ -433,6 +441,8 @@ jobs:
         run: node --check nextway-setter.js
       - name: Syntax-check NEXTWAY Gmail browser adapter
         run: node --check nextway-messaging-gmail-readonly.js
+      - name: Syntax-check NEXTWAY LinkedIn browser adapter
+        run: node --check nextway-messaging-linkedin.js
       - name: Syntax-check NEXTWAY messaging UI
         run: node --check nextway-messaging-ui.js
       - name: Setup Deno
@@ -453,6 +463,12 @@ jobs:
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
+      - name: Type-check LinkedIn OAuth start Edge Function
+        run: deno check supabase/functions/nextway-linkedin-oauth-start/index.ts
+      - name: Type-check LinkedIn OAuth callback Edge Function
+        run: deno check supabase/functions/nextway-linkedin-oauth-callback/index.ts
+      - name: Type-check LinkedIn OAuth status Edge Function
+        run: deno check supabase/functions/nextway-linkedin-oauth-status/index.ts
       - name: Type-check Gmail OAuth start Edge Function
         run: deno check supabase/functions/nextway-gmail-oauth-start/index.ts
       - name: Type-check Gmail OAuth callback Edge Function
