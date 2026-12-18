@@ -385,6 +385,7 @@
         }
       }catch(error){
         linkedinConnection={...linkedinApi.status(),unavailable:true,error:String(error.message||error)};
+        $("nwm-linkedin-publish").disabled=true;
         renderProviderStatus();target.textContent="Accedi a NEXTWAY per verificare LinkedIn: "+linkedinConnection.error;
       }
     }
