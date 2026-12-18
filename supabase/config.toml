@@ -78,3 +78,6 @@ verify_jwt = true
 
 [functions.nextway-linkedin-oauth-callback]
 verify_jwt = false
+
+[functions.nextway-linkedin-oauth-status]
+verify_jwt = true
