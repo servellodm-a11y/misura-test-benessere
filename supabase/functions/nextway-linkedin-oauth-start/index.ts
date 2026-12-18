@@ -9,7 +9,8 @@ async function sha256(value: string) { return hex(new Uint8Array(await crypto.su
 
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
-  const previewOriginAllowed = /^https:\/\/deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(origin);\n  if (origin && !allowed.includes(origin) && !previewOriginAllowed) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
+  const previewOriginAllowed = /^https:\/\/deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(origin);
+  if (origin && !allowed.includes(origin) && !previewOriginAllowed) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
