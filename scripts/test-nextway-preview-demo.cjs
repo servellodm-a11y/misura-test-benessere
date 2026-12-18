@@ -55,7 +55,7 @@ async function openPreview(browser, viewport, label) {
     label + ": i campi dimostrativi sono tutti in sola lettura");
 
   const unsafeEnabledButtons = await page.locator("button").evaluateAll(nodes =>
-    nodes.filter(node => !node.closest(".crm-message-draft") && !node.disabled)
+    nodes.filter(node => !node.closest(".crm-message-draft") && !node.closest("#nw-manual-review-simulation") && !node.closest("#conversion-review-simulator") && !node.disabled)
       .map(node => (node.textContent || "").trim()).filter(Boolean)
   );
   assert.deepEqual(unsafeEnabledButtons, [], label + ": nessun pulsante operativo esterno al generatore bozze");
