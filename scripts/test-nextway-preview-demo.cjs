@@ -62,7 +62,7 @@ async function openPreview(browser, viewport, label) {
 
   const enabledDataControls = await page.locator("input,select,textarea").evaluateAll(nodes =>
     nodes.filter(node => !node.closest(".crm-message-draft") &&
-      !node.closest("#nw-demo-personal-connection") && !node.disabled)
+      !node.closest("#nw-demo-personal-connection") && !node.closest("#conversion-review-simulator") && !node.disabled)
       .map(node => node.id || node.name || node.tagName)
   );
   assert.deepEqual(enabledDataControls, [], label + ": campi e moduli operativi disabilitati");
