@@ -19,15 +19,17 @@ for (const forbidden of [
 
 assert.ok(cloud.includes('nextway-partner-register.html'), "Admin-generated Partner links must target the standalone public page.");
 assert.ok(cloud.includes('list_partner_accounts') && cloud.includes('set_partner_access'), "Admin Partner controls must call dedicated server actions.");
+assert.ok(cloud.includes("nw-partner-admin-test-create") && cloud.includes("createTestPartner") && cloud.includes("hidden=!previewHost"), "Synthetic Partner creator must be preview-only.");
 assert.ok(cloud.includes('Blocca accesso') && cloud.includes('Disattiva account') && cloud.includes('Riattiva'), "Admin UI must expose suspend, deactivate and reactivate actions.");
 assert.ok(cloud.includes('isPlatformAdmin()'), "Admin UI must check platform-admin status.");
 
 for (const required of [
-  'action === "list_partner_accounts"', 'action === "set_partner_access"',
+  'action === "create_test_partner"', 'action === "list_partner_accounts"', 'action === "set_partner_access"',
   'profile?.role !== "platform_admin"', 'profile.active !== true',
   'target.role !== "partner"', 'updateUserById(partnerId, { ban_duration: "876000h" })',
   'updateUserById(partnerId, { ban_duration: "none" })',
   '["suspend", "deactivate", "reactivate"]',
+  'https://kwpnigyjwjmiijaaatzr.supabase.co', 'admin.auth.admin.createUser(', 'email_confirm: true', 'nextway-test-partner-',
   'membership_status: active ? "active" : "suspended"',
   'profileUpdateError'
 ]) assert.ok(edge.includes(required), `Partner admin Edge Function missing security/control marker: ${required}`);
