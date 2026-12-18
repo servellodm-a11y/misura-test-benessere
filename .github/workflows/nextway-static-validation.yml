@@ -111,6 +111,7 @@ on:
       - "nextway-messaging-linkedin.js"
       - "nextway-messaging-ui.js"
       - "supabase/functions/nextway-linkedin-oauth-*/**"
+      - "supabase/functions/nextway-linkedin-publish/**"
       - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-gmail-ui.mjs"
       - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
@@ -248,6 +249,7 @@ on:
       - "nextway-messaging-ui.js"
       - "nextway-messaging-linkedin.js"
       - "supabase/functions/nextway-linkedin-oauth-*/**"
+      - "supabase/functions/nextway-linkedin-publish/**"
       - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-ui.mjs"
       - ".github/workflows/nextway-static-validation.yml"
@@ -469,6 +471,8 @@ jobs:
         run: deno check supabase/functions/nextway-linkedin-oauth-callback/index.ts
       - name: Type-check LinkedIn OAuth status Edge Function
         run: deno check supabase/functions/nextway-linkedin-oauth-status/index.ts
+      - name: Type-check LinkedIn publish Edge Function
+        run: deno check supabase/functions/nextway-linkedin-publish/index.ts
       - name: Type-check Gmail OAuth start Edge Function
         run: deno check supabase/functions/nextway-gmail-oauth-start/index.ts
       - name: Type-check Gmail OAuth callback Edge Function
