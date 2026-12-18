@@ -363,6 +363,8 @@ jobs:
         run: node scripts/test-nextway-setter-upstream-errors.mjs
       - name: Validate NEXTWAY platform admin UI contract
         run: node scripts/test-nextway-admin-ui.mjs
+      - name: Validate NEXTWAY public Partner registration isolation and admin-only controls
+        run: node scripts/test-nextway-partner-public-and-admin.mjs
       - name: Validate NEXTWAY Italian and English localization
         run: node scripts/test-nextway-localization.mjs
       - name: Validate NEXTWAY local static checks with Python 3
@@ -449,6 +451,8 @@ jobs:
         run: deno check supabase/functions/nextway-knowledge-source-import/index.ts
       - name: Type-check conversion provisioning Edge Function
         run: deno check supabase/functions/nextway-conversion-provisioning/index.ts
+      - name: Type-check Partner registration and administration Edge Function
+        run: deno check supabase/functions/nextway-partner-registration/index.ts
       - name: Type-check workspace admin Edge Function
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
