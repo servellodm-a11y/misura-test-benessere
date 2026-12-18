@@ -108,7 +108,8 @@
   function init() {
     if(!root.document||document.getElementById("nw-messaging-workflow"))return;
     const cloud=root.NEXTWAY_CLOUD,planner=root.NEXTWAYMessaging,crm=root.NEXTWAYMessagingCRM,persistenceApi=root.NEXTWAYMessagingPersistence,adaptersApi=root.NEXTWAYMessagingAdapters;
-    const gmailApi=root.NEXTWAYMessagingGmailReadOnly,linkedinApi=root.NEXTWAYMessagingLinkedIn;
+    const gmailApi=root.NEXTWAYMessagingGmailReadOnly;
+    const linkedinApi=root.NEXTWAYMessagingLinkedIn;
     const anchor=document.querySelector(".layout")||document.querySelector("main")||document.body;
     if(!cloud||!planner||!crm||!persistenceApi||!adaptersApi||!gmailApi||!linkedinApi||!anchor)return;
     const registry=adaptersApi.createRegistry();
