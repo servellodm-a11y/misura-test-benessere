@@ -1,4 +1,6 @@
-const assert = require("node:assert/strict");
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 const linkedin = require("../nextway-messaging-linkedin.js");
 assert.equal(linkedin.status().connected, false);
 assert.equal(linkedin.status({connected:true,granted_scopes:["openid","profile","email","w_member_social"]}).can_publish, false);
