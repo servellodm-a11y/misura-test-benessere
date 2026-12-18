@@ -5,7 +5,7 @@ assert.equal(linkedin.status({connected:true,granted_scopes:["openid","profile",
 assert.deepEqual(linkedin.status({connected:true,granted_scopes:["openid","profile","email"]}).granted_scopes, ["openid","profile","email"]);
 assert.equal(linkedin.callbackMessage("?linkedin_oauth=connected").result, "connected");
 assert.equal(linkedin.callbackMessage("?linkedin_oauth=authorization_state_invalid").result, "authorization_state_invalid");
-assert.equal(linkedin.callbackMessage("").result, undefined);
+assert.equal(linkedin.callbackMessage(""), null);
 (async()=>{
  const client={functions:{invoke:async name=>({data:name==="nextway-linkedin-oauth-start"?{authorization_url:"https://www.linkedin.com/oauth/v2/authorization?response_type=code&scope=openid+profile+email",scopes:["openid","profile","email"]}:{connected:true,granted_scopes:["openid","profile","email"]},error:null})}};
  const url=await linkedin.startOAuth(client);
