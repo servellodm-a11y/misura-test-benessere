@@ -4,14 +4,14 @@
   if (root) root.NEXTWAYMessagingLinkedIn = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
-  const SCOPES = Object.freeze(["openid", "profile", "email"]);
+  const SCOPES = Object.freeze(["openid", "profile", "email", "w_member_social"]);
   function status(connection) {
     const value = connection && typeof connection === "object" ? connection : {};
     return Object.freeze({
       provider: "linkedin", connected: value.connected === true,
       token_expires_at: typeof value.token_expires_at === "string" ? value.token_expires_at : "",
       granted_scopes: Array.isArray(value.granted_scopes) ? value.granted_scopes.filter(scope => SCOPES.includes(scope)) : [],
-      can_access_identity: value.connected === true, can_read_posts: false, can_send_messages: false, can_publish: false
+      can_access_identity: value.connected === true, can_read_posts: false, can_send_messages: false, can_publish: value.connected === true && Array.isArray(value.granted_scopes) && value.granted_scopes.includes("w_member_social")
     });
   }
   async function invoke(client, functionName) {
@@ -35,7 +35,7 @@
     try { parsed = new URL(url); } catch { throw new Error("LinkedIn non ha restituito un collegamento OAuth valido."); }
     if (parsed.protocol !== "https:" || parsed.hostname !== "www.linkedin.com" || parsed.pathname !== "/oauth/v2/authorization") throw new Error("Collegamento OAuth LinkedIn non sicuro: operazione interrotta.");
     const scopes = (parsed.searchParams.get("scope") || "").split(/\s+/).filter(Boolean);
-    if (SCOPES.some(scope => !scopes.includes(scope)) || scopes.some(scope => !SCOPES.includes(scope))) throw new Error("Le autorizzazioni richieste non corrispondono a OpenID Connect.");
+    if (["openid", "profile", "email"].some(scope => !scopes.includes(scope)) || scopes.some(scope => !SCOPES.includes(scope))) throw new Error("Le autorizzazioni richieste non corrispondono ai prodotti LinkedIn attivi.");
     return parsed.href;
   }
   function callbackMessage(search) {
