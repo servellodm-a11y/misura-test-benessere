@@ -796,6 +796,7 @@
     "Nota amministrativa / motivo del rifiuto": "Administrative note / reason for rejection",
     "Esegui simulazione": "Run simulation",
     "Nessuna simulazione eseguita.": "No simulation has been run.",
+    "Per il rifiuto, inserisci una motivazione dimostrativa.": "For rejection, enter a demonstration reason.",
     "Invita e attiva partner": "Invite and activate Partner",
     "Registra cliente": "Register customer",
     "Attivazione in corso…": "Activation in progress…",
