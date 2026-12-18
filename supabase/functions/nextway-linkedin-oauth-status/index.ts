@@ -35,5 +35,6 @@ Deno.serve(async req => {
     return json({ error: "Stato del collegamento LinkedIn non disponibile." }, 503, origin);
   }
   if (!connection) return json({ connected: false, granted_scopes: [], can_read_posts: false, can_send_messages: false, can_publish: false }, 200, origin);
-  const grantedScopes = Array.isArray(connection.granted_scopes) ? connection.granted_scopes : [];\n  return json({ connected: true, token_expires_at: connection.token_expires_at, granted_scopes: grantedScopes, can_read_posts: false, can_send_messages: false, can_publish: grantedScopes.includes("w_member_social") }, 200, origin);
+  const grantedScopes = Array.isArray(connection.granted_scopes) ? connection.granted_scopes : [];
+  return json({ connected: true, token_expires_at: connection.token_expires_at, granted_scopes: grantedScopes, can_read_posts: false, can_send_messages: false, can_publish: grantedScopes.includes("w_member_social") }, 200, origin);
 });
