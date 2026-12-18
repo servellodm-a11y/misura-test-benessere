@@ -3,6 +3,15 @@
 
   const translations = {
     "NEXTWAY": "NEXTWAY",
+    "Simulatore revisione conversioni · SOLO TEST": "Conversion review simulator · TEST ONLY",
+    "Simula la revisione amministrativa di una richiesta Cliente o Partner. Non legge né modifica richieste reali, non scrive nel database, non crea account e non invia inviti.": "Simulates the admin review of a Customer or Partner request. It does not read or modify real requests, write to the database, create accounts, or send invitations.",
+    "Tipo richiesta": "Request type",
+    "Collaboratore / Partner": "Collaborator / Partner",
+    "Decisione amministrativa": "Administrative decision",
+    "Nota amministrativa / motivo del rifiuto": "Administrative note / reason for rejection",
+    "Esegui simulazione": "Run simulation",
+    "Nessuna simulazione eseguita.": "No simulation has been run.",
+
     "Confermi che l’iscrizione presso ": "Confirm that enrollment with ",
     "Confermi la creazione dell’account Partner NEXTWAY e l’invio di un invito email a ": "Confirm creating the NEXTWAY Partner account and sending an invitation email to ",
     "Hai verificato personalmente che questo codice appartiene a un Partner Zinzino realmente iscritto e collegato alla tua rete?": "Have you personally verified that this code belongs to a Zinzino Partner who is actually enrolled and connected to your network?",
