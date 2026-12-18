@@ -34,7 +34,7 @@ for (const required of [
   'profileUpdateError'
 ]) assert.ok(edge.includes(required), `Partner admin Edge Function missing security/control marker: ${required}`);
 
-assert.equal(edge.split('Bearer\\s+').length - 1, 3, "All authenticated actions must parse Bearer tokens consistently.");
+assert.equal(edge.split('Bearer\\s+').length - 1, 4, "All authenticated actions must parse Bearer tokens consistently.");
 assert.ok(!edge.includes('Bearer\\\\s+'), "No action may double-escape the Bearer whitespace matcher.");
 assert.ok(config.includes('environment'), "Public runtime configuration must declare its environment.");
 console.log("NEXTWAY public Partner registration isolation and admin-only account controls: PASS");
