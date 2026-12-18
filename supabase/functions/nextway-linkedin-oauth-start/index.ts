@@ -52,10 +52,10 @@ Deno.serve(async req => {
 
   const params = new URLSearchParams({
     response_type: "code", client_id: clientId, redirect_uri: redirectUri,
-    scope: "openid profile email", state
+    scope: "openid profile email w_member_social", state
   });
   return json({
     authorization_url: "https://www.linkedin.com/oauth/v2/authorization?" + params.toString(),
-    expires_in_seconds: 600, scopes: ["openid", "profile", "email"]
+    expires_in_seconds: 600, scopes: ["openid", "profile", "email", "w_member_social"]
   }, 200, origin);
 });
