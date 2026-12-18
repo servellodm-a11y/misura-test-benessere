@@ -260,6 +260,74 @@ Deno.serve(async (req) => {
       }
     }
 
+    if (action === "create_test_partner") {
+      const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+      if (!token) return reply({ error: "Autenticazione richiesta." }, 401, origin);
+      const caller = createClient(url, publishable, {
+        auth: { persistSession: false, autoRefreshToken: false },
+        global: { headers: { Authorization: `Bearer ${token}` } },
+      });
+      const { data: auth, error: authError } = await caller.auth.getUser(token);
+      if (authError || !auth.user) return reply({ error: "Sessione non valida." }, 401, origin);
+      const { data: profile, error: profileError } = await admin.from("profiles")
+        .select("role,active").eq("id", auth.user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile?.role !== "platform_admin" || profile.active !== true) {
+        return reply({ error: "Operazione riservata a un amministratore attivo." }, 403, origin);
+      }
+      // This fixture creator is permanently restricted to the dedicated NEXTWAY TEST project.
+      if (url !== "https://kwpnigyjwjmiijaaatzr.supabase.co" ||
+          !origin.endsWith(".misura-test-benessere.pages.dev")) {
+        return reply({ error: "Creazione Partner sintetici consentita soltanto nell’ambiente TEST." }, 403, origin);
+      }
+      const { data: ownerMembership, error: membershipLookupError } = await admin
+        .from("nextway_workspace_memberships").select("workspace_id")
+        .eq("user_id", auth.user.id).eq("workspace_role", "workspace_owner")
+        .eq("membership_status", "active").limit(1).maybeSingle();
+      if (membershipLookupError) throw membershipLookupError;
+      if (!ownerMembership?.workspace_id) {
+        return reply({ error: "Nessun workspace TEST attivo assegnato all’amministratore." }, 409, origin);
+      }
+      const { data: workspace, error: workspaceError } = await admin.from("nextway_workspaces")
+        .select("id,status").eq("id", ownerMembership.workspace_id).maybeSingle();
+      if (workspaceError) throw workspaceError;
+      if (!workspace || workspace.status !== "active") return reply({ error: "Workspace TEST non attivo." }, 409, origin);
+
+      const email = `nextway-test-partner-${crypto.randomUUID()}@example.invalid`;
+      const fullName = "Partner sintetico NEXTWAY TEST";
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email, password: secret(), email_confirm: true,
+        user_metadata: { full_name: fullName, nextway_test_fixture: true },
+      });
+      if (createError || !created.user) throw createError ?? new Error("Identità TEST non creata.");
+      const partnerId = created.user.id;
+      try {
+        const now = new Date().toISOString();
+        const { error: profileUpdateError } = await admin.from("profiles")
+          .update({ email, full_name: fullName, role: "partner", active: true, updated_at: now })
+          .eq("id", partnerId);
+        if (profileUpdateError) throw profileUpdateError;
+        const { error: detailsError } = await admin.from("partner_details").insert({
+          profile_id: partnerId, first_name: "Partner", last_name: "sintetico TEST",
+          sponsor_profile_id: auth.user.id, status: "active",
+        });
+        if (detailsError) throw detailsError;
+        const { error: insertMembershipError } = await admin.from("nextway_workspace_memberships").insert({
+          workspace_id: ownerMembership.workspace_id, user_id: partnerId,
+          workspace_role: "workspace_member", membership_status: "active",
+          invited_by: auth.user.id, activated_at: now,
+        });
+        if (insertMembershipError) throw insertMembershipError;
+      } catch (error) {
+        await admin.from("nextway_workspace_memberships").delete().eq("user_id", partnerId);
+        await admin.from("partner_details").delete().eq("profile_id", partnerId);
+        await admin.auth.admin.deleteUser(partnerId);
+        throw error;
+      }
+      return reply({ success: true, partner_id: partnerId, email,
+        message: "Partner sintetico TEST creato senza invio di email. Puoi usarlo per verificare sospensione, disattivazione e riattivazione." }, 201, origin);
+    }
+
     if (action === "list_partner_accounts" || action === "set_partner_access") {
       const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
       if (!token) return reply({ error: "Autenticazione richiesta." }, 401, origin);
