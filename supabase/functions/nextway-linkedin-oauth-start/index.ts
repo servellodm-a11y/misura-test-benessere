@@ -10,7 +10,8 @@ async function sha256(value: string) { return hex(new Uint8Array(await crypto.su
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
   const previewOriginAllowed = /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
-  if (origin && !allowed.includes(origin) && !previewOriginAllowed) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
+  const productionOriginAllowed = origin === "https://misura-test-benessere.netlify.app";
+  if (origin && !allowed.includes(origin) && !previewOriginAllowed && !productionOriginAllowed) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
@@ -18,7 +19,17 @@ Deno.serve(async req => {
   const token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const secretMapRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
+  let defaultSecretKey = "";
+  try {
+    if (secretMapRaw) {
+      const parsed = JSON.parse(secretMapRaw);
+      if (parsed && typeof parsed.default === "string") defaultSecretKey = parsed.default.trim();
+    }
+  } catch {
+    console.error("[linkedin-oauth] SUPABASE_SECRET_KEYS is present but is not valid JSON");
+  }
+  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? defaultSecretKey).trim();
   const clientId = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID") ?? "").trim();
   const redirectUri = (Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI") ?? "").trim();
   if (!token || !url || !key || !service) return json({ error: "Configurazione NEXTWAY incompleta." }, 503, origin);
