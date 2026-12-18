@@ -10,7 +10,12 @@ assert.equal(linkedin.callbackMessage("?linkedin_oauth=connected").result, "conn
 assert.equal(linkedin.callbackMessage("?linkedin_oauth=authorization_state_invalid").result, "authorization_state_invalid");
 assert.equal(linkedin.callbackMessage(""), null);
 (async()=>{
- const client={functions:{invoke:async name=>({data:name==="nextway-linkedin-oauth-start"?{authorization_url:"https://www.linkedin.com/oauth/v2/authorization?response_type=code&scope=openid+profile+email+w_member_social",scopes:["openid","profile","email","w_member_social"]}:{connected:true,granted_scopes:["openid","profile","email"]},error:null})}};
+ const client={functions:{invoke:async(name,options={})=>{
+  if(name==="nextway-linkedin-oauth-start")return {data:{authorization_url:"https://www.linkedin.com/oauth/v2/authorization?response_type=code&scope=openid+profile+email+w_member_social",scopes:["openid","profile","email","w_member_social"]},error:null};
+  if(name==="nextway-linkedin-oauth-status")return {data:{connected:true,granted_scopes:["openid","profile","email","w_member_social"],can_publish:true},error:null};
+  if(name==="nextway-linkedin-publish"){assert.equal(options.body.text,"Test post NEXTWAY");assert.equal(options.body.confirm,true);return {data:{published:true,id:"urn:li:share:test"},error:null};}
+  throw new Error("Unexpected function: "+name);
+ }}};
  const url=await linkedin.startOAuth(client);
  assert.equal(new URL(url).hostname,"www.linkedin.com");
  assert.deepEqual(new URL(url).searchParams.get("scope").split(" "),["openid","profile","email","w_member_social"]);
