@@ -148,7 +148,7 @@ Deno.serve(async req => {
     const scopeList = typeof tokens.scope === "string" ? tokens.scope.trim().split(/[,\s]+/).filter(Boolean) : [];
     const tokenPayloadValid = typeof tokens.access_token === "string" && typeof tokens.id_token === "string" &&
       typeof tokens.expires_in === "number" && tokens.expires_in > 0 &&
-      !scopeList.some((scope: string) => !["openid", "profile", "email"].includes(scope));
+      !scopeList.some((scope: string) => !["openid", "profile", "email", "w_member_social"].includes(scope));
     if (!tokenResponse.ok || !tokenPayloadValid) {
       const providerError = typeof tokens.error === "string" ? tokens.error.slice(0, 80) : "invalid_token_response";
       console.error("[linkedin-oauth] LinkedIn token response diagnostics:",
@@ -159,7 +159,7 @@ Deno.serve(async req => {
         "expires_in_type=" + typeof tokens.expires_in,
         "scope_type=" + typeof tokens.scope,
         "scope_count=" + scopeList.length,
-        "unexpected_scope_count=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).length,
+        "unexpected_scope_count=" + scopeList.filter((scope: string) => !["openid", "profile", "email", "w_member_social"].includes(scope)).length,
         "unexpected_scope_labels=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).map((scope: string) => scope.replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 40)).slice(0, 5).join(","));
       return resultPage("linkedin_token_exchange_failed");
     }
