@@ -18,9 +18,9 @@ Deno.serve(async req => {
   const token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL");
   const key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
-  const clientId = Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID");
-  const redirectUri = Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI");
+  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const clientId = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID") ?? "").trim();
+  const redirectUri = (Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI") ?? "").trim();
   if (!token || !url || !key || !service) return json({ error: "Configurazione NEXTWAY incompleta." }, 503, origin);
   if (!clientId || !redirectUri) return json({ error: "Configurazione LinkedIn non completata sul server." }, 503, origin);
 
@@ -32,18 +32,16 @@ Deno.serve(async req => {
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const stateBytes = crypto.getRandomValues(new Uint8Array(32));
-  const nonceBytes = crypto.getRandomValues(new Uint8Array(32));
   const state = b64url(stateBytes);
-  const nonce = b64url(nonceBytes);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
   const { error: insertError } = await admin.from("nextway_linkedin_oauth_states").insert({
-    state_hash: await sha256(state), nonce_hash: await sha256(nonce), owner_profile_id: auth.user.id, expires_at: expiresAt
+    state_hash: await sha256(state), owner_profile_id: auth.user.id, expires_at: expiresAt
   });
   if (insertError) return json({ error: "Impossibile inizializzare l'autorizzazione LinkedIn." }, 503, origin);
 
   const params = new URLSearchParams({
     response_type: "code", client_id: clientId, redirect_uri: redirectUri,
-    scope: "openid profile email", state, nonce
+    scope: "openid profile email", state
   });
   return json({
     authorization_url: "https://www.linkedin.com/oauth/v2/authorization?" + params.toString(),
