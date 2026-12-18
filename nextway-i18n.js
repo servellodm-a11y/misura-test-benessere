@@ -795,7 +795,7 @@
     "Decisione amministrativa": "Administrative decision",
     "Nota amministrativa / motivo del rifiuto": "Administrative note / reason for rejection",
     "Esegui simulazione": "Run simulation",
-    "Nessuna simulazione eseguita.": "No simulation has been run."
+    "Nessuna simulazione eseguita.": "No simulation has been run.",
     "Invita e attiva partner": "Invite and activate Partner",
     "Registra cliente": "Register customer",
     "Attivazione in corso…": "Activation in progress…",
