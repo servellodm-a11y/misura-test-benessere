@@ -29,7 +29,12 @@ function resultPage(result: string) {
     linkedin_identity_invalid: "Non è stato possibile convalidare l'identità OpenID Connect.",
     connection_storage_failed: "Non è stato possibile salvare il collegamento."
   };
-  return new Response("<!doctype html><html lang=\"it\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NEXTWAY AI · LinkedIn</title><body style=\"font:16px system-ui;max-width:640px;margin:12vh auto;padding:24px;color:#172033\"><h1>NEXTWAY AI · LinkedIn</h1><p>" + (labels[result] ?? "Operazione non completata.") + "</p><p>Puoi chiudere questa finestra.</p></body></html>", { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+  const html = "<!doctype html><html lang=\"it\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>NEXTWAY AI · LinkedIn</title></head><body style=\"font:16px system-ui;max-width:640px;margin:12vh auto;padding:24px;color:#172033\"><h1>NEXTWAY AI · LinkedIn</h1><p>" + (labels[result] ?? "Operazione non completata.") + "</p><p>Puoi chiudere questa finestra.</p></body></html>";
+  const responseHeaders = new Headers();
+  responseHeaders.set("content-type", "text/html; charset=UTF-8");
+  responseHeaders.set("cache-control", "no-store");
+  responseHeaders.set("x-content-type-options", "nosniff");
+  return new Response(html, { status: 200, headers: responseHeaders });
 }
 
 function decodeJwtPart(value: string) { return JSON.parse(new TextDecoder().decode(fromB64Url(value))); }
