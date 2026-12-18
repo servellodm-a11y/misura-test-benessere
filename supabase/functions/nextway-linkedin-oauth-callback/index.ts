@@ -33,7 +33,7 @@ function resultPage(result: string) {
 }
 
 function decodeJwtPart(value: string) { return JSON.parse(new TextDecoder().decode(fromB64Url(value))); }
-async function validateIdToken(idToken: string, clientId: string, expectedNonceHash: string) {
+async function validateIdToken(idToken: string, clientId: string) {
   const parts = idToken.split(".");
   if (parts.length !== 3) throw new Error("jwt_format");
   const header = decodeJwtPart(parts[0]);
@@ -42,12 +42,12 @@ async function validateIdToken(idToken: string, clientId: string, expectedNonceH
   const discoveryResponse = await fetch("https://www.linkedin.com/oauth/.well-known/openid-configuration");
   if (!discoveryResponse.ok) throw new Error("oidc_discovery");
   const discovery = await discoveryResponse.json();
-  if (discovery.issuer !== "https://www.linkedin.com" || typeof discovery.jwks_uri !== "string" ||
-      !new URL(discovery.jwks_uri).hostname.endsWith("linkedin.com")) throw new Error("oidc_issuer");
+  if (discovery.issuer !== "https://www.linkedin.com/oauth" || typeof discovery.jwks_uri !== "string" ||
+      new URL(discovery.jwks_uri).hostname !== "www.linkedin.com") throw new Error("oidc_issuer");
   const jwksResponse = await fetch(discovery.jwks_uri);
   if (!jwksResponse.ok) throw new Error("oidc_jwks");
   const jwks = await jwksResponse.json();
-  const jwk = (jwks.keys ?? []).find((key: Record<string, unknown>) => key.kid === header.kid && key.kty === "RSA" && key.use === "sig");
+  const jwk = (jwks.keys ?? []).find((key: Record<string, unknown>) => key.kid === header.kid && key.kty === "RSA" && (key.use === undefined || key.use === "sig") && (key.alg === undefined || key.alg === "RS256"));
   if (!jwk) throw new Error("oidc_key");
   const publicKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const signed = encoder.encode(parts[0] + "." + parts[1]);
@@ -56,10 +56,17 @@ async function validateIdToken(idToken: string, clientId: string, expectedNonceH
   if (!validSignature) throw new Error("oidc_signature");
   const now = Math.floor(Date.now() / 1000);
   const audienceOk = claims.aud === clientId || (Array.isArray(claims.aud) && claims.aud.includes(clientId));
-  if (claims.iss !== "https://www.linkedin.com" || !audienceOk || typeof claims.sub !== "string" ||
-      !Number.isInteger(claims.exp) || claims.exp <= now || !Number.isInteger(claims.iat) ||
-      claims.iat > now + 60 || now - claims.iat > 15 * 60 || typeof claims.nonce !== "string" ||
-      await sha256(claims.nonce) !== expectedNonceHash) throw new Error("oidc_claims");
+  const failedChecks: string[] = [];
+  if (claims.iss !== "https://www.linkedin.com/oauth") failedChecks.push("issuer");
+  if (!audienceOk) failedChecks.push("audience");
+  if (typeof claims.sub !== "string" || !claims.sub) failedChecks.push("subject");
+  if (!Number.isInteger(claims.exp) || claims.exp <= now) failedChecks.push("expiration");
+  if (!Number.isInteger(claims.iat)) failedChecks.push("issued_at_type");
+  else if (claims.iat > now + 60 || now - claims.iat > 15 * 60) failedChecks.push("issued_at_window");
+  if (failedChecks.length) {
+    console.error("[linkedin-oauth] OIDC claim checks failed:", "failed_checks=" + failedChecks.join(","));
+    throw new Error("oidc_claims");
+  }
   return claims;
 }
 
@@ -77,51 +84,100 @@ Deno.serve(async req => {
   const code = params.get("code") ?? "";
   if (!state || params.has("error") || !code) return resultPage("authorization_failed");
 
-  const url = Deno.env.get("SUPABASE_URL");
-  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
-  const clientId = Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID");
-  const clientSecret = Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_SECRET");
-  const redirectUri = Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI");
-  const encryptionSecret = Deno.env.get("NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY");
-  if (!url || !service || !clientId || !clientSecret || !redirectUri || !encryptionSecret) return resultPage("server_configuration_missing");
+  const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
+  const secretMapRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
+  let defaultSecretKey = "";
+  try {
+    if (secretMapRaw) {
+      const parsed = JSON.parse(secretMapRaw);
+      if (parsed && typeof parsed.default === "string") defaultSecretKey = parsed.default.trim();
+    }
+  } catch {
+    console.error("[linkedin-oauth] SUPABASE_SECRET_KEYS is present but is not valid JSON");
+  }
+  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? defaultSecretKey).trim();
+  const clientId = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID") ?? "").trim();
+  const clientSecret = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_SECRET") ?? "").trim();
+  const redirectUri = (Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI") ?? "").trim();
+  const encryptionSecret = (Deno.env.get("NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY") ?? "").trim();
+  const missing: string[] = [];
+  if (!url) missing.push("SUPABASE_URL");
+  if (!service) missing.push("Supabase server secret (NEXTWAY_SERVICE_ROLE_KEY / SUPABASE_SERVICE_ROLE_KEY / SUPABASE_SECRET_KEYS.default)");
+  if (!clientId) missing.push("NEXTWAY_LINKEDIN_CLIENT_ID");
+  if (!clientSecret) missing.push("NEXTWAY_LINKEDIN_CLIENT_SECRET");
+  if (!redirectUri) missing.push("NEXTWAY_LINKEDIN_REDIRECT_URI");
+  if (!encryptionSecret) missing.push("NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY");
+  if (missing.length) {
+    console.error("[linkedin-oauth] Missing configuration:", missing.join(", "));
+    return resultPage("server_configuration_missing");
+  }
 
   let keyBytes: Uint8Array;
-  try { keyBytes = fromB64(encryptionSecret); } catch { return resultPage("server_configuration_missing"); }
-  if (keyBytes.length !== 32) return resultPage("server_configuration_missing");
+  try { keyBytes = fromB64(encryptionSecret); } catch {
+    console.error("[linkedin-oauth] NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY is not valid Base64");
+    return resultPage("server_configuration_missing");
+  }
+  if (keyBytes.length !== 32) {
+    console.error("[linkedin-oauth] NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY must decode to exactly 32 bytes; received", keyBytes.length);
+    return resultPage("server_configuration_missing");
+  }
 
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const nowIso = new Date().toISOString();
   const { data: stateRow, error: stateError } = await admin.from("nextway_linkedin_oauth_states")
     .update({ consumed_at: nowIso }).eq("state_hash", await sha256(state)).is("consumed_at", null)
-    .gt("expires_at", nowIso).select("owner_profile_id, nonce_hash").maybeSingle();
-  if (stateError || !stateRow?.owner_profile_id || !stateRow?.nonce_hash) return resultPage("authorization_state_invalid");
+    .gt("expires_at", nowIso).select("owner_profile_id").maybeSingle();
+  if (stateError || !stateRow?.owner_profile_id) return resultPage("authorization_state_invalid");
 
   const { data: profile, error: profileError } = await admin.from("profiles").select("active")
     .eq("id", stateRow.owner_profile_id).maybeSingle();
   if (profileError || profile?.active !== true) return resultPage("nextway_account_inactive");
 
+  let identityStage = "id_token_validation";
   try {
     const tokenResponse = await fetch("https://www.linkedin.com/oauth/v2/accessToken", {
       method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ grant_type: "authorization_code", code, client_id: clientId, client_secret: clientSecret, redirect_uri: redirectUri })
     });
-    const tokens = await tokenResponse.json();
-    if (!tokenResponse.ok || typeof tokens.access_token !== "string" || typeof tokens.id_token !== "string" ||
-        typeof tokens.expires_in !== "number" || tokens.expires_in <= 0 ||
-        (typeof tokens.scope === "string" && tokens.scope.split(" ").some((scope: string) => !["openid", "profile", "email"].includes(scope)))) {
+    const tokens = await tokenResponse.json().catch(() => ({}));
+    const scopeList = typeof tokens.scope === "string" ? tokens.scope.trim().split(/[,\s]+/).filter(Boolean) : [];
+    const tokenPayloadValid = typeof tokens.access_token === "string" && typeof tokens.id_token === "string" &&
+      typeof tokens.expires_in === "number" && tokens.expires_in > 0 &&
+      !scopeList.some((scope: string) => !["openid", "profile", "email"].includes(scope));
+    if (!tokenResponse.ok || !tokenPayloadValid) {
+      const providerError = typeof tokens.error === "string" ? tokens.error.slice(0, 80) : "invalid_token_response";
+      console.error("[linkedin-oauth] LinkedIn token response diagnostics:",
+        "http_status=" + tokenResponse.status,
+        "provider_error=" + providerError,
+        "access_token_type=" + typeof tokens.access_token,
+        "id_token_type=" + typeof tokens.id_token,
+        "expires_in_type=" + typeof tokens.expires_in,
+        "scope_type=" + typeof tokens.scope,
+        "scope_count=" + scopeList.length,
+        "unexpected_scope_count=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).length,
+        "unexpected_scope_labels=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).map((scope: string) => scope.replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 40)).slice(0, 5).join(","));
       return resultPage("linkedin_token_exchange_failed");
     }
 
-    const claims = await validateIdToken(tokens.id_token, clientId, stateRow.nonce_hash);
+    const claims = await validateIdToken(tokens.id_token, clientId);
+    identityStage = "userinfo_request";
     const userinfoResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
       headers: { Authorization: "Bearer " + tokens.access_token }
     });
     const userinfo = userinfoResponse.ok ? await userinfoResponse.json() : null;
-    if (!userinfo || userinfo.sub !== claims.sub) return resultPage("linkedin_identity_invalid");
+    if (!userinfo || userinfo.sub !== claims.sub) {
+      console.error("[linkedin-oauth] Identity mismatch:",
+        "userinfo_http_status=" + userinfoResponse.status,
+        "userinfo_present=" + Boolean(userinfo),
+        "userinfo_sub_present=" + Boolean(userinfo && typeof userinfo.sub === "string"),
+        "subject_match=" + Boolean(userinfo && userinfo.sub === claims.sub));
+      return resultPage("linkedin_identity_invalid");
+    }
 
+    identityStage = "token_encryption";
     const encrypted = await encryptToken(tokens.access_token, keyBytes);
     const grantedScopes = typeof tokens.scope === "string" && tokens.scope.trim()
-      ? tokens.scope.split(" ").filter((scope: string) => ["openid", "profile", "email"].includes(scope))
+      ? tokens.scope.trim().split(/[,\s]+/).filter((scope: string) => ["openid", "profile", "email"].includes(scope))
       : ["openid", "profile", "email"];
     const { error: saveError } = await admin.from("nextway_linkedin_connections").upsert({
       owner_profile_id: stateRow.owner_profile_id,
@@ -138,7 +194,9 @@ Deno.serve(async req => {
     }, { onConflict: "owner_profile_id" });
     if (saveError) return resultPage("connection_storage_failed");
     return resultPage("connected");
-  } catch {
+  } catch (error) {
+    const errorCode = error instanceof Error ? error.message.replace(/[^A-Za-z0-9_:-]/g, "_").slice(0, 60) : "unknown";
+    console.error("[linkedin-oauth] Identity pipeline failed:", "stage=" + identityStage, "error_code=" + errorCode);
     return resultPage("linkedin_identity_invalid");
   }
 });
