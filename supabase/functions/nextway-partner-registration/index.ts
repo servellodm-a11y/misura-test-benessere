@@ -261,7 +261,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "create_test_partner") {
-      const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "");
+      const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
       if (!token) return reply({ error: "Autenticazione richiesta." }, 401, origin);
       const caller = createClient(url, publishable, {
         auth: { persistSession: false, autoRefreshToken: false },
