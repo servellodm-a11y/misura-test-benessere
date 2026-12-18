@@ -16,6 +16,7 @@
     "Confermi la creazione dell’account Partner NEXTWAY e l’invio di un invito email a ": "Confirm creating the NEXTWAY Partner account and sending an invitation email to ",
     "Hai verificato personalmente che questo codice appartiene a un Partner Zinzino realmente iscritto e collegato alla tua rete?": "Have you personally verified that this code belongs to a Zinzino Partner who is actually enrolled and connected to your network?",
     "Motivo del rifiuto:": "Reason for rejection:",
+    "Per il rifiuto, inserisci una motivazione dimostrativa.": "To reject, enter a demonstration reason.",
 
     "Registrazione Partner NEXTWAY": "NEXTWAY Partner registration",
     "Registrazione Partner": "Partner registration",
