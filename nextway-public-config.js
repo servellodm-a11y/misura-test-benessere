@@ -10,10 +10,10 @@
   supabasePublishableKey:"sb_publishable_rMZ05DVr4Dh_FlxFv2DcwQ_JfJyHvUE"
  };
  const preview={
-  // Deploy previews are visual-only: no test or production backend is configured.
-  environment:'blocked',
-  supabaseUrl:'',
-  supabasePublishableKey:''
+  // Deploy previews connect only to the isolated NEXTWAY TEST project.
+  environment:'preview',
+  supabaseUrl:"https://kwpnigyjwjmiijaaatzr.supabase.co",
+  supabasePublishableKey:"sb_publishable_H7I_r4f9fk2MtCg2U6C28w_vb0Ly2qM"
  };
  window.NEXTWAY_PUBLIC_CONFIG=Object.freeze(isCloudflarePreview||isNetlifyDeployPreview?preview:production);
 })();
