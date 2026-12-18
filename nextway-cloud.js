@@ -6,7 +6,8 @@ const CFG='nextway_supabase_config_v1',KEY='nextway_ai_records_v1';
 // Resume is limited to the exact user-authorized record snapshot; changed records are excluded.
 let syncResumeRunning=false;
  function syncResumeKey(userId){return 'nextway_sync_resume_v1:'+userId;}
-function isTechnicalTestLead(record){const x=record&&typeof record==='object'?record:{};const source=String(x.source||x.source_name||'').trim().toUpperCase();const url=String(x.url||x.source_url||'').trim();const evidence=String(x.evidence||x.public_evidence||'');return x.is_test===true||(source==='TEST TECNICO NEXTWAY'&&url==='https://example.com/nextway-test'&&evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale."));}
+function isNextwayPreviewHost(){const host=String(location.hostname||'').toLowerCase();return /^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(host)||(/\.misura-test-benessere\.pages\.dev$/.test(host)&&host!=='misura-test-benessere.pages.dev');}
+ function isTechnicalTestLead(record){const x=record&&typeof record==='object'?record:{};const source=String(x.source||x.source_name||'').trim().toUpperCase();const url=String(x.url||x.source_url||'').trim();const evidence=String(x.evidence||x.public_evidence||'');return x.is_test===true||(source==='TEST TECNICO NEXTWAY'&&url==='https://example.com/nextway-test'&&evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale."));}
  function syncResumeFingerprint(x){return JSON.stringify([x.name||'',x.url||'',x.source||'',x.evidence||'',x.category||'',x.identity_check||'',x.verified_at||'',x.workspace_id||'',x.commercial_audience||'',x.qualification||'',x.manual_review_confirmed===true,x.is_test===true,x.archived_at||'',x.status||'',x.category_manual_confirmed===true]);}
  function localArchiveKey(userId){if(typeof userId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId))throw new Error('Profilo non valido per archivio locale.');return KEY+':'+userId;}
  function activateLocalArchive(userId){const archive=window.NEXTWAY_LOCAL_ARCHIVE;if(!archive)return false;if(typeof archive.activate!=='function')throw new Error('Archivio locale non valido: ricarica la pagina.');archive.activate(userId);return true;}
@@ -77,10 +78,10 @@ function init(){
  function isMissingSchemaColumn(error,column){const message=String(error?.message||'').toLowerCase(),details=String(error?.details||'').toLowerCase(),hint=String(error?.hint||'').toLowerCase(),text=message+' '+details+' '+hint;return ((error?.code==='42703'||error?.code==='PGRST204'||error?.code==='PGRST200')&&text.includes(String(column).toLowerCase()))||(text.includes('could not find the')&&text.includes(String(column).toLowerCase()))||(text.includes('column')&&text.includes(String(column).toLowerCase())&&text.includes('does not exist'));}
  async function getPersonalProfile(){
   const {c,s}=await active();
-  let result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
+  let result=await c.from('nextway_personal_profile').select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(result.error&&isMissingSchemaColumn(result.error,'website_url'))result=await c.from('nextway_personal_profile').select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(result.error)throw result.error;
-  return {...(result.data||{display_name:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),website_url:result.data?.website_url||''};
+  return {...(result.data||{display_name:'',professional_role:'',organization_name:'',professional_bio:'',message_signature:'',public_email:'',linkedin_url:'',facebook_url:'',instagram_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),professional_role:result.data?.professional_role||'',organization_name:result.data?.organization_name||'',professional_bio:result.data?.professional_bio||'',message_signature:result.data?.message_signature||'',website_url:result.data?.website_url||''};
  }
  async function savePersonalProfile(input){
   const {c,s}=await active(),value=input&&typeof input==='object'?input:{};
@@ -90,12 +91,12 @@ function init(){
   const url=(key)=>{const raw=clean(key,500);if(!raw)return '';let parsed;try{parsed=new URL(raw)}catch{throw new Error('Collegamento non valido: '+key)}if(parsed.protocol!=='https:'||!parsed.hostname||parsed.username||parsed.password)throw new Error('Usa un collegamento HTTPS pubblico per '+key+'.');return parsed.href};
   const calendly=url('calendly_url')||'https://calendly.com/mimmo_servello';
   if(!/^https:\/\/(www\.)?calendly\.com\//i.test(calendly))throw new Error('Inserisci un collegamento Calendly valido.');
-  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
-  let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
+  const row={owner_profile_id:s.user.id,display_name:clean('display_name',120),professional_role:clean('professional_role',120),organization_name:clean('organization_name',160),professional_bio:clean('professional_bio',1200),message_signature:clean('message_signature',500),public_email:email,linkedin_url:url('linkedin_url'),facebook_url:url('facebook_url'),instagram_url:url('instagram_url'),website_url:url('website_url'),calendly_url:calendly,updated_at:new Date().toISOString()};
+  let result=await c.from('nextway_personal_profile').upsert(row,{onConflict:'owner_profile_id'}).select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').single();
   if(result.error&&isMissingSchemaColumn(result.error,'website_url')){
    if(row.website_url)throw new Error('Il sito web pubblico non è ancora supportato dal database di test. Gli altri dati del profilo non sono stati salvati: rimuovi temporaneamente il sito web e riprova.');
    const {website_url,...compatibleRow}=row;
-   result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
+   result=await c.from('nextway_personal_profile').upsert(compatibleRow,{onConflict:'owner_profile_id'}).select('display_name,professional_role,organization_name,professional_bio,message_signature,public_email,linkedin_url,facebook_url,instagram_url,calendly_url').single();
   }
   if(result.error)throw result.error;
   return {...result.data,website_url:result.data?.website_url||''};
@@ -272,7 +273,7 @@ async function getLeadForConflict(cloudId){
   let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities')
    .select('id,lead_id,owner_profile_id,created_by,activity_type,subject,details,occurred_at,next_action_at,next_action_status,created_at,updated_at')
    .eq('lead_id',cloudId).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(100);
   if(result.error)throw result.error;
@@ -295,7 +296,7 @@ async function getLeadForConflict(cloudId){
   let result=await c.from('nextway_lead_activities')
    .select('id,lead_id,activity_type,subject,details,source_system,source_external_id,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities')
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities')
    .select('id,lead_id,activity_type,subject,details,occurred_at,next_action_at,next_action_status')
    .in('lead_id',ids).order('occurred_at',{ascending:false}).order('id',{ascending:true}).limit(500);
   if(result.error)throw result.error;
@@ -324,7 +325,7 @@ async function getLeadForConflict(cloudId){
   if(sourceSystem){
    const sourcePayload={...payload,source_system:sourceSystem,source_external_id:sourceExternalId};
    const {data,error}=await c.from('nextway_lead_activities').upsert(sourcePayload,{onConflict:'owner_profile_id,source_system,source_external_id',ignoreDuplicates:true}).select(columns).maybeSingle();
-   if(error&&isMissingSchemaColumn(error,'source_system'))throw new Error('Importazione Gmail non disponibile in questo ambiente di test. Le attività CRM manuali restano utilizzabili.');
+   if(error&&(isMissingSchemaColumn(error,'source_system')||isMissingSchemaColumn(error,'source_external_id')))throw new Error('Importazione Gmail non disponibile in questo ambiente di test. Le attività CRM manuali restano utilizzabili.');
    if(error)throw error;
    if(data)return {...data,already_exists:false};
    const {data:existing,error:existingError}=await c.from('nextway_lead_activities').select(columns).eq('owner_profile_id',lead.owner_profile_id).eq('source_system',sourceSystem).eq('source_external_id',sourceExternalId).single();
@@ -332,7 +333,7 @@ async function getLeadForConflict(cloudId){
    return {...existing,already_exists:true};
   }
   let result=await c.from('nextway_lead_activities').insert(payload).select(columns).single();
-  if(result.error&&isMissingSchemaColumn(result.error,'source_system'))result=await c.from('nextway_lead_activities').insert(payload).select(legacyColumns).single();
+  if(result.error&&(isMissingSchemaColumn(result.error,'source_system')||isMissingSchemaColumn(result.error,'source_external_id')))result=await c.from('nextway_lead_activities').insert(payload).select(legacyColumns).single();
   if(result.error)throw result.error;
   return {...result.data,source_system:null,source_external_id:null};
  }
@@ -603,9 +604,10 @@ async function getLeadForConflict(cloudId){
  async function resumePendingSync(){if(syncResumeRunning)return;syncResumeRunning=true;const syncButton=$('nw-sync');if(syncButton)syncButton.disabled=true;try{const {s}=await active();const key=syncResumeKey(s.user.id);let checkpoint=null;try{checkpoint=JSON.parse(localStorage.getItem(key)||'null')}catch(e){localStorage.removeItem(key);return;}if(!checkpoint||checkpoint.user_id!==s.user.id||!Array.isArray(checkpoint.records)||!checkpoint.records.length)return;let rows=[];try{rows=JSON.parse(localStorage.getItem(localArchiveKey(s.user.id))||'[]')}catch(e){throw new Error('Archivio locale non leggibile: ripresa sospesa.');}const valid=checkpoint.records.filter(entry=>{const row=rows.find(x=>x.id===entry.id);return row&&entry.fingerprint===syncResumeFingerprint(row)});if(!valid.length){localStorage.removeItem(key);say('Ripresa automatica annullata: i record autorizzati sono stati modificati o non sono più presenti. Nessun Lead è stato sincronizzato.');return;}try{say('Ripresa della sincronizzazione autorizzata: '+valid.length+' record invariati.');const result=await syncLocal(valid.map(x=>x.id));if(result.failed||result.centralPending){say('Ripresa parziale: restano '+result.failed+' errori e '+result.centralPending+' conferme centrali in sospeso. Il checkpoint resta conservato per un nuovo tentativo al prossimo accesso.');}else{localStorage.removeItem(key);say('Ripresa completata. Sono stati elaborati soltanto i record inclusi nell’autorizzazione precedente e rimasti invariati.');}}catch(error){say('Ripresa interrotta: checkpoint conservato per il prossimo accesso. '+error.message);}}finally{syncResumeRunning=false;if(syncButton)syncButton.disabled=false;}}
 
  async function pullCloud(){const options=arguments[0]||{};const {c,s}=await active();const pageSize=1000;let data=[],offset=0;while(true){const {data:page,error}=await c.from('nextway_leads').select('*').order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;if(!page?.length)break;data.push(...page);offset+=page.length;if(page.length<pageSize)break;}let local=[];try{local=JSON.parse(localStorage.getItem(localArchiveKey(s.user.id))||'[]');if(!Array.isArray(local))throw new Error('Formato archivio non valido.');}catch(e){throw new Error('Archivio locale non leggibile: caricamento cloud sospeso per evitare sovrascritture. '+e.message);}let added=0,refreshed=0,conflicts=0,testsExcluded=0;
- for(const r of data){const existing=local.find(x=>x.cloud_id===r.id);if(isTechnicalTestLead(r)){testsExcluded++;if(existing&&!existing.is_test){existing.is_test=true;refreshed++;}continue;}if(existing){
+ for(const r of data){const existing=local.find(x=>x.cloud_id===r.id);const previewFixture=isNextwayPreviewHost()&&r.is_test===true&&String(r.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]');if(isTechnicalTestLead(r)&&!previewFixture){testsExcluded++;if(existing&&!existing.is_test){existing.is_test=true;refreshed++;}continue;}if(existing){
    if(existing.local_dirty){if(!existing.cloud_updated_at){existing._sync_conflict={reason:'missing_base_version',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;}else if(existing.cloud_updated_at!==r.updated_at){existing._sync_conflict={reason:'remote_changed',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;}continue;}
    if(!existing.cloud_updated_at){existing._sync_conflict={reason:'missing_base_version',detected_at:new Date().toISOString(),remote_updated_at:r.updated_at};conflicts++;continue;}
+   if(previewFixture&&(!existing.is_test||!String(existing.notes||'').includes('[NEXTWAY_MESSAGE_TEST_FIXTURE_V1]')||existing.name!==r.display_name||existing.status!==r.status||existing.identity_check!==r.identity_check||existing.cloud_updated_at!==r.updated_at)){Object.assign(existing,fromCloud(r));refreshed++;continue;}
    if(existing.cloud_updated_at===r.updated_at)continue;
    Object.assign(existing,fromCloud(r));refreshed++;continue;
   }

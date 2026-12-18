@@ -213,6 +213,19 @@
     <div id="criteria-list" class="muted">Seleziona un workspace per consultare i criteri.</div>
   </section>
 
+
+  <section class="panel" id="conversion-review-simulator" hidden style="border:2px dashed #b7791f;background:#fffcf4">
+    <h2>Simulatore revisione conversioni · SOLO TEST</h2>
+    <p class="muted">Simula la revisione amministrativa di una richiesta Cliente o Partner. Non legge né modifica richieste reali, non scrive nel database, non crea account e non invia inviti.</p>
+    <div class="grid">
+      <label>Tipo richiesta<select id="review-sim-type"><option value="customer">Cliente</option><option value="partner">Collaboratore / Partner</option></select></label>
+      <label>Decisione amministrativa<select id="review-sim-decision"><option value="ready_for_activation">Verifica e prepara attivazione</option><option value="rejected">Respinge richiesta</option></select></label>
+    </div>
+    <label>Nota amministrativa / motivo del rifiuto<textarea id="review-sim-notes" maxlength="1000" placeholder="Per il rifiuto, inserisci una motivazione dimostrativa."></textarea></label>
+    <button class="btn" id="review-sim-run" type="button">Esegui simulazione</button>
+    <div class="status" id="review-sim-result" role="status" aria-live="polite">Nessuna simulazione eseguita.</div>
+  </section>
+
 </main>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script defer src="/nextway-admin-archive-bridge.js"></script>
@@ -223,5 +236,33 @@
 
 <script defer src="/nextway-i18n.js"></script>
 <script defer src="/nextway-navigation.js"></script>
+
+<script id="review-sim-simulator-init">
+(function(){
+ const host=String(location.hostname||'').toLowerCase();
+ const preview=host==='feat-nextway-personal-profil.misura-test-benessere.pages.dev'||/^deploy-preview-\\d+--misura-test-benessere\\.netlify\\.app$/.test(host);
+ if(!preview)return;
+ const panel=document.getElementById('conversion-review-simulator');
+ if(!panel)return;
+ panel.hidden=false;
+ document.getElementById('review-sim-run').addEventListener('click',()=>{
+  const type=document.getElementById('review-sim-type').value;
+  const decision=document.getElementById('review-sim-decision').value;
+  const notes=document.getElementById('review-sim-notes').value.trim();
+  const result=document.getElementById('review-sim-result');
+  const label=type==='partner'?'Collaboratore / Partner':'Cliente';
+  if(decision==='rejected'&&!notes){
+   result.textContent='SIMULAZIONE BLOCCATA — per respingere una richiesta è obbligatorio indicare il motivo.';
+   return;
+  }
+  if(decision==='ready_for_activation'){
+   result.textContent='SIMULAZIONE SUPERATA — richiesta '+label+' verificata e portata allo stato dimostrativo “Pronta per l’attivazione”. Nessun dato è stato letto o modificato nel database; nessun account è stato creato e nessun invito è stato inviato.';
+  }else{
+   result.textContent='SIMULAZIONE SUPERATA — richiesta '+label+' respinta nello scenario dimostrativo. La motivazione è stata controllata solo in questa pagina. Nessun dato è stato salvato e nessuna richiesta reale è stata respinta.';
+  }
+ });
+})();
+</script>
+
 </body>
 </html>

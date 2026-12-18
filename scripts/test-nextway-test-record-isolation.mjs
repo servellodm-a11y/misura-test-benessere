@@ -27,11 +27,13 @@ assert.match(cloud, /function isTechnicalTestLead\(record\)/);
 assert.match(cloud, /if\(isTechnicalTestLead\(x\)\|\|x\.archived_at\)/);
 assert.match(cloud, /!isTechnicalTestLead\(x\)&&!x\.archived_at/);
 assert.match(cloud, /is_test:isTechnicalTestLead\(r\)/);
-assert.match(cloud, /if\(isTechnicalTestLead\(r\)\)/);
+assert.match(cloud, /function isNextwayPreviewHost\(\)/);
+assert.match(cloud, /const previewFixture=isNextwayPreviewHost\(\)&&r\.is_test===true&&String\(r\.notes\|\|''\)\.includes\('\[NEXTWAY_MESSAGE_TEST_FIXTURE_V1\]'\)/);
+assert.match(cloud, /if\(isTechnicalTestLead\(r\)&&!previewFixture\)/, "Technical test Leads must remain excluded unless they are explicit preview fixtures");
 assert.match(cloud, /test tecnici esclusi/);
 
 assert.match(crm, /function isTechnicalTestLead\(x\)/);
-assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\)/);
+assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\|\|\(NEXTWAY_PREVIEW_HOST&&x\.is_test===true&&String\(x\.notes\|\|''\)\.includes\('\[NEXTWAY_MESSAGE_TEST_FIXTURE_V1\]'\)\)\)/);
 assert.match(crm, /let rows=visible\.filter\(x=>/);
 assert.match(setter, /lead:nextway_leads\(source_name,source_url,public_evidence\)/);
 assert.ok(setter.includes(marker));
@@ -47,6 +49,7 @@ assert.ok(testGate >= 0 && testGate < claim && testGate < budget && testGate < p
 assert.match(edge, /Record tecnico di test: escluso dalla generazione AI/);
 
 console.log("NEXTWAY technical test-record isolation: PASS");
-console.log("The synthetic Lead is excluded from CRM counts/review, cloud sync, and Setter selection.");
+console.log("Legacy technical test Leads remain excluded; only explicit message fixtures are visible and cloud-loaded in preview hosts.");
+console.log("All test Leads remain blocked from CRM sync and AI Setter provider generation.");
 console.log("The Edge Function blocks test records before claim, budget reservation, and OpenAI.");
 console.log("Static only: no production database write, AI request, or record deletion.");

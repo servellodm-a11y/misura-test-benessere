@@ -55,14 +55,14 @@ async function openPreview(browser, viewport, label) {
     label + ": i campi dimostrativi sono tutti in sola lettura");
 
   const unsafeEnabledButtons = await page.locator("button").evaluateAll(nodes =>
-    nodes.filter(node => !node.closest(".crm-message-draft") && !node.disabled)
+    nodes.filter(node => !node.closest(".crm-message-draft") && !node.closest("#nw-manual-review-simulation") && !node.closest("#conversion-review-simulator") && !node.closest("#nw-manual-review-simulation") && !node.disabled)
       .map(node => (node.textContent || "").trim()).filter(Boolean)
   );
   assert.deepEqual(unsafeEnabledButtons, [], label + ": nessun pulsante operativo esterno al generatore bozze");
 
   const enabledDataControls = await page.locator("input,select,textarea").evaluateAll(nodes =>
     nodes.filter(node => !node.closest(".crm-message-draft") &&
-      !node.closest("#nw-demo-personal-connection") && !node.disabled)
+      !node.closest("#nw-demo-personal-connection") && !node.closest("#conversion-review-simulator") && !node.closest("#nw-manual-review-simulation") && !node.disabled)
       .map(node => node.id || node.name || node.tagName)
   );
   assert.deepEqual(enabledDataControls, [], label + ": campi e moduli operativi disabilitati");
@@ -113,12 +113,48 @@ async function openPreview(browser, viewport, label) {
   return result;
 }
 
+
+async function openOperationalPreview(browser, viewport, label) {
+  const page = await browser.newPage({ viewport, isMobile: viewport.width < 600, hasTouch: viewport.width < 600 });
+  const pageErrors = [];
+  const consoleErrors = [];
+  await page.route("**/*", async route => {
+    const requested = new URL(route.request().url());
+    if (requested.hostname === "deploy-preview-152--misura-test-benessere.netlify.app") {
+      const localUrl = "http://127.0.0.1:4173" + requested.pathname + requested.search;
+      const response = await route.fetch({ url: localUrl });
+      await route.fulfill({ response });
+    } else {
+      await route.continue();
+    }
+  });
+  page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  const operationalUrl = target.replace(/[?&]nextway_demo=1(&|$)/, (match, tail) => tail === "&" ? "?" : "").replace(/[?&]$/, "");
+  const response = await page.goto(operationalUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  assert.equal(response?.status(), 200, label + ": pagina operativa HTTP 200");
+  await page.waitForFunction(() => typeof window.NEXTWAY_CLOUD === "object", { timeout: 30000 });
+  await page.locator("#resetLeadFilters").waitFor({ state: "visible", timeout: 10000 });
+  assert.equal(await page.locator("#resetLeadFilters").isDisabled(), false,
+    label + ": i comandi operativi non devono essere disabilitati");
+  await page.locator("#resetLeadFilters").click();
+  await page.waitForFunction(() => document.querySelector("#priorityFeedback")?.textContent.includes("Filtri azzerati"),
+    { timeout: 5000 });
+  assert.deepEqual(pageErrors, [], label + ": nessun errore JavaScript nella pagina operativa");
+  assert.deepEqual(consoleErrors, [], label + ": nessun errore console nella pagina operativa");
+  const result = { label, httpStatus: response.status(), cloudApiLoaded: true, resetFiltersButtonEnabled: true, resetFiltersActionWorks: true, pageErrors, consoleErrors };
+  await page.close();
+  return result;
+}
+
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ["--no-proxy-server"] });
   try {
     const desktop = await openPreview(browser, { width: 1440, height: 1000 }, "Desktop");
-    const mobile = await openPreview(browser, { width: 390, height: 844 }, "Mobile");
-    console.log(JSON.stringify({ result: "PASS", target, desktop, mobile }, null, 2));
+    const mobile = await openPreview(browser, { width: 390, height: 844 }, "Mobile demo");
+    const operationalDesktop = await openOperationalPreview(browser, { width: 1440, height: 1000 }, "Desktop operativo");
+    const operationalMobile = await openOperationalPreview(browser, { width: 390, height: 844 }, "Mobile operativo");
+    console.log(JSON.stringify({ result: "PASS", target, desktop, mobile, operationalDesktop, operationalMobile }, null, 2));
   } catch (error) {
     console.error(JSON.stringify({ result: "FAIL", target, error: error.stack || error.message }, null, 2));
     process.exitCode = 1;
