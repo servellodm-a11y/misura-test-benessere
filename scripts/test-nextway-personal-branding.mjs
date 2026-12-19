@@ -22,6 +22,16 @@ assert.match(script, /NEXTWAY non pubblicherà automaticamente/);
 assert.match(script, /Registra come pubblicato/);
 assert.match(script, /window\.confirm\('Confermi di aver pubblicato personalmente/);
 assert.match(script, /Facebook · Pagina gestita/);
+assert.match(script, /nwb-identity-guide/);
+assert.match(script, /#172A45/);
+assert.match(script, /#2457D6/);
+assert.match(script, /nwb-copy-visual-guide/);
+assert.match(script, /nwb-copy-profile-guide/);
+assert.match(script, /nwb-copy-page-guide/);
+assert.match(script, /preservare il volto originale/);
+assert.match(script, /FACEBOOK · PROFILO PERSONALE/);
+assert.match(script, /FACEBOOK · PAGINA GESTITA/);
+assert.match(script, /Nessuna promessa di guadagno/);
 assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon/);
 
 console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale e pubblicazione manuale verificati.");
