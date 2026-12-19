@@ -31,7 +31,8 @@ assert.match(worker, /scopes\.includes\("w_member_social"\)/);
 assert.match(worker, /token_expires_at/);
 assert.match(worker, /api\.linkedin\.com\/rest\/posts/);
 assert.match(worker, /nextway_linkedin_finish_scheduled_post/);
-assert.match(worker, /provider outcome/i.test(worker) ? /provider outcome/i : /no_retry/);
+assert.match(worker, /nextway_linkedin_finish_scheduled_post/);
+assert.match(hardening, /provider_outcome_unknown_no_retry/);
 
 assert.match(schema, /ENABLE ROW LEVEL SECURITY/);
 assert.match(schema, /REVOKE ALL ON TABLE public\.nextway_linkedin_scheduled_posts FROM PUBLIC, anon, authenticated/);
