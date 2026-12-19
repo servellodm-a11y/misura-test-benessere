@@ -163,6 +163,7 @@ assert.equal(followUpTimeline[0].next_action_at, "2026-12-12T10:00:00.000Z");
 assert.equal(followUpTimeline[0].next_action_status, "open");
 
 const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
+const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
@@ -222,7 +223,6 @@ console.log("NEXTWAY messaging UI contract: PASS (43 assertions)");
 
 const publicConfig = await readFile(new URL("../nextway-public-config.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
-const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 const gmailActivityIdempotency = await readFile(new URL("../supabase/migrations/20261219120000_nextway_gmail_activity_source_idempotency.sql", import.meta.url), "utf8");
 assert.ok(gmailActivityIdempotency.includes("on public.nextway_lead_activities (owner_profile_id, source_system, source_external_id)"));
 assert.ok(cloudSource.includes("onConflict:'owner_profile_id,source_system,source_external_id'"));
