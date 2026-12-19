@@ -280,7 +280,7 @@
     const head=document.createElement("div");head.className="nwm-inbox-head";
     const heading=document.createElement("div");heading.innerHTML="<h2 style='margin:0'>Centro comunicazioni</h2><p class='nwm-muted' style='margin:4px 0 0'>Inbox unificata collegata a Lead, conversazioni e CRM.</p>";
     head.append(heading);head.append(panel.querySelector("#nwm-refresh"));
-    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6],cards[7]);
+    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6],cards[7],cards[8]);
     const ownerProfileCard=document.createElement("section");ownerProfileCard.className="nwm-card";
     const ownerProfileHeading=document.createElement("h3");ownerProfileHeading.style.margin="0 0 6px";ownerProfileHeading.textContent="Profilo mittente · fonte centrale";
     const ownerProfileContent=document.createElement("div");ownerProfileContent.id="nwm-owner-profile";ownerProfileContent.className="nwm-contact-summary";ownerProfileContent.setAttribute("aria-live","polite");
