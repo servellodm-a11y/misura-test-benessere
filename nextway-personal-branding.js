@@ -81,7 +81,7 @@ function init(){
    <label>Titolo interno<input id="nwb-title" maxlength="160" placeholder="Titolo per archivio"></label>
   </div>
   <label>Testo contenuto<textarea id="nwb-content" maxlength="5000" placeholder="Esperienza, metodo, leadership, AI, innovazione, tecnologia…"></textarea></label>
-  <div class="nwb-grid"><label>Promemoria editoriale (facoltativo)<input id="nwb-scheduled-at" type="datetime-local"></label><label style="display:flex;align-items:center;gap:8px"><input id="nwb-editorial-confirm" type="checkbox" style="width:auto">Confermo: contenuto trasversale, senza aziende, prodotti o temi esclusi.</label></div>
+  <div class="nwb-grid"><label>Promemoria editoriale (facoltativo)<input id="nwb-scheduled-at" type="datetime-local"></label><label style="display:flex;align-items:center;gap:8px"><input id="nwb-editorial-confirm" type="checkbox" style="width:auto">Confermo che il contenuto è trasversale e non cita aziende, prodotti o temi esclusi.</label></div>
   <button id="nwb-save-draft" type="button">Salva bozza</button>
   <button id="nwb-refresh-posts" class="secondary" type="button">Aggiorna archivio</button>
   <div id="nwb-posts" class="nwb-muted">Nessuna bozza caricata.</div>
