@@ -17,7 +17,10 @@
       can_read: value.can_read === true,
       can_create_drafts: false,
       can_send: false,
-      scopes_required_for_future_connection: [SCOPE]
+      scopes_required_for_future_connection: [SCOPE],
+      configuration: value.configuration && typeof value.configuration === "object"
+        ? { ready: value.configuration.ready === true, missing: Array.isArray(value.configuration.missing) ? value.configuration.missing.filter(x => typeof x === "string") : [] }
+        : null
     });
   }
 
