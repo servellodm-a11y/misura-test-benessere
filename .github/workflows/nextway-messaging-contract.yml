@@ -44,6 +44,12 @@ on:
       - "scripts/test-nextway-gmail-atomic-claim.sql"
       - "scripts/test-nextway-gmail-atomic-claim.mjs"
       - "supabase/functions/nextway-gmail-send-preflight/**"
+      - "supabase/functions/nextway-linkedin-schedule/index.ts"
+      - "supabase/functions/nextway-linkedin-schedule-worker/index.ts"
+      - "supabase/migrations/20261219090000_nextway_linkedin_scheduled_posts.sql"
+      - "supabase/migrations/20261219093000_nextway_linkedin_scheduled_dispatch_test.sql"
+      - "supabase/migrations/20261219094000_nextway_linkedin_scheduler_hmac_and_no_retry.sql"
+      - "supabase/migrations/20261219095000_fix_nextway_linkedin_claim_due_ambiguity.sql"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "scripts/test-nextway-gmail-persistence.sql"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
@@ -124,6 +130,11 @@ jobs:
           deno check --no-lock --no-config
           supabase/functions/nextway-gmail-send-oauth-start/index.ts
           supabase/functions/nextway-gmail-send-oauth-callback/index.ts
+      - name: Type-check scheduled LinkedIn Edge Functions
+        run: >-
+          deno check --no-lock --no-config
+          supabase/functions/nextway-linkedin-schedule/index.ts
+          supabase/functions/nextway-linkedin-schedule-worker/index.ts
       - name: Validate cloud archive startup and Setter workspace selection
         run: node scripts/test-nextway-cloud-workspace-autoload.mjs
       - name: Validate safe legacy archive recovery
