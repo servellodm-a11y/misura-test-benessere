@@ -24,6 +24,13 @@ function init(){
  #nw-personal-branding .nwb-swatch{display:flex;align-items:center;gap:7px;border:1px solid #dce4ef;border-radius:9px;padding:7px 10px;font-size:12px}
  #nw-personal-branding .nwb-chip{width:24px;height:24px;border-radius:6px;border:1px solid #d1d8e2;display:inline-block}
  #nw-personal-branding .nwb-guide{background:#f7f9fc;border-radius:10px;padding:12px;margin:10px 0;line-height:1.55}
+ #nw-personal-branding .nwb-preview-wrap{display:flex;justify-content:center;padding:14px;background:#edf1f7;border-radius:12px;margin:12px 0}
+ #nw-personal-branding .nwb-preview{width:min(100%,390px);aspect-ratio:4/5;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 5px 20px #172a4520;display:flex;flex-direction:column}
+ #nw-personal-branding .nwb-preview-band{height:9px;background:linear-gradient(90deg,#172A45 0 72%,#2457D6 72% 100%)}
+ #nw-personal-branding .nwb-preview-body{padding:24px;display:flex;flex:1;flex-direction:column;justify-content:space-between;min-height:0}
+ #nw-personal-branding .nwb-preview-kicker{font-size:10px;letter-spacing:1.3px;font-weight:800;color:#2457D6;text-transform:uppercase}
+ #nw-personal-branding .nwb-preview-copy{font-size:19px;line-height:1.35;font-weight:650;color:#172A45;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden}
+ #nw-personal-branding .nwb-preview-footer{border-top:1px solid #e6ebf2;padding-top:12px;font-size:11px;color:#657187;display:flex;justify-content:space-between;gap:8px}
  @media(max-width:760px){#nw-personal-branding .nwb-grid{grid-template-columns:1fr}}
  </style>
  <div class="nwb-card">
@@ -81,6 +88,9 @@ function init(){
    <label>Titolo interno<input id="nwb-title" maxlength="160" placeholder="Titolo per archivio"></label>
   </div>
   <label>Testo contenuto<textarea id="nwb-content" maxlength="5000" placeholder="Esperienza, metodo, leadership, AI, innovazione, tecnologia…"></textarea></label>
+  <strong>Anteprima grafica del contenuto</strong>
+  <p class="nwb-muted">Anteprima orientativa 4:5 per feed social. Il testo viene mostrato senza essere pubblicato.</p>
+  <div class="nwb-preview-wrap"><div class="nwb-preview"><div class="nwb-preview-band"></div><div class="nwb-preview-body"><div><div class="nwb-preview-kicker" id="nwb-preview-channel">PROFILO PERSONALE</div><div class="nwb-preview-copy" id="nwb-preview-copy">La tua idea apparirà qui.</div></div><div class="nwb-preview-footer"><strong>Domenico Servello</strong><span>Esperienza · Metodo · Innovazione</span></div></div></div></div>
   <div class="nwb-grid"><label>Promemoria editoriale (facoltativo)<input id="nwb-scheduled-at" type="datetime-local"></label><label style="display:flex;align-items:center;gap:8px"><input id="nwb-editorial-confirm" type="checkbox" style="width:auto">Confermo che il contenuto è trasversale e non cita aziende, prodotti o temi esclusi.</label></div>
   <button id="nwb-save-draft" type="button">Salva bozza</button>
   <button id="nwb-refresh-posts" class="secondary" type="button">Aggiorna archivio</button>
@@ -93,6 +103,7 @@ function init(){
  const pillars=['Esperienza e visione imprenditoriale','Network Marketing professionale e costruzione team','Metodo, formazione e duplicazione','Intelligenza artificiale e agenti AI','CRM, piattaforme e innovazione tecnologica','Leadership, organizzazione e crescita personale'];
  const exclusions=['Promozione di prodotti o aziende specifiche','Salute e prevenzione','Benessere e integratori','Promesse di guadagno o risultati garantiti'];
  function say(id,msg){$(id).textContent=msg;}
+ function updatePreview(){const labels={facebook_personal:'FACEBOOK · PROFILO',facebook_page:'FACEBOOK · PAGINA',linkedin_personal:'LINKEDIN · PROFILO',instagram_personal:'INSTAGRAM · PROFILO'};$('nwb-preview-channel').textContent=labels[$('nwb-destination').value]||'CONTENUTO SOCIAL';$('nwb-preview-copy').textContent=$('nwb-content').value.trim()||'La tua idea apparirà qui.';}
  async function context(){const active=await window.NEXTWAY_CLOUD.active();if(!active||!active.c||!active.s||!active.s.user)throw new Error('Accedi a NEXTWAY per utilizzare il Personal Branding.');return active;}
  function values(){return {owner_profile_id:null,brand_name:$('nwb-brand-name').value.trim(),headline:$('nwb-headline').value.trim(),positioning:$('nwb-positioning').value.trim(),social_bio:$('nwb-social-bio').value.trim(),personal_facebook_url:$('nwb-personal-url').value.trim(),managed_page_name:$('nwb-page-name').value.trim(),managed_page_url:$('nwb-page-url').value.trim(),proposed_page_name:$('nwb-proposed-page-name').value.trim(),proposed_page_bio:$('nwb-proposed-page-bio').value.trim(),content_pillars:pillars,excluded_social_topics:exclusions,updated_at:new Date().toISOString()};}
  function fill(row){$('nwb-brand-name').value=row.brand_name||'Domenico Servello';$('nwb-headline').value=row.headline||'Imprenditore nel Network Marketing · Builder internazionale · Formatore · Innovatore';$('nwb-positioning').value=row.positioning||'';$('nwb-social-bio').value=row.social_bio||'';$('nwb-personal-url').value=row.personal_facebook_url||'https://www.facebook.com/profile.php?id=100004907748714';$('nwb-page-name').value=row.managed_page_name||'VITA IN equilibrio';$('nwb-page-url').value=row.managed_page_url||'https://www.facebook.com/profile.php?id=61589129320218&sk=about';$('nwb-proposed-page-name').value=row.proposed_page_name||'Domenico Servello | Network Marketing & Innovazione';$('nwb-proposed-page-bio').value=row.proposed_page_bio||'Oltre 30 anni nel Network Marketing. Condivido esperienze, metodo, formazione e innovazione per aiutare le persone a sviluppare un’attività professionale con il supporto di tecnologia, AI e strumenti concreti. Nessuna promessa facile: competenze, lavoro e crescita condivisa.';}
@@ -112,6 +123,7 @@ Voce in prima persona, autentica e conversazionale. Raccontare esperienze, rifle
 Voce editoriale ordinata e autorevole. Temi: Network Marketing professionale, metodo, formazione, leadership, innovazione, AI, CRM, piattaforme e tecnologia. Struttura: tema → spiegazione semplice → esempio applicabile → invito non pressante al confronto. Nessun riferimento a prodotti, aziende specifiche, salute o benessere. Nessuna promessa di guadagno.`;
 
  copyGuide('nwb-copy-visual-guide',visualBrief);copyGuide('nwb-copy-profile-guide',profileGuide);copyGuide('nwb-copy-page-guide',pageGuide);
+ $('nwb-content').addEventListener('input',updatePreview);$('nwb-destination').addEventListener('change',updatePreview);updatePreview();
  $('nwb-save-settings').addEventListener('click',saveSettings);$('nwb-save-draft').addEventListener('click',saveDraft);$('nwb-refresh-posts').addEventListener('click',()=>loadPosts().then(()=>say('nwb-post-status','Archivio aggiornato.')).catch(e=>say('nwb-post-status',e.message)));$('nwb-copy-bio').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('nwb-proposed-page-bio').value);say('nwb-settings-status','Biografia copiata. Incollala su Facebook solo dopo averla approvata.');}catch{say('nwb-settings-status','Copia non disponibile: seleziona il testo della biografia.');}});
  loadSettings().catch(e=>say('nwb-settings-status',e.message));loadPosts().catch(e=>say('nwb-post-status',e.message));
 }
