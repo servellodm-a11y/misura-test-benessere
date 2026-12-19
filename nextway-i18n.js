@@ -1099,3 +1099,11 @@
       toggle.title = "Switch to English";
     }
   }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install, { once: true });
+  else install();
+  window.NEXTWAY_I18N = {
+    setLanguage: applyLanguage,
+    getLanguage: () => currentLanguage,
+    translate: (value) => translateValue(value, currentLanguage)
+  };
+})();
