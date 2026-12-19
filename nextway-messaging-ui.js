@@ -842,7 +842,8 @@
       if(!visibleRows.length){target.textContent="Nessuna autorizzazione attiva registrata per questo Lead.";return;}
       visibleRows.forEach(item=>{
         const expired=item.status==="expired"||(item.valid_until&&Date.parse(item.valid_until)<=now);
-        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · "+item.created_at+(expired?" · AUTORIZZAZIONE SCADUTA":" · AUTORIZZAZIONE ATTIVA");
+        const validity=item.valid_until?" · "+(expired?"Scaduta il ":"Valida fino al ")+new Date(item.valid_until).toLocaleString("it-IT"):" · Senza scadenza registrata";
+        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · Registrata: "+new Date(item.created_at).toLocaleString("it-IT")+validity+(expired?" · AUTORIZZAZIONE SCADUTA":" · AUTORIZZAZIONE ATTIVA");
         if(expired){row.append(info);target.append(row);return;}
         const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoca autorizzazione";
         revoke.addEventListener("click",async()=>{const reason=$("nwm-revoke-reason").value.trim();if(!reason){setStatus("Inserisci il motivo della revoca prima di procedere.");return;}if(!root.confirm("Confermi la revoca? I messaggi programmati collegati verranno soppressi."))return;revoke.disabled=true;try{await persistence.revokeAuthorization({workspace_id:record.workspace_id,authorization_id:item.id,reason});setStatus("Autorizzazione revocata. I messaggi collegati sono stati soppressi.");await loadSelected();}catch(error){setStatus("Revoca non riuscita: "+error.message);revoke.disabled=false;}});
