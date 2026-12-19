@@ -26,6 +26,8 @@ CREATE TABLE public.nextway_leads (
   workspace_id uuid NOT NULL REFERENCES public.nextway_workspaces(id),
   owner_profile_id uuid NOT NULL REFERENCES public.profiles(id),
   archived_at timestamptz,
+  status text NOT NULL DEFAULT 'In valutazione',
+  qualification text NOT NULL DEFAULT 'Qualificato',
   identity_check text NOT NULL,
   verified_at timestamptz,
   manual_reviewed_at timestamptz,
@@ -68,7 +70,13 @@ INSERT INTO public.nextway_leads(
   '10000000-0000-4000-8000-000000000001','potential_partner'),
  ('30000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000002',
   '10000000-0000-4000-8000-000000000002','confirmed',now(),now(),
-  '10000000-0000-4000-8000-000000000002','final_customer');
+  '10000000-0000-4000-8000-000000000002','final_customer'),
+ ('30000000-0000-4000-8000-000000000004','20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001','confirmed',now(),now(),
+  '10000000-0000-4000-8000-000000000001','potential_partner'),
+ ('30000000-0000-4000-8000-000000000005','20000000-0000-4000-8000-000000000001',
+  '10000000-0000-4000-8000-000000000001','confirmed',now(),now(),
+  '10000000-0000-4000-8000-000000000001','potential_partner');
 INSERT INTO public.nextway_setter_conversations(id,workspace_id,lead_id,status) VALUES
  ('40000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001',
   '30000000-0000-4000-8000-000000000001','active');
