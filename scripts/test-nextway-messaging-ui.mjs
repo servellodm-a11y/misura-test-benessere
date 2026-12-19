@@ -219,6 +219,10 @@ console.log("NEXTWAY messaging UI contract: PASS (43 assertions)");
 const publicConfig = await readFile(new URL("../nextway-public-config.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
 const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
+const gmailActivityIdempotency = await readFile(new URL("../supabase/migrations/20261219120000_nextway_gmail_activity_source_idempotency.sql", import.meta.url), "utf8");
+assert.match(gmailActivityIdempotency, /create unique index if not exists nextway_lead_activities_source_external_unique[\\s\\S]*owner_profile_id, source_system, source_external_id/);
+assert.match(cloudSource, /onConflict:"owner_profile_id,source_system,source_external_id"/);
+
 assert.match(cloudSource, /async function addLeadActivity\(cloudId,activity\)/);
 assert.match(cloudSource, /next_action_at:nextActionAt\?nextActionAt\.toISOString\(\):null,next_action_status:'open'/);
 const previewConfig = publicConfig.match(/const preview=\{([\s\S]*?)\n \};/);
