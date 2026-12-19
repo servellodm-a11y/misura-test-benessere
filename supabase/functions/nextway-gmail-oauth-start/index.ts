@@ -18,9 +18,9 @@ Deno.serve(async req => {
   const authorization = req.headers.get("Authorization") ?? "";
   const token = authorization.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY (fallback server-side)") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), redirectUri = Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI");
-  const missingConfiguration = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "NEXTWAY_SERVICE_ROLE_KEY" : null, !clientId ? "GOOGLE_OAUTH_CLIENT_ID" : null, !redirectUri ? "NEXTWAY_GMAIL_REDIRECT_URI" : null].filter(Boolean);
+  const missingConfiguration = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "SUPABASE_SERVICE_ROLE_KEY (fallback server-side)" : null, !clientId ? "GOOGLE_OAUTH_CLIENT_ID" : null, !redirectUri ? "NEXTWAY_GMAIL_REDIRECT_URI" : null].filter(Boolean);
   if (missingConfiguration.length) return json({ error: "Configurazione OAuth Gmail incompleta.", missing_configuration: missingConfiguration }, 503, origin);
   const userClient = createClient(url!, key!, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
