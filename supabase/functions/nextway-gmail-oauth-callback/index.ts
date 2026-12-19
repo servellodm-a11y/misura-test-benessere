@@ -24,7 +24,7 @@ Deno.serve(async req => {
   const params = new URL(req.url).searchParams;
   const state = params.get("state") ?? "", code = params.get("code") ?? "";
   if (!state || !code || params.has("error")) return redirect("authorization_failed");
-  const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY (fallback server-side)") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), clientSecret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   const redirectUri = Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI");
   const encryptionSecret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
