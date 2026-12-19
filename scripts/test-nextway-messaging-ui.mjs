@@ -186,6 +186,8 @@ assert.match(uiSource, /activity\.next_action_status==="done"\?"Completato":"Ape
 assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /nwm-followups/);
 assert.match(uiSource, /cloud\.setLeadActivityStatus\(item\.id,status\)/);
+assert.match(cloudSource, /async function setLeadActivityStatus\(activityId,status\)/);
+assert.match(cloudSource, /setLeadActivityStatus,getVerifiedLeadPublicEvidence/);
 assert.doesNotMatch(uiSource, /from\("nextway_lead_activities"\)\.update\(\{next_action_status:status\}\)/);
 assert.match(uiSource, /renderFollowUps\(record\)/);
 assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
