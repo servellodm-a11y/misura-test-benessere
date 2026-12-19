@@ -29,12 +29,12 @@ Deno.serve(async req => {
   const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY"), secret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
   const missingBase = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "NEXTWAY_SERVICE_ROLE_KEY" : null].filter(Boolean);
   if (missingBase.length) return json({ error: "Configurazione Gmail non disponibile.", missing_configuration: missingBase }, 503, origin);
-  const userClient = createClient(url, key, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const userClient = createClient(url!, key!, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
   if (authError || !auth.user) return json({ error: "Sessione non valida." }, 401, origin);
   const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
   if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url!, service!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
   if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
   if (!connection) {
