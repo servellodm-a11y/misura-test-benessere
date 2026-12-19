@@ -191,8 +191,8 @@
           <div class="nwm-row">
             <strong>Gmail · autorizzazione separata per invio approvato</strong>
             <p class="nwm-muted">Questa autorizzazione è distinta dalla sola lettura e richiede il permesso Gmail di invio. Serve a predisporre l'account mittente: non attiva l'invio, non crea bozze e non trasmette messaggi. Ogni futura email continuerà a richiedere approvazione umana e controlli server-side.</p>
-            <button id="nwm-gmail-send-connect" type="button">Autorizza Gmail per invio</button>
-            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Seleziona prima una conversazione/Lead del workspace da autorizzare.</div>
+            <button id="nwm-gmail-send-connect" type="button" disabled>Autorizzazione Gmail per invio non attiva in TEST</button>
+            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Invio Gmail non abilitato: il relativo flusso OAuth e i controlli server-side non sono ancora attivi. Gmail resta in sola lettura.</div>
           </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
@@ -482,27 +482,7 @@
       }catch(error){$("nwm-gmail-status").textContent="Collegamento non avviato: "+String(error.message||error);}
       finally{button.disabled=false;}
     });
-    $("nwm-gmail-send-connect").addEventListener("click",async()=>{
-      const button=$("nwm-gmail-send-connect"),feedback=$("nwm-gmail-send-status");
-      const record=selectedRecord();
-      if(!record||!record.workspace_id){feedback.textContent="Seleziona una conversazione appartenente al workspace da autorizzare.";return;}
-      button.disabled=true;feedback.textContent="Preparazione del consenso Google separato…";
-      try{
-        const {c}=await cloud.active();
-        const {data,error}=await c.functions.invoke("nextway-gmail-send-oauth-start",{body:{workspace_id:record.workspace_id}});
-        if(error)throw new Error(data&&data.error?data.error:error.message||"Avvio OAuth Gmail non disponibile.");
-        if(data&&data.error)throw new Error(data.error);
-        const authorizationUrl=typeof data?.authorization_url==="string"?data.authorization_url:"";
-        const parsed=new URL(authorizationUrl);
-        const expectedScopes=["openid","https://www.googleapis.com/auth/userinfo.email","https://www.googleapis.com/auth/gmail.send"];
-        const returnedScopes=Array.isArray(data?.scopes)?data.scopes:[];
-        if(parsed.protocol!=="https:"||parsed.hostname!=="accounts.google.com"||parsed.pathname!=="/o/oauth2/v2/auth"||
-          returnedScopes.length!==expectedScopes.length||expectedScopes.some(scope=>!returnedScopes.includes(scope))){
-          throw new Error("Richiesta OAuth non conforme agli scope Gmail previsti. Operazione interrotta.");
-        }
-        window.location.assign(parsed.href);
-      }catch(error){feedback.textContent="Autorizzazione non avviata: "+String(error.message||error);button.disabled=false;}
-    });
+
     let gmailLeadOptions=[];
     async function importGmailThread(thread,leadId,button,feedback){
       if(!thread||!thread.thread_id||!leadId){feedback.textContent="Seleziona il Lead corretto prima di registrare l’email.";return;}
