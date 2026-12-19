@@ -82,3 +82,4 @@ INSERT INTO public.nextway_setter_conversations(id,workspace_id,lead_id,status) 
   '30000000-0000-4000-8000-000000000001','active');
 GRANT SELECT ON public.profiles, public.nextway_workspaces,
  public.nextway_leads, public.nextway_setter_conversations TO authenticated;
+GRANT UPDATE ON public.nextway_leads TO authenticated;
