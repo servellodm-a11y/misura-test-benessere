@@ -185,6 +185,8 @@ assert.match(uiSource, /Prossimo follow-up: /);
 assert.match(uiSource, /activity\.next_action_status==="done"\?"Completato":"Aperto"/);
 assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /nwm-followups/);
+assert.match(uiSource, /cloud\.setLeadActivityStatus\(item\.id,status\)/);
+assert.doesNotMatch(uiSource, /from\("nextway_lead_activities"\)\.update\(\{next_action_status:status\}\)/);
 assert.match(uiSource, /renderFollowUps\(record\)/);
 assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
 assert.match(uiSource, /Nessun Lead selezionato/);
