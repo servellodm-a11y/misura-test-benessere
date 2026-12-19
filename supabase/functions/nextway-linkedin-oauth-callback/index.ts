@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const encoder = new TextEncoder();
+const LINKEDIN_ALLOWED_SCOPES = ["openid", "profile", "email", "w_member_social"];
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 const fromB64Url = (value: string) => fromB64(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
@@ -148,7 +149,7 @@ Deno.serve(async req => {
     const scopeList = typeof tokens.scope === "string" ? tokens.scope.trim().split(/[,\s]+/).filter(Boolean) : [];
     const tokenPayloadValid = typeof tokens.access_token === "string" && typeof tokens.id_token === "string" &&
       typeof tokens.expires_in === "number" && tokens.expires_in > 0 &&
-      !scopeList.some((scope: string) => !["openid", "profile", "email"].includes(scope));
+      !scopeList.some((scope: string) => !LINKEDIN_ALLOWED_SCOPES.includes(scope));
     if (!tokenResponse.ok || !tokenPayloadValid) {
       const providerError = typeof tokens.error === "string" ? tokens.error.slice(0, 80) : "invalid_token_response";
       console.error("[linkedin-oauth] LinkedIn token response diagnostics:",
@@ -159,8 +160,8 @@ Deno.serve(async req => {
         "expires_in_type=" + typeof tokens.expires_in,
         "scope_type=" + typeof tokens.scope,
         "scope_count=" + scopeList.length,
-        "unexpected_scope_count=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).length,
-        "unexpected_scope_labels=" + scopeList.filter((scope: string) => !["openid", "profile", "email"].includes(scope)).map((scope: string) => scope.replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 40)).slice(0, 5).join(","));
+        "unexpected_scope_count=" + scopeList.filter((scope: string) => !LINKEDIN_ALLOWED_SCOPES.includes(scope)).length,
+        "unexpected_scope_labels=" + scopeList.filter((scope: string) => !LINKEDIN_ALLOWED_SCOPES.includes(scope)).map((scope: string) => scope.replace(/[^A-Za-z0-9._:-]/g, "_").slice(0, 40)).slice(0, 5).join(","));
       return resultPage("linkedin_token_exchange_failed");
     }
 
@@ -182,7 +183,7 @@ Deno.serve(async req => {
     identityStage = "token_encryption";
     const encrypted = await encryptToken(tokens.access_token, keyBytes);
     const grantedScopes = typeof tokens.scope === "string" && tokens.scope.trim()
-      ? tokens.scope.trim().split(/[,\s]+/).filter((scope: string) => ["openid", "profile", "email"].includes(scope))
+      ? tokens.scope.trim().split(/[,\s]+/).filter((scope: string) => LINKEDIN_ALLOWED_SCOPES.includes(scope))
       : ["openid", "profile", "email"];
     const { error: saveError } = await admin.from("nextway_linkedin_connections").upsert({
       owner_profile_id: stateRow.owner_profile_id,

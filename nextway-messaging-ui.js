@@ -170,7 +170,7 @@
             <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
-            <div class="nwm-row"><strong>LinkedIn · collegamento account NEXTWAY</strong><p class="nwm-muted">Collega il tuo account LinkedIn a NEXTWAY con OpenID Connect. Questo collega l’identità e i dati base del profilo; non abilita lettura dei post, messaggi o pubblicazione.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div></div>
+            <div class="nwm-row"><strong>LinkedIn · collegamento e pubblicazione personale</strong><p class="nwm-muted">Collega l’identità LinkedIn e autorizza la pubblicazione sul tuo profilo personale. NEXTWAY non legge i post e non invia messaggi LinkedIn. Ogni pubblicazione richiede la tua conferma esplicita.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div><label for="nwm-linkedin-post-text">Testo del post LinkedIn</label><textarea id="nwm-linkedin-post-text" maxlength="3000" rows="5" placeholder="Prepara qui il testo. Nulla viene pubblicato finché non premi il pulsante e confermi."></textarea><button id="nwm-linkedin-publish" type="button" disabled>Pubblica su LinkedIn</button><div id="nwm-linkedin-publish-status" class="nwm-muted" role="status" aria-live="polite">La pubblicazione si abilita dopo aver autorizzato w_member_social.</div></div>
             <div class="nwm-contact-summary">
               <strong>Registro unico dei recapiti professionali</strong>
               <p class="nwm-muted">Email, telefono, WhatsApp, profili social e sito sono collegati alla stessa scheda Lead. I recapiti rilevati dalla ricerca restano da verificare. Gmail utilizza esclusivamente email confermate; non abilita chiamate o invii.</p>
@@ -333,7 +333,7 @@
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
         title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?"Account LinkedIn collegato tramite OpenID Connect. Lettura dei post, messaggi e pubblicazione restano disabilitati.":linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
+        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?(linkedinConnection.can_publish?"Account LinkedIn collegato. Pubblicazione personale autorizzata; lettura post e messaggi non disponibili.":"Account LinkedIn collegato per identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.") :linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
       });
     }
@@ -368,14 +368,24 @@
         renderProviderStatus();
         if(linkedinConnection.connected){
           const expiry=linkedinConnection.token_expires_at?new Date(linkedinConnection.token_expires_at):null;
-          target.textContent="LinkedIn collegato correttamente"+(expiry&&Number.isFinite(expiry.getTime())?". Token valido fino al "+expiry.toLocaleDateString("it-IT")+".":".")+" Accesso limitato all’identità del profilo.";
-          button.textContent="LinkedIn collegato";button.disabled=true;
+          const publishButton=$("nwm-linkedin-publish");
+          if(linkedinConnection.can_publish){
+            target.textContent="LinkedIn collegato correttamente"+(expiry&&Number.isFinite(expiry.getTime())?". Token valido fino al "+expiry.toLocaleDateString("it-IT")+".":".")+" Pubblicazione sul profilo personale autorizzata. Lettura post e messaggi non disponibili.";
+            button.textContent="LinkedIn collegato";button.disabled=true;
+            publishButton.disabled=false;$("nwm-linkedin-publish-status").textContent="Autorizzazione di pubblicazione attiva. Ogni post richiede conferma esplicita.";
+          }else{
+            target.textContent="LinkedIn collegato"+(expiry&&Number.isFinite(expiry.getTime())?". Token valido fino al "+expiry.toLocaleDateString("it-IT")+".":".")+" ma autorizzato soltanto per l’identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.";
+            button.textContent="Aggiorna autorizzazioni LinkedIn";button.disabled=false;
+            publishButton.disabled=true;$("nwm-linkedin-publish-status").textContent="Serve autorizzare la pubblicazione tramite LinkedIn.";
+          }
         }else{
           target.textContent=linkedinConnection.unavailable?"Stato non disponibile: "+(linkedinConnection.error||"servizio temporaneamente non disponibile"):"Nessun account LinkedIn collegato.";
           button.textContent="Collega LinkedIn";button.disabled=false;
+          $("nwm-linkedin-publish").disabled=true;
         }
       }catch(error){
         linkedinConnection={...linkedinApi.status(),unavailable:true,error:String(error.message||error)};
+        $("nwm-linkedin-publish").disabled=true;
         renderProviderStatus();target.textContent="Accedi a NEXTWAY per verificare LinkedIn: "+linkedinConnection.error;
       }
     }
@@ -387,6 +397,20 @@
         const authorizationUrl=await linkedinApi.startOAuth(c);
         window.location.assign(authorizationUrl);
       }catch(error){feedback.textContent="Collegamento non avviato: "+String(error.message||error);button.disabled=false;}
+    });
+    $("nwm-linkedin-publish").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-publish"),feedback=$("nwm-linkedin-publish-status"),text=$("nwm-linkedin-post-text").value.trim();
+      if(!linkedinConnection.connected||!linkedinConnection.can_publish){feedback.textContent="Pubblicazione non autorizzata. Aggiorna prima le autorizzazioni LinkedIn.";return;}
+      if(!text){feedback.textContent="Inserisci il testo del post.";return;}
+      if(!window.confirm("Confermi la pubblicazione di questo testo sul tuo profilo LinkedIn? Dopo la conferma il post sarà visibile secondo le impostazioni di LinkedIn."))return;
+      button.disabled=true;feedback.textContent="Invio del post a LinkedIn…";
+      try{
+        const {c}=await cloud.active();
+        const result=await linkedinApi.publish(c,text);
+        feedback.textContent="Post pubblicato correttamente su LinkedIn."+(result.id?" Identificativo: "+result.id: "");
+        $("nwm-linkedin-post-text").value="";
+      }catch(error){feedback.textContent="Pubblicazione non completata: "+String(error.message||error);}
+      finally{button.disabled=!linkedinConnection.can_publish;}
     });
     const linkedinCallback=linkedinApi.callbackMessage(location.search);
     if(linkedinCallback){

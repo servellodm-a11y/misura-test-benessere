@@ -81,3 +81,6 @@ verify_jwt = false
 
 [functions.nextway-linkedin-oauth-status]
 verify_jwt = true
+
+[functions.nextway-linkedin-publish]
+verify_jwt = true
