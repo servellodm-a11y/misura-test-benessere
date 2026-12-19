@@ -213,7 +213,7 @@ assert.match(uiSource, /lead_ineligible_queue_suppressed/);
 assert.match(uiSource, /Storico arresti automatici della coda/);
 assert.match(uiSource, /Identità del Lead non confermata/);
 assert.match(uiSource, /Revisione manuale non completata/);
-assert.match(uiSource, /renderExcluded\(records\.filter\(record=>record\.eligibility==="excluded"\)\)/);
+assert.match(uiSource, /const excludedRecords=records\.filter\(record=>record\.eligibility==="excluded"\);renderExcluded\(excludedRecords\);await renderLifecycleAudit\(excludedRecords\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
 assert.match(uiSource, /Gmail · autorizzazione separata per invio approvato/);
 assert.match(uiSource, /nwm-gmail-send-connect/);
