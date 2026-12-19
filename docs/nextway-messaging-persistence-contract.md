@@ -27,6 +27,7 @@ Le funzioni pubbliche sono wrapper `SECURITY INVOKER`; le operazioni privilegiat
 - Risposta, esito negativo e appuntamento sopprimono i job/sequenze pendenti, ma non revocano automaticamente l'autorizzazione.
 - Bounce e delivery failure vengono registrati e deduplicati; non vengono trattati come opt-out automatici.
 - La deduplicazione degli eventi è per workspace, provider e chiave evento.
+- Archiviazione, esclusione, Non interessato e conversione del Lead attivano un trigger transazionale che sopprime i job/sequenze pendenti. Trigger BEFORE INSERT bloccano nuove autorizzazioni e sequenze per Lead non idonei. La riga Lead serializza la transizione con l'accodamento.
 - Le modifiche sono atomiche: un errore durante l'accodamento non lascia sequenze o job parziali.
 
 ## Confini di sicurezza
@@ -36,6 +37,7 @@ Le funzioni pubbliche sono wrapper `SECURITY INVOKER`; le operazioni privilegiat
 - Le operazioni verificano membership e ruolo del workspace e l'associazione effettiva del Lead.
 - La coda è leggibile tramite snapshot limitato al Lead; non è consentita scrittura diretta sulle tabelle di messaggistica da parte del client.
 - Nessun client può reclamare job o marcare un messaggio come inviato.
+- Il blocco lifecycle è implementato dalla migrazione `20261219140000_nextway_messaging_lead_terminal_stop.sql`.
 - Nessun token o segreto provider è conservato nel browser o nelle tabelle della coda.
 
 ## Gate ancora chiusi
