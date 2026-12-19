@@ -10,6 +10,7 @@ PSQL=(docker exec -i "$PG_CONTAINER" psql -U postgres -d nextway_test -X -v ON_E
 "${PSQL[@]}" < supabase/migrations/20261210085117_nextway_messaging_core.sql
 "${PSQL[@]}" < supabase/migrations/20261210085740_nextway_messaging_rpcs.sql
 "${PSQL[@]}" < supabase/migrations/20261211170000_nextway_messaging_lead_scoped_queue_snapshot.sql
+"${PSQL[@]}" < supabase/migrations/20261219140000_nextway_messaging_lead_terminal_stop.sql
 "${PSQL[@]}" < supabase/migrations/20261216100000_nextway_lead_email_contacts.sql
 "${PSQL[@]}" < scripts/test-nextway-messaging-postgres.sql
 "${PSQL[@]}" < supabase/migrations/20261216110000_nextway_gmail_send_persistence.sql
