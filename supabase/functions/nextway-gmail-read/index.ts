@@ -37,7 +37,19 @@ Deno.serve(async req => {
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
   if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
-  if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
+  if (!connection) {
+    const required = [
+      ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY", secret],
+      ["GOOGLE_OAUTH_CLIENT_ID", Deno.env.get("GOOGLE_OAUTH_CLIENT_ID")],
+      ["GOOGLE_OAUTH_CLIENT_SECRET", Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET")],
+      ["NEXTWAY_GMAIL_REDIRECT_URI", Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI")]
+    ];
+    const missing = required.filter(([, value]) => !value).map(([name]) => name);
+    return json({
+      connected: false, can_read: false, can_send: false, can_create_drafts: false,
+      configuration: { ready: missing.length === 0, missing }
+    }, 200, origin);
+  }
   if (!secret) return json({ error: "Configurazione cifratura non disponibile.", missing_configuration: ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY"] }, 503, origin);
   let keyBytes: Uint8Array;
   try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
