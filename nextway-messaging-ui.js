@@ -170,7 +170,7 @@
             <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
-            <div class="nwm-row"><strong>LinkedIn · collegamento e pubblicazione personale</strong><p class="nwm-muted">Collega l’identità LinkedIn e autorizza la pubblicazione sul tuo profilo personale. NEXTWAY non legge i post e non invia messaggi LinkedIn. Ogni pubblicazione richiede la tua conferma esplicita.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div><label for="nwm-linkedin-post-text">Testo del post LinkedIn</label><textarea id="nwm-linkedin-post-text" maxlength="3000" rows="5" placeholder="Prepara qui il testo. Nulla viene pubblicato finché non premi il pulsante e confermi."></textarea><button id="nwm-linkedin-publish" type="button" disabled>Pubblica su LinkedIn</button><div id="nwm-linkedin-publish-status" class="nwm-muted" role="status" aria-live="polite">La pubblicazione si abilita dopo aver autorizzato w_member_social.</div></div>
+            <div class="nwm-row"><strong>LinkedIn · collegamento e pubblicazione personale</strong><p class="nwm-muted">Collega l’identità LinkedIn e autorizza la pubblicazione sul tuo profilo personale. NEXTWAY non legge i post e non invia messaggi LinkedIn. Ogni pubblicazione richiede la tua conferma esplicita.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div><label for="nwm-linkedin-post-text">Testo del post LinkedIn</label><textarea id="nwm-linkedin-post-text" maxlength="3000" rows="5" placeholder="Prepara qui il testo del post."></textarea><div class="nwm-grid"><label>Data e ora di pubblicazione (ora italiana)<input id="nwm-linkedin-scheduled-at" type="datetime-local"></label><label class="nwm-check"><input id="nwm-linkedin-approve-content" type="checkbox"><span>Approvo il testo esatto di questo post.</span></label><label class="nwm-check"><input id="nwm-linkedin-authorize-schedule" type="checkbox"><span>Autorizzo la pubblicazione automatica di questo singolo post alla data e ora indicate.</span></label></div><button id="nwm-linkedin-save-draft" class="secondary" type="button">Salva bozza</button><button id="nwm-linkedin-schedule" type="button" disabled>Programma post</button><button id="nwm-linkedin-refresh-schedule" class="secondary" type="button">Aggiorna calendario</button><div id="nwm-linkedin-schedule-status" class="nwm-muted" role="status" aria-live="polite">Il calendario salva i post in TEST. Il dispatcher resta disattivato durante i collaudi.</div><div id="nwm-linkedin-schedule-list" class="nwm-muted" aria-live="polite">Caricamento calendario non ancora eseguito.</div><button id="nwm-linkedin-publish" type="button" disabled>Pubblica subito (richiede conferma)</button><div id="nwm-linkedin-publish-status" class="nwm-muted" role="status" aria-live="polite">La pubblicazione immediata si abilita dopo aver autorizzato w_member_social.</div></div>
             <div class="nwm-contact-summary">
               <strong>Registro unico dei recapiti professionali</strong>
               <p class="nwm-muted">Email, telefono, WhatsApp, profili social e sito sono collegati alla stessa scheda Lead. I recapiti rilevati dalla ricerca restano da verificare. Gmail utilizza esclusivamente email confermate; non abilita chiamate o invii.</p>
@@ -412,6 +412,59 @@
       }catch(error){feedback.textContent="Pubblicazione non completata: "+String(error.message||error);}
       finally{button.disabled=!linkedinConnection.can_publish;}
     });
+    async function linkedinScheduleRequest(payload){
+      const {c}=await cloud.active();
+      const {data,error}=await c.functions.invoke("nextway-linkedin-schedule",{body:payload});
+      if(error)throw new Error(data&&data.error?data.error:error.message||"Servizio calendario LinkedIn non disponibile.");
+      if(data&&data.error)throw new Error(data.error);
+      return data||{};
+    }
+    function renderLinkedInSchedule(posts){
+      const target=$("nwm-linkedin-schedule-list");target.replaceChildren();
+      if(!posts.length){target.textContent="Nessun post nel calendario LinkedIn.";return;}
+      posts.forEach(post=>{
+        const row=document.createElement("div");row.className="nwm-row";
+        const title=document.createElement("strong");title.textContent=new Date(post.scheduled_at).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short"})+" · "+String(post.status||"");row.append(title);
+        const body=document.createElement("p");body.className="nwm-muted";body.textContent=String(post.content||"").slice(0,240);row.append(body);
+        if(post.status==="scheduled") {const note=document.createElement("p");note.className="nwm-muted";note.textContent="Approvazione registrata. Pubblicazione automatica ancora sospesa durante il collaudo TEST.";row.append(note);}
+        if(["draft","scheduled","failed"].includes(post.status)){
+          const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Annulla";
+          cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await linkedinScheduleRequest({action:"cancel",id:post.id});await loadLinkedInSchedule();}catch(error){$("nwm-linkedin-schedule-status").textContent="Annullamento non completato: "+String(error.message||error);cancel.disabled=false;}});
+          row.append(cancel);
+        }
+        target.append(row);
+      });
+    }
+    async function loadLinkedInSchedule(){
+      const target=$("nwm-linkedin-schedule-list");target.textContent="Caricamento calendario LinkedIn…";
+      try{const result=await linkedinScheduleRequest({action:"list"});renderLinkedInSchedule(Array.isArray(result.posts)?result.posts:[]);}
+      catch(error){target.textContent="Calendario non disponibile: "+String(error.message||error);}
+    }
+    $("nwm-linkedin-save-draft").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-save-draft"),feedback=$("nwm-linkedin-schedule-status"),text=$("nwm-linkedin-post-text").value.trim();
+      if(!text){feedback.textContent="Inserisci il testo da salvare.";return;}
+      button.disabled=true;feedback.textContent="Salvataggio bozza…";
+      try{await linkedinScheduleRequest({action:"save_draft",content:text,timezone:"Europe/Rome",idempotency_key:crypto.randomUUID()});feedback.textContent="Bozza salvata in TEST. Non è stata pubblicata.";await loadLinkedInSchedule();}
+      catch(error){feedback.textContent="Salvataggio non completato: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    $("nwm-linkedin-schedule").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-schedule"),feedback=$("nwm-linkedin-schedule-status"),text=$("nwm-linkedin-post-text").value.trim(),dateValue=$("nwm-linkedin-scheduled-at").value;
+      if(!text){feedback.textContent="Inserisci il testo del post.";return;}
+      if(!$("nwm-linkedin-approve-content").checked||!$("nwm-linkedin-authorize-schedule").checked){feedback.textContent="Per programmare devi confermare entrambe le autorizzazioni per questo post.";return;}
+      if(!dateValue||!Number.isFinite(Date.parse(dateValue))){feedback.textContent="Indica data e ora future.";return;}
+      if(!window.confirm("Confermi la programmazione e la pubblicazione automatica di questo specifico testo sul tuo profilo LinkedIn? Durante il collaudo TEST il dispatcher resta comunque disattivato."))return;
+      button.disabled=true;feedback.textContent="Registrazione del post programmato…";
+      try{
+        const result=await linkedinScheduleRequest({action:"schedule",content:text,scheduled_at:new Date(dateValue).toISOString(),timezone:"Europe/Rome",confirm_content_approval:true,confirm_scheduled_publish:true,idempotency_key:crypto.randomUUID()});
+        feedback.textContent="Post registrato nel calendario TEST per "+new Date(result.post.scheduled_at).toLocaleString("it-IT")+". Il dispatcher è disattivato: nessuna pubblicazione automatica partirà durante il collaudo.";
+        $("nwm-linkedin-approve-content").checked=false;$("nwm-linkedin-authorize-schedule").checked=false;await loadLinkedInSchedule();
+      }catch(error){feedback.textContent="Programmazione non completata: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    $("nwm-linkedin-refresh-schedule").addEventListener("click",loadLinkedInSchedule);
+    $("nwm-linkedin-approve-content").addEventListener("change",()=>{$("nwm-linkedin-schedule").disabled=!($("nwm-linkedin-approve-content").checked&&$("nwm-linkedin-authorize-schedule").checked);});
+    $("nwm-linkedin-authorize-schedule").addEventListener("change",()=>{$("nwm-linkedin-schedule").disabled=!($("nwm-linkedin-approve-content").checked&&$("nwm-linkedin-authorize-schedule").checked);});
     const linkedinCallback=linkedinApi.callbackMessage(location.search);
     if(linkedinCallback){
       const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("linkedin_oauth");
