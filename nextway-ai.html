@@ -240,6 +240,11 @@ function normalizeSearchProspectProfile(quality,title){
   const text=String(value??'').trim().slice(0,180);
   return !text||/^(?:non rilevat[oa](?: con certezza)?|non confermat[oa]|identità individuale non confermata)$/i.test(text)?fallback:text;
  };
+ const isPlausiblePersonName=value=>{
+  const candidate=String(value??'').trim().replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'');
+  const tokens=candidate.split(/\s+/);
+  return tokens.length>=2&&tokens.length<=4&&tokens.every(token=>/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]*$/u.test(token))&&!/^(?:lavoro online come|sempre stato in|biblioteche dove puoi)$/iu.test(candidate);
+ };
  return {
   name:isPlausiblePersonName(source.name)?field(source.name,'Prospect senza nome · da identificare'):'Prospect senza nome · da identificare',
   name_candidate:isPlausiblePersonName(source.name_candidate)?field(source.name_candidate,''):'',
