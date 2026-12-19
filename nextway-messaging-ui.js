@@ -257,6 +257,7 @@
       <div class="nwm-card">
         <h3 style="margin:0 0 6px">5. Registra un'interazione o una chiamata</h3>
         <p class="nwm-muted">Inserimento manuale — non verificato. Registra solo informazioni professionali pertinenti; non inserire dati sanitari sensibili o dettagli privati non necessari.</p>
+        <label>Lead per registrazione manuale<select id="nwm-manual-activity-lead"><option value="">Caricamento Lead disponibili…</option></select></label>
         <div class="nwm-grid">
           <label>Tipo<select id="nwm-history-type"><option value="call">Telefonata</option><option value="message">Messaggio</option><option value="email">Email</option><option value="meeting">Incontro</option><option value="note">Nota</option></select></label>
           <label>Canale<select id="nwm-history-channel-entry"><option value="telephone">Telefono</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="email">Email</option><option value="sms">SMS</option><option value="manual">Altro / manuale</option></select></label>
@@ -267,6 +268,7 @@
         <label>Oggetto<input id="nwm-history-subject" maxlength="180" placeholder="Es. Telefonata di presentazione"></label>
         <label>Dettagli<textarea id="nwm-history-details" maxlength="3000" placeholder="Sintesi essenziale dell'interazione, senza dati sensibili"></textarea></label>
         <button id="nwm-history-save" class="secondary" type="button">Registra nello storico</button>
+        <div id="nwm-manual-activity-history" aria-live="polite" class="nwm-muted">Seleziona un Lead per consultare lo storico delle attività.</div>
       </div>
       <div class="nwm-card"><h3 style="margin:0 0 6px">6. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
     `;
@@ -666,7 +668,11 @@
       catch(error){$("nwm-gmail-status").textContent="Recapito non salvato: "+error.message;}
       finally{button.disabled=false;}
     });
-    loadGmailLeadOptions();
+    loadGmailLeadOptions().then(()=>{
+      const select=$("nwm-manual-activity-lead");
+      select.replaceChildren(new Option(gmailLeadOptions.length?"Seleziona un Lead":"Nessun Lead disponibile",""));
+      gmailLeadOptions.forEach(lead=>select.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
+    });
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
       if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
@@ -909,14 +915,36 @@
     $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-channel").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-direction").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
+    async function loadManualActivityHistory(){
+      const target=$("nwm-manual-activity-history"),leadId=$("nwm-manual-activity-lead").value;
+      target.replaceChildren();
+      if(!leadId){target.textContent="Seleziona un Lead per consultare lo storico delle attività.";return;}
+      target.textContent="Caricamento storico…";
+      try{
+        const activities=await cloud.getLeadActivities(leadId);
+        target.replaceChildren();
+        const heading=document.createElement("p");heading.className="nwm-muted";
+        heading.textContent="Attività registrate: "+activities.length+" · dati manuali non verificati.";
+        target.append(heading);
+        if(!activities.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessuna attività registrata per questo Lead.";target.append(empty);return;}
+        activities.forEach(activity=>{
+          const row=document.createElement("article");row.className="nwm-row";
+          const title=document.createElement("strong");title.textContent=String(activity.subject||"Attività")+" · "+String(activity.activity_type||"nota");
+          const date=document.createElement("p");date.className="nwm-muted";date.textContent=(activity.occurred_at?new Date(activity.occurred_at).toLocaleString("it-IT"):"Data non disponibile")+" · "+(activity.source_system==="gmail"?"Gmail · sola lettura":"Inserimento manuale");
+          const details=document.createElement("p");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";details.textContent=String(activity.details||"");
+          row.append(title,date,details);target.append(row);
+        });
+      }catch(error){target.textContent="Storico non disponibile: "+String(error.message||error);}
+    }
+    $("nwm-manual-activity-lead").addEventListener("change",loadManualActivityHistory);
     $("nwm-history-save").addEventListener("click",async()=>{
-      const record=selectedRecord();if(!record){setStatus("Seleziona prima un Lead.");return;}
+      const leadId=$("nwm-manual-activity-lead").value;
+      const lead=gmailLeadOptions.find(item=>item.id===leadId);
+      if(!leadId||!lead){setStatus("Seleziona un Lead disponibile per la registrazione manuale.");return;}
       const subject=$("nwm-history-subject").value.trim(),details=$("nwm-history-details").value.trim();
       if(!subject){setStatus("Inserisci l'oggetto dell'interazione.");return;}
-      if(!record.lead_owner_profile_id){setStatus("Proprietario del Lead non disponibile: registrazione bloccata.");return;}
       const button=$("nwm-history-save");button.disabled=true;
       try{
-        const {c,s}=await cloud.active();
         const kind=$("nwm-history-type").value,channel=$("nwm-history-channel-entry").value,direction=$("nwm-history-direction-entry").value;
         const enteredAt=$("nwm-history-date").value?new Date($("nwm-history-date").value).toISOString():new Date().toISOString();
         const nextActionValue=$("nwm-next-action-date").value;
@@ -924,15 +952,11 @@
         if(nextActionValue&&!Number.isFinite(Date.parse(nextActionAt)))throw new Error("Data del follow-up non valida.");
         const metadata="[Inserimento manuale · non verificato · Canale: "+channel+" · Direzione: "+direction+"]";
         const body=details?metadata+" "+details:metadata;
-        const {error}=await c.from("nextway_lead_activities").insert({lead_id:record.lead_id,owner_profile_id:record.lead_owner_profile_id,
-          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt,
-          ...(nextActionAt?{next_action_at:nextActionAt,next_action_status:"open"}:{})});
-        if(error)throw error;
+        await cloud.addLeadActivity(leadId,{activity_type:kind,subject,details:body,occurred_at:enteredAt,next_action_at:nextActionAt});
         $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";$("nwm-next-action-date").value="";
-        setStatus("Interazione registrata nello storico del Lead. Fonte: inserimento manuale, non verificato.");
-        await refresh();
-        const selected=records.find(item=>item.lead_id===record.lead_id);if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
-      }catch(error){setStatus("Registrazione non riuscita: "+error.message);}
+        setStatus("Interazione registrata nello storico di "+String(lead.display_name||"Lead selezionato")+". Fonte: inserimento manuale, non verificato.");
+        await loadManualActivityHistory();
+      }catch(error){setStatus("Registrazione non riuscita: "+String(error.message||error));}
       finally{button.disabled=false;}
     });
     $("nwm-enqueue").addEventListener("click",async()=>{
