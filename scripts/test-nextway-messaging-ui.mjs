@@ -228,7 +228,7 @@ assert.match(productionConfig[1], /environment:'production'/);
 assert.match(productionConfig[1], /supabaseUrl:"https:\/\/obqwbtlltxjfeirstsya\.supabase\.co"/);
 assert.doesNotMatch(productionConfig[1], /kwpnigyjwjmiijaaatzr/);
 assert.doesNotMatch(publicConfig, /(?:SERVICE_ROLE_KEY|CLIENT_SECRET|TOKEN_ENCRYPTION_KEY)/);
-assert.match(publicConfig, /const isNetlifyDeployPreview=\/\^deploy-preview-\d+--misura-test-benessere\.netlify\.app\$\//);
+assert.ok(publicConfig.includes(String.raw\`const isNetlifyDeployPreview=/^deploy-preview-\d+--misura-test-benessere\.netlify\.app$/.test(host);\`));
 assert.match(publicConfig, /host.endsWith\('\.pages\.dev'\)/);
 assert.match(pageSource, /NEXTWAY_PREVIEW_HOST/);
 assert.match(pageSource, /nwm-demo-inbox/);
