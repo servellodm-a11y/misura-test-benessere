@@ -118,8 +118,7 @@ BEGIN
   IF n <> 1 THEN RAISE EXCEPTION 'concurrent_enqueue_revocation_not_serialized'; END IF;
 END
 $$;
-DROP TRIGGER test_delay_messaging_sequence_insert ON public.nextway_messaging_sequences;
-DROP FUNCTION public.test_delay_messaging_sequence_insert();
+
 SQL
 
 echo "NEXTWAY PostgreSQL concurrency contract: PASS (revocation waited ${ELAPSED}s)"
@@ -191,7 +190,7 @@ if (( LIFECYCLE_ELAPSED < 1 )); then
 fi
 
 "${PSQL[@]}" <<'SQL'
-DO $
+DO $lifecycle$
 DECLARE n integer;
 BEGIN
   SELECT count(*) INTO n
@@ -202,7 +201,7 @@ BEGIN
     AND s.status='suppressed' AND j.status='suppressed';
   IF n <> 1 THEN RAISE EXCEPTION 'concurrent_terminal_transition_did_not_suppress_queue'; END IF;
 END
-$;
+$lifecycle$;
 DROP TRIGGER test_delay_messaging_sequence_insert ON public.nextway_messaging_sequences;
 DROP FUNCTION public.test_delay_messaging_sequence_insert();
 SQL
