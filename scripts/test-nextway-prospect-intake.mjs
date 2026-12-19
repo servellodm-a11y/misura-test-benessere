@@ -13,7 +13,7 @@ function extract(start, end) {
 const nameSource = extract('function isPlausiblePersonName', 'function phoneCandidateNeedsReview');
 const phoneSource = extract('function phoneCandidateNeedsReview', 'function normalizeSearchProspectProfile');
 const context = {};
-vm.runInNewContext(nameSource + '\\n' + phoneSource, context);
+vm.runInNewContext(nameSource + '\n' + phoneSource, context);
 
 for (const name of ['Marella Santoni', 'Gianluca Sasso', 'Simona Caffi', 'Paolo Falco']) {
   assert.equal(context.isPlausiblePersonName(name), true, `valid name rejected: ${name}`);
