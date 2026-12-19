@@ -84,3 +84,7 @@ verify_jwt = true
 
 [functions.nextway-linkedin-publish]
 verify_jwt = true
+
+# Authenticated personal LinkedIn post calendar and scheduling API.
+[functions.nextway-linkedin-schedule]
+verify_jwt = true
