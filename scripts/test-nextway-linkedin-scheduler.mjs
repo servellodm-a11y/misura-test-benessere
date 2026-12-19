@@ -61,4 +61,4 @@ assert.match(ui, /linkedinScheduleRequest\(\{action:"cancel"/);
 assert.match(ui, /loadLinkedInSchedule\(\)/);
 assert.match(ui, /Il dispatcher è disattivato/);
 
-console.log("NEXTWAY LinkedIn scheduled publishing contract: PASS (43 assertions)");
+console.log("NEXTWAY LinkedIn scheduled publishing contract: PASS (44 assertions)");
