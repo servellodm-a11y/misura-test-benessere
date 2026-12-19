@@ -86,8 +86,9 @@ Deno.serve(async req => {
     row = { ...row, scheduled_at: scheduledAt.toISOString(), status: "scheduled", approved_by: owner, approved_at: now, scheduled_publish_authorized_by: owner, scheduled_publish_authorized_at: now };
   }
 
-  const { data, error } = await admin.from("nextway_linkedin_scheduled_posts").upsert(row, { onConflict: "owner_profile_id,idempotency_key" }).select("id,content,scheduled_at,timezone,status,approved_at,scheduled_publish_authorized_at,created_at").single();
+  const { data, error } = await admin.from("nextway_linkedin_scheduled_posts").insert(row).select("id,content,scheduled_at,timezone,status,approved_at,scheduled_publish_authorized_at,created_at").single();
   if (error) {
+    if (error.code === "23505") return json({ error: "Questa richiesta risulta già registrata. Aggiorna il calendario prima di riprovare." }, 409, origin);
     console.error("[linkedin-schedule] Database write failed:", error.code || "database_error");
     return json({ error: "Non è stato possibile salvare il post programmato." }, 503, origin);
   }
