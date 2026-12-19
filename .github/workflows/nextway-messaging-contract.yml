@@ -46,6 +46,7 @@ on:
       - "supabase/functions/nextway-gmail-send-preflight/**"
       - "supabase/functions/nextway-linkedin-schedule/index.ts"
       - "supabase/functions/nextway-linkedin-schedule-worker/index.ts"
+      - "scripts/test-nextway-linkedin-scheduler.mjs"
       - "supabase/migrations/20261219090000_nextway_linkedin_scheduled_posts.sql"
       - "supabase/migrations/20261219093000_nextway_linkedin_scheduled_dispatch_test.sql"
       - "supabase/migrations/20261219094000_nextway_linkedin_scheduler_hmac_and_no_retry.sql"
@@ -135,6 +136,8 @@ jobs:
           deno check --no-lock --no-config
           supabase/functions/nextway-linkedin-schedule/index.ts
           supabase/functions/nextway-linkedin-schedule-worker/index.ts
+      - name: Validate scheduled LinkedIn publishing safety contract
+        run: node scripts/test-nextway-linkedin-scheduler.mjs
       - name: Validate cloud archive startup and Setter workspace selection
         run: node scripts/test-nextway-cloud-workspace-autoload.mjs
       - name: Validate safe legacy archive recovery
