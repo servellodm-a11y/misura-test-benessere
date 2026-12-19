@@ -36,6 +36,7 @@ I vincoli composti workspace/ID impediscono di associare un Lead, una conversazi
 3. **enqueue_sequence:** ricontrolla idoneità del Lead, workspace, approvazione umana, autorizzazione attiva per canale, orari e idempotenza; inserisce sequenza e job in una transazione.
 4. **record_inbound_event:** accetta solo eventi manuali finché non esisterà un webhook firmato; deduplica gli eventi. Risposta, opt-out, esito negativo e appuntamento sopprimono la coda pendente. L'opt-out revoca tutte le autorizzazioni attive del Lead.
 5. **queue_snapshot:** restituisce una vista minimizzata e limitata al singolo Lead.
+6. **Lead lifecycle:** trigger transazionali sopprimono la coda quando il Lead viene archiviato, escluso, marcato Non interessato o convertito; nuovi record di autorizzazione e sequenza sono rifiutati per Lead in stato terminale.
 6. **claim/dispatch:** non implementati nell'adapter; il browser non può reclamare o inviare job.
 
 ## 4. Test di sicurezza e integrità
