@@ -799,9 +799,7 @@
           button.addEventListener("click",async()=>{
             button.disabled=true;
             try{
-              const {c}=await cloud.active();
-              const {error}=await c.from("nextway_lead_activities").update({next_action_status:status}).eq("id",item.id).eq("lead_id",record.lead_id);
-              if(error)throw error;
+              await cloud.setLeadActivityStatus(item.id,status);
               setStatus(status==="done"?"Follow-up completato.":"Follow-up annullato.");
               await refresh();
               const selected=records.find(candidate=>candidate.lead_id===record.lead_id);
