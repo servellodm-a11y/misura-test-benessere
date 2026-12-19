@@ -331,7 +331,12 @@
         const row=document.createElement("div");row.className="nwm-row";
         const title=document.createElement("strong");
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
-        title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+        const connectionLabel=item.channel==="email"
+          ?(gmailState.connected?"Collegato · sola lettura":gmailState.unavailable?"Stato non disponibile":"Non collegato")
+          :item.channel==="linkedin"
+            ?(linkedinConnection.connected?(linkedinConnection.can_publish?"Collegato · pubblicazione autorizzata":"Collegato · sola identità"):linkedinConnection.unavailable?"Stato non disponibile":"Non collegato")
+            :(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+        title.textContent=label+" · "+connectionLabel;
         const detail=document.createElement("p");detail.className="nwm-muted";
         detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?(linkedinConnection.can_publish?"Account LinkedIn collegato. Pubblicazione personale autorizzata; lettura post e messaggi non disponibili.":"Account LinkedIn collegato per identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.") :linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
