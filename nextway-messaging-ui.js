@@ -924,7 +924,7 @@
         const activities=await cloud.getLeadActivities(leadId);
         target.replaceChildren();
         const heading=document.createElement("p");heading.className="nwm-muted";
-        heading.textContent="Attività registrate: "+activities.length+" · dati manuali non verificati.";
+        heading.textContent="Attività registrate: "+activities.length+" · le registrazioni manuali restano non verificate.";
         target.append(heading);
         if(!activities.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessuna attività registrata per questo Lead.";target.append(empty);return;}
         activities.forEach(activity=>{
@@ -932,7 +932,16 @@
           const title=document.createElement("strong");title.textContent=String(activity.subject||"Attività")+" · "+String(activity.activity_type||"nota");
           const date=document.createElement("p");date.className="nwm-muted";date.textContent=(activity.occurred_at?new Date(activity.occurred_at).toLocaleString("it-IT"):"Data non disponibile")+" · "+(activity.source_system==="gmail"?"Gmail · sola lettura":"Inserimento manuale");
           const details=document.createElement("p");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";details.textContent=String(activity.details||"");
-          row.append(title,date,details);target.append(row);
+          row.append(title,date,details);
+          if(activity.next_action_at){
+            const followUpDate=new Date(activity.next_action_at);
+            if(Number.isFinite(followUpDate.getTime())){
+              const followUp=document.createElement("p");followUp.className="nwm-muted";
+              followUp.textContent="Prossimo follow-up: "+followUpDate.toLocaleString("it-IT")+" · "+(activity.next_action_status==="done"?"Completato":"Aperto");
+              row.append(followUp);
+            }
+          }
+          target.append(row);
         });
       }catch(error){target.textContent="Storico non disponibile: "+String(error.message||error);}
     }
