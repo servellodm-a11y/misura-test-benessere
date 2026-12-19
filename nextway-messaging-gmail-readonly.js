@@ -17,7 +17,10 @@
       can_read: value.can_read === true,
       can_create_drafts: false,
       can_send: false,
-      scopes_required_for_future_connection: [SCOPE]
+      scopes_required_for_future_connection: [SCOPE],
+      configuration: value.configuration && typeof value.configuration === "object"
+        ? { ready: value.configuration.ready === true, missing: Array.isArray(value.configuration.missing) ? value.configuration.missing.filter(x => typeof x === "string") : [] }
+        : null
     });
   }
 
@@ -27,8 +30,18 @@
     }
     const { data, error } = await client.functions.invoke(functionName, { body: body || {} });
     if (error) {
-      const detail = data && typeof data.error === "string" ? data.error : error.message;
-      throw new Error(detail || "Servizio Gmail temporaneamente non disponibile.");
+      let payload = data && typeof data === "object" ? data : null;
+      const response = error && error.context;
+      if (!payload && response && typeof response.clone === "function") {
+        try {
+          const parsed = await response.clone().json();
+          if (parsed && typeof parsed === "object") payload = parsed;
+        } catch { /* The response may not contain JSON. */ }
+      }
+      const detail = payload && typeof payload.error === "string" ? payload.error : error.message;
+      const enriched = new Error(detail || "Servizio Gmail temporaneamente non disponibile.");
+      enriched.payload = payload;
+      throw enriched;
     }
     if (data && typeof data.error === "string") throw new Error(data.error);
     return data || {};
@@ -39,6 +52,16 @@
       const result = await invoke(client, "nextway-gmail-read", { status_only: true });
       return status(result);
     } catch (error) {
+      const payload = error && error.payload && typeof error.payload === "object" ? error.payload : {};
+      const missing = Array.isArray(payload.missing_configuration)
+        ? payload.missing_configuration.filter(x => typeof x === "string")
+        : [];
+      const invalid = Array.isArray(payload.invalid_configuration)
+        ? payload.invalid_configuration.filter(x => typeof x === "string").map(x => x + " (non valida)")
+        : [];
+      if (missing.length || invalid.length) {
+        return status({ connected: false, configuration: { ready: false, missing: [...missing, ...invalid] } });
+      }
       return Object.freeze({ ...status(), unavailable: true, error: String(error.message || error) });
     }
   }

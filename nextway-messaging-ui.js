@@ -153,9 +153,8 @@
       <div class="nwm-card">
         <h2 style="margin:0 0 6px">NEXTWAY · Messaggistica e CRM</h2>
         <p class="nwm-muted">Registra un'autorizzazione documentata, approva personalmente i testi e accodali nel CRM. <strong>La coda non invia messaggi:</strong> invio provider, WhatsApp, social ed email automatici sono disabilitati.</p>
-        <button id="nwm-refresh" type="button">Carica conversazioni e coda</button>
         <div class="nwm-row">
-          <h3 style="margin:8px 0">Conversazioni</h3>
+          <div class="nwm-inbox-head"><h3 style="margin:8px 0">Conversazioni</h3><button id="nwm-refresh" type="button">Carica conversazioni</button></div>
           <div id="nwm-conversation-list" class="nwm-conversation-list" aria-label="Elenco conversazioni"><p class="nwm-muted">Carica le conversazioni per visualizzare i Lead idonei.</p></div>
           <label class="nwm-hidden-select">Conversazione selezionata
             <select id="nwm-candidate"><option value="">Carica prima le conversazioni</option></select>
@@ -170,7 +169,7 @@
             <button id="nwm-gmail-connect" type="button">Collega Gmail</button>
             <button id="nwm-gmail-read" class="secondary" type="button" disabled>Leggi conversazioni Gmail</button>
             <div id="nwm-gmail-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento Gmail dopo l'accesso a NEXTWAY.</div>
-            <div class="nwm-row"><strong>LinkedIn · collegamento e pubblicazione personale</strong><p class="nwm-muted">Collega l’identità LinkedIn e autorizza la pubblicazione sul tuo profilo personale. NEXTWAY non legge i post e non invia messaggi LinkedIn. Ogni pubblicazione richiede la tua conferma esplicita.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div><label for="nwm-linkedin-post-text">Testo del post LinkedIn</label><textarea id="nwm-linkedin-post-text" maxlength="3000" rows="5" placeholder="Prepara qui il testo. Nulla viene pubblicato finché non premi il pulsante e confermi."></textarea><button id="nwm-linkedin-publish" type="button" disabled>Pubblica su LinkedIn</button><div id="nwm-linkedin-publish-status" class="nwm-muted" role="status" aria-live="polite">La pubblicazione si abilita dopo aver autorizzato w_member_social.</div></div>
+            <div class="nwm-row"><strong>LinkedIn · collegamento e pubblicazione personale</strong><p class="nwm-muted">Collega l’identità LinkedIn e autorizza la pubblicazione sul tuo profilo personale. NEXTWAY non legge i post e non invia messaggi LinkedIn. Ogni pubblicazione richiede la tua conferma esplicita.</p><button id="nwm-linkedin-connect" type="button">Collega LinkedIn</button><div id="nwm-linkedin-status" class="nwm-muted" role="status" aria-live="polite">Verifica collegamento LinkedIn dopo l’accesso a NEXTWAY.</div><label for="nwm-linkedin-post-text">Testo del post LinkedIn</label><textarea id="nwm-linkedin-post-text" maxlength="3000" rows="5" placeholder="Prepara qui il testo del post."></textarea><div class="nwm-grid"><label>Data e ora di pubblicazione (ora italiana)<input id="nwm-linkedin-scheduled-at" type="datetime-local"></label><label class="nwm-check"><input id="nwm-linkedin-approve-content" type="checkbox"><span>Approvo il testo esatto di questo post.</span></label><label class="nwm-check"><input id="nwm-linkedin-authorize-schedule" type="checkbox"><span>Autorizzo la pubblicazione automatica di questo singolo post alla data e ora indicate.</span></label></div><button id="nwm-linkedin-save-draft" class="secondary" type="button">Salva bozza</button><button id="nwm-linkedin-schedule" type="button" disabled>Programma post</button><button id="nwm-linkedin-refresh-schedule" class="secondary" type="button">Aggiorna calendario</button><div id="nwm-linkedin-schedule-status" class="nwm-muted" role="status" aria-live="polite">Il calendario salva i post in TEST. Il dispatcher resta disattivato durante i collaudi.</div><div id="nwm-linkedin-schedule-list" class="nwm-muted" aria-live="polite">Caricamento calendario non ancora eseguito.</div><button id="nwm-linkedin-publish" type="button" disabled>Pubblica subito (richiede conferma)</button><div id="nwm-linkedin-publish-status" class="nwm-muted" role="status" aria-live="polite">La pubblicazione immediata si abilita dopo aver autorizzato w_member_social.</div></div>
             <div class="nwm-contact-summary">
               <strong>Registro unico dei recapiti professionali</strong>
               <p class="nwm-muted">Email, telefono, WhatsApp, profili social e sito sono collegati alla stessa scheda Lead. I recapiti rilevati dalla ricerca restano da verificare. Gmail utilizza esclusivamente email confermate; non abilita chiamate o invii.</p>
@@ -191,12 +190,12 @@
           <div class="nwm-row">
             <strong>Gmail · autorizzazione separata per invio approvato</strong>
             <p class="nwm-muted">Questa autorizzazione è distinta dalla sola lettura e richiede il permesso Gmail di invio. Serve a predisporre l'account mittente: non attiva l'invio, non crea bozze e non trasmette messaggi. Ogni futura email continuerà a richiedere approvazione umana e controlli server-side.</p>
-            <button id="nwm-gmail-send-connect" type="button">Autorizza Gmail per invio</button>
-            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Seleziona prima una conversazione/Lead del workspace da autorizzare.</div>
+            <button id="nwm-gmail-send-connect" type="button" disabled>Autorizzazione Gmail per invio non attiva in TEST</button>
+            <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Invio Gmail non abilitato: il relativo flusso OAuth e i controlli server-side non sono ancora attivi. Gmail resta in sola lettura.</div>
           </div>
         </div>
-        <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
-        <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
+        <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Per caricare il CRM, usa il pulsante «Carica conversazioni» nella sezione Conversazioni. È necessario aver effettuato l’accesso a NEXTWAY.</p>
+        <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div><div id="nwm-lifecycle-audit" class="nwm-muted" aria-live="polite">Lo storico degli arresti automatici comparirà qui per i Lead esclusi.</div></div>
         <div class="nwm-grid">
           <label>Canale autorizzato
             <select id="nwm-channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="sms">SMS</option><option value="manual">Manuale</option></select>
@@ -258,6 +257,7 @@
       <div class="nwm-card">
         <h3 style="margin:0 0 6px">5. Registra un'interazione o una chiamata</h3>
         <p class="nwm-muted">Inserimento manuale — non verificato. Registra solo informazioni professionali pertinenti; non inserire dati sanitari sensibili o dettagli privati non necessari.</p>
+        <label>Lead per registrazione manuale<select id="nwm-manual-activity-lead"><option value="">Caricamento Lead disponibili…</option></select></label>
         <div class="nwm-grid">
           <label>Tipo<select id="nwm-history-type"><option value="call">Telefonata</option><option value="message">Messaggio</option><option value="email">Email</option><option value="meeting">Incontro</option><option value="note">Nota</option></select></label>
           <label>Canale<select id="nwm-history-channel-entry"><option value="telephone">Telefono</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="email">Email</option><option value="sms">SMS</option><option value="manual">Altro / manuale</option></select></label>
@@ -268,6 +268,7 @@
         <label>Oggetto<input id="nwm-history-subject" maxlength="180" placeholder="Es. Telefonata di presentazione"></label>
         <label>Dettagli<textarea id="nwm-history-details" maxlength="3000" placeholder="Sintesi essenziale dell'interazione, senza dati sensibili"></textarea></label>
         <button id="nwm-history-save" class="secondary" type="button">Registra nello storico</button>
+        <div id="nwm-manual-activity-history" aria-live="polite" class="nwm-muted">Seleziona un Lead per consultare lo storico delle attività.</div>
       </div>
       <div class="nwm-card"><h3 style="margin:0 0 6px">6. Coda persistente</h3><div id="nwm-queue" class="nwm-muted">Carica una conversazione per vedere i messaggi programmati.</div></div>
     `;
@@ -280,7 +281,7 @@
     const head=document.createElement("div");head.className="nwm-inbox-head";
     const heading=document.createElement("div");heading.innerHTML="<h2 style='margin:0'>Centro comunicazioni</h2><p class='nwm-muted' style='margin:4px 0 0'>Inbox unificata collegata a Lead, conversazioni e CRM.</p>";
     head.append(heading);head.append(panel.querySelector("#nwm-refresh"));
-    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6],cards[7]);
+    left.append(cards[0]);center.append(cards[4],cards[3],cards[5]);right.append(cards[1],cards[2],cards[6],cards[7],cards[8]);
     const ownerProfileCard=document.createElement("section");ownerProfileCard.className="nwm-card";
     const ownerProfileHeading=document.createElement("h3");ownerProfileHeading.style.margin="0 0 6px";ownerProfileHeading.textContent="Profilo mittente · fonte centrale";
     const ownerProfileContent=document.createElement("div");ownerProfileContent.id="nwm-owner-profile";ownerProfileContent.className="nwm-contact-summary";ownerProfileContent.setAttribute("aria-live","polite");
@@ -331,7 +332,12 @@
         const row=document.createElement("div");row.className="nwm-row";
         const title=document.createElement("strong");
         const label=item.channel==="facebook_messenger"?"Facebook Messenger":item.channel==="instagram_direct"?"Instagram Direct":item.channel==="whatsapp"?"WhatsApp":item.channel==="linkedin"?"LinkedIn":item.channel==="email"?"Gmail / Email":item.channel.toUpperCase();
-        title.textContent=label+" · "+(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+        const connectionLabel=item.channel==="email"
+          ?(gmailState.connected?"Collegato · sola lettura":gmailState.unavailable?"Stato non disponibile":"Non collegato")
+          :item.channel==="linkedin"
+            ?(linkedinConnection.connected?(linkedinConnection.can_publish?"Collegato · pubblicazione autorizzata":"Collegato · sola identità"):linkedinConnection.unavailable?"Stato non disponibile":"Non collegato")
+            :(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+        title.textContent=label+" · "+connectionLabel;
         const detail=document.createElement("p");detail.className="nwm-muted";
         detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?(linkedinConnection.can_publish?"Account LinkedIn collegato. Pubblicazione personale autorizzata; lettura post e messaggi non disponibili.":"Account LinkedIn collegato per identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.") :linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
@@ -350,7 +356,8 @@
           statusTarget.textContent="Collegato: "+(gmailConnection.email||"account Google autorizzato")+". Permesso: sola lettura.";
           readButton.disabled=false;
         }else{
-          statusTarget.textContent=gmailConnection.unavailable?"Collegamento non ancora attivo: "+(gmailConnection.error||"configurazione OAuth server da completare"):"Nessun account Gmail collegato.";
+          const missing=gmailConnection.configuration&&Array.isArray(gmailConnection.configuration.missing)?gmailConnection.configuration.missing:[];
+          statusTarget.textContent=gmailConnection.unavailable?"Collegamento non ancora attivo: "+(gmailConnection.error||"configurazione OAuth server da completare"):missing.length?"Gmail non collegato. Configurazione server mancante: "+missing.join(", "):"Nessun account Gmail collegato. Configurazione server pronta per l'autorizzazione.";
           readButton.disabled=true;
         }
       }catch(error){
@@ -412,6 +419,59 @@
       }catch(error){feedback.textContent="Pubblicazione non completata: "+String(error.message||error);}
       finally{button.disabled=!linkedinConnection.can_publish;}
     });
+    async function linkedinScheduleRequest(payload){
+      const {c}=await cloud.active();
+      const {data,error}=await c.functions.invoke("nextway-linkedin-schedule",{body:payload});
+      if(error)throw new Error(data&&data.error?data.error:error.message||"Servizio calendario LinkedIn non disponibile.");
+      if(data&&data.error)throw new Error(data.error);
+      return data||{};
+    }
+    function renderLinkedInSchedule(posts){
+      const target=$("nwm-linkedin-schedule-list");target.replaceChildren();
+      if(!posts.length){target.textContent="Nessun post nel calendario LinkedIn.";return;}
+      posts.forEach(post=>{
+        const row=document.createElement("div");row.className="nwm-row";
+        const title=document.createElement("strong");title.textContent=new Date(post.scheduled_at).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short"})+" · "+String(post.status||"");row.append(title);
+        const body=document.createElement("p");body.className="nwm-muted";body.textContent=String(post.content||"").slice(0,240);row.append(body);
+        if(post.status==="scheduled") {const note=document.createElement("p");note.className="nwm-muted";note.textContent="Approvazione registrata. Pubblicazione automatica ancora sospesa durante il collaudo TEST.";row.append(note);}
+        if(["draft","scheduled","failed"].includes(post.status)){
+          const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Annulla";
+          cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await linkedinScheduleRequest({action:"cancel",id:post.id});await loadLinkedInSchedule();}catch(error){$("nwm-linkedin-schedule-status").textContent="Annullamento non completato: "+String(error.message||error);cancel.disabled=false;}});
+          row.append(cancel);
+        }
+        target.append(row);
+      });
+    }
+    async function loadLinkedInSchedule(){
+      const target=$("nwm-linkedin-schedule-list");target.textContent="Caricamento calendario LinkedIn…";
+      try{const result=await linkedinScheduleRequest({action:"list"});renderLinkedInSchedule(Array.isArray(result.posts)?result.posts:[]);}
+      catch(error){target.textContent="Calendario non disponibile: "+String(error.message||error);}
+    }
+    $("nwm-linkedin-save-draft").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-save-draft"),feedback=$("nwm-linkedin-schedule-status"),text=$("nwm-linkedin-post-text").value.trim();
+      if(!text){feedback.textContent="Inserisci il testo da salvare.";return;}
+      button.disabled=true;feedback.textContent="Salvataggio bozza…";
+      try{await linkedinScheduleRequest({action:"save_draft",content:text,timezone:"Europe/Rome",idempotency_key:crypto.randomUUID()});feedback.textContent="Bozza salvata in TEST. Non è stata pubblicata.";await loadLinkedInSchedule();}
+      catch(error){feedback.textContent="Salvataggio non completato: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    $("nwm-linkedin-schedule").addEventListener("click",async()=>{
+      const button=$("nwm-linkedin-schedule"),feedback=$("nwm-linkedin-schedule-status"),text=$("nwm-linkedin-post-text").value.trim(),dateValue=$("nwm-linkedin-scheduled-at").value;
+      if(!text){feedback.textContent="Inserisci il testo del post.";return;}
+      if(!$("nwm-linkedin-approve-content").checked||!$("nwm-linkedin-authorize-schedule").checked){feedback.textContent="Per programmare devi confermare entrambe le autorizzazioni per questo post.";return;}
+      if(!dateValue||!Number.isFinite(Date.parse(dateValue))){feedback.textContent="Indica data e ora future.";return;}
+      if(!window.confirm("Confermi la programmazione e la pubblicazione automatica di questo specifico testo sul tuo profilo LinkedIn? Durante il collaudo TEST il dispatcher resta comunque disattivato."))return;
+      button.disabled=true;feedback.textContent="Registrazione del post programmato…";
+      try{
+        const result=await linkedinScheduleRequest({action:"schedule",content:text,scheduled_at:new Date(dateValue).toISOString(),timezone:"Europe/Rome",confirm_content_approval:true,confirm_scheduled_publish:true,idempotency_key:crypto.randomUUID()});
+        feedback.textContent="Post registrato nel calendario TEST per "+new Date(result.post.scheduled_at).toLocaleString("it-IT")+". Il dispatcher è disattivato: nessuna pubblicazione automatica partirà durante il collaudo.";
+        $("nwm-linkedin-approve-content").checked=false;$("nwm-linkedin-authorize-schedule").checked=false;await loadLinkedInSchedule();
+      }catch(error){feedback.textContent="Programmazione non completata: "+String(error.message||error);}
+      finally{button.disabled=false;}
+    });
+    $("nwm-linkedin-refresh-schedule").addEventListener("click",loadLinkedInSchedule);
+    $("nwm-linkedin-approve-content").addEventListener("change",()=>{$("nwm-linkedin-schedule").disabled=!($("nwm-linkedin-approve-content").checked&&$("nwm-linkedin-authorize-schedule").checked);});
+    $("nwm-linkedin-authorize-schedule").addEventListener("change",()=>{$("nwm-linkedin-schedule").disabled=!($("nwm-linkedin-approve-content").checked&&$("nwm-linkedin-authorize-schedule").checked);});
     const linkedinCallback=linkedinApi.callbackMessage(location.search);
     if(linkedinCallback){
       const cleanUrl=new URL(location.href);cleanUrl.searchParams.delete("linkedin_oauth");
@@ -419,6 +479,7 @@
       $("nwm-linkedin-status").textContent=linkedinCallback.message;
       refreshLinkedInStatus();
     }else refreshLinkedInStatus();
+    loadLinkedInSchedule();
     $("nwm-gmail-connect").addEventListener("click",async()=>{
       const button=$("nwm-gmail-connect");button.disabled=true;
       try{
@@ -449,6 +510,7 @@
         window.location.assign(parsed.href);
       }catch(error){feedback.textContent="Autorizzazione non avviata: "+String(error.message||error);button.disabled=false;}
     });
+
     let gmailLeadOptions=[];
     async function importGmailThread(thread,leadId,button,feedback){
       if(!thread||!thread.thread_id||!leadId){feedback.textContent="Seleziona il Lead corretto prima di registrare l’email.";return;}
@@ -606,7 +668,11 @@
       catch(error){$("nwm-gmail-status").textContent="Recapito non salvato: "+error.message;}
       finally{button.disabled=false;}
     });
-    loadGmailLeadOptions();
+    loadGmailLeadOptions().then(()=>{
+      const select=$("nwm-manual-activity-lead");
+      select.replaceChildren(new Option(gmailLeadOptions.length?"Seleziona un Lead":"Nessun Lead disponibile",""));
+      gmailLeadOptions.forEach(lead=>select.add(new Option(String(lead.display_name||"Lead senza nome"),lead.id)));
+    });
     function renderConversationList(){
       const target=$("nwm-conversation-list");target.replaceChildren();
       if(!records.length){target.textContent="Nessuna conversazione idonea da mostrare.";return;}
@@ -733,9 +799,7 @@
           button.addEventListener("click",async()=>{
             button.disabled=true;
             try{
-              const {c}=await cloud.active();
-              const {error}=await c.from("nextway_lead_activities").update({next_action_status:status}).eq("id",item.id).eq("lead_id",record.lead_id);
-              if(error)throw error;
+              await cloud.setLeadActivityStatus(item.id,status);
               setStatus(status==="done"?"Follow-up completato.":"Follow-up annullato.");
               await refresh();
               const selected=records.find(candidate=>candidate.lead_id===record.lead_id);
@@ -771,12 +835,16 @@
     }
     async function loadAuthorizations(record){
       const target=$("nwm-authorizations");target.replaceChildren();
-      const {data,error}=await activeClient.from("nextway_messaging_authorizations").select("id,channels,status,created_at").eq("workspace_id",record.workspace_id).eq("lead_id",record.lead_id).order("created_at",{ascending:false}).limit(20);
+      const {data,error}=await activeClient.from("nextway_messaging_authorizations").select("id,channels,status,created_at,valid_until").eq("workspace_id",record.workspace_id).eq("lead_id",record.lead_id).order("created_at",{ascending:false}).limit(20);
       if(error){target.textContent="Lettura autorizzazioni non disponibile per questo ruolo: "+error.message;return;}
-      const activeRows=(data||[]).filter(item=>item.status==="approved");
-      if(!activeRows.length){target.textContent="Nessuna autorizzazione attiva registrata per questo Lead.";return;}
-      activeRows.forEach(item=>{
-        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · "+item.created_at;
+      const now=Date.now();
+      const visibleRows=(data||[]).filter(item=>item.status==="approved"||item.status==="expired");
+      if(!visibleRows.length){target.textContent="Nessuna autorizzazione attiva registrata per questo Lead.";return;}
+      visibleRows.forEach(item=>{
+        const expired=item.status==="expired"||(item.valid_until&&Date.parse(item.valid_until)<=now);
+        const validity=item.valid_until?" · "+(expired?"Scaduta il ":"Valida fino al ")+new Date(item.valid_until).toLocaleString("it-IT"):" · Senza scadenza registrata";
+        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · Registrata: "+new Date(item.created_at).toLocaleString("it-IT")+validity+(expired?" · AUTORIZZAZIONE SCADUTA":" · AUTORIZZAZIONE ATTIVA");
+        if(expired){row.append(info);target.append(row);return;}
         const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoca autorizzazione";
         revoke.addEventListener("click",async()=>{const reason=$("nwm-revoke-reason").value.trim();if(!reason){setStatus("Inserisci il motivo della revoca prima di procedere.");return;}if(!root.confirm("Confermi la revoca? I messaggi programmati collegati verranno soppressi."))return;revoke.disabled=true;try{await persistence.revokeAuthorization({workspace_id:record.workspace_id,authorization_id:item.id,reason});setStatus("Autorizzazione revocata. I messaggi collegati sono stati soppressi.");await loadSelected();}catch(error){setStatus("Revoca non riuscita: "+error.message);revoke.disabled=false;}});
         row.append(info,document.createTextNode(" "),revoke);target.append(row);
@@ -789,6 +857,36 @@
       await loadMultichannelContacts(record);
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
+    }
+    async function renderLifecycleAudit(excludedRecords){
+      const target=$("nwm-lifecycle-audit");target.replaceChildren();
+      const leadIds=[...new Set(excludedRecords.map(record=>record.lead_id).filter(Boolean))];
+      if(!leadIds.length){target.textContent="Nessun arresto automatico da mostrare.";return;}
+      target.textContent="Caricamento storico arresti automatici…";
+      try{
+        const {data,error}=await activeClient.from("nextway_messaging_audit")
+          .select("lead_id,action,reason,created_at")
+          .in("lead_id",leadIds)
+          .eq("action","lead_ineligible_queue_suppressed")
+          .order("created_at",{ascending:false})
+          .limit(50);
+        if(error)throw error;
+        target.replaceChildren();
+        const heading=document.createElement("strong");
+        heading.textContent="Storico arresti automatici della coda · "+(data||[]).length;
+        target.append(heading);
+        if(!data||!data.length){
+          const empty=document.createElement("p");empty.textContent="Nessun arresto automatico registrato per i Lead esclusi selezionati.";target.append(empty);return;
+        }
+        data.forEach(item=>{
+          const lead=excludedRecords.find(record=>record.lead_id===item.lead_id);
+          const row=document.createElement("p");row.className="nwm-muted";
+          row.textContent=String(lead&&lead.lead_name||"Lead")+" · "+String(item.reason||"Motivo non specificato")+" · "+(item.created_at?new Date(item.created_at).toLocaleString("it-IT"):"Data non disponibile");
+          target.append(row);
+        });
+      }catch(error){
+        target.textContent="Storico arresti automatici non disponibile per questo ruolo o in questo momento. La soppressione server-side resta attiva.";
+      }
     }
     function renderExcluded(excludedRecords){
       const target=$("nwm-excluded");target.replaceChildren();
@@ -831,7 +929,7 @@
       try{
         const {c}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
         const snapshot=await crm.loadSnapshot(c,100);records=snapshot.records;
-        renderExcluded(records.filter(record=>record.eligibility==="excluded"));
+        const excludedRecords=records.filter(record=>record.eligibility==="excluded");renderExcluded(excludedRecords);await renderLifecycleAudit(excludedRecords);
         records=records.filter(record=>record.eligibility==="candidate");
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
@@ -843,20 +941,51 @@
           $("nwm-queue").textContent="Nessun Lead selezionato.";
         }
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
-      }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
+      }catch(error){const detail=error&&error.stack?String(error.stack):String(error&&error.message||error);setStatus("CRM non caricato: "+detail);}finally{$("nwm-refresh").disabled=false;}
     }
     $("nwm-refresh").addEventListener("click",refresh);
     $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-channel").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
     $("nwm-history-direction").addEventListener("change",()=>{const record=selectedRecord();if(record)loadSelected().catch(error=>setStatus(error.message));});
+    async function loadManualActivityHistory(){
+      const target=$("nwm-manual-activity-history"),leadId=$("nwm-manual-activity-lead").value;
+      target.replaceChildren();
+      if(!leadId){target.textContent="Seleziona un Lead per consultare lo storico delle attività.";return;}
+      target.textContent="Caricamento storico…";
+      try{
+        const activities=await cloud.getLeadActivities(leadId);
+        target.replaceChildren();
+        const heading=document.createElement("p");heading.className="nwm-muted";
+        heading.textContent="Attività registrate: "+activities.length+" · le registrazioni manuali restano non verificate.";
+        target.append(heading);
+        if(!activities.length){const empty=document.createElement("p");empty.className="nwm-muted";empty.textContent="Nessuna attività registrata per questo Lead.";target.append(empty);return;}
+        activities.forEach(activity=>{
+          const row=document.createElement("article");row.className="nwm-row";
+          const title=document.createElement("strong");title.textContent=String(activity.subject||"Attività")+" · "+String(activity.activity_type||"nota");
+          const date=document.createElement("p");date.className="nwm-muted";date.textContent=(activity.occurred_at?new Date(activity.occurred_at).toLocaleString("it-IT"):"Data non disponibile")+" · "+(activity.source_system==="gmail"?"Gmail · sola lettura":"Inserimento manuale");
+          const details=document.createElement("p");details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";details.textContent=String(activity.details||"");
+          row.append(title,date,details);
+          if(activity.next_action_at){
+            const followUpDate=new Date(activity.next_action_at);
+            if(Number.isFinite(followUpDate.getTime())){
+              const followUp=document.createElement("p");followUp.className="nwm-muted";
+              followUp.textContent="Prossimo follow-up: "+followUpDate.toLocaleString("it-IT")+" · "+(activity.next_action_status==="done"?"Completato":"Aperto");
+              row.append(followUp);
+            }
+          }
+          target.append(row);
+        });
+      }catch(error){target.textContent="Storico non disponibile: "+String(error.message||error);}
+    }
+    $("nwm-manual-activity-lead").addEventListener("change",loadManualActivityHistory);
     $("nwm-history-save").addEventListener("click",async()=>{
-      const record=selectedRecord();if(!record){setStatus("Seleziona prima un Lead.");return;}
+      const leadId=$("nwm-manual-activity-lead").value;
+      const lead=gmailLeadOptions.find(item=>item.id===leadId);
+      if(!leadId||!lead){setStatus("Seleziona un Lead disponibile per la registrazione manuale.");return;}
       const subject=$("nwm-history-subject").value.trim(),details=$("nwm-history-details").value.trim();
       if(!subject){setStatus("Inserisci l'oggetto dell'interazione.");return;}
-      if(!record.lead_owner_profile_id){setStatus("Proprietario del Lead non disponibile: registrazione bloccata.");return;}
       const button=$("nwm-history-save");button.disabled=true;
       try{
-        const {c,s}=await cloud.active();
         const kind=$("nwm-history-type").value,channel=$("nwm-history-channel-entry").value,direction=$("nwm-history-direction-entry").value;
         const enteredAt=$("nwm-history-date").value?new Date($("nwm-history-date").value).toISOString():new Date().toISOString();
         const nextActionValue=$("nwm-next-action-date").value;
@@ -864,15 +993,11 @@
         if(nextActionValue&&!Number.isFinite(Date.parse(nextActionAt)))throw new Error("Data del follow-up non valida.");
         const metadata="[Inserimento manuale · non verificato · Canale: "+channel+" · Direzione: "+direction+"]";
         const body=details?metadata+" "+details:metadata;
-        const {error}=await c.from("nextway_lead_activities").insert({lead_id:record.lead_id,owner_profile_id:record.lead_owner_profile_id,
-          created_by:s.user.id,activity_type:kind,subject,details:body,occurred_at:enteredAt,
-          ...(nextActionAt?{next_action_at:nextActionAt,next_action_status:"open"}:{})});
-        if(error)throw error;
+        await cloud.addLeadActivity(leadId,{activity_type:kind,subject,details:body,occurred_at:enteredAt,next_action_at:nextActionAt});
         $("nwm-history-subject").value="";$("nwm-history-details").value="";$("nwm-history-date").value="";$("nwm-next-action-date").value="";
-        setStatus("Interazione registrata nello storico del Lead. Fonte: inserimento manuale, non verificato.");
-        await refresh();
-        const selected=records.find(item=>item.lead_id===record.lead_id);if(selected){$("nwm-candidate").value=selected.conversation_id;await loadSelected();}
-      }catch(error){setStatus("Registrazione non riuscita: "+error.message);}
+        setStatus("Interazione registrata nello storico di "+String(lead.display_name||"Lead selezionato")+". Fonte: inserimento manuale, non verificato.");
+        await loadManualActivityHistory();
+      }catch(error){setStatus("Registrazione non riuscita: "+String(error.message||error));}
       finally{button.disabled=false;}
     });
     $("nwm-enqueue").addEventListener("click",async()=>{

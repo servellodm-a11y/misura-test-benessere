@@ -1,7 +1,10 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const headers = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-const allowed = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "https://misura-test-benessere.netlify.app").split(",").map(x => x.trim()).filter(Boolean);
-const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "", "Content-Type": "application/json" } });
+const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean))];
+const productionOrigin = "https://misura-test-benessere.netlify.app";
+const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const originAllowed = (origin: string) => !origin || allowed.includes(origin) || origin === productionOrigin || previewOriginAllowed(origin);
+const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || productionOrigin, "Content-Type": "application/json" } });
 function toArrayBuffer(value: Uint8Array): ArrayBuffer { const copy = new ArrayBuffer(value.byteLength); new Uint8Array(copy).set(value); return copy; }
 const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
@@ -18,25 +21,39 @@ async function encryptToken(value: string, keyBytes: Uint8Array) {
 }
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
-  if (origin && !allowed.includes(origin)) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
+  if (!originAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, productionOrigin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
   const bearer = req.headers.get("Authorization") ?? "", token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
-  const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY"), secret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
-  if (!token || !url || !key || !service || !secret) return json({ error: "Configurazione Gmail non disponibile." }, 503, origin);
-  let keyBytes: Uint8Array;
-  try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
-  if (keyBytes.length !== 32) return json({ error: "Configurazione cifratura non valida." }, 503, origin);
-  const userClient = createClient(url, key, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")), secret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
+  const missingBase = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "SUPABASE_SERVICE_ROLE_KEY (fallback server-side)" : null].filter(Boolean);
+  if (missingBase.length) return json({ error: "Configurazione Gmail non disponibile.", missing_configuration: missingBase }, 503, origin);
+  const userClient = createClient(url!, key!, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
   if (authError || !auth.user) return json({ error: "Sessione non valida." }, 401, origin);
   const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
   if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url!, service!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
   if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
-  if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
+  if (!connection) {
+    const required = [
+      ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY", secret],
+      ["GOOGLE_OAUTH_CLIENT_ID", Deno.env.get("GOOGLE_OAUTH_CLIENT_ID")],
+      ["GOOGLE_OAUTH_CLIENT_SECRET", Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET")],
+      ["NEXTWAY_GMAIL_REDIRECT_URI", Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI")]
+    ];
+    const missing = required.filter(([, value]) => !value).map(([name]) => name);
+    return json({
+      connected: false, can_read: false, can_send: false, can_create_drafts: false,
+      configuration: { ready: missing.length === 0, missing }
+    }, 200, origin);
+  }
+  if (!secret) return json({ error: "Configurazione cifratura non disponibile.", missing_configuration: ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY"] }, 503, origin);
+  let keyBytes: Uint8Array;
+  try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
+  if (keyBytes.length !== 32) return json({ error: "Configurazione cifratura non valida.", invalid_configuration: ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY"] }, 503, origin);
   const body = await req.json().catch(() => ({}));
   if (body.status_only === true) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false }, 200, origin);
   const { data: leadContacts, error: contactsError } = await admin.from("nextway_contact_points")

@@ -7,7 +7,7 @@ const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeA
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 async function sha256(value: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))); }
 function redirect(result: string) {
-  const target = Deno.env.get("NEXTWAY_GMAIL_RETURN_URL") ?? "https://misura-test-benessere.netlify.app/nextway-ai.html";
+  const target = "https://deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html";
   const url = new URL(target);
   url.searchParams.set("gmail_oauth", result);
   return Response.redirect(url.toString(), 303);
@@ -24,7 +24,7 @@ Deno.serve(async req => {
   const params = new URL(req.url).searchParams;
   const state = params.get("state") ?? "", code = params.get("code") ?? "";
   if (!state || !code || params.has("error")) return redirect("authorization_failed");
-  const url = Deno.env.get("SUPABASE_URL"), service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const url = Deno.env.get("SUPABASE_URL"), service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), clientSecret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   const redirectUri = Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI");
   const encryptionSecret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");

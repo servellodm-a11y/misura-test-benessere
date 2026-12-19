@@ -30,6 +30,8 @@ on:
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
       - "nextway-ai.html"
+      - "nextway-personal-branding.js"
+      - "scripts/test-nextway-personal-branding.mjs"
       - "nextway-navigation.js"
       - "scripts/test-nextway-navigation.mjs"
       - "scripts/test-nextway-calendly-interest-gate.mjs"
@@ -439,6 +441,10 @@ jobs:
         run: node --check nextway-public-config.js
       - name: Test NEXTWAY public runtime config bootstrap
         run: node scripts/test-nextway-public-config.mjs
+      - name: Syntax-check NEXTWAY Personal Branding browser script
+        run: node --check nextway-personal-branding.js
+      - name: Validate NEXTWAY Personal Branding separation and editorial guard
+        run: node scripts/test-nextway-personal-branding.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
       - name: Syntax-check NEXTWAY Gmail browser adapter

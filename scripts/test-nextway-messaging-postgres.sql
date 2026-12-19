@@ -174,6 +174,83 @@ BEGIN
   WHERE workspace_id=v_workspace AND sequence_key='rollback-sequence';
   IF NOT v_failed OR v_count<>0 THEN RAISE EXCEPTION 'transaction_rollback_failed'; END IF;
 
+  -- A terminal CRM status suppresses all pending jobs/sequences and blocks new authorization.
+  PERFORM public.nextway_messaging_save_authorization(jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000004',
+    'purpose','direct_marketing','legal_basis','documented_permission',
+    'evidence_ref','fixture:terminal-status','channels',jsonb_build_array('email'),'status','approved'
+  ),false);
+  v_payload := jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000004',
+    'sequence_key','terminal-status-sequence',
+    'jobs',jsonb_build_array(jsonb_build_object(
+      'sequence_step',1,'body','Pending before disqualification','channel','email',
+      'idempotency_key','terminal-status-job','scheduled_at',to_jsonb(now()+interval '10 minutes'),
+      'provider_dispatch_enabled',false,
+      'approval',jsonb_build_object('approved',true,'approved_by',v_actor,'approved_at',to_jsonb(now()))
+    ))
+  );
+  v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
+  IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'terminal_status_fixture_enqueue_failed'; END IF;
+
+  UPDATE public.nextway_leads SET status='Escluso'
+  WHERE id='30000000-0000-4000-8000-000000000004';
+
+  SELECT count(*) INTO v_count FROM public.nextway_messaging_jobs
+  WHERE lead_id='30000000-0000-4000-8000-000000000004' AND status='suppressed';
+  IF v_count<>1 THEN RAISE EXCEPTION 'terminal_status_did_not_suppress_jobs'; END IF;
+  SELECT count(*) INTO v_count FROM public.nextway_messaging_sequences
+  WHERE lead_id='30000000-0000-4000-8000-000000000004' AND status='suppressed';
+  IF v_count<>1 THEN RAISE EXCEPTION 'terminal_status_did_not_suppress_sequences'; END IF;
+
+  v_failed := false;
+  BEGIN
+    PERFORM public.nextway_messaging_save_authorization(jsonb_build_object(
+      'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000004',
+      'purpose','direct_marketing','legal_basis','documented_permission',
+      'evidence_ref','fixture:must-block','channels',jsonb_build_array('email'),'status','approved'
+    ),false);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('lead_not_eligible_for_messaging' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'authorization_allowed_for_excluded_lead'; END IF;
+
+  v_failed := false;
+  BEGIN
+    v_payload := jsonb_set(v_payload,'{sequence_key}','"terminal-status-retry"');
+    v_payload := jsonb_set(v_payload,'{jobs,0,idempotency_key}','"terminal-status-retry-job"');
+    PERFORM public.nextway_messaging_enqueue_sequence(v_payload,false);
+  EXCEPTION WHEN OTHERS THEN
+    v_failed := position('lead_not_eligible_for_messaging' in SQLERRM)>0;
+  END;
+  IF NOT v_failed THEN RAISE EXCEPTION 'enqueue_allowed_for_excluded_lead'; END IF;
+
+  -- Archiving a Lead also suppresses its pending queue, without deleting history.
+  PERFORM public.nextway_messaging_save_authorization(jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000005',
+    'purpose','direct_marketing','legal_basis','documented_permission',
+    'evidence_ref','fixture:archive','channels',jsonb_build_array('sms'),'status','approved'
+  ),false);
+  v_payload := jsonb_build_object(
+    'workspace_id',v_workspace,'lead_id','30000000-0000-4000-8000-000000000005',
+    'sequence_key','archived-lead-sequence',
+    'jobs',jsonb_build_array(jsonb_build_object(
+      'sequence_step',1,'body','Pending before archive','channel','sms',
+      'idempotency_key','archived-lead-job','scheduled_at',to_jsonb(now()+interval '10 minutes'),
+      'provider_dispatch_enabled',false,
+      'approval',jsonb_build_object('approved',true,'approved_by',v_actor,'approved_at',to_jsonb(now()))
+    ))
+  );
+  v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
+  IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'archive_fixture_enqueue_failed'; END IF;
+
+  UPDATE public.nextway_leads SET archived_at=now()
+  WHERE id='30000000-0000-4000-8000-000000000005';
+
+  SELECT count(*) INTO v_count FROM public.nextway_messaging_jobs
+  WHERE lead_id='30000000-0000-4000-8000-000000000005' AND status='suppressed';
+  IF v_count<>1 THEN RAISE EXCEPTION 'archive_did_not_suppress_jobs'; END IF;
+
   -- Event keys are unique within a workspace, not globally across workspaces.
   PERFORM public.nextway_messaging_record_inbound_event(jsonb_build_object(
     'workspace_id',v_workspace,'lead_id',v_lead,'provider','manual',

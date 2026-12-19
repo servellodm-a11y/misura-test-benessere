@@ -84,3 +84,11 @@ verify_jwt = true
 
 [functions.nextway-linkedin-publish]
 verify_jwt = true
+
+# Authenticated personal LinkedIn post calendar and scheduling API.
+[functions.nextway-linkedin-schedule]
+verify_jwt = true
+
+# Scheduler worker is protected by a timestamped HMAC validated inside Postgres Vault.
+[functions.nextway-linkedin-schedule-worker]
+verify_jwt = false

@@ -41,6 +41,31 @@ assert.equal(plan.conversation_id, "40000000-0000-4000-8000-000000000001");
 assert.equal(plan.sequence_key, "ui-sequence-1");
 assert.equal(plan.provider_dispatch_enabled, false);
 
+const authorizationWithExpiry = globalThis.NEXTWAYMessagingPersistence.validateAuthorization({
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  purpose: "direct_marketing",
+  basis: "documented_permission",
+  channels: ["email"],
+  evidence_ref: "fixture:expiry",
+  status: "approved",
+  reviewed_at: now,
+  expires_at: "2027-01-10T10:00:00.000Z"
+});
+assert.equal(authorizationWithExpiry.legal_basis, "documented_permission");
+assert.equal(authorizationWithExpiry.valid_until, "2027-01-10T10:00:00.000Z");
+assert.throws(() => globalThis.NEXTWAYMessagingPersistence.validateAuthorization({
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  purpose: "direct_marketing",
+  legal_basis: "documented_permission",
+  channels: ["email"],
+  evidence_ref: "fixture:expiry",
+  status: "approved",
+  reviewed_at: now,
+  valid_until: "not-a-date"
+}), /authorization_valid_until_invalid/);
+
 const multiChannel = globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
   now,
   actor_id: "10000000-0000-4000-8000-000000000001",
@@ -163,6 +188,7 @@ assert.equal(followUpTimeline[0].next_action_at, "2026-12-12T10:00:00.000Z");
 assert.equal(followUpTimeline[0].next_action_status, "open");
 
 const uiSource = await readFile(new URL("../nextway-messaging-ui.js", import.meta.url), "utf8");
+const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
@@ -179,15 +205,22 @@ assert.match(uiSource, /nwm-conversation-list/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
 assert.match(uiSource, /nwm-next-action-date/);
-assert.match(uiSource, /next_action_at:nextActionAt,next_action_status:"open"/);
+assert.match(uiSource, /await cloud\.addLeadActivity\(leadId,\{[\s\S]*next_action_at:nextActionAt\}\)/);
+assert.match(uiSource, /le registrazioni manuali restano non verificate/);
+assert.match(uiSource, /Prossimo follow-up: /);
+assert.match(uiSource, /activity\.next_action_status==="done"\?"Completato":"Aperto"/);
 assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /nwm-followups/);
+assert.match(uiSource, /cloud\.setLeadActivityStatus\(item\.id,status\)/);
+assert.match(cloudSource, /async function setLeadActivityStatus\(activityId,status\)/);
+assert.match(cloudSource, /setLeadActivityStatus,getVerifiedLeadPublicEvidence/);
+assert.doesNotMatch(uiSource, /from\("nextway_lead_activities"\)\.update\(\{next_action_status:status\}\)/);
 assert.match(uiSource, /renderFollowUps\(record\)/);
 assert.match(uiSource, /renderFollowUps\(null\);renderHistory\(null,null\)/);
 assert.match(uiSource, /Nessun Lead selezionato/);
 assert.match(uiSource, /SCADUTO/);
 assert.match(uiSource, /Inserimento manuale · non verificato/);
-assert.match(uiSource, /nextway_lead_activities/);
+assert.match(cloudSource, /nextway_lead_activities/);
 assert.match(uiSource, /crm\.buildTimeline/);
 assert.match(uiSource, /item\.source_label\|\|"Fonte non specificata"/);
 assert.match(uiSource, /queueSnapshot\(\{workspace_id:record\.workspace_id,lead_id:record\.lead_id\}\)/);
@@ -195,14 +228,22 @@ assert.match(uiSource, /Nessun messaggio programmato per questo Lead/);
 assert.match(uiSource, /Riprendi testi come bozza/);
 assert.match(uiSource, /La sequenza originale resta invariata/);
 assert.match(uiSource, /buildRecoverableDraft/);
-assert.match(uiSource, /next_action_status:status/);
+assert.match(cloudSource, /next_action_status:status/);
 assert.match(uiSource, /Completa/);
 assert.match(uiSource, /Annulla/);
 assert.match(uiSource, /Conversazioni escluse · motivazioni e verifiche/);
 assert.match(uiSource, /function renderExcluded\(excludedRecords\)/);
+assert.match(uiSource, /async function renderLifecycleAudit\(excludedRecords\)/);
+assert.match(uiSource, /valid_until/);
+assert.match(uiSource, /AUTORIZZAZIONE SCADUTA/);
+assert.match(uiSource, /Valida fino al/);
+assert.match(uiSource, /Scaduta il/);
+assert.match(uiSource, /const expired=item\.status==="expired"/);
+assert.match(uiSource, /lead_ineligible_queue_suppressed/);
+assert.match(uiSource, /Storico arresti automatici della coda/);
 assert.match(uiSource, /Identità del Lead non confermata/);
 assert.match(uiSource, /Revisione manuale non completata/);
-assert.match(uiSource, /renderExcluded\(records\.filter\(record=>record\.eligibility==="excluded"\)\)/);
+assert.match(uiSource, /const excludedRecords=records\.filter\(record=>record\.eligibility==="excluded"\);renderExcluded\(excludedRecords\);await renderLifecycleAudit\(excludedRecords\)/);
 assert.match(uiSource, /const gmailApi=root\.NEXTWAYMessagingGmailReadOnly;[\s\S]*if\(!cloud/);
 assert.match(uiSource, /Gmail · autorizzazione separata per invio approvato/);
 assert.match(uiSource, /nwm-gmail-send-connect/);
@@ -215,7 +256,12 @@ console.log("NEXTWAY messaging UI contract: PASS (43 assertions)");
 
 const publicConfig = await readFile(new URL("../nextway-public-config.js", import.meta.url), "utf8");
 const pageSource = await readFile(new URL("../nextway-ai.html", import.meta.url), "utf8");
-const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8");
+const gmailActivityIdempotency = await readFile(new URL("../supabase/migrations/20261219120000_nextway_gmail_activity_source_idempotency.sql", import.meta.url), "utf8");
+assert.ok(gmailActivityIdempotency.includes("on public.nextway_lead_activities (owner_profile_id, source_system, source_external_id)"));
+assert.ok(cloudSource.includes("onConflict:'owner_profile_id,source_system,source_external_id'"));
+
+assert.match(cloudSource, /async function addLeadActivity\(cloudId,activity\)/);
+assert.match(cloudSource, /next_action_at:nextActionAt\?nextActionAt\.toISOString\(\):null,next_action_status:'open'/);
 const previewConfig = publicConfig.match(/const preview=\{([\s\S]*?)\n \};/);
 const productionConfig = publicConfig.match(/const production=\{([\s\S]*?)\n \};/);
 assert.ok(previewConfig, "Preview runtime configuration must exist");
@@ -248,3 +294,21 @@ assert.match(pageSource, /Nessun recapito pubblico archiviato\./);
 assert.match(cloudSource, /previewHost/);
 assert.match(cloudSource, /if\(new URLSearchParams\(location\.search\)\.get\('nextway_demo'\)==='1'&&previewHost\)return/);
 console.log("NEXTWAY safe preview contract: PASS (10 assertions)");
+
+const personalBrandingSource = await readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8");
+const personalBrandingMigration = await readFile(new URL("../supabase/migrations/20261219180000_nextway_personal_branding_core.sql", import.meta.url), "utf8");
+assert.match(pageSource, /nextway-personal-branding\.js/);
+assert.match(personalBrandingSource, /NEXTWAY · Personal Branding/);
+assert.match(personalBrandingSource, /Separato dai workspace e dalla gestione commerciale dei Lead/);
+assert.match(personalBrandingSource, /facebook_personal/);
+assert.match(personalBrandingSource, /facebook_page/);
+assert.match(personalBrandingSource, /linkedin_personal/);
+assert.match(personalBrandingSource, /Nessuna pubblicazione effettuata/);
+assert.match(personalBrandingSource, /blockedSocialTerms/);
+assert.match(personalBrandingSource, /Bozza bloccata/);
+assert.match(personalBrandingMigration, /enable row level security/i);
+assert.match(personalBrandingMigration, /owner_profile_id = auth\.uid\(\)/);
+assert.match(personalBrandingMigration, /excluded_social_topics jsonb/);
+assert.match(personalBrandingMigration, /nextway_personal_branding_posts/);
+console.log("NEXTWAY Personal Branding separation contract: PASS (11 assertions)");
+
