@@ -83,7 +83,7 @@ Deno.serve(async req => {
     if (payload.confirm_content_approval !== true || payload.confirm_scheduled_publish !== true) return json({ error: "Per programmare servono due conferme esplicite: approvazione del contenuto e autorizzazione alla pubblicazione programmata." }, 400, origin);
     const scheduledAt = typeof payload.scheduled_at === "string" ? new Date(payload.scheduled_at) : new Date(NaN);
     if (!Number.isFinite(scheduledAt.getTime()) || scheduledAt.getTime() < Date.now() + 60_000 || scheduledAt.getTime() > Date.now() + 365 * 24 * 60 * 60 * 1000) return json({ error: "Scegli una data futura, almeno un minuto da adesso e non oltre un anno." }, 400, origin);
-    row = { ...row, scheduled_at: scheduledAt.toISOString(), status: "scheduled", approved_by: owner, approved_at: now, scheduled_publish_authorized_by: owner, scheduled_publish_authorized_at: now };
+    row = { ...row, idempotency_key: "schedule-" + await sha256(owner + "\n" + scheduledAt.toISOString() + "\n" + content), scheduled_at: scheduledAt.toISOString(), status: "scheduled", approved_by: owner, approved_at: now, scheduled_publish_authorized_by: owner, scheduled_publish_authorized_at: now };
   }
 
   const { data, error } = await admin.from("nextway_linkedin_scheduled_posts").insert(row).select("id,content,scheduled_at,timezone,status,approved_at,scheduled_publish_authorized_at,created_at").single();
