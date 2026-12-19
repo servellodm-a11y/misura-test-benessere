@@ -230,7 +230,7 @@ assert.doesNotMatch(productionConfig[1], /kwpnigyjwjmiijaaatzr/);
 assert.doesNotMatch(publicConfig, /(?:SERVICE_ROLE_KEY|CLIENT_SECRET|TOKEN_ENCRYPTION_KEY)/);
 assert.match(publicConfig, /isNetlifyDeployPreview/);
 assert.match(publicConfig, /deploy-preview-/);
-assert.match(publicConfig, /host.endsWith\('\.pages\.dev'\)/);
+assert.match(publicConfig, /host.endsWith\('\.misura-test-benessere\.pages\.dev'\)/);
 assert.match(pageSource, /NEXTWAY_PREVIEW_HOST/);
 assert.match(pageSource, /nwm-demo-inbox/);
 assert.match(pageSource, /Anteprima grafica/);
