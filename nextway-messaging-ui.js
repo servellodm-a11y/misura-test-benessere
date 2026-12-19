@@ -472,6 +472,7 @@
       $("nwm-linkedin-status").textContent=linkedinCallback.message;
       refreshLinkedInStatus();
     }else refreshLinkedInStatus();
+    loadLinkedInSchedule();
     $("nwm-gmail-connect").addEventListener("click",async()=>{
       const button=$("nwm-gmail-connect");button.disabled=true;
       try{
