@@ -27,10 +27,8 @@ Deno.serve(async req => {
   const bearer = req.headers.get("Authorization") ?? "", token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY"), secret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");
-  if (!token || !url || !key || !service || !secret) return json({ error: "Configurazione Gmail non disponibile." }, 503, origin);
-  let keyBytes: Uint8Array;
-  try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
-  if (keyBytes.length !== 32) return json({ error: "Configurazione cifratura non valida." }, 503, origin);
+  const missingBase = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "NEXTWAY_SERVICE_ROLE_KEY" : null].filter(Boolean);
+  if (missingBase.length) return json({ error: "Configurazione Gmail non disponibile.", missing_configuration: missingBase }, 503, origin);
   const userClient = createClient(url, key, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
   if (authError || !auth.user) return json({ error: "Sessione non valida." }, 401, origin);
@@ -40,6 +38,10 @@ Deno.serve(async req => {
   const { data: connection, error: connectionError } = await admin.from("nextway_gmail_connections").select("*").eq("owner_profile_id", auth.user.id).maybeSingle();
   if (connectionError) return json({ error: "Lettura connessione Gmail non disponibile." }, 503, origin);
   if (!connection) return json({ connected: false, can_read: false, can_send: false, can_create_drafts: false }, 200, origin);
+  if (!secret) return json({ error: "Configurazione cifratura non disponibile.", missing_configuration: ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY"] }, 503, origin);
+  let keyBytes: Uint8Array;
+  try { keyBytes = fromB64(secret); } catch { return json({ error: "Configurazione cifratura non valida." }, 503, origin); }
+  if (keyBytes.length !== 32) return json({ error: "Configurazione cifratura non valida.", invalid_configuration: ["NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY"] }, 503, origin);
   const body = await req.json().catch(() => ({}));
   if (body.status_only === true) return json({ connected: true, email: connection.google_email, can_read: true, can_send: false, can_create_drafts: false }, 200, origin);
   const { data: leadContacts, error: contactsError } = await admin.from("nextway_contact_points")
