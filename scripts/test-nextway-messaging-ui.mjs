@@ -236,6 +236,8 @@ assert.match(uiSource, /function renderExcluded\(excludedRecords\)/);
 assert.match(uiSource, /async function renderLifecycleAudit\(excludedRecords\)/);
 assert.match(uiSource, /valid_until/);
 assert.match(uiSource, /AUTORIZZAZIONE SCADUTA/);
+assert.match(uiSource, /Valida fino al/);
+assert.match(uiSource, /Scaduta il/);
 assert.match(uiSource, /const expired=item\.status==="expired"/);
 assert.match(uiSource, /lead_ineligible_queue_suppressed/);
 assert.match(uiSource, /Storico arresti automatici della coda/);
