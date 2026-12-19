@@ -203,7 +203,7 @@ assert.match(uiSource, /Nessun messaggio programmato per questo Lead/);
 assert.match(uiSource, /Riprendi testi come bozza/);
 assert.match(uiSource, /La sequenza originale resta invariata/);
 assert.match(uiSource, /buildRecoverableDraft/);
-assert.match(uiSource, /next_action_status:status/);
+assert.match(cloudSource, /next_action_status:status/);
 assert.match(uiSource, /Completa/);
 assert.match(uiSource, /Annulla/);
 assert.match(uiSource, /Conversazioni escluse · motivazioni e verifiche/);
