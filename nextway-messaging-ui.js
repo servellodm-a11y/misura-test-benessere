@@ -835,12 +835,15 @@
     }
     async function loadAuthorizations(record){
       const target=$("nwm-authorizations");target.replaceChildren();
-      const {data,error}=await activeClient.from("nextway_messaging_authorizations").select("id,channels,status,created_at").eq("workspace_id",record.workspace_id).eq("lead_id",record.lead_id).order("created_at",{ascending:false}).limit(20);
+      const {data,error}=await activeClient.from("nextway_messaging_authorizations").select("id,channels,status,created_at,valid_until").eq("workspace_id",record.workspace_id).eq("lead_id",record.lead_id).order("created_at",{ascending:false}).limit(20);
       if(error){target.textContent="Lettura autorizzazioni non disponibile per questo ruolo: "+error.message;return;}
-      const activeRows=(data||[]).filter(item=>item.status==="approved");
-      if(!activeRows.length){target.textContent="Nessuna autorizzazione attiva registrata per questo Lead.";return;}
-      activeRows.forEach(item=>{
-        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · "+item.created_at;
+      const now=Date.now();
+      const visibleRows=(data||[]).filter(item=>item.status==="approved"||item.status==="expired");
+      if(!visibleRows.length){target.textContent="Nessuna autorizzazione attiva registrata per questo Lead.";return;}
+      visibleRows.forEach(item=>{
+        const expired=item.status==="expired"||(item.valid_until&&Date.parse(item.valid_until)<=now);
+        const row=document.createElement("div");row.className="nwm-row";const info=document.createElement("span");info.textContent="Canali: "+item.channels.join(", ")+" · "+item.created_at+(expired?" · AUTORIZZAZIONE SCADUTA":" · AUTORIZZAZIONE ATTIVA");
+        if(expired){row.append(info);target.append(row);return;}
         const revoke=document.createElement("button");revoke.type="button";revoke.className="secondary";revoke.textContent="Revoca autorizzazione";
         revoke.addEventListener("click",async()=>{const reason=$("nwm-revoke-reason").value.trim();if(!reason){setStatus("Inserisci il motivo della revoca prima di procedere.");return;}if(!root.confirm("Confermi la revoca? I messaggi programmati collegati verranno soppressi."))return;revoke.disabled=true;try{await persistence.revokeAuthorization({workspace_id:record.workspace_id,authorization_id:item.id,reason});setStatus("Autorizzazione revocata. I messaggi collegati sono stati soppressi.");await loadSelected();}catch(error){setStatus("Revoca non riuscita: "+error.message);revoke.disabled=false;}});
         row.append(info,document.createTextNode(" "),revoke);target.append(row);
