@@ -195,7 +195,7 @@
           </div>
         </div>
         <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Per caricare il CRM, usa il pulsante «Carica conversazioni» nella sezione Conversazioni. È necessario aver effettuato l’accesso a NEXTWAY.</p>
-        <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
+        <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div><div id="nwm-lifecycle-audit" class="nwm-muted" aria-live="polite">Lo storico degli arresti automatici comparirà qui per i Lead esclusi.</div></div>
         <div class="nwm-grid">
           <label>Canale autorizzato
             <select id="nwm-channel"><option value="email">Email</option><option value="whatsapp">WhatsApp</option><option value="facebook_messenger">Facebook Messenger</option><option value="instagram_direct">Instagram Direct</option><option value="linkedin">LinkedIn</option><option value="sms">SMS</option><option value="manual">Manuale</option></select>
@@ -854,6 +854,36 @@
       try{const snapshot=await persistence.queueSnapshot({workspace_id:record.workspace_id,lead_id:record.lead_id});renderQueue(snapshot,record.lead_id);renderHistory(record,snapshot);}
       catch(error){$("nwm-queue").textContent="Coda non disponibile: "+error.message;renderHistory(record,null);}
     }
+    async function renderLifecycleAudit(excludedRecords){
+      const target=$("nwm-lifecycle-audit");target.replaceChildren();
+      const leadIds=[...new Set(excludedRecords.map(record=>record.lead_id).filter(Boolean))];
+      if(!leadIds.length){target.textContent="Nessun arresto automatico da mostrare.";return;}
+      target.textContent="Caricamento storico arresti automatici…";
+      try{
+        const {data,error}=await activeClient.from("nextway_messaging_audit")
+          .select("lead_id,action,reason,created_at")
+          .in("lead_id",leadIds)
+          .eq("action","lead_ineligible_queue_suppressed")
+          .order("created_at",{ascending:false})
+          .limit(50);
+        if(error)throw error;
+        target.replaceChildren();
+        const heading=document.createElement("strong");
+        heading.textContent="Storico arresti automatici della coda · "+(data||[]).length;
+        target.append(heading);
+        if(!data||!data.length){
+          const empty=document.createElement("p");empty.textContent="Nessun arresto automatico registrato per i Lead esclusi selezionati.";target.append(empty);return;
+        }
+        data.forEach(item=>{
+          const lead=excludedRecords.find(record=>record.lead_id===item.lead_id);
+          const row=document.createElement("p");row.className="nwm-muted";
+          row.textContent=String(lead&&lead.lead_name||"Lead")+" · "+String(item.reason||"Motivo non specificato")+" · "+(item.created_at?new Date(item.created_at).toLocaleString("it-IT"):"Data non disponibile");
+          target.append(row);
+        });
+      }catch(error){
+        target.textContent="Storico arresti automatici non disponibile per questo ruolo o in questo momento. La soppressione server-side resta attiva.";
+      }
+    }
     function renderExcluded(excludedRecords){
       const target=$("nwm-excluded");target.replaceChildren();
       if(!excludedRecords.length){target.textContent="Nessuna conversazione esclusa.";return;}
@@ -895,7 +925,7 @@
       try{
         const {c}=await cloud.active();activeClient=c;persistence=persistenceApi.create(c);
         const snapshot=await crm.loadSnapshot(c,100);records=snapshot.records;
-        renderExcluded(records.filter(record=>record.eligibility==="excluded"));
+        const excludedRecords=records.filter(record=>record.eligibility==="excluded");renderExcluded(excludedRecords);await renderLifecycleAudit(excludedRecords);
         records=records.filter(record=>record.eligibility==="candidate");
         $("nwm-candidate").replaceChildren(new Option(records.length?"Seleziona Lead idoneo":"Nessun Lead idoneo",""));
         records.forEach(record=>$("nwm-candidate").add(new Option(record.lead_name+" · "+record.objective+" · "+record.channel,record.conversation_id)));
