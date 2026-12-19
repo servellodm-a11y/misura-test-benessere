@@ -32,7 +32,7 @@ Il motore resta multi-workspace e separa contatto commerciale, canale, prova del
 | Esito negativo | Sopprime sequenze/job pendenti | Non revoca automaticamente |
 | Appuntamento | Sopprime sequenze/job pendenti | Non revoca automaticamente |
 | Bounce / delivery failure | Registra e deduplica l'evento; nessuna soppressione automatica | Nessuna revoca automatica |
-| Sospensione manuale / Lead archiviato o disqualificato | Il gate di idoneità impedisce nuovo accodamento; gli eventi manuali possono arrestare la coda | Richiede valutazione e azione autorizzata |
+| Lead archiviato, escluso, Non interessato o convertito | Trigger transazionale sopprime job e sequenze pendenti; il gate blocca nuove autorizzazioni e sequenze | Le autorizzazioni storiche restano registrate; la riattivazione non ripristina la coda soppressa |
 
 Le funzioni di persistenza accettano eventi `manual` soltanto. Webhook e provider non sono abilitati; un evento manuale non va presentato come risposta ricevuta automaticamente dal canale.
 
