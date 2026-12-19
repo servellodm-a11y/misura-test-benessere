@@ -52,6 +52,7 @@ on:
       - "supabase/migrations/20261219094000_nextway_linkedin_scheduler_hmac_and_no_retry.sql"
       - "supabase/migrations/20261219095000_fix_nextway_linkedin_claim_due_ambiguity.sql"
       - "supabase/migrations/20261219120000_nextway_gmail_activity_source_idempotency.sql"
+      - "supabase/migrations/20261219140000_nextway_messaging_lead_terminal_stop.sql"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "scripts/test-nextway-gmail-persistence.sql"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
