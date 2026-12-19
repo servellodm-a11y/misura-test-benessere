@@ -419,6 +419,8 @@ jobs:
         run: node scripts/test-nextway-prospect-contactability.mjs
       - name: Test NEXTWAY prospect profile-field source evidence
         run: node scripts/test-nextway-prospect-field-evidence.mjs
+      - name: Test NEXTWAY prospect intake name and phone validation
+        run: node scripts/test-nextway-prospect-intake.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
       - name: Test NEXTWAY automatic local prospect capture safety
