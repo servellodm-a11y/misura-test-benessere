@@ -48,7 +48,7 @@ Le funzioni di persistenza accettano eventi `manual` soltanto. Webhook e provide
 ## Lavori ancora necessari prima di un rilascio operativo
 
 1. Completare il test autenticato della UI nel Preview per autorizzazione, accodamento, snapshot, revoca ed eventi manuali.
-2. Test di concorrenza opt-out/enqueue incluso nel runner PostgreSQL a due sessioni; completare la copertura dei casi di Lead archiviato o disqualificato durante accodamento concorrente.
+2. Il runner PostgreSQL a due sessioni copre revoca/enqueue e transizione a Lead escluso durante enqueue; la migrazione blocca inoltre le nuove autorizzazioni e sequenze sui Lead terminali.
 3. Completare il test autenticato UI delle transizioni Lead (archiviazione, esclusione, conversione); la UI ora espone lo storico degli arresti automatici ai ruoli autorizzati.
 4. Definire la gestione delle preferenze e della soppressione persistente in relazione ai singoli canali e ai requisiti legali applicabili.
 5. Selezionare provider ufficiali, implementare webhook firmati, limiti di frequenza, quiet hours, retry sicuri e dead-letter.
