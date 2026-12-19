@@ -20,6 +20,7 @@ Il motore resta multi-workspace e separa contatto commerciale, canale, prova del
 - Storico eventi e audit con identità derivata dalla sessione.
 - Snapshot coda limitata al Lead selezionato.
 - CRM follow-up: completamento e annullamento delle attività tramite adapter cloud centrale.
+- Stop automatico lato database: archiviazione, esclusione, stato Non interessato e conversione sopprimono job e sequenze pendenti; trigger impediscono nuove autorizzazioni e sequenze finché il Lead resta in uno stato terminale.
 
 ## Regole di arresto
 
@@ -48,9 +49,10 @@ Le funzioni di persistenza accettano eventi `manual` soltanto. Webhook e provide
 
 1. Completare il test autenticato della UI nel Preview per autorizzazione, accodamento, snapshot, revoca ed eventi manuali.
 2. Eseguire i test di concorrenza opt-out/enqueue e completare l'analisi dei casi di Lead archiviato o disqualificato mentre esistono job pendenti.
-3. Definire la gestione delle preferenze e della soppressione persistente in relazione ai singoli canali e ai requisiti legali applicabili.
-4. Selezionare provider ufficiali, implementare webhook firmati, limiti di frequenza, quiet hours, retry sicuri e dead-letter.
-5. Effettuare revisione sicurezza e privacy, test sandbox e approvazione esplicita prima di qualsiasi invio reale.
+3. Completare il test autenticato UI delle transizioni Lead (archiviazione, esclusione, conversione) e verificare la visibilità dello storico di soppressione.
+4. Definire la gestione delle preferenze e della soppressione persistente in relazione ai singoli canali e ai requisiti legali applicabili.
+5. Selezionare provider ufficiali, implementare webhook firmati, limiti di frequenza, quiet hours, retry sicuri e dead-letter.
+6. Effettuare revisione sicurezza e privacy, test sandbox e approvazione esplicita prima di qualsiasi invio reale.
 
 ## Gate permanenti di questa tranche
 
