@@ -123,3 +123,88 @@ DROP FUNCTION public.test_delay_messaging_sequence_insert();
 SQL
 
 echo "NEXTWAY PostgreSQL concurrency contract: PASS (revocation waited ${ELAPSED}s)"
+
+# Race an in-flight enqueue against a terminal Lead transition. The Lead-row
+# lock must serialize the transition after enqueue, then suppress its new queue.
+LIFECYCLE_AUTH_ID=$("${PSQL[@]}" -Atq <<'SQL'
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
+SET test.workspace_role = 'workspace_owner';
+SET ROLE authenticated;
+SELECT public.nextway_messaging_save_authorization(jsonb_build_object(
+  'workspace_id','20000000-0000-4000-8000-000000000001',
+  'lead_id','30000000-0000-4000-8000-000000000006',
+  'purpose','direct_marketing','legal_basis','documented_permission',
+  'evidence_ref','fixture:lifecycle-race','channels',jsonb_build_array('sms'),
+  'status','approved'
+),false)->>'authorization_id';
+SQL
+)
+
+LIFECYCLE_LOG="$(mktemp)"
+(
+  "${PSQL[@]}" >"$LIFECYCLE_LOG" <<'SQL'
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
+SET test.workspace_role = 'workspace_owner';
+SET ROLE authenticated;
+SELECT public.nextway_messaging_enqueue_sequence(jsonb_build_object(
+  'workspace_id','20000000-0000-4000-8000-000000000001',
+  'lead_id','30000000-0000-4000-8000-000000000006',
+  'sequence_key','terminal-transition-race',
+  'jobs',jsonb_build_array(jsonb_build_object(
+    'sequence_step',1,'body','Lifecycle race fixture','channel','sms',
+    'idempotency_key','terminal-transition-race-job',
+    'scheduled_at',to_jsonb(now()+interval '15 minutes'),
+    'provider_dispatch_enabled',false,
+    'approval',jsonb_build_object(
+      'approved',true,
+      'approved_by','10000000-0000-4000-8000-000000000001',
+      'approved_at',to_jsonb(now())
+    )
+  ))
+),false);
+SQL
+) &
+LIFECYCLE_PID=$!
+
+sleep 0.3
+LIFECYCLE_START=$(date +%s)
+"${PSQL[@]}" <<'SQL'
+SET request.jwt.claim.sub = '10000000-0000-4000-8000-000000000001';
+SET test.workspace_id = '20000000-0000-4000-8000-000000000001';
+SET test.workspace_role = 'workspace_owner';
+SET ROLE authenticated;
+UPDATE public.nextway_leads
+SET status='Escluso'
+WHERE id='30000000-0000-4000-8000-000000000006';
+SQL
+LIFECYCLE_END=$(date +%s)
+LIFECYCLE_ELAPSED=$((LIFECYCLE_END-LIFECYCLE_START))
+wait "$LIFECYCLE_PID"
+cat "$LIFECYCLE_LOG"
+rm -f "$LIFECYCLE_LOG"
+
+if (( LIFECYCLE_ELAPSED < 1 )); then
+  echo "Expected terminal Lead transition to wait for in-flight enqueue; waited ${LIFECYCLE_ELAPSED}s" >&2
+  exit 1
+fi
+
+"${PSQL[@]}" <<'SQL'
+DO $
+DECLARE n integer;
+BEGIN
+  SELECT count(*) INTO n
+  FROM public.nextway_messaging_jobs j
+  JOIN public.nextway_messaging_sequences s
+    ON s.workspace_id=j.workspace_id AND s.id=j.sequence_id
+  WHERE s.sequence_key='terminal-transition-race'
+    AND s.status='suppressed' AND j.status='suppressed';
+  IF n <> 1 THEN RAISE EXCEPTION 'concurrent_terminal_transition_did_not_suppress_queue'; END IF;
+END
+$;
+DROP TRIGGER test_delay_messaging_sequence_insert ON public.nextway_messaging_sequences;
+DROP FUNCTION public.test_delay_messaging_sequence_insert();
+SQL
+
+echo "NEXTWAY PostgreSQL lifecycle race contract: PASS (transition waited ${LIFECYCLE_ELAPSED}s)"
