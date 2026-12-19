@@ -898,7 +898,7 @@
           $("nwm-queue").textContent="Nessun Lead selezionato.";
         }
         setStatus("Conversazioni: "+snapshot.counts.conversations+" · Idonee: "+snapshot.counts.candidates+" · Escluse: "+snapshot.counts.excluded+". Invii automatici disabilitati.");
-      }catch(error){setStatus("CRM non caricato: "+error.message);}finally{$("nwm-refresh").disabled=false;}
+      }catch(error){const detail=error&&error.stack?String(error.stack):String(error&&error.message||error);setStatus("CRM non caricato: "+detail);}finally{$("nwm-refresh").disabled=false;}
     }
     $("nwm-refresh").addEventListener("click",refresh);
     $("nwm-candidate").addEventListener("change",()=>{renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
