@@ -22,12 +22,12 @@ Deno.serve(async req => {
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), redirectUri = Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI");
   const missingConfiguration = [!token ? "Authorization bearer" : null, !url ? "SUPABASE_URL" : null, !key ? "SUPABASE_PUBLISHABLE_KEY (or SUPABASE_ANON_KEY)" : null, !service ? "NEXTWAY_SERVICE_ROLE_KEY" : null, !clientId ? "GOOGLE_OAUTH_CLIENT_ID" : null, !redirectUri ? "NEXTWAY_GMAIL_REDIRECT_URI" : null].filter(Boolean);
   if (missingConfiguration.length) return json({ error: "Configurazione OAuth Gmail incompleta.", missing_configuration: missingConfiguration }, 503, origin);
-  const userClient = createClient(url, key, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
+  const userClient = createClient(url!, key!, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
   if (authError || !auth.user) return json({ error: "Sessione non valida." }, 401, origin);
   const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
   if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
+  const admin = createClient(url!, service!, { auth: { persistSession: false, autoRefreshToken: false } });
   const raw = new Uint8Array(32); crypto.getRandomValues(raw);
   const state = b64(raw).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
   const stateHash = await sha256(state);
@@ -35,7 +35,7 @@ Deno.serve(async req => {
   const { error: insertError } = await admin.from("nextway_gmail_oauth_states").insert({ state_hash: stateHash, owner_profile_id: auth.user.id, expires_at: expiresAt });
   if (insertError) return json({ error: "Impossibile inizializzare l'autorizzazione Gmail." }, 503, origin);
   const params = new URLSearchParams({
-    client_id: clientId, redirect_uri: redirectUri, response_type: "code",
+    client_id: clientId!, redirect_uri: redirectUri!, response_type: "code",
     scope: "https://www.googleapis.com/auth/gmail.readonly",
     access_type: "offline", prompt: "consent", state
   });
