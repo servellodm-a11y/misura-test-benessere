@@ -30,8 +30,8 @@ assert.ok(cloudScript && cloudScript[0].includes('defer'), 'Il client cloud deve
 assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supabase deve essere eseguito prima del client cloud.');
 
 
-assert.ok(config.includes("const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')"), 'La Preview Cloudflare deve essere riconosciuta dal dominio pages.dev.');
-assert.match(config, /environment:'blocked'/);
+assert.ok(config.includes("host.endsWith('.pages.dev')") && config.includes("host!=='misura-test-benessere.pages.dev'"), 'La Preview Cloudflare deve essere riconosciuta senza includere il dominio di produzione.');
+assert.match(config, /environment:'preview'/);
 assert.ok(config.includes('isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(config, /environment:'production'/);
 function resolveRuntimeConfig(hostname) {
@@ -40,16 +40,18 @@ function resolveRuntimeConfig(hostname) {
   return context.window.NEXTWAY_PUBLIC_CONFIG;
 }
 const previewConfig = resolveRuntimeConfig('fix-nextway-preview-isolation-mainline-20261211.misura-test-benessere.pages.dev');
-assert.equal(previewConfig.environment, 'blocked');
-assert.equal(previewConfig.supabaseUrl, '');
-assert.equal(previewConfig.supabasePublishableKey, '');
+assert.equal(previewConfig.environment, 'preview');
+assert.equal(previewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.match(previewConfig.supabasePublishableKey, /^sb_publishable_[A-Za-z0-9_-]+$/);
 const netlifyPreviewConfig = resolveRuntimeConfig('deploy-preview-100--misura-test-benessere.netlify.app');
-assert.equal(netlifyPreviewConfig.environment, 'blocked');
-assert.equal(netlifyPreviewConfig.supabaseUrl, '');
-assert.equal(netlifyPreviewConfig.supabasePublishableKey, '');
+assert.equal(netlifyPreviewConfig.environment, 'preview');
+assert.equal(netlifyPreviewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.match(netlifyPreviewConfig.supabasePublishableKey, /^sb_publishable_[A-Za-z0-9_-]+$/);
 const productionConfig = resolveRuntimeConfig('misura-test-benessere.netlify.app');
 assert.equal(productionConfig.environment, 'production');
 assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
+assert.notEqual(previewConfig.supabaseUrl, productionConfig.supabaseUrl);
+assert.notEqual(previewConfig.supabasePublishableKey, productionConfig.supabasePublishableKey);
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
 assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
