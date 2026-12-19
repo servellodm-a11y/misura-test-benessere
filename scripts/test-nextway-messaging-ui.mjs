@@ -294,3 +294,19 @@ assert.match(pageSource, /Nessun recapito pubblico archiviato\./);
 assert.match(cloudSource, /previewHost/);
 assert.match(cloudSource, /if\(new URLSearchParams\(location\.search\)\.get\('nextway_demo'\)==='1'&&previewHost\)return/);
 console.log("NEXTWAY safe preview contract: PASS (10 assertions)");
+
+const personalBrandingSource = await readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8");
+const personalBrandingMigration = await readFile(new URL("../supabase/migrations/20261219180000_nextway_personal_branding_core.sql", import.meta.url), "utf8");
+assert.match(pageSource, /nextway-personal-branding\.js/);
+assert.match(personalBrandingSource, /NEXTWAY · Personal Branding/);
+assert.match(personalBrandingSource, /Separato dai workspace e dalla gestione commerciale dei Lead/);
+assert.match(personalBrandingSource, /facebook_personal/);
+assert.match(personalBrandingSource, /facebook_page/);
+assert.match(personalBrandingSource, /linkedin_personal/);
+assert.match(personalBrandingSource, /Nessuna pubblicazione effettuata/);
+assert.match(personalBrandingMigration, /enable row level security/i);
+assert.match(personalBrandingMigration, /owner_profile_id = auth\.uid\(\)/);
+assert.match(personalBrandingMigration, /excluded_social_topics jsonb/);
+assert.match(personalBrandingMigration, /nextway_personal_branding_posts/);
+console.log("NEXTWAY Personal Branding separation contract: PASS (11 assertions)");
+
