@@ -193,10 +193,8 @@ BEGIN
   v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
   IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'terminal_status_fixture_enqueue_failed'; END IF;
 
-  RESET ROLE;
   UPDATE public.nextway_leads SET status='Escluso'
   WHERE id='30000000-0000-4000-8000-000000000004';
-  SET ROLE authenticated;
 
   SELECT count(*) INTO v_count FROM public.nextway_messaging_jobs
   WHERE lead_id='30000000-0000-4000-8000-000000000004' AND status='suppressed';
@@ -246,10 +244,8 @@ BEGIN
   v_result := public.nextway_messaging_enqueue_sequence(v_payload,false);
   IF v_result->>'status' <> 'scheduled' THEN RAISE EXCEPTION 'archive_fixture_enqueue_failed'; END IF;
 
-  RESET ROLE;
   UPDATE public.nextway_leads SET archived_at=now()
   WHERE id='30000000-0000-4000-8000-000000000005';
-  SET ROLE authenticated;
 
   SELECT count(*) INTO v_count FROM public.nextway_messaging_jobs
   WHERE lead_id='30000000-0000-4000-8000-000000000005' AND status='suppressed';
