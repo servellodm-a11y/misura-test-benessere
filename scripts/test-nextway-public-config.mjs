@@ -30,7 +30,7 @@ assert.ok(cloudScript && cloudScript[0].includes('defer'), 'Il client cloud deve
 assert.ok(html.indexOf(supabaseScript[0]) < html.indexOf(cloudScript[0]), 'Supabase deve essere eseguito prima del client cloud.');
 
 
-assert.ok(config.includes("host.endsWith('.pages.dev')") && config.includes("host!=='misura-test-benessere.pages.dev'"), 'La Preview Cloudflare deve essere riconosciuta senza includere il dominio di produzione.');
+assert.ok(config.includes("host.endsWith('.misura-test-benessere.pages.dev')") && config.includes("host!=='misura-test-benessere.pages.dev'"), 'La Preview Cloudflare deve essere limitata al dominio del progetto.');
 assert.match(config, /environment:'preview'/);
 assert.ok(config.includes('isNetlifyDeployPreview=/^deploy-preview-'));
 assert.match(config, /environment:'production'/);
@@ -54,6 +54,8 @@ assert.notEqual(previewConfig.supabaseUrl, productionConfig.supabaseUrl);
 assert.notEqual(previewConfig.supabasePublishableKey, productionConfig.supabasePublishableKey);
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
+const unrelatedPagesConfig = resolveRuntimeConfig('unrelated-project.pages.dev');
+assert.equal(unrelatedPagesConfig.environment, 'production');
 assert.ok(cloud.includes('const isNetlifyDeployPreview=/^deploy-preview-'));
 assert.ok(cloud.includes('const isIsolatedPreview=isCloudflarePreview||isNetlifyDeployPreview'));
 assert.ok(cloud.includes('const cfg=isIsolatedPreview?{}:JSON.parse(localStorage.getItem(CFG)'), 'La Preview deve ignorare la configurazione salvata nel localStorage.');
