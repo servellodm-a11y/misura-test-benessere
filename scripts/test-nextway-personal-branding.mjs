@@ -32,6 +32,11 @@ assert.match(script, /preservare il volto originale/);
 assert.match(script, /FACEBOOK · PROFILO PERSONALE/);
 assert.match(script, /FACEBOOK · PAGINA GESTITA/);
 assert.match(script, /Nessuna promessa di guadagno/);
+assert.match(script, /nwb-preview-wrap/);
+assert.match(script, /nwb-preview-copy/);
+assert.match(script, /aspect-ratio:4\/5/);
+assert.match(script, /addEventListener\('input',updatePreview\)/);
+assert.match(script, /addEventListener\('change',updatePreview\)/);
 assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon/);
 
 console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale e pubblicazione manuale verificati.");
