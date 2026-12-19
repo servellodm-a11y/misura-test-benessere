@@ -153,9 +153,8 @@
       <div class="nwm-card">
         <h2 style="margin:0 0 6px">NEXTWAY · Messaggistica e CRM</h2>
         <p class="nwm-muted">Registra un'autorizzazione documentata, approva personalmente i testi e accodali nel CRM. <strong>La coda non invia messaggi:</strong> invio provider, WhatsApp, social ed email automatici sono disabilitati.</p>
-        <button id="nwm-refresh" type="button">Carica conversazioni e coda</button>
         <div class="nwm-row">
-          <h3 style="margin:8px 0">Conversazioni</h3>
+          <div class="nwm-inbox-head"><h3 style="margin:8px 0">Conversazioni</h3><button id="nwm-refresh" type="button">Carica conversazioni</button></div>
           <div id="nwm-conversation-list" class="nwm-conversation-list" aria-label="Elenco conversazioni"><p class="nwm-muted">Carica le conversazioni per visualizzare i Lead idonei.</p></div>
           <label class="nwm-hidden-select">Conversazione selezionata
             <select id="nwm-candidate"><option value="">Carica prima le conversazioni</option></select>
@@ -195,7 +194,7 @@
             <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Invio Gmail non abilitato: il relativo flusso OAuth e i controlli server-side non sono ancora attivi. Gmail resta in sola lettura.</div>
           </div>
         </div>
-        <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Accedi a NEXTWAY per caricare le conversazioni.</p>
+        <p id="nwm-status" class="nwm-status" role="status" aria-live="polite">Per caricare il CRM, usa il pulsante «Carica conversazioni» nella sezione Conversazioni. È necessario aver effettuato l’accesso a NEXTWAY.</p>
         <div class="nwm-row"><h3 style="margin:8px 0">Conversazioni escluse · motivazioni e verifiche</h3><div id="nwm-excluded" class="nwm-muted" aria-live="polite">Carica le conversazioni per vedere eventuali esclusioni.</div></div>
         <div class="nwm-grid">
           <label>Canale autorizzato
