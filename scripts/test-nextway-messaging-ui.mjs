@@ -304,6 +304,8 @@ assert.match(personalBrandingSource, /facebook_personal/);
 assert.match(personalBrandingSource, /facebook_page/);
 assert.match(personalBrandingSource, /linkedin_personal/);
 assert.match(personalBrandingSource, /Nessuna pubblicazione effettuata/);
+assert.match(personalBrandingSource, /blockedSocialTerms/);
+assert.match(personalBrandingSource, /Bozza bloccata/);
 assert.match(personalBrandingMigration, /enable row level security/i);
 assert.match(personalBrandingMigration, /owner_profile_id = auth\.uid\(\)/);
 assert.match(personalBrandingMigration, /excluded_social_topics jsonb/);
