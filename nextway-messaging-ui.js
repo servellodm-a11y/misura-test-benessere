@@ -350,7 +350,8 @@
           statusTarget.textContent="Collegato: "+(gmailConnection.email||"account Google autorizzato")+". Permesso: sola lettura.";
           readButton.disabled=false;
         }else{
-          statusTarget.textContent=gmailConnection.unavailable?"Collegamento non ancora attivo: "+(gmailConnection.error||"configurazione OAuth server da completare"):"Nessun account Gmail collegato.";
+          const missing=gmailConnection.configuration&&Array.isArray(gmailConnection.configuration.missing)?gmailConnection.configuration.missing:[];
+          statusTarget.textContent=gmailConnection.unavailable?"Collegamento non ancora attivo: "+(gmailConnection.error||"configurazione OAuth server da completare"):missing.length?"Gmail non collegato. Configurazione server mancante: "+missing.join(", "):"Nessun account Gmail collegato. Configurazione server pronta per l'autorizzazione.";
           readButton.disabled=true;
         }
       }catch(error){
