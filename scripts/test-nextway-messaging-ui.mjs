@@ -41,6 +41,31 @@ assert.equal(plan.conversation_id, "40000000-0000-4000-8000-000000000001");
 assert.equal(plan.sequence_key, "ui-sequence-1");
 assert.equal(plan.provider_dispatch_enabled, false);
 
+const authorizationWithExpiry = globalThis.NEXTWAYMessagingPersistence.validateAuthorization({
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  purpose: "direct_marketing",
+  basis: "documented_permission",
+  channels: ["email"],
+  evidence_ref: "fixture:expiry",
+  status: "approved",
+  reviewed_at: now,
+  expires_at: "2027-01-10T10:00:00.000Z"
+});
+assert.equal(authorizationWithExpiry.legal_basis, "documented_permission");
+assert.equal(authorizationWithExpiry.valid_until, "2027-01-10T10:00:00.000Z");
+assert.throws(() => globalThis.NEXTWAYMessagingPersistence.validateAuthorization({
+  workspace_id: "20000000-0000-4000-8000-000000000001",
+  lead_id: "30000000-0000-4000-8000-000000000001",
+  purpose: "direct_marketing",
+  legal_basis: "documented_permission",
+  channels: ["email"],
+  evidence_ref: "fixture:expiry",
+  status: "approved",
+  reviewed_at: now,
+  valid_until: "not-a-date"
+}), /authorization_valid_until_invalid/);
+
 const multiChannel = globalThis.NEXTWAYMessagingUI.buildMultiChannelPlans(globalThis.NEXTWAYMessaging, {
   now,
   actor_id: "10000000-0000-4000-8000-000000000001",
