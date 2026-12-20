@@ -1,3 +1,4 @@
+import { sanitizeProspectFieldProvenance, sanitizeProspectFieldVerification } from "./prospect-field-provenance.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { extractPersonName, extractProfessionalProfile, isLikelyPersonName, isLikelyPhone } from "../_shared/prospect-data-quality.mjs";
 
@@ -74,6 +75,12 @@ function safeProfile(value: unknown): Record<string, unknown> {
     const v = cleanString(profile[key], key === "location" ? 120 : 180);
     if (v) output[key] = v;
   }
+  const fieldProvenance = sanitizeProspectFieldProvenance(profile.field_provenance);
+  if (Object.keys(fieldProvenance).length) {
+    output.field_provenance = fieldProvenance;
+    const fieldVerification = sanitizeProspectFieldVerification(profile.field_verification, fieldProvenance);
+    if (Object.keys(fieldVerification).length) output.field_verification = fieldVerification;
+  }
   return output;
 }
 
@@ -90,6 +97,11 @@ function safeSources(prospect: Record<string, unknown>, fallbackUrl: string) {
       snippet: cleanString(source.snippet, 700),
       evidence: cleanString(source.evidence, 900),
       collected_at: cleanString(source.collected_at, 40) || new Date().toISOString(),
+      field_provenance: sanitizeProspectFieldProvenance(source.field_provenance),
+      field_verification: sanitizeProspectFieldVerification(
+        source.field_verification,
+        sanitizeProspectFieldProvenance(source.field_provenance),
+      ),
     }];
   });
   if (!sources.length && fallbackUrl) {
