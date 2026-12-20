@@ -623,6 +623,12 @@ async function runSearch(runAll=false){
     const evidenceReview=buildEvidenceReview(assessment,item.title,item.snippet,pageContent,profile,targetAssessment,sourceQuality,prospectAssessment);
     profile.field_verification=profile.field_verification||{};
     profile.field_provenance=evidenceReview.professional_profile?.field_provenance||{};
+    ['name','role','organization','location'].forEach(key=>{
+     if(profile.field_verification[key]===true){
+      const current=profile.field_provenance[key]||{};
+      profile.field_provenance[key]={...current,status:'manually_verified',label:'Verificato manualmente',manual_verified:true,verified_at:current.verified_at||new Date().toISOString()};
+     }
+    });
     const provenanceLabels={extracted:'Estratto',declared:'Dichiarato',corroborated:'Corroborato',manually_verified:'Verificato manualmente'};
 
     const reviewSection=(heading,items,formatter,emptyText)=>{
