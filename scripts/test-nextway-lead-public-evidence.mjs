@@ -64,8 +64,8 @@ assert.match(page, /id="previewFeed"/);
 assert.match(page, /id="feedPreview"/);
 assert.match(page, /id="importPreview"/);
 assert.match(page, /async function previewPublicFeed\(\)/);
-assert.match(page, /functions\\.invoke\\('nextway-feed-preview'/);
-assert.match(page, /workspace_id:option\\.dataset\\.workspace/);
+assert.match(page, /functions\.invoke\\('nextway-feed-preview'/);
+assert.match(page, /workspace_id:option\.dataset\.workspace/);
 assert.doesNotMatch(page, /readFeedLimited|parsePublicFeed/);
 
 assert.match(page, /Anteprima pronta\. Nessun record è stato creato\./);
