@@ -1350,7 +1350,7 @@ function assessProfessionalProfileEvidence(profile,title,snippet,pageContent,sou
   const manual=manualVerification&&manualVerification[field]===true;
   const sourceCount=value?new Set(evidence).size:0;
   const declared=!!value&&sources.some(([,text])=>declaredPattern.test(text)&&normalize(text).includes(normalize(value)));
-  const status=manual?'manually_verified':sourceCount>1?'corroborated':declared?'declared':'extracted';
+  const status=manual?'manually_verified':declared?'declared':sourceCount>1?'corroborated':'extracted';
   const labels={manually_verified:'Verificato manualmente',corroborated:'Corroborato da più sezioni della fonte',declared:'Dichiarato testualmente nella fonte',extracted:'Estratto dal contenuto della fonte'};
   return {status,label:labels[status],source_count:sourceCount,manual_verified:manual};
  };
