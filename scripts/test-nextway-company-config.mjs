@@ -429,6 +429,14 @@ assert.equal(commercialContext.getCommercialPriority(qualificationLead('Da appro
 assert.equal(commercialContext.getCommercialPriority(qualificationLead('Non adatto · da scartare')),4);
 assert.equal(commercialContext.getCommercialPriority({}),5);
 
+const strongEvidenceWeakCommercial={evidence_quality:{score:95,entityType:'Possibile profilo individuale',commercial_qualification:{status:'Da approfondire'}}};
+const weakEvidenceStrongCommercial={evidence_quality:{score:25,entityType:'Identità individuale non confermata',commercial_qualification:{status:'Prospect con recapiti utilizzabili'}}};
+assert.equal(verificationContext.getVerificationPriority(strongEvidenceWeakCommercial),'high');
+assert.equal(commercialContext.getCommercialPriority(strongEvidenceWeakCommercial),3);
+assert.equal(verificationContext.getVerificationPriority(weakEvidenceStrongCommercial),'low');
+assert.equal(commercialContext.getCommercialPriority(weakEvidenceStrongCommercial),0);
+
+
 assert.ok(archiveHtml.includes("const PROSPECT_META_MARKER='[NEXTWAY_PROSPECT_METADATA_V1]'"));
 assert.ok(archiveHtml.includes('function readProspectMetadata(lead)'));
 assert.ok(archiveHtml.includes('function writeProspectMetadata(lead,metadata)'));
