@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { sanitizeProspectFieldProvenance, sanitizeProspectFieldVerification } from "../supabase/functions/nextway-search/prospect-field-provenance.mjs";
+import { parseSyndicationFeed, validatePublicFeedUrl } from "../supabase/functions/nextway-search/syndication-feed.mjs";
 
 const raw = {
   name: { status: "manually_verified", label: "Confermato manualmente", source_count: 7, manual_verified: true, verified_at: "2026-12-20T10:30:00.000Z", ignored: "must not persist" },
@@ -42,4 +43,44 @@ assert.match(rpc, /source_evidence\s*=\s*v_sources/, "RPC updates must persist t
 assert.match(rpc, /coalesce\(v_existing\.source_evidence,\s*'\[\]'::jsonb\)\s*\|\|\s*coalesce\(p_source_evidence,\s*'\[\]'::jsonb\)/, "RPC updates must combine prior and incoming source evidence");
 assert.match(rpc, /company_name,\s*profile_data,\s*public_contacts,\s*source_evidence/, "RPC inserts must include profile and source evidence columns");
 
-console.log("NEXTWAY central prospect field provenance: 19 checks passed.");
+
+const rssFixture = `<?xml version="1.0"?><rss version="2.0"><channel><title>Fonte test RSS</title>
+<item><title>Articolo Uno</title><link>https://news.example.it/articolo-uno</link><pubDate>Sat, 20 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[Descrizione <b>pubblica</b> uno]]></description><guid>urn:one</guid></item>
+<item><title>Articolo duplicato</title><link>https://news.example.it/articolo-uno</link></item>
+<item><title>Articolo Due &amp; Novità</title><link>/articolo-due</link><description>Testo &amp; dettagli</description></item>
+</channel></rss>`;
+const rssPreview = parseSyndicationFeed(rssFixture, "https://news.example.it/feed.xml");
+assert.equal(rssPreview.format, "rss");
+assert.equal(rssPreview.title, "Fonte test RSS");
+assert.equal(rssPreview.item_count, 2, "duplicate article URLs must be removed");
+assert.equal(rssPreview.items[0].summary, "Descrizione uno");
+assert.equal(rssPreview.items[1].title, "Articolo Due & Novità");
+assert.equal(rssPreview.items[1].url, "https://news.example.it/articolo-due");
+
+const atomFixture = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"><title>Fonte Atom</title>
+<entry><title>Voce Atom</title><link rel="self" href="https://news.example.it/api/entry"/><link rel="alternate" href="/atom-uno"/><published>2026-12-20T09:00:00Z</published><summary>Riepilogo Atom</summary><id>tag:news.example.it,2026:one</id></entry>
+</feed>`;
+const atomPreview = parseSyndicationFeed(atomFixture, "https://news.example.it/atom.xml");
+assert.equal(atomPreview.format, "atom");
+assert.equal(atomPreview.title, "Fonte Atom");
+assert.equal(atomPreview.items[0].url, "https://news.example.it/atom-uno");
+assert.equal(atomPreview.items[0].published_at, "2026-12-20T09:00:00Z");
+assert.equal(atomPreview.items[0].source_id, "tag:news.example.it,2026:one");
+
+assert.equal(validatePublicFeedUrl("https://news.example.it/feed.xml").ok, true);
+assert.equal(validatePublicFeedUrl("file:///etc/passwd").ok, false);
+assert.equal(validatePublicFeedUrl("http://localhost/feed.xml").ok, false);
+assert.equal(validatePublicFeedUrl("http://127.0.0.1/feed.xml").ok, false);
+assert.equal(validatePublicFeedUrl("https://user:pass@news.example.it/feed.xml").ok, false);
+assert.throws(() => parseSyndicationFeed("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><rss/>", "https://news.example.it/feed.xml"), /xml_dtd_not_allowed/);
+assert.throws(() => parseSyndicationFeed("<html><body>not a feed</body></html>", "https://news.example.it/feed.xml"), /unsupported_feed_format/);
+
+const feedEndpoint = fs.readFileSync("supabase/functions/nextway-feed-preview/index.ts", "utf8");
+assert.match(feedEndpoint, /supabase\.auth\.getUser\(token\)/, "feed preview must authenticate the caller");
+assert.match(feedEndpoint, /nextway_has_workspace_access/, "feed preview must enforce workspace membership");
+assert.match(feedEndpoint, /redirect:\s*"error"/, "feed preview must reject redirects");
+assert.match(feedEndpoint, /FEED_LIMITS\.max_bytes/, "feed preview must cap response size");
+assert.match(feedEndpoint, /Anteprima in sola lettura/, "feed preview must not create Leads or archive records");
+assert.doesNotMatch(feedEndpoint, /OPENAI_API_KEY|TAVILY_API_KEY|nextway_merge_prospect_identity/, "feed preview must not call AI, paid search, or archive writes");
+
+console.log("NEXTWAY central field provenance + RSS/Atom preview: 36 checks passed.");
