@@ -47,7 +47,7 @@ assert.match(ui, /prospect_profile:incomingProfile/,
   "CRM metadata must preserve per-field provenance and verification flags");
 assert.match(ui, /sources:incomingSources/,
   "CRM metadata must retain the original public source evidence");
-assert.match(ui, /function renderLeadFieldEvidence\(lead\)[\\s\\S]*?const sources=mergeLeadSourceRecords\(meta\.sources,Array\.isArray\(meta\.source_evidence_history\)/,
+assert.match(ui, /function renderLeadFieldEvidence\(lead\)[\s\S]*?const sources=mergeLeadSourceRecords\(meta\.sources,Array\.isArray\(meta\.source_evidence_history\)/,
   "the Lead detail panel must read normalized source records and source history");
 assert.match(ui, /item\.source_count\|\|0\)\+' fonti dichiarate'/,
   "the Lead detail panel must expose the source count for each field");
