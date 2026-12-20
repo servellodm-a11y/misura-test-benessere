@@ -28,12 +28,18 @@ assert.deepEqual(sanitizeProspectFieldProvenance({ name: { status: "manually_ver
 }, "invalid timestamps must be omitted");
 
 const edge = fs.readFileSync("supabase/functions/nextway-search/index.ts", "utf8");
-assert.match(edge, /sanitizeProspectFieldProvenance,\s*sanitizeProspectFieldVerification/, "edge function must import the shared sanitizer");
-assert.match(edge, /output\.field_provenance\s*=\s*fieldProvenance/, "central profile data must retain sanitized field provenance");
-assert.match(edge, /output\.field_verification\s*=\s*fieldVerification/, "central profile data must retain valid manual verification flags");
-assert.match(edge, /field_provenance:\s*sanitizeProspectFieldProvenance\(source\.field_provenance\)/, "each central source must retain its field provenance");
-assert.match(edge, /field_provenance:\s*\{\},\s*field_verification:\s*\{\}/, "fallback source records must satisfy the same provenance contract");
-assert.match(edge, /p_profile_data:\s*profile/, "sanitized profile data must be passed to the central identity RPC");
-assert.match(edge, /p_source_evidence:\s*sourceEvidence/, "sanitized source evidence must be passed to the central identity RPC");
+assert.match(edge, /sanitizeProspectFieldProvenance,\\s*sanitizeProspectFieldVerification/, "edge function must import the shared sanitizer");
+assert.match(edge, /output\\.field_provenance\\s*=\\s*fieldProvenance/, "central profile data must retain sanitized field provenance");
+assert.match(edge, /output\\.field_verification\\s*=\\s*fieldVerification/, "central profile data must retain valid manual verification flags");
+assert.match(edge, /field_provenance:\\s*sanitizeProspectFieldProvenance\\(source\\.field_provenance\\)/, "each central source must retain its field provenance");
+assert.match(edge, /field_provenance:\\s*\\{\\},\\s*field_verification:\\s*\\{\\}/, "fallback source records must satisfy the same provenance contract");
+assert.match(edge, /p_profile_data:\\s*profile/, "sanitized profile data must be passed to the central identity RPC");
+assert.match(edge, /p_source_evidence:\\s*sourceEvidence/, "sanitized source evidence must be passed to the central identity RPC");
 
-console.log("NEXTWAY central prospect field provenance: 14 checks passed.");
+const rpc = fs.readFileSync("supabase/migrations/20261116120000_nextway_prospect_identity_memory_rpcs.sql", "utf8");
+assert.match(rpc, /profile_data\\s*=\\s*profile_data\\s*\\|\\|\\s*coalesce\\(p_profile_data/, "RPC updates must merge incoming profile provenance into the archive");
+assert.match(rpc, /source_evidence\\s*=\\s*v_sources/, "RPC updates must persist the merged source evidence array");
+assert.match(rpc, /coalesce\\(v_existing\\.source_evidence,\\s*'\\[\\]'::jsonb\\)\\s*\\|\\|\\s*coalesce\\(p_source_evidence,\\s*'\\[\\]'::jsonb\\)/, "RPC updates must combine prior and incoming source evidence");
+assert.match(rpc, /company_name,\\s*profile_data,\\s*public_contacts,\\s*source_evidence/, "RPC inserts must include profile and source evidence columns");
+
+console.log("NEXTWAY central prospect field provenance: 19 checks passed.");
