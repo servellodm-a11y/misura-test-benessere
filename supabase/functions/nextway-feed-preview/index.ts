@@ -16,9 +16,14 @@ function json(data: unknown, status = 200, origin = "") {
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
-  const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
+  const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
     "https://misura-test-benessere.netlify.app")
     .split(",").map((value) => value.trim()).filter(Boolean);
+  const allowedOrigins = [...new Set([
+    ...configuredOrigins,
+    "http://localhost:8000",
+    "https://feat-nextway-rss-atom-feed-p.misura-test-benessere.pages.dev",
+  ])];
   if (origin && !allowedOrigins.includes(origin)) return json({ error: "Origin non autorizzata." }, 403, allowedOrigins[0] ?? "");
   const responseOrigin = origin || allowedOrigins[0] || "";
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": responseOrigin } });
