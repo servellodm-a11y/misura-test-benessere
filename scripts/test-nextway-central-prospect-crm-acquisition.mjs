@@ -47,6 +47,17 @@ assert.match(ui, /prospect_profile:incomingProfile/,
   "CRM metadata must preserve per-field provenance and verification flags");
 assert.match(ui, /sources:incomingSources/,
   "CRM metadata must retain the original public source evidence");
+assert.match(ui, /function renderLeadFieldEvidence\(lead\)[\\s\\S]*?const sources=mergeLeadSourceRecords\(meta\.sources,Array\.isArray\(meta\.source_evidence_history\)/,
+  "the Lead detail panel must read normalized source records and source history");
+assert.match(ui, /item\.source_count\|\|0\)\+' fonti dichiarate'/,
+  "the Lead detail panel must expose the source count for each field");
+assert.match(ui, /sources\.filter\(source=>source\.field_provenance\?\.\[key\]\)/,
+  "the Lead detail panel must associate each field with supporting source records");
+assert.match(ui, /Fonte: '\+sourceLabel\+' — apri pagina originale'/,
+  "the Lead detail panel must link to the original page supporting each field");
+assert.match(ui, /item\.status==='manually_verified'&&item\.manual_verified===true&&item\.verified_at/,
+  "the Lead detail panel must show the date only for an explicitly manually verified field");
+
 assert.match(ui, /metadata\.sources=mergeLeadSourceRecords\(metadata\.sources,incomingSources\)/,
   "refreshing an existing local prospect must merge source evidence rather than discard it");
 assert.match(cloud, /notes:x\.notes\|\|null/,
