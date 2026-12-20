@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
   }
   if (!upstream.ok) return json({ error: "Il server del feed ha restituito un errore.", reason: "feed_http_error", status: upstream.status }, 502, responseOrigin);
   const contentType = (upstream.headers.get("content-type") || "").toLowerCase();
-  if (!/(xml|rss|atom|rdf)/i.test(contentType)) return json({ error: "La risorsa non dichiara un formato XML/RSS/Atom.", reason: "unsupported_content_type" }, 415, responseOrigin);
+  if (!/(xml|rss|atom|rdf|text\\/plain)/i.test(contentType)) return json({ error: "La risorsa non dichiara un formato XML/RSS/Atom.", reason: "unsupported_content_type" }, 415, responseOrigin);
 
   const declaredLength = Number(upstream.headers.get("content-length") || 0);
   if (declaredLength > FEED_LIMITS.max_bytes) return json({ error: "Il feed supera il limite consentito.", reason: "feed_too_large" }, 413, responseOrigin);
