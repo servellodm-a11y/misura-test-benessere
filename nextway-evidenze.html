@@ -17,12 +17,12 @@
 <div class="notice"><b>Uso responsabile:</b> inserisci soltanto contenuti pubblici pertinenti all'attività professionale o a interessi commerciali dichiarati. Non registrare diagnosi, sintomi, condizioni di salute o altre informazioni personali sensibili. Nessun contenuto viene pubblicato o inviato. Questa pagina non effettua scraping né chiamate AI.</div>
 <section class="panel">
 <h2>Importa contenuti da un feed pubblico</h2>
-<p class="muted">Se il sito del Lead pubblica un feed RSS/Atom leggibile dal browser, NEXTWAY può importare gli ultimi elementi senza servizi esterni o AI. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
+<p class="muted">NEXTWAY legge il feed tramite una funzione autenticata, anche quando il sito sorgente non consente richieste CORS dal browser. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
 <div class="field"><label for="feedUrl">Indirizzo del feed RSS/Atom (HTTPS) *</label><input id="feedUrl" type="url" maxlength="2048" placeholder="https://esempio.it/feed/"></div>
 <div class="row"><button class="btn" id="previewFeed" disabled>Anteprima feed (senza salvare)</button><span class="small" id="feedStatus" role="status">Disponibile dopo il controllo accesso.</span></div>
 <div id="feedPreview" class="empty" aria-live="polite" style="margin-top:12px">L'anteprima non salva dati nell'archivio.</div>
 <div class="row" style="margin-top:10px"><button class="btn" id="importPreview" disabled>Importa 1 elemento selezionato</button><span class="small">Puoi importare un solo elemento per volta; resterà in revisione.</span></div>
-<p class="small">Funziona soltanto con feed pubblici che consentono la lettura cross-origin (CORS), senza login e senza redirect. Massimo 1 MB e 10 elementi mostrati in anteprima. La lettura non salva nulla. L'importazione richiede una selezione esplicita e crea un solo record pending.</p>
+<p class="small">Funziona con feed pubblici RSS/Atom senza login e senza redirect. Massimo 1 MB e 30 elementi letti (10 mostrati). La lettura non salva nulla. L'importazione richiede una selezione esplicita e crea un solo record in stato “Da verificare”.</p>
 </section>
 <section class="panel">
 <h2>Aggiungi un'evidenza</h2>
@@ -167,15 +167,23 @@ async function previewPublicFeed(){
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],feedUrl=safeFeedUrl($('feedUrl').value.trim());
  if(!leadId||!option?.dataset.workspace){$('feedStatus').textContent='Seleziona prima un Lead.';return}
  if(!feedUrl){$('feedStatus').textContent='Inserisci un URL HTTPS pubblico valido, senza credenziali o porte personalizzate.';return}
- const button=$('previewFeed');button.disabled=true;$('importPreview').disabled=true;$('feedStatus').textContent='Lettura del feed in corso: nessun dato verrà salvato...';
+ const button=$('previewFeed');button.disabled=true;$('importPreview').disabled=true;$('feedStatus').textContent='Lettura del feed tramite servizio NEXTWAY autenticato: nessun dato verrà salvato...';
  clearFeedPreview('Lettura del feed in corso...');
  try{
-  const xml=await readFeedLimited(feedUrl);
-  const parsed=parsePublicFeed(xml,feedUrl).sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0)).slice(0,10);
+  const response=await client.functions.invoke('nextway-feed-preview',{body:{workspace_id:option.dataset.workspace,feed_url:feedUrl}});
+  if(response.error)throw response.error;
+  const data=response.data;
+  if(!data||!Array.isArray(data.items))throw new Error(data?.error||'Risposta del servizio feed non valida.');
+  const parsed=data.items.map(item=>{
+   const url=safeUrl(String(item.url||''));
+   const rawDate=String(item.published_at||'');
+   const publishedAt=rawDate&&Number.isFinite(Date.parse(rawDate))?new Date(rawDate).toISOString():null;
+   return {title:String(item.title||'Contenuto pubblico senza titolo').slice(0,300),url,publishedAt,excerpt:String(item.summary||'').slice(0,3000)};
+  }).filter(item=>item.url).sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0)).slice(0,10);
   if(!parsed.length)throw new Error('Nessun elemento utile trovato nel feed.');
   previewItems=parsed;previewLeadId=leadId;previewWorkspaceId=option.dataset.workspace;
   const container=$('feedPreview');container.replaceChildren();container.className='';
-  container.append(node('p',parsed.length+' elementi mostrati. Selezionane uno solo per l’importazione.'));
+  container.append(node('p',parsed.length+' elementi mostrati su '+data.item_count+' letti. Selezionane uno solo per l’importazione.'));
   parsed.forEach((item,index)=>{
    const card=node('article',undefined,'item');
    const label=node('label','');label.style.display='block';label.style.cursor='pointer';
@@ -183,12 +191,12 @@ async function previewPublicFeed(){
    radio.addEventListener('change',()=>{$('importPreview').disabled=!radio.checked});
    label.append(radio,document.createTextNode(item.title));card.append(label);
    if(item.publishedAt)card.append(node('p','Pubblicato: '+item.publishedAt.slice(0,10),'small'));
-   card.append(node('p',item.excerpt));
+   if(item.excerpt)card.append(node('p',item.excerpt));
    if(item.url){const a=node('a','Apri fonte originale');a.href=item.url;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
    container.append(card);
   });
-  $('feedStatus').textContent='Anteprima pronta. Nessun record è stato creato.';
- }catch(error){clearFeedPreview('Anteprima non disponibile. Nessun record è stato creato.');$('feedStatus').textContent='Lettura non riuscita: '+error.message}
+  $('feedStatus').textContent='Anteprima pronta. Nessun record è stato creato. '+String(data.note||'');
+ }catch(error){clearFeedPreview('Anteprima non disponibile. Nessun record è stato creato.');$('feedStatus').textContent='Lettura non riuscita: '+(error.message||'errore del servizio feed')}
  finally{button.disabled=false}
 }
 async function importSelectedFeedItem(){
