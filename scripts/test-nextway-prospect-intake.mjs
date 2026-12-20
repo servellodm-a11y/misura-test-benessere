@@ -25,6 +25,6 @@ assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://linkedin.co
 assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://example.com/profile'), true);
 assert.equal(context.phoneCandidateNeedsReview('+39 02 1234 5678', 'https://example.com/profile'), false);
 
-assert.match(html, /name:isPlausiblePersonName\\(rawSource\\.name\\)\\?rawSource\\.name:''/);
-assert.match(html, /phones:Array\\.isArray\\(rawContacts\\.phones\\)\\?rawContacts\\.phones\\.filter\\(x=>typeof x==='string'&&!phoneCandidateNeedsReview\\(x,url\\)\\)/);
+assert.match(html, /name:isPlausiblePersonName\(rawSource\.name\)\?rawSource\.name:''/);
+assert.match(html, /phones:Array\.isArray\(rawContacts\.phones\)\?rawContacts\.phones\.filter\(x=>typeof x==='string'&&!phoneCandidateNeedsReview\(x,url\)\)/);
 console.log('NEXTWAY prospect intake: test superati');
