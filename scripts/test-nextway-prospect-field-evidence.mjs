@@ -102,4 +102,12 @@ assert.equal(manual.field_provenance.name.status,'manually_verified');
 assert.equal(manual.field_provenance.organization.status,'manually_verified');
 assert.equal(manual.field_provenance.role.status,'extracted');
 assert.equal(manual.field_provenance.location.manual_verified,false);
-\nconsole.log('NEXTWAY professional profile evidence contract: field provenance checks passed.');
+
+console.log('NEXTWAY professional profile evidence contract: field provenance checks passed.');
+
+assert.ok(html.includes("profile.field_verification=profile.field_verification||{}"),'per-field manual verification state must be initialized');
+assert.ok(html.includes("Ho verificato personalmente questo dato sulla fonte originale"),'manual verification control must require an explicit source review');
+assert.ok(html.includes("status:'manually_verified'"),'manual confirmation must update only the selected field provenance');
+assert.ok(html.includes("field_verification:profile.field_verification"),'manual verification must be included in the archived evidence payload');
+assert.ok(html.includes("field_provenance:source.field_provenance||p.profile?.field_provenance"),'field provenance must be retained in central archive source evidence');
+console.log('NEXTWAY manual field verification and archive contract: 5 checks passed.');
