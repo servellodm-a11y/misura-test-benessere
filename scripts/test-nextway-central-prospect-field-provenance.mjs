@@ -76,6 +76,14 @@ assert.throws(() => parseSyndicationFeed("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file
 assert.throws(() => parseSyndicationFeed("<html><body>not a feed</body></html>", "https://news.example.it/feed.xml"), /unsupported_feed_format/);
 
 const feedUi = fs.readFileSync("nextway-rss-feed-ui.js", "utf8");
+assert.match(feedUi, /nextway_feed_evidence_review_v1:/, "review queue must be namespaced to user and workspace");
+assert.match(feedUi, /Aggiungi selezionati alla revisione/, "user must explicitly select feed items for review");
+assert.match(feedUi, /status:'pending'/, "new feed evidence must remain pending review");
+assert.match(feedUi, /status='reviewed'/, "reviewed evidence must retain a distinct reviewed state");
+assert.match(feedUi, /Segna come esaminata/, "review action must not claim identity or Lead verification");
+assert.match(feedUi, /Rimuovi dalla coda locale|Rimuovi/, "user must be able to remove a queued evidence item");
+assert.doesNotMatch(feedUi, /addSearchLeadToLocalArchive|createLead|nextway_merge_prospect_identity/, "review queue must not create Leads or write to the central prospect archive");
+
 assert.match(feedUi, /workspace-select/, "feed preview must use the currently selected workspace");
 assert.match(feedUi, /functions\.invoke\('nextway-feed-preview'/, "feed preview UI must call the authenticated endpoint");
 assert.match(feedUi, /textContent\s*=/, "feed content must be rendered as text, not executable markup");
