@@ -80,6 +80,9 @@ assert.doesNotMatch(navigation, /nextway-rss-feed-ui\.js/, "RSS review must use 
 
 const evidencePage = fs.readFileSync("nextway-evidenze.html", "utf8");
 const evidencePreview = evidencePage.slice(evidencePage.indexOf("async function previewPublicFeed(){"), evidencePage.indexOf("async function importSelectedFeedItem(){"));
+for (const script of evidencePage.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+  if (script[1].trim()) assert.doesNotThrow(() => new Function(script[1]), "public evidence page inline JavaScript must parse");
+}
 assert.match(evidencePreview, /functions\.invoke\('nextway-feed-preview'/, "public evidence page must use the authenticated server-side feed reader");
 assert.match(evidencePreview, /workspace_id:option\.dataset\.workspace/, "feed preview must be scoped to the selected Lead workspace");
 assert.match(evidencePage, /review_status:'pending'/, "imported feed items must remain pending human review");
