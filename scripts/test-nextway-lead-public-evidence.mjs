@@ -70,7 +70,8 @@ assert.doesNotMatch(page, /readFeedLimited|parsePublicFeed/);
 
 assert.match(page, /Anteprima pronta\. Nessun record è stato creato\./);
 assert.match(page, /async function importSelectedFeedItem\(\)/);
-assert.match(page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadEvidence(")), /sensitive_data_excluded:true/, "RSS evidence import must attest that sensitive personal data is excluded");
+assert.doesNotMatch(page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadEvidence(")), /sensitive_data_excluded:true/, "RSS evidence must remain unattested until manual verification");
+assert.match(page, /review_status:'verified'[\s\S]*?sensitive_data_excluded:true/, "only the explicit manual verification action may set the sensitive-data attestation");
 assert.match(page, /previewItems\[index\]/);
 assert.match(page, /\.insert\(payload\)\.select\('id'\)\.single\(\)/);
 assert.match(page, /Importato 1 contenuto/);
