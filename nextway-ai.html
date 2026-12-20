@@ -95,8 +95,8 @@ function readProspectMetadata(lead){const notes=String(lead?.notes||''),i=notes.
 function visibleLeadNotes(lead){const notes=String(lead?.notes||''),i=notes.lastIndexOf(PROSPECT_META_MARKER);return (i<0?notes:notes.slice(0,i)).trim()}
 function writeProspectMetadata(lead,metadata){const base=visibleLeadNotes(lead);lead.notes=base+(metadata&&Object.keys(metadata).length?'\n\n'+PROSPECT_META_MARKER+'\n'+JSON.stringify(metadata):'');}
 function canonicalLeadSourceUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
-function normalizeLeadSource(source){if(typeof source==='string')source={url:source};if(!source||typeof source!=='object')return null;const url=safeHttpUrl(source.url);if(!url)return null;const contacts=source.public_contacts&&typeof source.public_contacts==='object'?source.public_contacts:{};const take=key=>Array.isArray(contacts[key])?contacts[key].filter(v=>typeof v==='string').slice(0,10):[];return {url,title:String(source.title||'').slice(0,200),snippet:String(source.snippet||'').slice(0,1200),evidence:String(source.evidence||source.page_content||'').slice(0,4000),collected_at:String(source.collected_at||source.date||new Date().toISOString()).slice(0,40),public_contacts:{emails:take('emails'),phones:take('phones'),whatsapp:take('whatsapp'),socials:take('socials')}}}
-function mergeLeadSourceRecords(existing,incoming){const all=[...(Array.isArray(existing)?existing:[]),...(Array.isArray(incoming)?incoming:[])].map(normalizeLeadSource).filter(Boolean),seen=new Map();all.forEach(item=>{const key=canonicalLeadSourceUrl(item.url);if(!key)return;const prior=seen.get(key);if(!prior){seen.set(key,item);return;}prior.title=prior.title||item.title;prior.snippet=prior.snippet||item.snippet;prior.evidence=prior.evidence||item.evidence;for(const field of ['emails','phones','whatsapp','socials'])prior.public_contacts[field]=[...new Set([...prior.public_contacts[field],...item.public_contacts[field]])].slice(0,10);});return [...seen.values()].slice(0,30)}
+function normalizeLeadSource(source){if(typeof source==='string')source={url:source};if(!source||typeof source!=='object')return null;const url=safeHttpUrl(source.url);if(!url)return null;const contacts=source.public_contacts&&typeof source.public_contacts==='object'?source.public_contacts:{};const take=key=>Array.isArray(contacts[key])?contacts[key].filter(v=>typeof v==='string').slice(0,10):[];const fieldProvenance=normalizeProspectFieldEvidence(source.field_provenance);const fieldVerification=Object.fromEntries(Object.entries(source.field_verification||{}).filter(([key,value])=>['name','role','organization','location'].includes(key)&&value===true));return {url,title:String(source.title||'').slice(0,200),snippet:String(source.snippet||'').slice(0,1200),evidence:String(source.evidence||source.page_content||'').slice(0,4000),collected_at:String(source.collected_at||source.date||new Date().toISOString()).slice(0,40),public_contacts:{emails:take('emails'),phones:take('phones'),whatsapp:take('whatsapp'),socials:take('socials')},field_provenance:fieldProvenance,field_verification:fieldVerification}}
+function mergeLeadSourceRecords(existing,incoming){const all=[...(Array.isArray(existing)?existing:[]),...(Array.isArray(incoming)?incoming:[])].map(normalizeLeadSource).filter(Boolean),seen=new Map();all.forEach(item=>{const key=canonicalLeadSourceUrl(item.url);if(!key)return;const prior=seen.get(key);if(!prior){seen.set(key,item);return;}prior.title=prior.title||item.title;prior.snippet=prior.snippet||item.snippet;prior.evidence=prior.evidence||item.evidence;for(const field of ['emails','phones','whatsapp','socials'])prior.public_contacts[field]=[...new Set([...prior.public_contacts[field],...item.public_contacts[field]])].slice(0,10);prior.field_provenance=mergeProspectFieldEvidence(prior.field_provenance,item.field_provenance);prior.field_verification=Object.fromEntries(Object.entries(prior.field_provenance).filter(([,entry])=>entry.status==='manually_verified'&&entry.manual_verified===true).map(([field])=>[field,true]));});return [...seen.values()].slice(0,30)}
 function mergeLeadPublicContactSets(...sets){const result={emails:[],phones:[],whatsapp:[],socials:[]};for(const set of sets){if(!set||typeof set!=='object')continue;for(const key of Object.keys(result)){const values=Array.isArray(set[key])?set[key]:[];result[key]=[...new Set([...result[key],...values.filter(v=>typeof v==='string')])].slice(0,20)}}return result}
 function normalizeProspectIdentityKeys(values){
  const accepted=/^(?:linkedin:[a-z0-9._-]{2,100}|email:[^\s@]+@[^\s@]+\.[^\s@]+|phone:\d{9,15}|person-role-(?:org:[a-z0-9 ]{2,120}\|[a-z0-9 ]{2,100}\|[a-z0-9 ]{2,120}|location:[a-z0-9 ]{2,120}\|[a-z0-9 ]{2,100}\|[a-z0-9 ]{2,120}))$/;
@@ -112,24 +112,26 @@ function mergeSearchProspectDuplicate(lead,meta,record,incomingIdentityKeys){
   return !!text&&!/^(?:non rilevat[oa](?: con certezza)?|non confermat[oa]|identità individuale non confermata|da approfondire)$/i.test(text);
  };
  const identityConfirmed=/possibile profilo individuale/i.test(String(incoming.identity_status||''))&&!/non confermata/i.test(String(incoming.identity_status||''));
+ const fieldNames={name:'name',role:'profession',organization:'company_brand',location:'location'};
+ const previousProvenance=normalizeProspectFieldEvidence(previous.field_provenance);
+ const incomingProvenance=normalizeProspectFieldEvidence(incoming.field_provenance||incomingQuality.field_provenance);
  for(const [leadField,keys] of Object.entries(profileMap)){
   const next=String(incoming[keys.incoming]??'').trim();
   if(!usable(next))continue;
   if(leadField==='name'&&(!identityConfirmed||!usable(incoming.name_source)||/nominativo non rilevato|non attribuito/i.test(String(incoming.name_source||''))))continue;
+  const provenanceKey=fieldNames[leadField];
+  const oldEntry=previousProvenance[provenanceKey],nextEntry=incomingProvenance[provenanceKey];
+  if(oldEntry?.status==='manually_verified'&&oldEntry.manual_verified===true&&nextEntry?.status!=='manually_verified')continue;
   const current=String(lead[leadField]??'').trim();
   const previousValue=String(previous[keys.stored]??'').trim();
   const stillSystemManaged=Object.prototype.hasOwnProperty.call(previous,keys.stored)&&current===previousValue;
   if(!current||stillSystemManaged){lead[leadField]=next;previous[keys.stored]=next;}
  }
  const mergedProfile={...previous};
- const fieldNames={name:'name',role:'profession',organization:'company_brand',location:'location'};
- const previousProvenance=normalizeProspectFieldEvidence(previous.field_provenance);
- const incomingProvenance=normalizeProspectFieldEvidence(incoming.field_provenance||incomingQuality.field_provenance);
  const mergedProvenance={...previousProvenance};
- for(const [key,leadField] of Object.entries(fieldNames)){
+ for(const [key] of Object.entries(fieldNames)){
   const oldEntry=previousProvenance[key],nextEntry=incomingProvenance[key];
-  const oldValue=String(previous[leadField]??'').trim(),nextValue=String(incoming[leadField]??'').trim();
-  const keepManual=oldEntry?.status==='manually_verified'&&(!nextValue||nextValue===oldValue)&&nextEntry?.status!=='manually_verified';
+  const keepManual=oldEntry?.status==='manually_verified'&&oldEntry.manual_verified===true&&nextEntry?.status!=='manually_verified';
   if(nextEntry&&!keepManual)mergedProvenance[key]=nextEntry;
  }
  mergedProfile.field_provenance=mergedProvenance;
@@ -270,6 +272,16 @@ function normalizeProspectFieldEvidence(value){
   if(result[field].manual_verified&&typeof item.verified_at==='string'&&!Number.isNaN(Date.parse(item.verified_at)))result[field].verified_at=item.verified_at.slice(0,40);
  }
  return result;
+}
+function mergeProspectFieldEvidence(existing,incoming){
+ const previous=normalizeProspectFieldEvidence(existing),next=normalizeProspectFieldEvidence(incoming),merged={...previous};
+ for(const field of ['name','role','organization','location']){
+  const oldEntry=previous[field],newEntry=next[field];
+  if(!newEntry)continue;
+  if(oldEntry?.status==='manually_verified'&&oldEntry.manual_verified===true&&newEntry.status!=='manually_verified')continue;
+  merged[field]=newEntry;
+ }
+ return merged;
 }
 function normalizeSearchProspectProfile(quality,title){
  const rawSource=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
@@ -975,20 +987,27 @@ function prepareCentralProspect(item,workspaceId){
  const profession=String(profile.profession||'');
  const company=String(item.company_name||profile.organization||'');
  const location=String(profile.location||'');
+ const fieldProvenance=mergeProspectFieldEvidence(profile.field_provenance,source.field_provenance);
+ const fieldVerification=Object.fromEntries(Object.entries(fieldProvenance).filter(([,entry])=>entry.status==='manually_verified'&&entry.manual_verified===true).map(([field])=>[field,true]));
+ const incomingProfile={name,profession,company_brand:company,location,field_provenance:fieldProvenance,field_verification:fieldVerification};
+ const incomingSources=mergeLeadSourceRecords([],item.source_evidence);
+ const publicContacts=mergeLeadPublicContactSets(...(Array.isArray(item.source_evidence)?item.source_evidence.map(entry=>entry?.public_contacts):[]));
  const duplicate=data.find(row=>!row.is_test&&safeHttpUrl(row.url)===url);
  if(duplicate){
   const refreshable=!duplicate.cloud_id&&duplicate.identity_check!=='confirmed'&&duplicate.manual_review_confirmed!==true&&duplicate.status==='Da verificare'&&duplicate.category==='research_result';
   if(refreshable){
-   const previous={name:duplicate.name,profession:duplicate.profession,company_brand:duplicate.company_brand,location:duplicate.location,evidence:duplicate.evidence,local_dirty:duplicate.local_dirty};
-   if(name&&name!=='Identità da verificare')duplicate.name=name;
-   duplicate.profession=profession;
-   duplicate.company_brand=company;
-   duplicate.location=location;
+   const previous={name:duplicate.name,profession:duplicate.profession,company_brand:duplicate.company_brand,location:duplicate.location,evidence:duplicate.evidence,notes:duplicate.notes,public_contacts:duplicate.public_contacts,local_dirty:duplicate.local_dirty};
+   const metadata=readProspectMetadata(duplicate);
+   mergeSearchProspectDuplicate(duplicate,metadata,{url,title:source.title||name,evidence_quality:{prospect_profile:incomingProfile}},[]);
+   metadata.sources=mergeLeadSourceRecords(metadata.sources,incomingSources);
+   metadata.public_contacts=mergeLeadPublicContactSets(metadata.public_contacts,publicContacts);
    if(evidence)duplicate.evidence=evidence;
+   duplicate.public_contacts=metadata.public_contacts;
+   writeProspectMetadata(duplicate,metadata);
    duplicate.local_dirty=true;
    try{persist({redraw:false});}catch(error){Object.assign(duplicate,previous);throw error;}
    openExistingLocalLead(duplicate);
-   centralProspectsFeedback.textContent='Scheda locale da verificare aggiornata con i dati correnti della memoria centrale. Identità e qualificazione restano da confermare; nessuna sincronizzazione CRM eseguita.';
+   centralProspectsFeedback.textContent='Scheda locale da verificare aggiornata con i dati e la provenienza correnti della memoria centrale. Le verifiche manuali precedenti sono preservate; nessuna sincronizzazione CRM eseguita.';
    return;
   }
   openExistingLocalLead(duplicate);return;
@@ -1007,19 +1026,22 @@ function prepareCentralProspect(item,workspaceId){
  form.elements.signal_type.value='';
  form.elements.source.value=new URL(url).hostname;
  form.elements.url.value=url;
- form.elements.evidence.value=evidence||'Profilo individuato nella memoria centrale. Aprire la fonte originale e inserire un’evidenza pertinente verificata prima del salvataggio.';
+ form.elements.evidence.value=evidence||'Profilo individuato nella memoria centrale. Aprire la fonte e verificare manualmente il dato prima di qualificare o contattare.';
  form.elements.verified_at.value='';
  form.elements.identity_check.value='pending';
  form.elements.qualification.value='Da approfondire';
  ['fit','activity','presence','interest','approach'].forEach(key=>{form.elements[key].value='0';});
- form.elements.notes.value='Prospect trasferito dalla memoria centrale NEXTWAY. Verificare manualmente identità, professione, pertinenza e fonte originale prima di qualificare o contattare.';
+ const prospectMetadata={sources:incomingSources,public_contacts:publicContacts,identity_keys:[],prospect_profile:incomingProfile,source_evidence_history:incomingSources.map(entry=>({source_url:entry.url,source_title:entry.title,observed_at:entry.collected_at,provenance:'extracted_from_public_source',verification_status:'unverified'}))};
+ const metadataCarrier={notes:'Prospect trasferito dalla memoria centrale NEXTWAY. Verificare manualmente identità, professione, pertinenza e fonte originale prima di qualificare o contattare.'};
+ writeProspectMetadata(metadataCarrier,prospectMetadata);
+ form.elements.notes.value=metadataCarrier.notes;
  el('manualReviewConfirmed').checked=false;
  pendingProspectWorkspaceId=workspaceId;
  el('formTitle').textContent='Nuovo Lead da memoria centrale · da verificare';
  el('formSubmit').textContent='Salva Lead da verificare';
  el('cancelEdit').hidden=true;
  form.scrollIntoView({behavior:'smooth',block:'start'});form.elements.name.focus();
- centralProspectsFeedback.textContent='Dati trasferiti nel modulo. Verifica e completa i campi; il Lead non è ancora stato creato né sincronizzato.';
+ centralProspectsFeedback.textContent='Dati, provenienza dei singoli campi e fonti trasferiti nel modulo. Verifica e completa i campi; il Lead non è ancora stato creato né sincronizzato.';
 }
 el('loadCentralProspects').addEventListener('click',async()=>{
  const button=el('loadCentralProspects');button.disabled=true;centralProspectsFeedback.textContent='Caricamento workspace e prospect…';centralProspectsList.replaceChildren();
