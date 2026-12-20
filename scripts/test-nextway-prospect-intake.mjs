@@ -66,7 +66,7 @@ assert.match(html, /phones:Array\.isArray\(rawContacts\.phones\)\?rawContacts\.p
 
 const normalizeSource = extract('function normalizeSearchProspectProfile', 'function getCommercialQualification');
 const normalizeContext = {};
-vm.runInNewContext(normalizeSource + '\nthis.normalizeSearchProspectProfile=normalizeSearchProspectProfile;', normalizeContext);
+vm.runInNewContext(provenanceSource + '\n' + normalizeSource + '\nthis.normalizeSearchProspectProfile=normalizeSearchProspectProfile;', normalizeContext);
 const genericTitleProfile = normalizeContext.normalizeSearchProspectProfile({
   prospect_profile: {
     name: 'Lavoro online come',
