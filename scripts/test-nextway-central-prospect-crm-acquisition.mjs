@@ -35,8 +35,8 @@ assert.doesNotMatch(ui.slice(ui.indexOf('function prepareCentralProspect'), ui.i
 
 assert.match(ui, /function normalizeLeadSource\([\s\S]*?field_provenance:fieldProvenance,field_verification:fieldVerification/,
   "CRM source records must retain field-level provenance and manual verification");
-assert.match(ui, /function mergeProspectFieldEvidence\([\s\S]*?oldEntry\?\.status==='manually_verified'[\s\S]*?newEntry\.status!=='manually_verified'/,
-  "central refresh must not overwrite a manually verified field with unverified provenance");
+assert.match(ui, /function mergeProspectFieldEvidence\\([\\s\\S]*?const strength=\\{extracted:1,declared:2,corroborated:3,manually_verified:4\\}[\\s\\S]*?oldEntry\\?\\.status==='manually_verified'[\\s\\S]*?newEntry\\.status!=='manually_verified'[\\s\\S]*?sourceCount=Math\\.max/,
+  "field provenance merge must retain the strongest status, max source count, and manual verification");
 assert.match(ui, /const fieldProvenance=mergeProspectFieldEvidence\(profile\.field_provenance,source\.field_provenance\)/,
   "central intake must merge profile-level and source-level provenance");
 assert.match(ui, /const incomingProfile=\{name,profession,company_brand:company,location,field_provenance:fieldProvenance,field_verification:fieldVerification\}/,
