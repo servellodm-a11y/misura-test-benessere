@@ -233,7 +233,8 @@ function phoneCandidateNeedsReview(value,sourceUrl){
  return !/[+()\s.-]/.test(raw);
 }
 function normalizeSearchProspectProfile(quality,title){
- const source=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
+ const rawSource=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
+ const source={...rawSource,name:isPlausiblePersonName(rawSource.name)?rawSource.name:''};
  const field=(value,fallback='')=>{
   const text=String(value??'').trim().slice(0,180);
   return !text||/^(?:non rilevat[oa](?: con certezza)?|non confermat[oa]|identità individuale non confermata)$/i.test(text)?fallback:text;
