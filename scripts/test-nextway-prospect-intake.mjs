@@ -27,4 +27,26 @@ assert.equal(context.phoneCandidateNeedsReview('+39 02 1234 5678', 'https://exam
 
 assert.match(html, /name:isPlausiblePersonName\(rawSource\.name\)\?rawSource\.name:''/);
 assert.match(html, /phones:Array\.isArray\(rawContacts\.phones\)\?rawContacts\.phones\.filter\(x=>typeof x==='string'&&!phoneCandidateNeedsReview\(x,url\)\)/);
+
+const normalizeSource = extract('function normalizeSearchProspectProfile', 'function getCommercialQualification');
+const normalizeContext = {};
+vm.runInNewContext(normalizeSource + '\\nthis.normalizeSearchProspectProfile=normalizeSearchProspectProfile;', normalizeContext);
+const genericTitleProfile = normalizeContext.normalizeSearchProspectProfile({
+  prospect_profile: {
+    name: 'Lavoro online come',
+    name_candidate: 'Marella Santoni',
+    name_source: 'Titolo pagina',
+    profession: 'Networker',
+    identity_status: 'Identità da verificare'
+  }
+}, 'Lavoro online come | Profilo pubblico');
+assert.equal(genericTitleProfile.name, 'Prospect senza nome · da identificare');
+assert.equal(genericTitleProfile.name_candidate, 'Marella Santoni');
+assert.equal(genericTitleProfile.source_title, 'Lavoro online come | Profilo pubblico');
+const validProfile = normalizeContext.normalizeSearchProspectProfile({
+  prospect_profile: { name: 'Gianluca Sasso', name_candidate: 'Simona Caffi' }
+}, 'Gianluca Sasso · Professionista');
+assert.equal(validProfile.name, 'Gianluca Sasso');
+assert.equal(validProfile.name_candidate, 'Simona Caffi');
+
 console.log('NEXTWAY prospect intake: test superati');
