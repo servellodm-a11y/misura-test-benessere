@@ -192,6 +192,8 @@ on:
       - "scripts/test-nextway-prospect-deduplication.mjs"
       - "scripts/test-nextway-prospect-contactability.mjs"
       - "scripts/test-nextway-prospect-field-evidence.mjs"
+      - "scripts/test-nextway-central-prospect-field-provenance.mjs"
+      - "supabase/functions/nextway-search/prospect-field-provenance.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
@@ -371,6 +373,8 @@ jobs:
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
         run: node scripts/test-nextway-lead-public-evidence.mjs
+      - name: Validate NEXTWAY central prospect field provenance persistence
+        run: node scripts/test-nextway-central-prospect-field-provenance.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
         run: node scripts/test-nextway-setter-upstream-errors.mjs
       - name: Validate NEXTWAY platform admin UI contract
