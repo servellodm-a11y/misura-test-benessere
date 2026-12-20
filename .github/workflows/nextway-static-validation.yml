@@ -31,7 +31,6 @@ on:
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-feed-preview/**"
       - "scripts/test-nextway-central-prospect-field-provenance.mjs"
-      - "nextway-rss-feed-ui.js"
       - "nextway-ai.html"
       - "nextway-personal-branding.js"
       - "scripts/test-nextway-personal-branding.mjs"
@@ -171,7 +170,6 @@ on:
       - "nextway-reset-password.html"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
-      - "nextway-rss-feed-ui.js"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
       - "docs/NEXTWAY-WORKSPACE-COMMERCIAL-CONFIG.md"
@@ -452,8 +450,6 @@ jobs:
         run: node --check nextway-public-config.js
       - name: Test NEXTWAY public runtime config bootstrap
         run: node scripts/test-nextway-public-config.mjs
-      - name: Syntax-check NEXTWAY RSS and Atom preview UI
-        run: node --check nextway-rss-feed-ui.js
       - name: Syntax-check NEXTWAY Personal Branding browser script
         run: node --check nextway-personal-branding.js
       - name: Validate NEXTWAY Personal Branding separation and editorial guard
