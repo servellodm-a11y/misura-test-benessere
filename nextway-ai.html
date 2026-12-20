@@ -122,6 +122,18 @@ function mergeSearchProspectDuplicate(lead,meta,record,incomingIdentityKeys){
   if(!current||stillSystemManaged){lead[leadField]=next;previous[keys.stored]=next;}
  }
  const mergedProfile={...previous};
+ const fieldNames={name:'name',role:'profession',organization:'company_brand',location:'location'};
+ const previousProvenance=normalizeProspectFieldEvidence(previous.field_provenance);
+ const incomingProvenance=normalizeProspectFieldEvidence(incoming.field_provenance||incomingQuality.field_provenance);
+ const mergedProvenance={...previousProvenance};
+ for(const [key,leadField] of Object.entries(fieldNames)){
+  const oldEntry=previousProvenance[key],nextEntry=incomingProvenance[key];
+  const oldValue=String(previous[leadField]??'').trim(),nextValue=String(incoming[leadField]??'').trim();
+  const keepManual=oldEntry?.status==='manually_verified'&&(!nextValue||nextValue===oldValue)&&nextEntry?.status!=='manually_verified';
+  if(nextEntry&&!keepManual)mergedProvenance[key]=nextEntry;
+ }
+ mergedProfile.field_provenance=mergedProvenance;
+ mergedProfile.field_verification=Object.fromEntries(Object.entries(mergedProvenance).filter(([,item])=>item.status==='manually_verified'&&item.manual_verified===true).map(([key])=>[key,true]));
  for(const key of ['name_candidate','name_source','identity_status','entity_type','segment','confidence','priority','priority_reason']){
   const value=incoming[key];
   if(usable(value)||!Object.prototype.hasOwnProperty.call(mergedProfile,key))mergedProfile[key]=value??'';
@@ -246,6 +258,19 @@ function phoneCandidateNeedsReview(value,sourceUrl){
  // Numeric-only fragments are not accepted as verified contact details.
  return !/[+()\s.-]/.test(raw);
 }
+function normalizeProspectFieldEvidence(value){
+ const allowed=['extracted','declared','corroborated','manually_verified'];
+ const fields=['name','role','organization','location'];
+ const result={};
+ if(!value||typeof value!=='object')return result;
+ for(const field of fields){
+  const item=value[field];
+  if(!item||typeof item!=='object'||!allowed.includes(item.status))continue;
+  result[field]={status:item.status,label:String(item.label||'').slice(0,120),source_count:Math.max(0,Math.min(3,Number(item.source_count)||0)),manual_verified:item.status==='manually_verified'&&item.manual_verified===true};
+  if(result[field].manual_verified&&typeof item.verified_at==='string'&&!Number.isNaN(Date.parse(item.verified_at)))result[field].verified_at=item.verified_at.slice(0,40);
+ }
+ return result;
+}
 function normalizeSearchProspectProfile(quality,title){
  const rawSource=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
  const isPlausiblePersonName=value=>{
@@ -273,7 +298,9 @@ function normalizeSearchProspectProfile(quality,title){
   segment:field(source.segment,'unclassified'),
   confidence:field(source.confidence,'bassa'),
   priority:field(source.priority,'Da approfondire'),
-  priority_reason:field(source.priority_reason,'Verificare la fonte originale.')
+  priority_reason:field(source.priority_reason,'Verificare la fonte originale.'),
+  field_provenance:normalizeProspectFieldEvidence(source.field_provenance||quality?.field_provenance),
+  field_verification:Object.fromEntries(Object.entries(source.field_verification||quality?.field_verification||{}).filter(([key,value])=>['name','role','organization','location'].includes(key)&&value===true))
  };
 }
 function getCommercialQualification(x){
@@ -561,6 +588,29 @@ function getLeadPublicContacts(lead){
  const socials=unique([...(Array.isArray(raw.socials)?raw.socials:[]),...extract('Profilo social pubblicato')]).map(safeHttpUrl).filter(Boolean);
  return {emails,phones,whatsapp,socials};
 }
+function renderLeadFieldEvidence(lead){
+ const meta=readProspectMetadata(lead),profile=meta.prospect_profile&&typeof meta.prospect_profile==='object'?meta.prospect_profile:{};
+ const provenance=normalizeProspectFieldEvidence(profile.field_provenance);
+ const labels={name:'Nome',role:'Professione',organization:'Organizzazione',location:'Località'};
+ const values={name:lead?.name,role:lead?.profession,organization:lead?.company_brand,location:lead?.location};
+ const entries=Object.entries(labels).filter(([key])=>provenance[key]);
+ if(!entries.length)return null;
+ const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#fbfcff';
+ const heading=document.createElement('strong');heading.textContent='Provenienza e verifica dei singoli campi';
+ const note=document.createElement('p');note.className='small';note.textContent='La provenienza descrive come è stato raccolto ciascun dato. La verifica manuale è distinta dalla semplice estrazione e resta associata al singolo campo.';
+ panel.append(heading,note);
+ const statusLabels={extracted:'Estratto dalla fonte',declared:'Dichiarato nella fonte',corroborated:'Corroborato in più sezioni',manually_verified:'Verificato manualmente'};
+ entries.forEach(([key,label])=>{
+  const item=provenance[key],row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;padding:7px 0;border-top:1px solid #e5eaf1';
+  const field=document.createElement('strong');field.textContent=label+': ';
+  const value=document.createElement('span');value.textContent=String(values[key]||'Dato non disponibile');
+  const status=document.createElement('span');status.className='small';status.textContent=statusLabels[item.status]||'Da verificare';
+  row.append(field,value,status);
+  if(item.status==='manually_verified'&&item.verified_at){const date=document.createElement('span');date.className='small';const parsed=new Date(item.verified_at);date.textContent=Number.isNaN(parsed.getTime())?'':'· '+parsed.toLocaleString('it-IT');row.append(date);}
+  panel.append(row);
+ });
+ return panel;
+}
 function renderLeadSources(lead){
  const sources=mergeLeadSourceRecords(readProspectMetadata(lead).sources,[]);
  if(!sources.length)return null;
@@ -656,7 +706,7 @@ if(reviewRows.length){
 }
 if(!rows.length){let d=document.createElement('div');d.className='empty';d.textContent='Nessun Lead corrispondente. Inserisci un nominativo verificato per iniziare.';root.append(d);return}
 rows.forEach(x=>{let a=document.createElement('article');a.className='lead';a.dataset.localId=String(x.id||'');a.dataset.cloudId=x.cloud_id||'';let n=points(x),sourceUrl=safeHttpUrl(x.url);const verificationPriority=getVerificationPriority(x),verificationLabel=verificationPriority==='high'?'Verifica alta':verificationPriority==='medium'?'Verifica media':verificationPriority==='low'?'Da approfondire':'Qualità non disponibile';a.innerHTML='<div class="leadhead"><strong>'+esc(x.name)+(x.is_test?' <span class="tag">TEST TECNICO</span>':'')+'</strong><span class="tag">'+labels[x.category]+'</span><span class="tag">'+verificationLabel+'</span><b class="score" title="Punteggio commerciale: somma dei cinque criteri valutati manualmente.">Punteggio commerciale: '+n+'/100 · '+rank(n)+'</b></div><p>'+esc(x.profession||'Professione non indicata')+' · '+esc(x.location||'Località non indicata')+' · '+esc(x.status)+' · '+esc(x.qualification||'Da approfondire')+'</p><p>Identità: '+esc(x.identity_check||'Non registrata')+(x.partner_type?' · Profilo: '+esc(({health_wellness:'Professionisti salute e benessere',wellness_professionals:'Professionisti wellness',entrepreneurs:'Imprenditori',networkers:'Networker',ex_networkers:'Ex-networker',online_work:'Persone che cercano lavoro online',second_income:'Persone che cercano una seconda entrata',other:'Altro profilo individuale'}[x.partner_type]||x.partner_type)):'')+(x.networker_stage?' · Esperienza networker: '+esc(x.networker_stage):'')+(getCommercialQualification(x)?' · Qualificazione commerciale: '+esc(getCommercialQualification(x).status):'')+(x.company_brand?' · Azienda/brand: '+esc(x.company_brand):'')+(x.signal_type?' · Segnale: '+esc(x.signal_type):'')+'</p><p class="small"><b>Qualità documentale della ricerca:</b> '+(getProspectQuality(x)?esc(getProspectQuality(x).score)+'/100 · identità '+esc(getProspectQuality(x).identityScore)+'/40 · segmento '+esc(getProspectQuality(x).relevanceScore)+'/40 · prove '+esc(getProspectQuality(x).evidenceScore)+'/20 · '+esc(getProspectQuality(x).entityType):'Non disponibile')+'. Questo indicatore valuta le informazioni raccolte e non il potenziale commerciale.</p><p>'+esc(x.evidence)+'</p><p>Fonte: '+(NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio':esc(x.source)+' · '+(sourceUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(sourceUrl)+'">Apri fonte ↗</a>':'<span aria-disabled="true">Fonte non valida</span>'))+'</p><p>'+esc(visibleLeadNotes(x))+'</p>'+(x.archived_at?'<p class="small"><b>Archiviato:</b> '+esc(new Date(x.archived_at).toLocaleString('it-IT'))+(x.archive_reason?' · <b>Motivo:</b> '+esc(x.archive_reason):'')+'</p>':'');
-const commercial=getCommercialQualification(x);if(commercial){const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#f8faff;border-left:4px solid #2457d6';const title=document.createElement('strong');title.textContent='Qualificazione commerciale · '+commercial.status;const action=document.createElement('p');action.textContent='Azione suggerita: '+(commercial.action||'Verificare le informazioni prima di decidere.');panel.append(title,action);if(commercial.commercial_fit){const fit=commercial.commercial_fit;const fitLine=document.createElement('p');fitLine.textContent='Tipo prospect: '+String(fit.prospect_type||'da qualificare').toUpperCase()+' · Pertinenza commerciale: '+(Number(fit.commercial_fit_score)||0)+'/100 · Priorità segmento: '+(Number(fit.priority_score)||0)+'/100 · '+(fit.priority_tier||'Da verificare')+' · '+(fit.segment_status||'Segmento non confermato')+' · Segnale: '+(fit.signal_label||'non rilevato')+' · Interesse: '+(fit.explicit_intent||'non dichiarato')+'.';if(fit.source_quality){const sq=fit.source_quality;const sourceLine=document.createElement('p');sourceLine.textContent='Fonte: '+(sq.source_type||'non classificata')+' · affidabilità indicativa '+(Number(sq.reliability_score)||0)+'/100 · attualità: '+(sq.freshness_label||'non rilevata')+' · qualità fonte '+(Number(sq.quality_score)||0)+'/100. '+(sq.verification_note||'Verificare sempre la fonte originale.');panel.append(sourceLine)}panel.append(fitLine);const next=document.createElement('p');next.textContent='Prossima azione: '+(fit.suggested_next_step||'Verificare la fonte originale.');panel.append(next);if(Array.isArray(fit.reasons)&&fit.reasons.length){const fitList=document.createElement('ul');fit.reasons.slice(0,8).forEach(reason=>{const li=document.createElement('li');li.textContent=String(reason);fitList.append(li)});panel.append(fitList)}}if(commercial.reasons.length){const list=document.createElement('ul');commercial.reasons.forEach(reason=>{const li=document.createElement('li');li.textContent=reason;list.append(li)});panel.append(list)}a.append(panel);}const prospectAssessmentPanel=renderLeadProspectAssessment(x);if(prospectAssessmentPanel)a.append(prospectAssessmentPanel);const publicContactsPanel=renderLeadPublicContacts(x);if(publicContactsPanel)a.append(publicContactsPanel);const sourcePanel=renderLeadSources(x);if(sourcePanel)a.append(sourcePanel);if(!NEXTWAY_DEMO_MODE){const messageDraftPanel=renderLeadMessageDraft(x);if(messageDraftPanel)a.append(messageDraftPanel);}if(x.archived_at){const archiveInfo=document.createElement('p');archiveInfo.className='small';archiveInfo.style.cssText='padding:8px 10px;border-left:3px solid #9a6b24;background:#fbf6ea;border-radius:4px';archiveInfo.textContent='LEAD ARCHIVIATO · '+new Date(x.archived_at).toLocaleString('it-IT')+' · Motivo: '+(x.archive_reason||'Non specificato');a.append(archiveInfo);}let bar=document.createElement('div');bar.className='actions';if(x._sync_conflict){
+const commercial=getCommercialQualification(x);if(commercial){const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#f8faff;border-left:4px solid #2457d6';const title=document.createElement('strong');title.textContent='Qualificazione commerciale · '+commercial.status;const action=document.createElement('p');action.textContent='Azione suggerita: '+(commercial.action||'Verificare le informazioni prima di decidere.');panel.append(title,action);if(commercial.commercial_fit){const fit=commercial.commercial_fit;const fitLine=document.createElement('p');fitLine.textContent='Tipo prospect: '+String(fit.prospect_type||'da qualificare').toUpperCase()+' · Pertinenza commerciale: '+(Number(fit.commercial_fit_score)||0)+'/100 · Priorità segmento: '+(Number(fit.priority_score)||0)+'/100 · '+(fit.priority_tier||'Da verificare')+' · '+(fit.segment_status||'Segmento non confermato')+' · Segnale: '+(fit.signal_label||'non rilevato')+' · Interesse: '+(fit.explicit_intent||'non dichiarato')+'.';if(fit.source_quality){const sq=fit.source_quality;const sourceLine=document.createElement('p');sourceLine.textContent='Fonte: '+(sq.source_type||'non classificata')+' · affidabilità indicativa '+(Number(sq.reliability_score)||0)+'/100 · attualità: '+(sq.freshness_label||'non rilevata')+' · qualità fonte '+(Number(sq.quality_score)||0)+'/100. '+(sq.verification_note||'Verificare sempre la fonte originale.');panel.append(sourceLine)}panel.append(fitLine);const next=document.createElement('p');next.textContent='Prossima azione: '+(fit.suggested_next_step||'Verificare la fonte originale.');panel.append(next);if(Array.isArray(fit.reasons)&&fit.reasons.length){const fitList=document.createElement('ul');fit.reasons.slice(0,8).forEach(reason=>{const li=document.createElement('li');li.textContent=String(reason);fitList.append(li)});panel.append(fitList)}}if(commercial.reasons.length){const list=document.createElement('ul');commercial.reasons.forEach(reason=>{const li=document.createElement('li');li.textContent=reason;list.append(li)});panel.append(list)}a.append(panel);}const prospectAssessmentPanel=renderLeadProspectAssessment(x);if(prospectAssessmentPanel)a.append(prospectAssessmentPanel);const publicContactsPanel=renderLeadPublicContacts(x);if(publicContactsPanel)a.append(publicContactsPanel);const fieldEvidencePanel=renderLeadFieldEvidence(x);if(fieldEvidencePanel)a.append(fieldEvidencePanel);const sourcePanel=renderLeadSources(x);if(sourcePanel)a.append(sourcePanel);if(!NEXTWAY_DEMO_MODE){const messageDraftPanel=renderLeadMessageDraft(x);if(messageDraftPanel)a.append(messageDraftPanel);}if(x.archived_at){const archiveInfo=document.createElement('p');archiveInfo.className='small';archiveInfo.style.cssText='padding:8px 10px;border-left:3px solid #9a6b24;background:#fbf6ea;border-radius:4px';archiveInfo.textContent='LEAD ARCHIVIATO · '+new Date(x.archived_at).toLocaleString('it-IT')+' · Motivo: '+(x.archive_reason||'Non specificato');a.append(archiveInfo);}let bar=document.createElement('div');bar.className='actions';if(x._sync_conflict){
  let conflict=document.createElement('div');conflict.className='panel';conflict.style.margin='12px 0';conflict.style.borderColor='#d69b35';
  let warning=document.createElement('p');warning.className='small';warning.textContent='Conflitto di sincronizzazione: le modifiche locali sono conservate. Confronta le due versioni e scegli esplicitamente quale mantenere.';conflict.append(warning);
  let compare=document.createElement('button');compare.className='btn alt';compare.textContent='Confronta versioni';conflict.append(compare);
