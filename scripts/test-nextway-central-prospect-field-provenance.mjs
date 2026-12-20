@@ -53,7 +53,7 @@ const rssPreview = parseSyndicationFeed(rssFixture, "https://news.example.it/fee
 assert.equal(rssPreview.format, "rss");
 assert.equal(rssPreview.title, "Fonte test RSS");
 assert.equal(rssPreview.item_count, 2, "duplicate article URLs must be removed");
-assert.equal(rssPreview.items[0].summary, "Descrizione uno");
+assert.equal(rssPreview.items[0].summary, "Descrizione pubblica uno");
 assert.equal(rssPreview.items[1].title, "Articolo Due & Novità");
 assert.equal(rssPreview.items[1].url, "https://news.example.it/articolo-due");
 
