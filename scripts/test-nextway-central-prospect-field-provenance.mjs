@@ -91,4 +91,4 @@ assert.match(feedEndpoint, /FEED_LIMITS\.max_bytes/, "feed preview must cap resp
 assert.match(feedEndpoint, /Anteprima in sola lettura/, "feed preview must not create Leads or archive records");
 assert.doesNotMatch(feedEndpoint, /OPENAI_API_KEY|TAVILY_API_KEY|nextway_merge_prospect_identity/, "feed preview must not call AI, paid search, or archive writes");
 
-console.log("NEXTWAY central field provenance + RSS/Atom preview: 36 checks passed.");
+console.log("NEXTWAY central field provenance and RSS/Atom preview checks passed.");
