@@ -448,6 +448,8 @@ jobs:
         run: node --check nextway-public-config.js
       - name: Test NEXTWAY public runtime config bootstrap
         run: node scripts/test-nextway-public-config.mjs
+      - name: Syntax-check NEXTWAY RSS and Atom preview UI
+        run: node --check nextway-rss-feed-ui.js
       - name: Syntax-check NEXTWAY Personal Branding browser script
         run: node --check nextway-personal-branding.js
       - name: Validate NEXTWAY Personal Branding separation and editorial guard
