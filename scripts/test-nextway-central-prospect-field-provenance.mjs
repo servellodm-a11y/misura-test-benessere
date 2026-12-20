@@ -93,6 +93,7 @@ assert.doesNotMatch(evidencePage, /readFeedLimited|parsePublicFeed/, "public evi
 const feedEndpoint = fs.readFileSync("supabase/functions/nextway-feed-preview/index.ts", "utf8");
 assert.match(feedEndpoint, /supabase\.auth\.getUser\(token\)/, "feed preview must authenticate the caller");
 assert.match(feedEndpoint, /nextway_has_workspace_access/, "feed preview must enforce workspace membership");
+assert.match(feedEndpoint, /feat-nextway-rss-atom-feed-p\.misura-test-benessere\.pages\.dev/, "isolated Cloudflare branch preview must be allowed by the feed endpoint CORS policy");
 assert.match(feedEndpoint, /redirect:\s*"error"/, "feed preview must reject redirects");
 assert.match(feedEndpoint, /FEED_LIMITS\.max_bytes/, "feed preview must cap response size");
 assert.match(feedEndpoint, /Anteprima in sola lettura/, "feed preview must not create Leads or archive records");
