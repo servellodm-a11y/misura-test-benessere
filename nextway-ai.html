@@ -275,11 +275,16 @@ function normalizeProspectFieldEvidence(value){
 }
 function mergeProspectFieldEvidence(existing,incoming){
  const previous=normalizeProspectFieldEvidence(existing),next=normalizeProspectFieldEvidence(incoming),merged={...previous};
+ const strength={extracted:1,declared:2,corroborated:3,manually_verified:4};
  for(const field of ['name','role','organization','location']){
   const oldEntry=previous[field],newEntry=next[field];
   if(!newEntry)continue;
-  if(oldEntry?.status==='manually_verified'&&oldEntry.manual_verified===true&&newEntry.status!=='manually_verified')continue;
-  merged[field]=newEntry;
+  const sourceCount=Math.max(oldEntry?.source_count||0,newEntry.source_count||0);
+  if(oldEntry?.status==='manually_verified'&&oldEntry.manual_verified===true&&newEntry.status!=='manually_verified'){
+   merged[field]={...oldEntry,source_count:sourceCount};continue;
+  }
+  const preferred=(strength[newEntry.status]||0)>(strength[oldEntry?.status]||0)?newEntry:(oldEntry||newEntry);
+  merged[field]={...preferred,source_count:sourceCount};
  }
  return merged;
 }
