@@ -213,16 +213,16 @@ const points=x=>['fit','activity','presence','interest','approach'].reduce((n,k)
 const rank=n=>n>=80?'A':n>=65?'B':n>=50?'C':'Sotto soglia';
 function getProspectQuality(x){if(x?.evidence_quality&&typeof x.evidence_quality==='object')return x.evidence_quality;const note=String(x?.notes||'');const match=note.match(/PUNTEGGIO DOCUMENTALE:\s*(\d+)\/100\s*\(identità\s*(\d+)\/40;\s*coerenza segmento\s*(\d+)\/40;\s*prove pubbliche\s*(\d+)\/20\)\.\s*Classificazione:\s*([^\.]+)\.([\s\S]*?)Motivazioni:\s*([\s\S]*?)\. Questo punteggio/i);if(!match)return null;return {score:Number(match[1]),identityScore:Number(match[2]),relevanceScore:Number(match[3]),evidenceScore:Number(match[4]),entityType:match[5].trim(),identity:match[6].trim(),reasons:match[7].split(';').map(v=>v.trim()).filter(Boolean)};}
 function isPlausiblePersonName(value){
- const candidate=String(value??'').trim().replace(/^(?:dott(?:ore|oressa|\\.)?|dr\\.?|prof(?:essore|essoressa|\\.)?|ing\\.?|avv\\.?)\\s+/i,'').replace(/\\s+/g,' ');
+ const candidate=String(value??'').trim().replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').replace(/\s+/g,' ');
  if(candidate.length<5||candidate.length>100||/[0-9@/:?#]/.test(candidate))return false;
  if(/^(?:lavoro online come|sempre stato in|biblioteche dove puoi|home|about|contatti|servizi|blog|chi siamo|profilo|pagina|non disponibile|prospect senza nome)$/i.test(candidate))return false;
  const words=candidate.split(' ');
- return words.length>=2&&words.length<=5&&words.every(word=>/^\\p{L}[\\p{L}'’.-]*$/u.test(word));
+ return words.length>=2&&words.length<=5&&words.every(word=>/^\p{L}[\p{L}'’.-]*$/u.test(word));
 }
 function phoneCandidateNeedsReview(value,sourceUrl){
  const raw=String(value??'').trim();
  if(!raw)return true;
- const digits=raw.replace(/\\D/g,'');
+ const digits=raw.replace(/\D/g,'');
  if(digits.length<8||digits.length>15)return true;
  try{
   const url=new URL(String(sourceUrl||''));
@@ -230,7 +230,7 @@ function phoneCandidateNeedsReview(value,sourceUrl){
   if(segments.includes(digits))return true;
  }catch{}
  // Numeric-only fragments are not accepted as verified contact details.
- return !/[+()\\s.-]/.test(raw);
+ return !/[+()\s.-]/.test(raw);
 }
 function normalizeSearchProspectProfile(quality,title){
  const source=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
