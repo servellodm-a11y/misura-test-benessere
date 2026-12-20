@@ -26,6 +26,21 @@ assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://linkedin.co
 assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://example.com/profile'), true);
 assert.equal(context.phoneCandidateNeedsReview('+39 02 1234 5678', 'https://example.com/profile'), false);
 
+const mergeSource = extract('function mergeSearchProspectDuplicate', 'window.NEXTWAY_LOCAL_ARCHIVE');
+const mergeContext = {};
+vm.runInNewContext(mergeSource + '\nthis.mergeSearchProspectDuplicate=mergeSearchProspectDuplicate;', mergeContext);
+const merged = mergeContext.mergeSearchProspectDuplicate(
+  {name:'Prospect senza nome · da identificare',profession:'',company_brand:'',location:''},
+  {},
+  {url:'https://example.com/profilo',title:'Profilo pubblico',evidence_quality:{prospect_profile:{source_title:'Profilo pubblico'}}},
+  ['linkedin:mario-rossi']
+);
+assert.equal(merged.meta.source_evidence_history.length, 1);
+assert.equal(merged.meta.source_evidence_history[0].provenance, 'extracted_from_public_source');
+assert.equal(merged.meta.source_evidence_history[0].verification_status, 'unverified');
+mergeContext.mergeSearchProspectDuplicate(merged.lead,merged.meta,{url:'https://example.com/profilo',title:'Profilo pubblico',evidence_quality:{prospect_profile:{source_title:'Profilo pubblico'}}},[]);
+assert.equal(merged.meta.source_evidence_history.length, 1, 'same source must not duplicate provenance entry');
+
 assert.deepEqual(
   Array.from(context.normalizeProspectIdentityKeys([
     'person-role-org:mario rossi|consulente|studio alfa',
