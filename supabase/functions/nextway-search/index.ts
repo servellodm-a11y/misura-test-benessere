@@ -111,6 +111,8 @@ function safeSources(prospect: Record<string, unknown>, fallbackUrl: string) {
       snippet: cleanString(prospect.evidence_summary, 700),
       evidence: cleanString(prospect.reason, 700),
       collected_at: new Date().toISOString(),
+      field_provenance: {},
+      field_verification: {},
     });
   }
   return sources.slice(0, 3);
