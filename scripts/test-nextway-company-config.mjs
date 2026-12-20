@@ -405,6 +405,17 @@ assert.ok(archiveHtml.includes('if(!meta.commercial_qualification)meta.commercia
 assert.ok(archiveHtml.includes('Azione suggerita: '));
 assert.ok(archiveHtml.includes("'commercialQualificationFilter','prospectQualityFilter'"));
 assert.ok(archiveHtml.includes("sort==='commercial_priority'"));
+const verificationStart=archiveHtml.indexOf('function getVerificationPriority(x)');
+const verificationEnd=archiveHtml.indexOf('function getLeadPublicContacts(lead)',verificationStart);
+const verificationContext={getProspectQuality:lead=>lead.evidence_quality?.prospect_quality||lead.evidence_quality||null};
+vm.runInNewContext(archiveHtml.slice(verificationStart,verificationEnd)+';this.getVerificationPriority=getVerificationPriority;',verificationContext);
+const verificationLead=(score,entityType='Possibile profilo individuale')=>({evidence_quality:{score,entityType}});
+assert.equal(verificationContext.getVerificationPriority(verificationLead(95)),'high');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(65)),'medium');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(25)),'low');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(95,'Azienda o organizzazione')),'low');
+assert.equal(verificationContext.getVerificationPriority({}),'missing');
+
 const commercialStart=archiveHtml.indexOf('function getCommercialQualification(x)');
 const commercialEnd=archiveHtml.indexOf('function getVerificationPriority(x)',commercialStart);
 const commercialContext={readProspectMetadata:()=>({}),getLeadPublicContacts:()=>({emails:[],phones:['+39 333 123 4567'],whatsapp:[],socials:[]})};
