@@ -26,9 +26,10 @@ assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://linkedin.co
 assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://example.com/profile'), true);
 assert.equal(context.phoneCandidateNeedsReview('+39 02 1234 5678', 'https://example.com/profile'), false);
 
+const provenanceSource = extract('function normalizeProspectFieldEvidence', '\nfunction ');
 const mergeSource = extract('function mergeSearchProspectDuplicate', 'window.NEXTWAY_LOCAL_ARCHIVE');
 const mergeContext = {};
-vm.runInNewContext(mergeSource + '\nthis.mergeSearchProspectDuplicate=mergeSearchProspectDuplicate;', mergeContext);
+vm.runInNewContext(provenanceSource + '\n' + mergeSource + '\nthis.mergeSearchProspectDuplicate=mergeSearchProspectDuplicate;', mergeContext);
 const merged = mergeContext.mergeSearchProspectDuplicate(
   {name:'Prospect senza nome · da identificare',profession:'',company_brand:'',location:''},
   {},
