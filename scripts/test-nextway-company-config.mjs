@@ -407,7 +407,7 @@ assert.ok(archiveHtml.includes("'commercialQualificationFilter','prospectQuality
 assert.ok(archiveHtml.includes("sort==='commercial_priority'"));
 const verificationStart=archiveHtml.indexOf('function getVerificationPriority(x)');
 const verificationEnd=archiveHtml.indexOf('function getLeadPublicContacts(lead)',verificationStart);
-const verificationContext={getProspectQuality:lead=>lead.evidence_quality?.prospect_quality||lead.evidence_quality||null};
+const verificationContext={getProspectQuality:lead=>lead.evidence_quality||null};
 vm.runInNewContext(archiveHtml.slice(verificationStart,verificationEnd)+';this.getVerificationPriority=getVerificationPriority;',verificationContext);
 const verificationLead=(score,entityType='Possibile profilo individuale')=>({evidence_quality:{score,entityType}});
 assert.equal(verificationContext.getVerificationPriority(verificationLead(95)),'high');
