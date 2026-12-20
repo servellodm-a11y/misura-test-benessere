@@ -91,6 +91,15 @@ assert.doesNotMatch(feedUi, /localStorage|addSearchLeadToLocalArchive|createLead
 const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
 assert.match(navigation, /nextway-rss-feed-ui\.js/, "search navigation must load the feed preview interface");
 
+const evidencePage = fs.readFileSync("nextway-evidenze.html", "utf8");
+const evidencePreview = evidencePage.slice(evidencePage.indexOf("async function previewPublicFeed(){"), evidencePage.indexOf("async function importSelectedFeedItem(){"));
+assert.match(evidencePreview, /functions\.invoke\('nextway-feed-preview'/, "public evidence page must use the authenticated server-side feed reader");
+assert.match(evidencePreview, /workspace_id:option\.dataset\.workspace/, "feed preview must be scoped to the selected Lead workspace");
+assert.match(evidencePage, /review_status:'pending'/, "imported feed items must remain pending human review");
+assert.match(evidencePage, /nextway_lead_public_evidence'\)\.insert\(payload\)/, "selected feed evidence must enter the existing public evidence review table");
+assert.match(evidencePage, /Importato da feed RSS\/Atom\. Verificare manualmente/, "feed evidence must carry a manual verification note");
+assert.doesNotMatch(evidencePage, /readFeedLimited|parsePublicFeed/, "public evidence page must not retain the obsolete browser-only CORS parser");
+
 const feedEndpoint = fs.readFileSync("supabase/functions/nextway-feed-preview/index.ts", "utf8");
 assert.match(feedEndpoint, /supabase\.auth\.getUser\(token\)/, "feed preview must authenticate the caller");
 assert.match(feedEndpoint, /nextway_has_workspace_access/, "feed preview must enforce workspace membership");
