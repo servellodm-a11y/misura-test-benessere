@@ -66,4 +66,40 @@ assert.equal(unknown.role.status,'non_rilevato');
 assert.equal(unknown.organization.status,'non_rilevato');
 assert.equal(unknown.location.status,'non_rilevato');
 assert.equal(unknown.manual_review_required,true);
-console.log('NEXTWAY professional profile evidence contract: 20 checks passed.');
+
+const provenanceStart=html.indexOf('function assessProfessionalProfileEvidence(');
+const provenanceEnd=html.indexOf('function buildEvidenceReview(',provenanceStart);
+const provenanceSandbox={Date};
+vm.runInNewContext(html.slice(provenanceStart,provenanceEnd)+';this.assessProfessionalProfileEvidence=assessProfessionalProfileEvidence;',provenanceSandbox);
+const assessProvenance=provenanceSandbox.assessProfessionalProfileEvidence;
+const declared=assessProvenance(
+ {name:'Mario Rossi',profession:'Nutrizionista',organization:'Studio Salute',location:'Milano'},
+ 'Mario Rossi · Nutrizionista',
+ 'Mi chiamo Mario Rossi, sono nutrizionista e ricevo a Milano presso Studio Salute',
+ '',
+ null
+);
+assert.equal(declared.field_provenance.name.status,'declared');
+assert.equal(declared.field_provenance.role.status,'declared');
+assert.equal(declared.field_provenance.organization.status,'declared');
+assert.equal(declared.field_provenance.location.status,'declared');
+const corroborated=assessProvenance(
+ {name:'Mario Rossi',profession:'Nutrizionista',organization:'Studio Salute',location:'Milano'},
+ 'Mario Rossi · Nutrizionista · Studio Salute',
+ 'Nutrizionista presso Studio Salute a Milano',
+ 'Mario Rossi riceve a Milano presso Studio Salute. Nutrizionista.',
+ null
+);
+assert.equal(corroborated.field_provenance.role.status,'corroborated');
+assert.equal(corroborated.field_provenance.organization.status,'corroborated');
+assert.equal(corroborated.field_provenance.location.status,'corroborated');
+const manual=assessProvenance(
+ {name:'Mario Rossi',profession:'Nutrizionista',organization:'Studio Salute',location:'Milano'},
+ 'Mario Rossi · Nutrizionista','', '', null,
+ {name:true,role:false,organization:true}
+);
+assert.equal(manual.field_provenance.name.status,'manually_verified');
+assert.equal(manual.field_provenance.organization.status,'manually_verified');
+assert.equal(manual.field_provenance.role.status,'extracted');
+assert.equal(manual.field_provenance.location.manual_verified,false);
+\nconsole.log('NEXTWAY professional profile evidence contract: field provenance checks passed.');
