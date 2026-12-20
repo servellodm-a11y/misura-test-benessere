@@ -35,4 +35,4 @@ assert.match(edge, /field_provenance:\s*sanitizeProspectFieldProvenance\(source\
 assert.match(edge, /p_profile_data:\s*profile/, "sanitized profile data must be passed to the central identity RPC");
 assert.match(edge, /p_source_evidence:\s*sourceEvidence/, "sanitized source evidence must be passed to the central identity RPC");
 
-console.log("NEXTWAY central prospect field provenance: 12 checks passed.");
+console.log("NEXTWAY central prospect field provenance: 14 checks passed.");
