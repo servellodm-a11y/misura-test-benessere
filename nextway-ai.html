@@ -234,6 +234,13 @@ function phoneCandidateNeedsReview(value,sourceUrl){
 }
 function normalizeSearchProspectProfile(quality,title){
  const rawSource=quality?.prospect_profile&&typeof quality.prospect_profile==='object'?quality.prospect_profile:{};
+ const isPlausiblePersonName=value=>{
+  const candidate=String(value??'').trim().replace(/^(?:dott(?:ore|oressa|\.)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').replace(/\s+/g,' ');
+  if(candidate.length<5||candidate.length>100||/[0-9@/:?#]/.test(candidate))return false;
+  if(/^(?:lavoro online come|sempre stato in|biblioteche dove puoi|home|about|contatti|servizi|blog|chi siamo|profilo|pagina|non disponibile|prospect senza nome)$/i.test(candidate))return false;
+  const words=candidate.split(' ');
+  return words.length>=2&&words.length<=5&&words.every(word=>/^\p{L}[\p{L}'’.-]*$/u.test(word));
+ };
  const source={...rawSource,name:isPlausiblePersonName(rawSource.name)?rawSource.name:''};
  const field=(value,fallback='')=>{
   const text=String(value??'').trim().slice(0,180);
