@@ -31,7 +31,7 @@ function renderQueue(root,status){
  const queue=readQueue();
  const heading=textNode('h3','', 'Coda evidenze da verificare · '+queue.filter(item=>item.status!=='reviewed').length+' in attesa');
  root.append(heading);
- const note=textNode('p','muted','Coda locale separata dal CRM, associata all’account e al workspace selezionato. Le evidenze restano disponibili finché non vengono rimosse; “esaminata” non significa Lead verificato.');
+ const note=textNode('p','muted','Coda locale su questo browser, separata dal CRM e distinta per account e workspace. Non è sincronizzata con altri dispositivi. Le evidenze restano disponibili finché non vengono rimosse; “esaminata” non significa Lead verificato.');
  root.append(note);
  if(!queue.length){root.append(textNode('p','muted','Nessuna evidenza in coda.'));return;}
  queue.forEach((item,index)=>{
