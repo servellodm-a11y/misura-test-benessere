@@ -75,6 +75,14 @@ assert.equal(validatePublicFeedUrl("https://user:pass@news.example.it/feed.xml")
 assert.throws(() => parseSyndicationFeed("<!DOCTYPE rss [<!ENTITY x SYSTEM 'file:///etc/passwd'>]><rss/>", "https://news.example.it/feed.xml"), /xml_dtd_not_allowed/);
 assert.throws(() => parseSyndicationFeed("<html><body>not a feed</body></html>", "https://news.example.it/feed.xml"), /unsupported_feed_format/);
 
+const feedUi = fs.readFileSync("nextway-rss-feed-ui.js", "utf8");
+assert.match(feedUi, /workspace-select/, "feed preview must use the currently selected workspace");
+assert.match(feedUi, /functions\.invoke\('nextway-feed-preview'/, "feed preview UI must call the authenticated endpoint");
+assert.match(feedUi, /textContent\s*=/, "feed content must be rendered as text, not executable markup");
+assert.doesNotMatch(feedUi, /localStorage|addSearchLeadToLocalArchive|createLead/, "feed preview must not save or create Lead records");
+const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
+assert.match(navigation, /nextway-rss-feed-ui\.js/, "search navigation must load the feed preview interface");
+
 const feedEndpoint = fs.readFileSync("supabase/functions/nextway-feed-preview/index.ts", "utf8");
 assert.match(feedEndpoint, /supabase\.auth\.getUser\(token\)/, "feed preview must authenticate the caller");
 assert.match(feedEndpoint, /nextway_has_workspace_access/, "feed preview must enforce workspace membership");
