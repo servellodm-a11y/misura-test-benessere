@@ -11,9 +11,10 @@ function extract(start, end) {
   return html.slice(a, b);
 }
 const nameSource = extract('function isPlausiblePersonName', 'function phoneCandidateNeedsReview');
+const identitySource = extract('function normalizeProspectIdentityKeys', 'function mergeSearchProspectDuplicate');
 const phoneSource = extract('function phoneCandidateNeedsReview', 'function normalizeSearchProspectProfile');
 const context = {};
-vm.runInNewContext(nameSource + '\n' + phoneSource, context);
+vm.runInNewContext(nameSource + '\n' + phoneSource + '\n' + identitySource, context);
 
 for (const name of ['Marella Santoni', 'Gianluca Sasso', 'Simona Caffi', 'Paolo Falco']) {
   assert.equal(context.isPlausiblePersonName(name), true, `valid name rejected: ${name}`);
@@ -24,6 +25,25 @@ for (const fragment of ['Lavoro online come', 'sempre stato in', 'biblioteche do
 assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://linkedin.com/in/profilo/277082236'), true);
 assert.equal(context.phoneCandidateNeedsReview('277082236', 'https://example.com/profile'), true);
 assert.equal(context.phoneCandidateNeedsReview('+39 02 1234 5678', 'https://example.com/profile'), false);
+
+assert.deepEqual(
+  Array.from(context.normalizeProspectIdentityKeys([
+    'person-role-org:mario rossi|consulente|studio alfa',
+    'person-role-location:mario rossi|consulente|milano',
+    'linkedin:mario-rossi',
+    'email:info@example.com',
+    'phone:393331234567',
+    'person-role-org:non valido|x|y',
+    'https://linkedin.com/in/mario-rossi'
+  ])),
+  [
+    'person-role-org:mario rossi|consulente|studio alfa',
+    'person-role-location:mario rossi|consulente|milano',
+    'linkedin:mario-rossi',
+    'email:info@example.com',
+    'phone:393331234567'
+  ]
+);
 
 assert.match(html, /name:isPlausiblePersonName\(rawSource\.name\)\?rawSource\.name:''/);
 assert.match(html, /phones:Array\.isArray\(rawContacts\.phones\)\?rawContacts\.phones\.filter\(x=>typeof x==='string'&&!phoneCandidateNeedsReview\(x,url\)\)/);
