@@ -405,6 +405,27 @@ assert.ok(archiveHtml.includes('if(!meta.commercial_qualification)meta.commercia
 assert.ok(archiveHtml.includes('Azione suggerita: '));
 assert.ok(archiveHtml.includes("'commercialQualificationFilter','prospectQualityFilter'"));
 assert.ok(archiveHtml.includes("sort==='commercial_priority'"));
+assert.ok(archiveHtml.includes('function normalizeProspectFieldEvidence(value)'));
+assert.ok(archiveHtml.includes('field_provenance:normalizeProspectFieldEvidence(source.field_provenance||quality?.field_provenance)'));
+assert.ok(archiveHtml.includes('function renderLeadFieldEvidence(lead)'));
+assert.ok(archiveHtml.includes('renderLeadFieldEvidence(x)'));
+assert.ok(archiveHtml.includes("mergedProfile.field_verification=Object.fromEntries"));
+const fieldEvidenceStart=archiveHtml.indexOf('function normalizeProspectFieldEvidence(value)');
+const fieldEvidenceEnd=archiveHtml.indexOf('function normalizeSearchProspectProfile(quality,title)',fieldEvidenceStart);
+const fieldEvidenceContext={Date};
+vm.runInNewContext(archiveHtml.slice(fieldEvidenceStart,fieldEvidenceEnd)+';this.normalizeProspectFieldEvidence=normalizeProspectFieldEvidence;',fieldEvidenceContext);
+const persistedFieldEvidence=fieldEvidenceContext.normalizeProspectFieldEvidence({
+ name:{status:'manually_verified',label:'Verificato manualmente',source_count:2,manual_verified:true,verified_at:'2026-12-20T10:00:00.000Z'},
+ role:{status:'corroborated',label:'Corroborato',source_count:2,manual_verified:false},
+ organization:{status:'invalid',manual_verified:true},
+ location:{status:'declared',label:'Dichiarato',source_count:1}
+});
+assert.equal(persistedFieldEvidence.name.status,'manually_verified');
+assert.equal(persistedFieldEvidence.name.verified_at,'2026-12-20T10:00:00.000Z');
+assert.equal(persistedFieldEvidence.role.status,'corroborated');
+assert.equal(persistedFieldEvidence.organization,undefined);
+assert.equal(persistedFieldEvidence.location.status,'declared');
+
 const verificationStart=archiveHtml.indexOf('function getVerificationPriority(x)');
 const verificationEnd=archiveHtml.indexOf('function getLeadPublicContacts(lead)',verificationStart);
 const verificationContext={getProspectQuality:lead=>lead.evidence_quality||null};
