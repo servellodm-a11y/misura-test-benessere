@@ -30,6 +30,8 @@ on:
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-feed-preview/**"
+      - "scripts/test-nextway-central-prospect-field-provenance.mjs"
+      - "nextway-rss-feed-ui.js"
       - "nextway-ai.html"
       - "nextway-personal-branding.js"
       - "scripts/test-nextway-personal-branding.mjs"
