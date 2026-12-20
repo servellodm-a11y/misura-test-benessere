@@ -101,62 +101,6 @@ function safeFeedUrl(value){
   return u.href;
  }catch{return null}
 }
-function directChildText(element,names){
- const wanted=names.map(x=>x.toLowerCase());
- const child=Array.from(element.children||[]).find(x=>wanted.includes((x.localName||'').toLowerCase()));
- return child?.textContent?.trim()||'';
-}
-function feedItemUrl(item,feedUrl){
- const links=Array.from(item.children||[]).filter(x=>(x.localName||'').toLowerCase()==='link');
- const link=links.find(x=>!x.getAttribute('rel')||x.getAttribute('rel')==='alternate')||links[0];
- if(!link)return null;
- const raw=link.getAttribute('href')||link.textContent?.trim()||'';
- try{return safeUrl(new URL(raw,feedUrl).href)}catch{return null}
-}
-function plainFeedText(value){
- const parsed=new DOMParser().parseFromString(String(value||''),'text/html');
- parsed.querySelectorAll('script,style,noscript,iframe,object').forEach(x=>x.remove());
- return (parsed.body.textContent||'').replace(/\s+/g,' ').trim().slice(0,3000);
-}
-function parsePublicFeed(xmlText,feedUrl){
- const doc=new DOMParser().parseFromString(xmlText,'application/xml');
- if(doc.querySelector('parsererror'))throw new Error('Il contenuto ricevuto non è un XML RSS/Atom valido.');
- const rssItems=Array.from(doc.getElementsByTagName('item'));
- const atomItems=rssItems.length?[]:Array.from(doc.getElementsByTagNameNS('*','entry'));
- const elements=rssItems.length?rssItems:atomItems;
- if(!elements.length)throw new Error('Il feed non contiene elementi RSS item o Atom entry.');
- return elements.slice(0,50).map(item=>{
-  const title=directChildText(item,['title'])||'Contenuto pubblico senza titolo';
-  const rawLink=feedItemUrl(item,feedUrl)||safeUrl(directChildText(item,['link']));
-  const rawDate=directChildText(item,['pubDate','published','updated','date']);
-  const date=rawDate&&Number.isFinite(Date.parse(rawDate))?new Date(rawDate).toISOString():null;
-  const rawDescription=directChildText(item,['description','encoded','summary','content']);
-  const excerpt=plainFeedText(rawDescription)||title;
-  return {title:title.slice(0,180),url:rawLink,excerpt,publishedAt:date};
- }).filter(x=>x.excerpt);
-}
-async function readFeedLimited(url){
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),9000);
- try{
-  const response=await fetch(url,{method:'GET',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal,headers:{Accept:'application/atom+xml, application/rss+xml, application/xml, text/xml;q=0.9'}});
-  if(!response.ok)throw new Error('Il feed ha risposto con HTTP '+response.status+'.');
-  const type=(response.headers.get('content-type')||'').toLowerCase();
-  if(type&&!/(xml|rss|atom|text\/plain)/.test(type))throw new Error('La fonte non ha restituito un tipo di contenuto XML/RSS.');
-  const declared=Number(response.headers.get('content-length')||0);
-  if(declared>1_048_576)throw new Error('Il feed supera il limite di 1 MB.');
-  if(!response.body)throw new Error('Risposta del feed vuota.');
-  const reader=response.body.getReader(),chunks=[];let total=0;
-  while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>1_048_576){await reader.cancel();throw new Error('Il feed supera il limite di 1 MB.');}chunks.push(value)}
-  const bytes=new Uint8Array(total);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length}
-  return new TextDecoder('utf-8',{fatal:false}).decode(bytes);
- }catch(error){
-  if(error?.name==='AbortError')throw new Error('Tempo massimo di lettura superato (9 secondi).');
-  if(error instanceof TypeError)throw new Error('Il sito non consente la lettura dal browser (CORS o rete). Usa l’inserimento manuale.');
-  if(String(error?.message||'').toLowerCase().includes('redirect'))throw new Error('Il feed ha tentato un redirect, non consentito per sicurezza.');
-  throw error;
- }finally{clearTimeout(timeout)}
-}
 let previewItems=[],previewLeadId=null,previewWorkspaceId=null;
 function clearFeedPreview(message='L\'anteprima non salva dati nell\'archivio.'){
  previewItems=[];previewLeadId=null;previewWorkspaceId=null;
