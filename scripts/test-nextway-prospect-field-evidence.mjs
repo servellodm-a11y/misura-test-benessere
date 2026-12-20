@@ -110,4 +110,6 @@ assert.ok(html.includes("Ho verificato personalmente questo dato sulla fonte ori
 assert.ok(html.includes("status:'manually_verified'"),'manual confirmation must update only the selected field provenance');
 assert.ok(html.includes("field_verification:profile.field_verification"),'manual verification must be included in the archived evidence payload');
 assert.ok(html.includes("field_provenance:source.field_provenance||p.profile?.field_provenance"),'field provenance must be retained in central archive source evidence');
+assert.ok(html.includes("['name','role','organization','location'].forEach(key=>{"),'Existing manual verification must be reapplied after provenance is recalculated.');
+assert.ok(html.includes("verified_at:current.verified_at||new Date().toISOString()"),'Refreshing evidence must preserve the original manual verification timestamp.');
 console.log('NEXTWAY manual field verification and archive contract: 5 checks passed.');
