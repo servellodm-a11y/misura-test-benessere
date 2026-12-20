@@ -32,6 +32,7 @@ assert.match(edge, /sanitizeProspectFieldProvenance,\s*sanitizeProspectFieldVeri
 assert.match(edge, /output\.field_provenance\s*=\s*fieldProvenance/, "central profile data must retain sanitized field provenance");
 assert.match(edge, /output\.field_verification\s*=\s*fieldVerification/, "central profile data must retain valid manual verification flags");
 assert.match(edge, /field_provenance:\s*sanitizeProspectFieldProvenance\(source\.field_provenance\)/, "each central source must retain its field provenance");
+assert.match(edge, /field_provenance:\s*\{\},\s*field_verification:\s*\{\}/, "fallback source records must satisfy the same provenance contract");
 assert.match(edge, /p_profile_data:\s*profile/, "sanitized profile data must be passed to the central identity RPC");
 assert.match(edge, /p_source_evidence:\s*sourceEvidence/, "sanitized source evidence must be passed to the central identity RPC");
 
