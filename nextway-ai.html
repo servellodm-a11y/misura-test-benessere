@@ -129,6 +129,16 @@ function mergeSearchProspectDuplicate(lead,meta,record,incomingIdentityKeys){
  meta.prospect_profile=mergedProfile;
  if(incomingQuality.target_classification&&typeof incomingQuality.target_classification==='object')meta.target_classification=incomingQuality.target_classification;
  meta.identity_keys=[...new Set([...(Array.isArray(meta.identity_keys)?meta.identity_keys:[]),...(Array.isArray(incomingIdentityKeys)?incomingIdentityKeys:[])])].slice(0,50);
+
+ const sourceUrl=String(record?.url??'').trim().slice(0,1000);
+ const sourceTitle=String(incoming.source_title??record?.title??'').trim().slice(0,240);
+ if(sourceUrl){
+  const observations=Array.isArray(meta.source_evidence_history)?meta.source_evidence_history:[];
+  const duplicateObservation=observations.some(item=>String(item?.source_url||'')===sourceUrl&&String(item?.source_title||'')===sourceTitle);
+  if(!duplicateObservation)observations.push({source_url:sourceUrl,source_title:sourceTitle,observed_at:new Date().toISOString(),provenance:'extracted_from_public_source',verification_status:'unverified'});
+  meta.source_evidence_history=observations.slice(-30);
+ }
+
  if(incomingQuality.commercial_qualification&&typeof incomingQuality.commercial_qualification==='object'){
   const history=Array.isArray(meta.commercial_qualification_history)?meta.commercial_qualification_history:[];
   const signature=JSON.stringify(incomingQuality.commercial_qualification);
