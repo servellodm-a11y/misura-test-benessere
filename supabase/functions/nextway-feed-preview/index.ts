@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
   if (accessError || access !== true) return json({ error: "Accesso al workspace non autorizzato." }, 403, responseOrigin);
 
   const checkedUrl = validatePublicFeedUrl(body.feed_url);
-  if (!checkedUrl.ok) return json({ error: "URL del feed non valido o non pubblico.", reason: checkedUrl.reason }, 400, responseOrigin);
+  if (!checkedUrl.ok || typeof checkedUrl.url !== "string") return json({ error: "URL del feed non valido o non pubblico.", reason: checkedUrl.reason }, 400, responseOrigin);
 
   let upstream: Response;
   try {
