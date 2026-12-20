@@ -30,6 +30,9 @@ function init(){
   if(target.pathname===current && (!target.hash || document.querySelector(target.hash)))link.setAttribute('aria-current','page');
  });
  header.insertAdjacentElement('afterend',nav);
+ if(document.getElementById('workspace-select')&&!document.getElementById('nextway-rss-feed-ui-script')){
+  const script=document.createElement('script');script.id='nextway-rss-feed-ui-script';script.src='/nextway-rss-feed-ui.js';document.head.append(script);
+ }
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
