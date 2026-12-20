@@ -96,6 +96,7 @@ assert.match(feedEndpoint, /nextway_has_workspace_access/, "feed preview must en
 assert.match(feedEndpoint, /feat-nextway-rss-atom-feed-p\.misura-test-benessere\.pages\.dev/, "isolated Cloudflare branch preview must be allowed by the feed endpoint CORS policy");
 assert.match(feedEndpoint, /redirect:\s*"error"/, "feed preview must reject redirects");
 assert.match(feedEndpoint, /FEED_LIMITS\.max_bytes/, "feed preview must cap response size");
+assert.match(feedEndpoint, /text\\\\\\/plain/, "feed preview must accept valid RSS feeds served as text/plain");
 assert.match(feedEndpoint, /Anteprima in sola lettura/, "feed preview must not create Leads or archive records");
 assert.doesNotMatch(feedEndpoint, /OPENAI_API_KEY|TAVILY_API_KEY|nextway_merge_prospect_identity/, "feed preview must not call AI, paid search, or archive writes");
 
