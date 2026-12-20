@@ -603,13 +603,14 @@ function getLeadPublicContacts(lead){
 function renderLeadFieldEvidence(lead){
  const meta=readProspectMetadata(lead),profile=meta.prospect_profile&&typeof meta.prospect_profile==='object'?meta.prospect_profile:{};
  const provenance=normalizeProspectFieldEvidence(profile.field_provenance);
+ const sources=mergeLeadSourceRecords(meta.sources,Array.isArray(meta.source_evidence_history)?meta.source_evidence_history:[]);
  const labels={name:'Nome',role:'Professione',organization:'Organizzazione',location:'Località'};
  const values={name:lead?.name,role:lead?.profession,organization:lead?.company_brand,location:lead?.location};
  const entries=Object.entries(labels).filter(([key])=>provenance[key]);
  if(!entries.length)return null;
  const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#fbfcff';
  const heading=document.createElement('strong');heading.textContent='Provenienza e verifica dei singoli campi';
- const note=document.createElement('p');note.className='small';note.textContent='La provenienza descrive come è stato raccolto ciascun dato. La verifica manuale è distinta dalla semplice estrazione e resta associata al singolo campo.';
+ const note=document.createElement('p');note.className='small';note.textContent='Per ogni dato sono indicati il metodo di raccolta, il numero di fonti dichiarate e le pagine disponibili che riportano quel dato. La verifica manuale è distinta dall’estrazione automatica.';
  panel.append(heading,note);
  const statusLabels={extracted:'Estratto dalla fonte',declared:'Dichiarato nella fonte',corroborated:'Corroborato in più sezioni',manually_verified:'Verificato manualmente'};
  entries.forEach(([key,label])=>{
@@ -617,8 +618,18 @@ function renderLeadFieldEvidence(lead){
   const field=document.createElement('strong');field.textContent=label+': ';
   const value=document.createElement('span');value.textContent=String(values[key]||'Dato non disponibile');
   const status=document.createElement('span');status.className='small';status.textContent=statusLabels[item.status]||'Da verificare';
-  row.append(field,value,status);
-  if(item.status==='manually_verified'&&item.verified_at){const date=document.createElement('span');date.className='small';const parsed=new Date(item.verified_at);date.textContent=Number.isNaN(parsed.getTime())?'':'· '+parsed.toLocaleString('it-IT');row.append(date);}
+  const count=document.createElement('span');count.className='small';count.textContent='· '+(item.source_count||0)+' fonti dichiarate';
+  row.append(field,value,status,count);
+  if(item.label){const detail=document.createElement('p');detail.className='small';detail.style.flexBasis='100%';detail.textContent='Dettaglio: '+item.label;row.append(detail);}
+  if(item.status==='manually_verified'&&item.manual_verified===true&&item.verified_at){const date=document.createElement('span');date.className='small';const parsed=new Date(item.verified_at);date.textContent=Number.isNaN(parsed.getTime())?'':'· Verifica: '+parsed.toLocaleString('it-IT');row.append(date);}
+  const supporting=sources.filter(source=>source.field_provenance?.[key]);
+  supporting.forEach(source=>{
+   const sourceLine=document.createElement('div');sourceLine.className='small';sourceLine.style.flexBasis='100%';
+   const sourceLabel=source.field_provenance[key].label||source.title||new URL(source.url).hostname;
+   const link=document.createElement('a');link.href=source.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Fonte: '+sourceLabel+' — apri pagina originale';
+   sourceLine.append(link);row.append(sourceLine);
+  });
+  if(!supporting.length){const unavailable=document.createElement('span');unavailable.className='small';unavailable.textContent='Riferimenti puntuali alle fonti non disponibili nei metadati trasferiti.';row.append(unavailable);}
   panel.append(row);
  });
  return panel;
