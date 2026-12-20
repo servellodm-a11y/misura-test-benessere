@@ -86,8 +86,8 @@ assert.equal(declared.field_provenance.location.status,'declared');
 const corroborated=assessProvenance(
  {name:'Mario Rossi',profession:'Nutrizionista',organization:'Studio Salute',location:'Milano'},
  'Mario Rossi · Nutrizionista · Studio Salute',
- 'Nutrizionista presso Studio Salute a Milano',
- 'Mario Rossi riceve a Milano presso Studio Salute. Nutrizionista.',
+ 'Nutrizionista — Studio Salute — Milano',
+ 'Mario Rossi, Nutrizionista. Studio Salute, Milano.',
  null
 );
 assert.equal(corroborated.field_provenance.role.status,'corroborated');
