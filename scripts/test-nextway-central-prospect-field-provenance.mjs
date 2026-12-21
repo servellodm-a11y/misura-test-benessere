@@ -86,7 +86,10 @@ for (const script of evidencePage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/
 assert.match(evidencePreview, /functions\.invoke\('nextway-feed-preview'/, "public evidence page must use the authenticated server-side feed reader");
 assert.match(evidencePreview, /workspace_id:activeWorkspaceId/, "feed preview must use the active authorized workspace without requiring a Lead selection");
 assert.doesNotMatch(evidencePreview, /leadSelect|selectedOptions|leadId/, "feed preview must not depend on a selected Lead");
-assert.match(evidencePage.slice(evidencePage.indexOf("async function importSelectedFeedItem(){"), evidencePage.indexOf("async function loadEvidence")), /leadId/, "feed import must still require an explicit Lead selection");
+const feedImport = evidencePage.slice(evidencePage.indexOf("async function importSelectedFeedItem(){"), evidencePage.indexOf("async function loadUnassignedEvidence("));
+assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "feed import must archive an unassigned workspace evidence record without a Lead");
+assert.match(evidencePage, /async function loadUnassignedEvidence\(\)/, "unassigned workspace evidence must be available for manual association");
+assert.match(evidencePage, /update\(\{lead_id:select\.value\}\)/, "Lead association must be an explicit manual action");
 assert.match(evidencePage, /review_status:'pending'/, "imported feed items must remain pending human review");
 assert.match(evidencePage, /nextway_lead_public_evidence'\)\.insert\(payload\)/, "selected feed evidence must enter the existing public evidence review table");
 assert.match(evidencePage, /Importato da feed RSS\/Atom\. Verificare manualmente/, "feed evidence must carry a manual verification note");
