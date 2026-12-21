@@ -16,6 +16,11 @@
 <p class="muted">Registra fonti pubbliche verificabili e collega ogni evidenza al Lead corretto. I contenuti importati possono essere archiviati senza Lead, restano in revisione e vengono collegati manualmente solo dopo la verifica.</p>
 <div class="notice"><b>Uso responsabile:</b> inserisci soltanto contenuti pubblici pertinenti all'attività professionale o a interessi commerciali dichiarati. Non registrare diagnosi, sintomi, condizioni di salute o altre informazioni personali sensibili. Nessun contenuto viene pubblicato o inviato. Questa pagina non effettua scraping né chiamate AI.</div>
 <section class="panel">
+<h2>Workspace operativo</h2>
+<div class="field"><label for="workspace">Workspace per feed e inbox</label><select id="workspace" disabled><option value="">Caricamento workspace autorizzati...</option></select></div>
+<p class="small">Il feed e la coda delle evidenze non associate sono sempre limitati al workspace selezionato. Puoi cambiare workspace senza dover selezionare un Lead.</p>
+</section>
+<section class="panel">
 <h2>Importa contenuti da un feed pubblico</h2>
 <p class="muted">NEXTWAY legge il feed tramite una funzione autenticata, anche quando il sito sorgente non consente richieste CORS dal browser. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
 <div class="field"><label for="feedUrl">Indirizzo del feed RSS/Atom (HTTPS) *</label><input id="feedUrl" type="url" maxlength="2048" placeholder="https://esempio.it/feed/"></div>
@@ -51,7 +56,7 @@
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-let client=null,session=null,activeUser=null,activeWorkspaceId=null,workspaceLeads=new Map();
+let client=null,session=null,activeUser=null,activeWorkspaceId=null,workspaceLeads=new Map(),accessibleWorkspaces=[];
 const status=(message)=>{$('status').textContent=message};
 function leadSelectionKey(){return 'nextway:evidence:selected-lead:'+location.hostname.toLowerCase()+':'+activeUser.id}
 function rememberLeadSelection(){
@@ -85,7 +90,16 @@ async function boot(){
   activeUser=session.user;
   const workspaces=await client.rpc('nextway_list_accessible_workspaces');
   if(workspaces.error||!Array.isArray(workspaces.data)||!workspaces.data.length)throw new Error('Workspace autorizzati non disponibili.');
-  activeWorkspaceId=workspaces.data[0].workspace_id;
+  accessibleWorkspaces=workspaces.data;
+  const workspaceSelect=$('workspace');
+  workspaceSelect.replaceChildren();
+  accessibleWorkspaces.forEach(w=>workspaceSelect.append(new Option(w.workspace_name||'Workspace',w.workspace_id)));
+  const workspaceStorageKey='nextway:evidence:selected-workspace:'+location.hostname.toLowerCase()+':'+activeUser.id;
+  let savedWorkspace='';
+  try{savedWorkspace=sessionStorage.getItem(workspaceStorageKey)||''}catch{}
+  activeWorkspaceId=accessibleWorkspaces.some(w=>w.workspace_id===savedWorkspace)?savedWorkspace:accessibleWorkspaces[0].workspace_id;
+  workspaceSelect.value=activeWorkspaceId;
+  workspaceSelect.disabled=accessibleWorkspaces.length<2;
   const leadSelect=$('lead');leadSelect.replaceChildren(new Option('Seleziona un Lead',''));
   for(const w of workspaces.data){
    const leads=await client.from('nextway_leads').select('id,display_name,profession,workspace_id').eq('workspace_id',w.workspace_id).is('archived_at',null).order('display_name').limit(1000);
@@ -94,6 +108,15 @@ async function boot(){
   }
   restoreLeadSelection();
   $('save').disabled=false;$('refresh').disabled=false;$('previewFeed').disabled=false;status('Accesso verificato. Nessuna chiamata AI è stata avviata.');
+  workspaceSelect.addEventListener('change',async()=>{
+   const next=workspaceSelect.value;
+   if(!accessibleWorkspaces.some(w=>w.workspace_id===next))return;
+   activeWorkspaceId=next;
+   try{sessionStorage.setItem(workspaceStorageKey,next)}catch{}
+   clearFeedPreview('Workspace modificato: esegui una nuova anteprima.');
+   $('feedStatus').textContent='Workspace selezionato: '+(accessibleWorkspaces.find(w=>w.workspace_id===next)?.workspace_name||'Workspace')+'.';
+   await loadUnassignedEvidence();
+  });
   await loadEvidence();await loadUnassignedEvidence();
  }catch(error){status(error.message);$('save').disabled=true}
 }
@@ -166,7 +189,7 @@ async function importSelectedFeedItem(){
   if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
   const duplicate=Boolean(existing.data?.length);
   if(duplicate){$('feedStatus').textContent='Questo elemento risulta già archiviato. Nessun record creato.';button.disabled=false;return}
-  const payload={workspace_id:previewWorkspaceId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title,published_at:item.publishedAt,excerpt:item.excerpt,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'};
+  const payload={workspace_id:previewWorkspaceId,created_by:activeUser.id,source_type:'public_article',source_url:item.url,source_label:item.title,published_at:item.publishedAt,excerpt:item.excerpt||item.title,signal_type:'other_public_context',relevance_note:'Importato da feed RSS/Atom. Verificare manualmente fonte e pertinenza prima dell’uso.',confidence:'low',review_status:'pending'};
   const saved=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();
   if(saved.error)throw saved.error;
   $('feedStatus').textContent='Importato 1 contenuto nell’archivio del workspace. È in revisione e non è utilizzabile dal Setter; non è stato creato alcun Lead.';
@@ -191,7 +214,9 @@ async function loadUnassignedEvidence(){
    const select=node('select');select.append(new Option('Seleziona un Lead',''));
    for(const lead of workspaceLeads.get(activeWorkspaceId)||[]){const name=[lead.display_name,lead.profession].filter(Boolean).join(' · ');select.append(new Option(name||'Lead senza nome',lead.id))}
    const assign=node('button','Associa evidenza','btn');assign.type='button';assign.disabled=true;select.addEventListener('change',()=>{assign.disabled=!select.value});
-   assign.addEventListener('click',async()=>{if(!select.value)return;assign.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({lead_id:select.value}).eq('id',item.id).is('lead_id',null).select('id').maybeSingle();if(result.error||!result.data){assign.disabled=false;status('Associazione non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza associata al Lead selezionato. Lo stato di revisione è rimasto invariato.');await loadUnassignedEvidence();if($('lead').value===select.value)await loadEvidence()});
+   assign.addEventListener('click',async()=>{if(!select.value)return;assign.disabled=true;const selectedLead=(workspaceLeads.get(activeWorkspaceId)||[]).some(lead=>lead.id===select.value);
+   if(!selectedLead){assign.disabled=false;status('Associazione bloccata: il Lead non appartiene al workspace selezionato.');return}
+   const result=await client.from('nextway_lead_public_evidence').update({lead_id:select.value}).eq('id',item.id).eq('workspace_id',activeWorkspaceId).is('lead_id',null).select('id').maybeSingle();if(result.error||!result.data){assign.disabled=false;status('Associazione non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza associata al Lead selezionato. Lo stato di revisione è rimasto invariato.');await loadUnassignedEvidence();if($('lead').value===select.value)await loadEvidence()});
    field.append(select,assign);card.append(field);list.append(card);
   }
  }catch(error){list.className='empty';list.textContent='Caricamento delle evidenze non associate non riuscito: '+(error.message||'errore di lettura archivio')}
