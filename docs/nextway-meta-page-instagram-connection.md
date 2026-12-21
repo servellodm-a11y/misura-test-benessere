@@ -85,3 +85,15 @@ La tranche successiva aggiunge una funzione autenticata di anteprima, attivata s
 - La lettura effettiva dipende da accesso, ruolo, permessi concessi e livello dell'app Meta. Gli errori di autorizzazione vengono mostrati senza esporre token o dettagli sensibili.
 
 La funzione e l'interfaccia sono codice in PR; non sono distribuite e non possono funzionare finché la migration e le funzioni OAuth precedenti non saranno autorizzate e configurate in TEST.
+
+
+## Quadro operativo unificato dei canali
+
+La scheda Personal Branding mostra ora lo stato dei cinque canali in modo esplicito:
+- Facebook personale: gestione manuale.
+- Facebook Page gestita: collegata in sola lettura solo se l'asset è restituito da Meta; altrimenti gestione manuale.
+- LinkedIn personale: gestione manuale.
+- Instagram professionale: collegato in sola lettura solo se l'asset Business/Creator è restituito da Meta; altrimenti gestione manuale.
+- Instagram consumer personale: gestione manuale e non supportato dal flusso OAuth Meta.
+
+Per ogni canale è disponibile un collegamento alla piattaforma. La pubblicazione resta manuale su tutti i canali: il collegamento Meta non abilita la pubblicazione e non invia contenuti. Se lo stato Meta non è verificabile, l'interfaccia lo dichiara senza presentarlo come scollegato.
