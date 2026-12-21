@@ -1,0 +1,45 @@
+name: NEXTWAY Instagram Unified Login validation
+
+on:
+  push:
+    paths:
+      - "nextway-instagram-unified-connection.js"
+      - "nextway-ai.html"
+      - "supabase/functions/nextway-instagram-unified-oauth-*/**"
+      - "supabase/migrations/20261221170000_nextway_instagram_unified_login.sql"
+      - "scripts/test-nextway-instagram-unified-login.mjs"
+      - "docs/nextway-instagram-unified-login.md"
+      - "supabase/config.toml"
+      - ".github/workflows/nextway-instagram-unified-login-validation.yml"
+  pull_request:
+    paths:
+      - "nextway-instagram-unified-connection.js"
+      - "nextway-ai.html"
+      - "supabase/functions/nextway-instagram-unified-oauth-*/**"
+      - "supabase/migrations/20261221170000_nextway_instagram_unified_login.sql"
+      - "scripts/test-nextway-instagram-unified-login.mjs"
+      - "docs/nextway-instagram-unified-login.md"
+      - "supabase/config.toml"
+      - ".github/workflows/nextway-instagram-unified-login-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check Instagram Unified Login browser adapter
+        run: node --check nextway-instagram-unified-connection.js
+      - name: Validate Unified Login security and permission contract
+        run: node scripts/test-nextway-instagram-unified-login.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Instagram Unified Login start
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-start/index.ts
+      - name: Type-check Instagram Unified Login callback
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-callback/index.ts
+      - name: Type-check Instagram Unified Login status
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-status/index.ts
