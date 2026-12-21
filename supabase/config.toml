@@ -92,6 +92,9 @@ verify_jwt = false
 [functions.nextway-meta-oauth-status]
 verify_jwt = true
 
+[functions.nextway-meta-content-preview]
+verify_jwt = true
+
 [functions.nextway-linkedin-publish]
 verify_jwt = true
 
