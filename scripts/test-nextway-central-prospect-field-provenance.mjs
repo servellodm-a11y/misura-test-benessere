@@ -94,6 +94,10 @@ const feedImport = evidencePage.slice(evidencePage.indexOf("async function impor
 assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "feed import must archive an unassigned workspace evidence record without a Lead");
 assert.match(evidencePage, /async function loadUnassignedEvidence\(\)/, "unassigned workspace evidence must be available for manual association");
 assert.match(evidencePage, /update\(\{lead_id:select\.value\}\)/, "Lead association must be an explicit manual action");
+assert.match(evidencePage, /Lead \(facoltativo\)/, "manual public post and comment capture must allow workspace-level storage without a Lead");
+assert.match(evidencePage, /workspace_id:activeWorkspaceId,lead_id:leadId\|\|null/, "manual evidence must be scoped to the selected workspace and may remain unassigned");
+assert.match(evidencePage, /renderWorkspaceLeadOptions\(\)/, "manual evidence Lead choices must follow the active workspace");
+assert.match(evidencePage, /Resta nell’inbox finché non viene associata a un Lead/, "workspace evidence review must remain separate from Lead association");
 assert.match(evidencePage, /review_status:'pending'/, "imported feed items must remain pending human review");
 assert.match(evidencePage, /nextway_lead_public_evidence'\)\.insert\(payload\)/, "selected feed evidence must enter the existing public evidence review table");
 assert.match(evidencePage, /Importato da feed RSS\/Atom\. Verificare manualmente/, "feed evidence must carry a manual verification note");
