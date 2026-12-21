@@ -39,7 +39,8 @@ La sezione Personal Branding include una vista mensile dei contenuti con promemo
 - Consente di navigare tra i mesi e selezionare un giorno per leggere gli elementi previsti.
 - Legge esclusivamente le righe del proprietario autenticato e limita la query al mese visualizzato.
 - Riutilizza il campo `scheduled_at` già presente nelle bozze: non richiede una nuova migration.
-- La vista è informativa; non invia notifiche, non pubblica e non modifica i record.
+- La vista mostra le campagne e le bozze per data; non invia notifiche e non pubblica.
+- Per bozze non ancora pubblicate o archiviate è possibile spostare manualmente il promemoria, con conferma esplicita e nuova data futura. L'aggiornamento è limitato al record del proprietario autenticato.
 - Il salvataggio dei promemoria continua a richiedere l'azione esplicita dell'utente nella bozza.
 
 Il calendario non è un calendario di pubblicazione automatica: gli stati e gli orari sono promemoria editoriali, mentre l'eventuale pubblicazione e la sua registrazione restano manuali.
