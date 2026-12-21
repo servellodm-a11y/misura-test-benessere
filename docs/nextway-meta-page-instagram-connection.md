@@ -67,3 +67,21 @@ Nessun segreto va inserito nel repository o nel browser.
 ## Stato del rilascio
 
 Il codice e la migration sono in una PR separata. La migration non è applicata a Supabase TEST o PRODUZIONE e le Edge Functions non sono distribuite. Prima del test OAuth reale servirà configurare l'app Meta e i redirect server-side in TEST, senza condividere segreti in chat.
+
+
+## Consultazione dei contenuti gestiti
+
+La tranche successiva aggiunge una funzione autenticata di anteprima, attivata soltanto quando l'utente seleziona **Mostra ultimi contenuti** su una Pagina Facebook o su un account Instagram professionale già collegato.
+
+- Facebook Page: legge il feed tramite l'endpoint Graph `/{page-id}/posts`.
+- Instagram professionale: legge i media tramite `/{ig-user-id}/media`.
+- Limite: massimo 25 elementi per richiesta; nessuna paginazione automatica.
+- La funzione verifica sessione e profilo attivo e cerca l'asset usando sia il suo ID sia l'ID del proprietario NEXTWAY autenticato.
+- I token vengono decifrati soltanto lato server e non vengono mai restituiti al browser.
+- La chiamata Graph usa endpoint fissi, `appsecret_proof`, timeout e redirect disabilitati.
+- L'anteprima mostra testo, data, tipo media e link originale verificato. Non scarica media e non segue link di paginazione.
+- I contenuti sono restituiti al browser per la sola visualizzazione: `stored: false`. Non vengono scritti nel database, nell'archivio evidenze o nel CRM.
+- Non sono richiesti permessi di pubblicazione, messaggistica o gestione dei post.
+- La lettura effettiva dipende da accesso, ruolo, permessi concessi e livello dell'app Meta. Gli errori di autorizzazione vengono mostrati senza esporre token o dettagli sensibili.
+
+La funzione e l'interfaccia sono codice in PR; non sono distribuite e non possono funzionare finché la migration e le funzioni OAuth precedenti non saranno autorizzate e configurate in TEST.
