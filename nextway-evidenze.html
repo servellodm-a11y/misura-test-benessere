@@ -74,8 +74,6 @@ function renderWorkspaceLeadOptions(){
  const select=$('lead');select.replaceChildren(new Option('Nessun Lead: archivia nel workspace',''));
  const leads=workspaceLeads.get(activeWorkspaceId)||[];
  for(const lead of leads){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=activeWorkspaceId;select.append(option)}
-
- }catch{}
 }
 const safeUrl=value=>{if(!value)return null;try{const u=new URL(value),host=u.hostname.toLowerCase(),ip=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(':'),blocked=['.localhost','.local','.internal','.test','.invalid','.example','.onion','.nip.io','.sslip.io','.xip.io','.localtest.me','.lvh.me','.vcap.me','.localhost.direct'];return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!ip&&host!=='localhost'&&!blocked.some(s=>host.endsWith(s))?u.href:null}catch{return null}};
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
