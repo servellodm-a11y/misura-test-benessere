@@ -119,8 +119,6 @@ Deno.serve(async req => {
     }, { onConflict: "owner_profile_id" });
     if (connectionError) return resultPage("connection_storage_failed");
 
-    const { error: deleteError } = await admin.from("nextway_meta_assets").delete().eq("owner_profile_id", stateRow.owner_profile_id);
-    if (deleteError) return resultPage("connection_storage_failed");
     const assets: Record<string, unknown>[] = [];
     for (const page of pages.data.slice(0, 100)) {
       if (typeof page.id !== "string" || typeof page.access_token !== "string" || typeof page.name !== "string") continue;
@@ -129,7 +127,7 @@ Deno.serve(async req => {
       assets.push({
         owner_profile_id: stateRow.owner_profile_id, asset_type: "facebook_page", external_id: page.id,
         name: page.name.slice(0, 200), page_tasks: tasks, access_token_ciphertext: encryptedPage.ciphertext,
-        access_token_iv: encryptedPage.iv, updated_at: new Date().toISOString()
+        access_token_iv: encryptedPage.iv, discovered_at: new Date().toISOString(), updated_at: new Date().toISOString()
       });
       const instagram = page.instagram_business_account;
       if (instagram && typeof instagram.id === "string") {
@@ -138,13 +136,23 @@ Deno.serve(async req => {
           name: typeof instagram.username === "string" && instagram.username ? instagram.username.slice(0, 200) : page.name.slice(0, 200),
           username: typeof instagram.username === "string" ? instagram.username.slice(0, 100) : null,
           parent_page_id: page.id, page_tasks: tasks, access_token_ciphertext: encryptedPage.ciphertext,
-          access_token_iv: encryptedPage.iv, updated_at: new Date().toISOString()
+          access_token_iv: encryptedPage.iv, discovered_at: new Date().toISOString(), updated_at: new Date().toISOString()
         });
       }
     }
     if (assets.length) {
-      const { error: assetsError } = await admin.from("nextway_meta_assets").insert(assets);
+      const { error: assetsError } = await admin.from("nextway_meta_assets")
+        .upsert(assets, { onConflict: "owner_profile_id,asset_type,external_id" });
       if (assetsError) return resultPage("connection_storage_failed");
+    }
+    const { data: existingAssets, error: existingError } = await admin.from("nextway_meta_assets")
+      .select("id,asset_type,external_id").eq("owner_profile_id", stateRow.owner_profile_id);
+    if (existingError) return resultPage("connection_storage_failed");
+    const currentKeys = new Set(assets.map(asset => String(asset.asset_type) + ":" + String(asset.external_id)));
+    const staleIds = (existingAssets ?? []).filter(asset => !currentKeys.has(String(asset.asset_type) + ":" + String(asset.external_id))).map(asset => asset.id);
+    if (staleIds.length) {
+      const { error: staleError } = await admin.from("nextway_meta_assets").delete().eq("owner_profile_id", stateRow.owner_profile_id).in("id", staleIds);
+      if (staleError) return resultPage("connection_storage_failed");
     }
     return resultPage("connected");
   } catch (error) {
