@@ -7,12 +7,45 @@ function init(){
  const card=document.createElement('section');
  card.id='nwb-meta-connection';
  card.className='nwb-card';
- card.innerHTML='<h3 style="margin-top:0">Collegamento Meta · Facebook Page e Instagram professionale</h3><p class="nwb-muted">Collega in sola lettura le Pagine Facebook che gestisci e gli account Instagram professionali collegati. Il profilo Facebook personale e gli account Instagram consumer non sono accessibili tramite questo flusso.</p><p class="nwb-muted">In questa fase NEXTWAY legge gli asset gestiti e, su richiesta, mostra gli ultimi 25 contenuti. La consultazione è temporanea: non salva post, non modifica contenuti, non pubblica e non legge messaggi.</p><button id="nwb-meta-connect" type="button">Collega account Meta</button> <button id="nwb-meta-refresh" class="secondary" type="button">Aggiorna collegamento</button><div id="nwb-meta-status" class="nwb-status" role="status" aria-live="polite">Verifica collegamento Meta…</div><div id="nwb-meta-assets" class="nwb-guide" aria-live="polite"></div><section id="nwb-meta-content" class="nwb-guide" aria-live="polite"></section>';
+ card.innerHTML='<h3 style="margin-top:0">Collegamento Meta · Facebook Page e Instagram professionale</h3><p class="nwb-muted">Collega in sola lettura le Pagine Facebook che gestisci e gli account Instagram professionali collegati. Il profilo Facebook personale e gli account Instagram consumer non sono accessibili tramite questo flusso.</p><p class="nwb-muted">In questa fase NEXTWAY legge gli asset gestiti e, su richiesta, mostra gli ultimi 25 contenuti. La consultazione è temporanea: non salva post, non modifica contenuti, non pubblica e non legge messaggi.</p><section id="nwb-channel-operations" class="nwb-guide" aria-live="polite"><h4 style="margin-top:0">Stato operativo dei canali social</h4><div id="nwb-channel-list"></div><p class="nwb-muted">Il collegamento Meta abilita soltanto la consultazione in sola lettura. La pubblicazione resta manuale su tutti i canali e richiede sempre una tua azione.</p></section><button id="nwb-meta-connect" type="button">Collega account Meta</button> <button id="nwb-meta-refresh" class="secondary" type="button">Aggiorna collegamento</button><div id="nwb-meta-status" class="nwb-status" role="status" aria-live="polite">Verifica collegamento Meta…</div><div id="nwb-meta-assets" class="nwb-guide" aria-live="polite"></div><section id="nwb-meta-content" class="nwb-guide" aria-live="polite"></section>';
  const identity=root.querySelector('#nwb-identity-guide');
  if(identity)root.insertBefore(card,identity);else root.append(card);
  const status=card.querySelector('#nwb-meta-status');
  const assets=card.querySelector('#nwb-meta-assets');
  const contentPreview=card.querySelector('#nwb-meta-content');
+ const channelList=card.querySelector('#nwb-channel-list');
+ function renderChannelOperations(connectionKnown,rows){
+  channelList.replaceChildren();
+  const assetsByType=new Map();
+  for(const item of rows){if(!assetsByType.has(item.asset_type))assetsByType.set(item.asset_type,[]);assetsByType.get(item.asset_type).push(item);}
+  const channels=[
+   {name:'Facebook · profilo personale',type:'manual',url:'https://www.facebook.com/',detail:'Non collegabile con il flusso Meta di NEXTWAY.'},
+   {name:'Facebook · Pagina gestita',type:'facebook_page',url:'https://www.facebook.com/',detail:'Consultazione dei contenuti in sola lettura tramite Meta.'},
+   {name:'LinkedIn · profilo personale',type:'manual',url:'https://www.linkedin.com/',detail:'Gestione manuale; nessun collegamento di pubblicazione attivo.'},
+   {name:'Instagram · account professionale',type:'instagram_professional',url:'https://www.instagram.com/',detail:'Consultazione in sola lettura se collegato a una Pagina Facebook gestita.'},
+   {name:'Instagram · account personale consumer',type:'manual',url:'https://www.instagram.com/',detail:'Gestione manuale; account consumer non supportato dal collegamento Meta.'}
+  ];
+  const list=document.createElement('ul');
+  for(const channel of channels){
+   const li=document.createElement('li');
+   const title=document.createElement('strong');title.textContent=channel.name+' — ';
+   let state='Gestione manuale';
+   if(channel.type==='facebook_page'||channel.type==='instagram_professional'){
+    const found=assetsByType.get(channel.type)||[];
+    if(found.length)state='Collegato · sola lettura ('+found.map(item=>item.name).join(', ')+')';
+    else if(connectionKnown===null)state='Stato collegamento non verificato · gestione manuale';
+    else if(connectionKnown)state='Nessun asset gestito rilevato · gestione manuale';
+    else state='Non collegato · gestione manuale';
+   }
+   const statusText=document.createElement('span');statusText.textContent=state+'. Pubblicazione: manuale.';
+   const link=document.createElement('a');link.href=channel.url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri piattaforma';
+   li.append(title,statusText,document.createTextNode(' '),link);
+   const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=channel.detail;
+   li.append(detail);list.append(li);
+  }
+  channelList.append(list);
+ }
+ renderChannelOperations(null,[]);
  async function context(){
   const active=await window.NEXTWAY_CLOUD.active();
   if(!active||!active.c||!active.s||!active.s.user)throw new Error('Accedi a NEXTWAY per gestire i collegamenti social.');
@@ -61,11 +94,11 @@ function init(){
    const {c}=await context();
    const {data,error}=await c.functions.invoke('nextway-meta-oauth-status',{body:{}});
    if(error)throw error;
-   if(!data||data.connected!==true){status.textContent='Meta non collegato. Per iniziare serve la configurazione server dell’app Meta e il relativo redirect OAuth.';showAssets([]);return;}
+   if(!data||data.connected!==true){status.textContent='Meta non collegato. Per iniziare serve la configurazione server dell’app Meta e il relativo redirect OAuth.';showAssets([]);renderChannelOperations(false,[]);return;}
    const scopes=Array.isArray(data.granted_scopes)?data.granted_scopes:[];
    status.textContent='Collegato'+(data.display_name?' come '+data.display_name:'')+'. Permessi concessi: '+(scopes.join(', ')||'nessuno riportato')+'. Nessuna pubblicazione è abilitata.';
-   showAssets(Array.isArray(data.assets)?data.assets:[]);
-  }catch(error){status.textContent='Stato Meta non disponibile: '+(error.message||'errore di connessione');}
+   const rows=Array.isArray(data.assets)?data.assets:[];renderChannelOperations(true,rows);showAssets(rows);
+  }catch(error){status.textContent='Stato Meta non disponibile: '+(error.message||'errore di connessione');renderChannelOperations(null,[]);}
  }
  card.querySelector('#nwb-meta-connect').addEventListener('click',async()=>{
   const button=card.querySelector('#nwb-meta-connect');button.disabled=true;status.textContent='Preparazione del collegamento Meta…';

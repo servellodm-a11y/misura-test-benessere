@@ -166,6 +166,8 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
+      - "nextway-personal-branding.js"
+      - "scripts/test-nextway-personal-branding.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
