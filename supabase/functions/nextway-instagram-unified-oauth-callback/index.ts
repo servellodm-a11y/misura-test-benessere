@@ -20,7 +20,7 @@ function resultPage(result: string) {
   const target = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL") ?? "").trim();
   if (target) { try { const u = new URL(target); if (u.protocol === "https:") { u.searchParams.set("instagram_unified", result); return Response.redirect(u.toString(), 303); } } catch { /* safe local page */ } }
   const labels: Record<string,string> = {
-    connected: "Instagram professionale collegato a NEXTWAY in sola lettura.",
+    connected: "Instagram professionale collegato a NEXTWAY.",
     authorization_failed: "Autorizzazione Instagram non completata.",
     authorization_state_invalid: "Richiesta scaduta o non valida. Riprova da NEXTWAY.",
     nextway_account_inactive: "Account NEXTWAY non attivo.",
