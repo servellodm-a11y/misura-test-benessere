@@ -117,7 +117,7 @@ async function boot(){
    if(!accessibleWorkspaces.some(w=>w.workspace_id===next))return;
    activeWorkspaceId=next;
    try{sessionStorage.setItem(workspaceStorageKey,next)}catch{}
-   renderWorkspaceLeadOptions();
+   renderWorkspaceLeadOptions();restoreLeadSelection();
    clearFeedPreview('Workspace modificato: esegui una nuova anteprima.');
    $('feedStatus').textContent='Workspace selezionato: '+(accessibleWorkspaces.find(w=>w.workspace_id===next)?.workspace_name||'Workspace')+'.';
    await loadUnassignedEvidence();
