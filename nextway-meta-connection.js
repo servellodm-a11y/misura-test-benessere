@@ -7,29 +7,53 @@ function init(){
  const card=document.createElement('section');
  card.id='nwb-meta-connection';
  card.className='nwb-card';
- card.innerHTML='<h3 style="margin-top:0">Collegamento Meta · Facebook Page e Instagram professionale</h3><p class="nwb-muted">Collega in sola lettura le Pagine Facebook che gestisci e gli account Instagram professionali collegati. Il profilo Facebook personale e gli account Instagram consumer non sono accessibili tramite questo flusso.</p><p class="nwb-muted">In questa fase NEXTWAY legge soltanto l’elenco degli asset gestiti e i permessi concessi. Non pubblica, non modifica post e non legge messaggi.</p><button id="nwb-meta-connect" type="button">Collega account Meta</button> <button id="nwb-meta-refresh" class="secondary" type="button">Aggiorna collegamento</button><div id="nwb-meta-status" class="nwb-status" role="status" aria-live="polite">Verifica collegamento Meta…</div><div id="nwb-meta-assets" class="nwb-guide" aria-live="polite"></div>';
+ card.innerHTML='<h3 style="margin-top:0">Collegamento Meta · Facebook Page e Instagram professionale</h3><p class="nwb-muted">Collega in sola lettura le Pagine Facebook che gestisci e gli account Instagram professionali collegati. Il profilo Facebook personale e gli account Instagram consumer non sono accessibili tramite questo flusso.</p><p class="nwb-muted">In questa fase NEXTWAY legge gli asset gestiti e, su richiesta, mostra gli ultimi 25 contenuti. La consultazione è temporanea: non salva post, non modifica contenuti, non pubblica e non legge messaggi.</p><button id="nwb-meta-connect" type="button">Collega account Meta</button> <button id="nwb-meta-refresh" class="secondary" type="button">Aggiorna collegamento</button><div id="nwb-meta-status" class="nwb-status" role="status" aria-live="polite">Verifica collegamento Meta…</div><div id="nwb-meta-assets" class="nwb-guide" aria-live="polite"></div><section id="nwb-meta-content" class="nwb-guide" aria-live="polite"></section>';
  const identity=root.querySelector('#nwb-identity-guide');
  if(identity)root.insertBefore(card,identity);else root.append(card);
  const status=card.querySelector('#nwb-meta-status');
  const assets=card.querySelector('#nwb-meta-assets');
+ const contentPreview=card.querySelector('#nwb-meta-content');
  async function context(){
   const active=await window.NEXTWAY_CLOUD.active();
   if(!active||!active.c||!active.s||!active.s.user)throw new Error('Accedi a NEXTWAY per gestire i collegamenti social.');
   return active;
  }
  function showAssets(rows){
-  assets.replaceChildren();
+  assets.replaceChildren();contentPreview.replaceChildren();
   if(!rows.length){assets.textContent='Nessuna Pagina Facebook o account Instagram professionale collegato trovato.';return;}
   const heading=document.createElement('strong');heading.textContent='Asset gestiti rilevati';assets.append(heading);
   const list=document.createElement('ul');
   for(const item of rows){
    const li=document.createElement('li');
    const type=item.asset_type==='facebook_page'?'Facebook · Pagina gestita':'Instagram · Account professionale';
-   li.textContent=type+' — '+(item.username?'@'+item.username+' · ':'')+item.name;
-   if(item.asset_type==='facebook_page'&&Array.isArray(item.page_tasks)&&item.page_tasks.length)li.textContent+=' · attività: '+item.page_tasks.join(', ');
-   list.append(li);
+   const label=document.createElement('span');label.textContent=type+' — '+(item.username?'@'+item.username+' · ':'')+item.name;
+   if(item.asset_type==='facebook_page'&&Array.isArray(item.page_tasks)&&item.page_tasks.length)label.textContent+=' · attività: '+item.page_tasks.join(', ');
+   const button=document.createElement('button');button.type='button';button.className='secondary';button.textContent='Mostra ultimi contenuti';
+   button.addEventListener('click',()=>previewContent(item,button));
+   li.append(label,document.createTextNode(' '),button);list.append(li);
   }
   assets.append(list);
+ }
+ async function previewContent(item,button){
+  button.disabled=true;button.textContent='Lettura in corso…';contentPreview.replaceChildren();
+  const heading=document.createElement('h4');heading.textContent='Anteprima contenuti · '+item.name;contentPreview.append(heading);
+  const note=document.createElement('p');note.textContent='Sola lettura · massimo 25 elementi · nessun contenuto viene salvato in NEXTWAY.';contentPreview.append(note);
+  try{
+   const {c}=await context();
+   const {data,error}=await c.functions.invoke('nextway-meta-content-preview',{body:{asset_id:item.id}});
+   if(error)throw error;
+   if(!data||!Array.isArray(data.items))throw new Error(data?.error||'Risposta non valida.');
+   if(!data.items.length){const empty=document.createElement('p');empty.textContent='Nessun contenuto disponibile con i permessi attuali.';contentPreview.append(empty);return;}
+   for(const post of data.items){
+    const article=document.createElement('article');article.style.cssText='border-top:1px solid #dfe5ee;padding:12px 0';
+    const meta=document.createElement('p');meta.className='nwb-muted';meta.textContent=[post.published_at?new Date(post.published_at).toLocaleString('it-IT'):'Data non disponibile',post.media_type||''].filter(Boolean).join(' · ');
+    const body=document.createElement('p');body.textContent=post.text||'(Questo contenuto non contiene testo descrittivo.)';
+    article.append(meta,body);
+    if(post.permalink){const link=document.createElement('a');link.href=post.permalink;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri contenuto originale';article.append(link);}
+    contentPreview.append(article);
+   }
+  }catch(error){const message=document.createElement('p');message.textContent='Anteprima non disponibile: '+(error.message||'errore di lettura');contentPreview.append(message);}
+  finally{button.disabled=false;button.textContent='Aggiorna anteprima';}
  }
  async function load(){
   status.textContent='Lettura dello stato del collegamento…';assets.replaceChildren();
