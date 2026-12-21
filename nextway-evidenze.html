@@ -36,7 +36,7 @@
 </section>
 <section class="panel">
 <h2>Aggiungi un'evidenza</h2>
-<div class="field"><label for="lead">Lead *</label><select id="lead"><option value="">Caricamento Lead...</option></select></div>
+<div class="field"><label for="lead">Lead (facoltativo)</label><select id="lead"><option value="">Nessun Lead: archivia nel workspace</option></select><p class="small">Puoi archiviare il contenuto nel workspace senza scegliere subito un Lead. L’associazione resta un passaggio manuale successivo.</p></div>
 <div class="grid">
 <div class="field"><label for="sourceType">Tipo di fonte *</label><select id="sourceType"><option value="public_post">Post pubblico</option><option value="public_comment">Commento pubblico</option><option value="public_profile">Profilo pubblico</option><option value="public_article">Articolo pubblico</option><option value="manual_note">Nota manuale (non verificata)</option></select></div>
 <div class="field"><label for="signal">Segnale rilevato *</label><select id="signal"><option value="professional_activity">Attività professionale</option><option value="product_or_service_promotion">Promozione di prodotti o servizi</option><option value="collaboration_interest">Interesse per collaborazioni</option><option value="career_or_income_interest">Ricerca di opportunità professionali o seconda entrata dichiarata</option><option value="business_development">Sviluppo attività / ampliamento team</option><option value="topic_engagement">Interazione pubblica su un argomento</option><option value="other_public_context">Altro contesto pubblico</option></select></div>
@@ -66,8 +66,15 @@ function restoreLeadSelection(){
  try{
   const saved=sessionStorage.getItem(leadSelectionKey());
   if(!saved)return;
-  const option=Array.from($('lead').options).find(item=>item.value===saved&&item.dataset.workspace);
+  const option=Array.from($('lead').options).find(item=>item.value===saved&&item.dataset.workspace===activeWorkspaceId);
   if(option)$('lead').value=saved;else sessionStorage.removeItem(leadSelectionKey());
+ }catch{}
+}
+function renderWorkspaceLeadOptions(){
+ const select=$('lead');select.replaceChildren(new Option('Nessun Lead: archivia nel workspace',''));
+ const leads=workspaceLeads.get(activeWorkspaceId)||[];
+ for(const lead of leads){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=activeWorkspaceId;select.append(option)}
+
  }catch{}
 }
 const safeUrl=value=>{if(!value)return null;try{const u=new URL(value),host=u.hostname.toLowerCase(),ip=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(':'),blocked=['.localhost','.local','.internal','.test','.invalid','.example','.onion','.nip.io','.sslip.io','.xip.io','.localtest.me','.lvh.me','.vcap.me','.localhost.direct'];return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!ip&&host!=='localhost'&&!blocked.some(s=>host.endsWith(s))?u.href:null}catch{return null}};
@@ -100,19 +107,19 @@ async function boot(){
   activeWorkspaceId=accessibleWorkspaces.some(w=>w.workspace_id===savedWorkspace)?savedWorkspace:accessibleWorkspaces[0].workspace_id;
   workspaceSelect.value=activeWorkspaceId;
   workspaceSelect.disabled=accessibleWorkspaces.length<2;
-  const leadSelect=$('lead');leadSelect.replaceChildren(new Option('Seleziona un Lead',''));
   for(const w of workspaces.data){
    const leads=await client.from('nextway_leads').select('id,display_name,profession,workspace_id').eq('workspace_id',w.workspace_id).is('archived_at',null).order('display_name').limit(1000);
    if(leads.error)throw new Error('Lettura Lead non riuscita: '+leads.error.message);
-   workspaceLeads.set(w.workspace_id,leads.data||[]);if(leads.data?.length){const group=document.createElement('optgroup');group.label=w.workspace_name||'Workspace';for(const lead of leads.data){const label=[lead.display_name,lead.profession].filter(Boolean).join(' · ');const option=new Option(label||'Lead senza nome',lead.id);option.dataset.workspace=w.workspace_id;group.append(option)}leadSelect.append(group)}
+   workspaceLeads.set(w.workspace_id,leads.data||[]);
   }
-  restoreLeadSelection();
+  renderWorkspaceLeadOptions();restoreLeadSelection();
   $('save').disabled=false;$('refresh').disabled=false;$('previewFeed').disabled=false;status('Accesso verificato. Nessuna chiamata AI è stata avviata.');
   workspaceSelect.addEventListener('change',async()=>{
    const next=workspaceSelect.value;
    if(!accessibleWorkspaces.some(w=>w.workspace_id===next))return;
    activeWorkspaceId=next;
    try{sessionStorage.setItem(workspaceStorageKey,next)}catch{}
+   renderWorkspaceLeadOptions();
    clearFeedPreview('Workspace modificato: esegui una nuova anteprima.');
    $('feedStatus').textContent='Workspace selezionato: '+(accessibleWorkspaces.find(w=>w.workspace_id===next)?.workspace_name||'Workspace')+'.';
    await loadUnassignedEvidence();
@@ -210,6 +217,16 @@ async function loadUnassignedEvidence(){
    card.append(node('p',item.excerpt));
    if(item.relevance_note)card.append(node('p','Pertinenza: '+item.relevance_note,'small'));
    const url=safeUrl(item.source_url);if(url){const a=node('a','Apri fonte originale');a.href=url;a.target='_blank';a.rel='noopener noreferrer';card.append(a)}
+   if(item.review_status==='pending'){
+    const attestation=node('label','');attestation.className='small';attestation.style.display='block';attestation.style.margin='10px 0';
+    const checked=node('input');checked.type='checkbox';checked.style.marginRight='8px';
+    attestation.append(checked,document.createTextNode('Ho controllato il contenuto: non contiene dati sanitari personali né altre informazioni sensibili.'));
+    const verify=node('button','Conferma evidenza','btn');verify.type='button';verify.disabled=true;checked.addEventListener('change',()=>{verify.disabled=!checked.checked});
+    verify.addEventListener('click',async()=>{if(!checked.checked)return;verify.disabled=true;checked.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'verified',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),sensitive_data_excluded:true,confidence:item.confidence==='unreviewed'?'medium':item.confidence}).eq('id',item.id).eq('workspace_id',activeWorkspaceId).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){verify.disabled=false;checked.disabled=false;status('Conferma non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza confermata. Resta nell’inbox finché non viene associata a un Lead.');await loadUnassignedEvidence()});
+    const reject=node('button','Rifiuta evidenza','btn alt');reject.type='button';
+    reject.addEventListener('click',async()=>{if(!confirm('Rifiutare questa evidenza? Non sarà utilizzata dal Setter.'))return;reject.disabled=true;verify.disabled=true;const result=await client.from('nextway_lead_public_evidence').update({review_status:'rejected',reviewed_by:activeUser.id,reviewed_at:new Date().toISOString(),sensitive_data_excluded:false}).eq('id',item.id).eq('workspace_id',activeWorkspaceId).eq('review_status','pending').select('id').maybeSingle();if(result.error||!result.data){reject.disabled=false;verify.disabled=false;status('Rifiuto non riuscito: '+(result.error?.message||'record già modificato'));return}status('Evidenza rifiutata. Non sarà utilizzata dal Setter.');await loadUnassignedEvidence()});
+    card.append(attestation,verify,reject);
+   }
    const field=node('div',undefined,'field');const label=node('label','Associa al Lead corretto');field.append(label);
    const select=node('select');select.append(new Option('Seleziona un Lead',''));
    for(const lead of workspaceLeads.get(activeWorkspaceId)||[]){const name=[lead.display_name,lead.profession].filter(Boolean).join(' · ');select.append(new Option(name||'Lead senza nome',lead.id))}
@@ -265,13 +282,14 @@ async function loadEvidence(options={}){
 $('lead').addEventListener('change',()=>{rememberLeadSelection();clearFeedPreview('Lead modificato: esegui una nuova anteprima.');loadEvidence()});$('refresh').addEventListener('click',async()=>{await loadEvidence({manual:true});await loadUnassignedEvidence()});$('previewFeed').addEventListener('click',previewPublicFeed);$('importPreview').addEventListener('click',importSelectedFeedItem);
 $('save').addEventListener('click',async()=>{
  const leadId=$('lead').value,option=$('lead').selectedOptions[0],label=$('sourceLabel').value.trim(),excerpt=$('excerpt').value.trim(),url=$('sourceUrl').value.trim();
- if(!leadId||!option?.dataset.workspace){status('Seleziona un Lead.');return}
+ if(!activeWorkspaceId){status('Seleziona un workspace operativo.');return}
  if(!label||!excerpt){status('Titolo/descrizione ed estratto sono obbligatori.');return}
+ if(leadId&&(!option?.dataset.workspace||option.dataset.workspace!==activeWorkspaceId)){status('Il Lead selezionato non appartiene al workspace operativo.');return}
  const cleanUrl=safeUrl(url);if(url&&!cleanUrl){status('Il link deve essere un URL pubblico http o https.');return}
  if(!activeUser){status('Sessione non disponibile.');return}
- const payload={workspace_id:option.dataset.workspace,lead_id:leadId,created_by:activeUser.id,source_type:$('sourceType').value,source_url:cleanUrl,source_label:label,published_at:$('publishedAt').value?new Date($('publishedAt').value+'T12:00:00Z').toISOString():null,excerpt,signal_type:$('signal').value,relevance_note:$('relevance').value.trim()||null,confidence:$('confidence').value,review_status:'pending'};
+ const payload={workspace_id:activeWorkspaceId,lead_id:leadId||null,created_by:activeUser.id,source_type:$('sourceType').value,source_url:cleanUrl,source_label:label,published_at:$('publishedAt').value?new Date($('publishedAt').value+'T12:00:00Z').toISOString():null,excerpt,signal_type:$('signal').value,relevance_note:$('relevance').value.trim()||null,confidence:$('confidence').value,review_status:'pending'};
  const button=$('save');button.disabled=true;
- try{const result=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();if(result.error)throw result.error;$('sourceLabel').value='';$('sourceUrl').value='';$('publishedAt').value='';$('excerpt').value='';$('relevance').value='';$('confidence').value='unreviewed';status('Evidenza salvata in revisione. Non è ancora utilizzabile dal Setter.');await loadEvidence()}catch(error){status('Salvataggio non riuscito: '+error.message)}finally{button.disabled=false}
+ try{const result=await client.from('nextway_lead_public_evidence').insert(payload).select('id').single();if(result.error)throw result.error;$('sourceLabel').value='';$('sourceUrl').value='';$('publishedAt').value='';$('excerpt').value='';$('relevance').value='';$('confidence').value='unreviewed';status(leadId?'Evidenza salvata in revisione per il Lead selezionato.':'Evidenza archiviata nel workspace e in attesa di revisione e associazione. Nessun Lead è stato creato.');if(leadId)await loadEvidence();await loadUnassignedEvidence()}catch(error){status('Salvataggio non riuscito: '+error.message)}finally{button.disabled=false}
 });
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot,{once:true});else boot();
 })();
