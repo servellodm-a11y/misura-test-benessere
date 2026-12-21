@@ -105,3 +105,13 @@ verify_jwt = true
 # Scheduler worker is protected by a timestamped HMAC validated inside Postgres Vault.
 [functions.nextway-linkedin-schedule-worker]
 verify_jwt = false
+
+# Instagram API with Unified Login: callback validates one-time state; start/status require NEXTWAY JWT.
+[functions.nextway-instagram-unified-oauth-start]
+verify_jwt = true
+
+[functions.nextway-instagram-unified-oauth-callback]
+verify_jwt = false
+
+[functions.nextway-instagram-unified-oauth-status]
+verify_jwt = true
