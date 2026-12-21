@@ -46,7 +46,7 @@
 <script>
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-let client=null,session=null,activeUser=null;
+let client=null,session=null,activeUser=null,activeWorkspaceId=null;
 const status=(message)=>{$('status').textContent=message};
 function leadSelectionKey(){return 'nextway:evidence:selected-lead:'+location.hostname.toLowerCase()+':'+activeUser.id}
 function rememberLeadSelection(){
@@ -79,7 +79,8 @@ async function boot(){
   if(profile.error||profile.data?.active!==true)throw new Error('Account non attivo o stato account non verificabile.');
   activeUser=session.user;
   const workspaces=await client.rpc('nextway_list_accessible_workspaces');
-  if(workspaces.error||!Array.isArray(workspaces.data))throw new Error('Workspace autorizzati non disponibili.');
+  if(workspaces.error||!Array.isArray(workspaces.data)||!workspaces.data.length)throw new Error('Workspace autorizzati non disponibili.');
+  activeWorkspaceId=workspaces.data[0].workspace_id;
   const leadSelect=$('lead');leadSelect.replaceChildren(new Option('Seleziona un Lead',''));
   for(const w of workspaces.data){
    const leads=await client.from('nextway_leads').select('id,display_name,profession,workspace_id').eq('workspace_id',w.workspace_id).is('archived_at',null).order('display_name').limit(1000);
@@ -108,13 +109,13 @@ function clearFeedPreview(message='L\'anteprima non salva dati nell\'archivio.')
  $('importPreview').disabled=true;
 }
 async function previewPublicFeed(){
- const leadId=$('lead').value,option=$('lead').selectedOptions[0],feedUrl=safeFeedUrl($('feedUrl').value.trim());
- if(!leadId||!option?.dataset.workspace){$('feedStatus').textContent='Seleziona prima un Lead.';return}
+ const feedUrl=safeFeedUrl($('feedUrl').value.trim());
+ if(!activeWorkspaceId){$('feedStatus').textContent='Nessun workspace autorizzato disponibile.';return}
  if(!feedUrl){$('feedStatus').textContent='Inserisci un URL HTTPS pubblico valido, senza credenziali o porte personalizzate.';return}
  const button=$('previewFeed');button.disabled=true;$('importPreview').disabled=true;$('feedStatus').textContent='Lettura del feed tramite servizio NEXTWAY autenticato: nessun dato verrà salvato...';
  clearFeedPreview('Lettura del feed in corso...');
  try{
-  const response=await client.functions.invoke('nextway-feed-preview',{body:{workspace_id:option.dataset.workspace,feed_url:feedUrl}});
+  const response=await client.functions.invoke('nextway-feed-preview',{body:{workspace_id:activeWorkspaceId,feed_url:feedUrl}});
   if(response.error)throw response.error;
   const data=response.data;
   if(!data||!Array.isArray(data.items))throw new Error(data?.error||'Risposta del servizio feed non valida.');
@@ -125,7 +126,7 @@ async function previewPublicFeed(){
    return {title:String(item.title||'Contenuto pubblico senza titolo').slice(0,300),url,publishedAt,excerpt:String(item.summary||'').slice(0,3000)};
   }).filter(item=>item.url).sort((a,b)=>(Date.parse(b.publishedAt||'')||0)-(Date.parse(a.publishedAt||'')||0)).slice(0,10);
   if(!parsed.length)throw new Error('Nessun elemento utile trovato nel feed.');
-  previewItems=parsed;previewLeadId=leadId;previewWorkspaceId=option.dataset.workspace;
+  previewItems=parsed;previewLeadId=null;previewWorkspaceId=activeWorkspaceId;
   const container=$('feedPreview');container.replaceChildren();container.className='';
   container.append(node('p',parsed.length+' elementi mostrati su '+data.item_count+' letti. Selezionane uno solo per l’importazione.'));
   parsed.forEach((item,index)=>{
@@ -148,7 +149,7 @@ async function importSelectedFeedItem(){
  const index=selected?Number(selected.value):-1;
  const item=Number.isInteger(index)?previewItems[index]:null;
  const leadId=$('lead').value,option=$('lead').selectedOptions[0];
- if(!item||!leadId||leadId!==previewLeadId||option?.dataset.workspace!==previewWorkspaceId){$('feedStatus').textContent='Anteprima non più valida. Ripeti prima la lettura del feed.';clearFeedPreview('Anteprima scaduta. Rileggi il feed.');return}
+ if(!item||!leadId||!option?.dataset.workspace||option.dataset.workspace!==previewWorkspaceId){$('feedStatus').textContent='Seleziona un Lead dello stesso workspace e ripeti l’anteprima.';clearFeedPreview('Seleziona un Lead e rileggi il feed.');return}
  const button=$('importPreview');button.disabled=true;$('feedStatus').textContent='Verifica duplicati e preparazione di un solo elemento...';
  try{
   const existing=await client.from('nextway_lead_public_evidence').select('source_url,source_label,published_at').eq('workspace_id',previewWorkspaceId).eq('lead_id',leadId).limit(500);
