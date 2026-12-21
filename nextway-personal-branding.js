@@ -194,6 +194,20 @@ function init(){
    item.append(title);
    const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[row.title||'Bozza senza titolo',row.content_format||'Post standard',row.status||'scheduled'].join(' · ');item.append(detail);
    const excerpt=document.createElement('p');excerpt.textContent=(row.content||'').slice(0,220)+(row.content&&row.content.length>220?'…':'');item.append(excerpt);
+   if(row.status!=='published'&&row.status!=='archived'){
+    const schedule=document.createElement('input');schedule.type='datetime-local';schedule.setAttribute('aria-label','Nuova data e ora del promemoria');
+    const scheduled=new Date(row.scheduled_at);const localValue=new Date(scheduled.getTime()-scheduled.getTimezoneOffset()*60000).toISOString().slice(0,16);schedule.value=localValue;schedule.style.maxWidth='260px';
+    const move=document.createElement('button');move.type='button';move.className='secondary';move.textContent='Sposta promemoria';
+    move.addEventListener('click',async()=>{
+     const next=new Date(schedule.value);
+     if(!schedule.value||!Number.isFinite(next.getTime())||next.getTime()<=Date.now()){say('nwb-calendar-status','Scegli una data e ora future.');return;}
+     if(!window.confirm('Confermi di spostare il promemoria di questa bozza?'))return;
+     move.disabled=true;
+     try{const {c,s}=await context();const {error}=await c.from('nextway_personal_branding_posts').update({scheduled_at:next.toISOString(),status:'scheduled',updated_at:new Date().toISOString()}).eq('id',row.id).eq('owner_profile_id',s.user.id);if(error)throw error;await loadPosts();say('nwb-post-status','Promemoria aggiornato. Nessuna pubblicazione effettuata.');}
+     catch(error){say('nwb-calendar-status','Spostamento non riuscito: '+(error.message||'errore'));move.disabled=false;}
+    });
+    item.append(schedule,move);
+   }
    target.append(item);
   });
   campaigns.forEach(campaign=>{const item=document.createElement('article');item.className='nwb-calendar-events';const title=document.createElement('strong');title.textContent='Campagna · '+campaign.title;item.append(title);const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[campaign.status||'planned',campaign.central_theme||'Tema da definire'].join(' · ');item.append(detail);target.append(item);});
