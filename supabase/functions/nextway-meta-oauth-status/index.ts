@@ -32,7 +32,7 @@ Deno.serve(async req => {
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
   const [{ data: connection, error: connectionError }, { data: assets, error: assetsError }] = await Promise.all([
     admin.from("nextway_meta_connections").select("meta_user_id,display_name,token_expires_at,granted_scopes,connected_at,updated_at").eq("owner_profile_id", auth.user.id).maybeSingle(),
-    admin.from("nextway_meta_assets").select("asset_type,external_id,name,username,parent_page_id,page_tasks,discovered_at,updated_at").eq("owner_profile_id", auth.user.id).order("asset_type").order("name")
+    admin.from("nextway_meta_assets").select("id,asset_type,external_id,name,username,parent_page_id,page_tasks,discovered_at,updated_at").eq("owner_profile_id", auth.user.id).order("asset_type").order("name")
   ]);
   if (connectionError || assetsError) return json({ error: "Stato del collegamento Meta non disponibile." }, 503, origin);
   return json({
@@ -43,7 +43,7 @@ Deno.serve(async req => {
     connected_at: connection?.connected_at ?? null,
     updated_at: connection?.updated_at ?? null,
     assets: (assets ?? []).map(asset => ({
-      asset_type: asset.asset_type, external_id: asset.external_id, name: asset.name,
+      id: asset.id, asset_type: asset.asset_type, external_id: asset.external_id, name: asset.name,
       username: asset.username, parent_page_id: asset.parent_page_id,
       page_tasks: Array.isArray(asset.page_tasks) ? asset.page_tasks : [],
       discovered_at: asset.discovered_at
