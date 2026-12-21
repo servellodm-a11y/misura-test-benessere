@@ -159,7 +159,7 @@ function init(){
  let calendarRows=[];
  let selectedCalendarDay=localDayKey(new Date());
  async function loadCampaigns(){const {c,s}=await context();const {data,error}=await c.from('nextway_personal_branding_campaigns').select('*').eq('owner_profile_id',s.user.id).order('created_at',{ascending:false}).limit(40);if(error)throw error;campaignCache=data||[];const select=$('nwb-campaign-select');const previous=select.value;select.replaceChildren();const none=document.createElement('option');none.value='';none.textContent='Nessuna campagna';select.append(none);campaignCache.forEach(row=>{const option=document.createElement('option');option.value=row.id;option.textContent=row.title;select.append(option);});if(campaignCache.some(row=>row.id===previous))select.value=previous;const list=$('nwb-campaign-list');list.replaceChildren();if(!campaignCache.length){list.textContent='Nessuna campagna salvata.';return;}campaignCache.forEach(row=>{const card=document.createElement('article');card.className='nwb-post';const title=document.createElement('strong');title.textContent=row.title+' · '+row.status;card.append(title);const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[row.central_theme,row.start_date?new Date(row.start_date+'T12:00:00').toLocaleDateString('it-IT'):null].filter(Boolean).join(' · ');card.append(detail);const hook=document.createElement('p');hook.textContent='Hook visivo: '+(row.visual_hook||'Da definire');card.append(hook);const use=document.createElement('button');use.className='secondary';use.textContent='Usa questa campagna';use.addEventListener('click',()=>{$('nwb-campaign-select').value=row.id;$('nwb-campaign-status').textContent='Campagna selezionata per le prossime bozze.';});card.append(use);list.append(card);});}
- async function saveCampaign(){const title=$('nwb-campaign-title').value.trim();if(!title){say('nwb-campaign-status','Inserisci il nome della campagna.');return;}try{const {c,s}=await context();const {error}=await c.from('nextway_personal_branding_campaigns').insert({owner_profile_id:s.user.id,title,central_theme:$('nwb-campaign-theme').value.trim(),core_message:$('nwb-campaign-message').value.trim(),visual_hook:$('nwb-campaign-hook').value.trim(),visual_brief:$('nwb-campaign-visual').value.trim(),start_date:$('nwb-campaign-date').value||null,status:$('nwb-campaign-date').value?'planned':'draft'});if(error)throw error;$('nwb-campaign-title').value='';$('nwb-campaign-theme').value='';$('nwb-campaign-message').value='';$('nwb-campaign-hook').value='';$('nwb-campaign-date').value='';await loadCampaigns();say('nwb-campaign-status','Campagna salvata. Ora puoi collegare le singole bozze ai diversi canali.');}catch(e){say('nwb-campaign-status','Salvataggio campagna non riuscito: '+e.message);}}
+ async function saveCampaign(){const title=$('nwb-campaign-title').value.trim();if(!title){say('nwb-campaign-status','Inserisci il nome della campagna.');return;}try{const {c,s}=await context();const {error}=await c.from('nextway_personal_branding_campaigns').insert({owner_profile_id:s.user.id,title,central_theme:$('nwb-campaign-theme').value.trim(),core_message:$('nwb-campaign-message').value.trim(),visual_hook:$('nwb-campaign-hook').value.trim(),visual_brief:$('nwb-campaign-visual').value.trim(),start_date:$('nwb-campaign-date').value||null,status:$('nwb-campaign-date').value?'planned':'draft'});if(error)throw error;$('nwb-campaign-title').value='';$('nwb-campaign-theme').value='';$('nwb-campaign-message').value='';$('nwb-campaign-hook').value='';$('nwb-campaign-date').value='';await loadCampaigns();await loadCalendar();say('nwb-campaign-status','Campagna salvata. Ora puoi collegare le singole bozze ai diversi canali.');}catch(e){say('nwb-campaign-status','Salvataggio campagna non riuscito: '+e.message);}}
  function localDayKey(date){return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');}
  function renderCalendar(){
   const grid=$('nwb-calendar-grid');grid.replaceChildren();
@@ -172,11 +172,11 @@ function init(){
   for(let i=0;i<42;i++){
    const date=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);
    const key=localDayKey(date);
-   const count=calendarRows.filter(row=>row.scheduled_at&&localDayKey(new Date(row.scheduled_at))===key).length;
+   const postCount=calendarRows.filter(row=>row.scheduled_at&&localDayKey(new Date(row.scheduled_at))===key).length;const campaignCount=campaignCache.filter(row=>row.start_date===key).length;
    const button=document.createElement('button');button.type='button';button.className='nwb-calendar-day'+(date.getMonth()!==calendarMonth.getMonth()?' outside':'');
-   button.setAttribute('aria-pressed',String(key===selectedCalendarDay));button.setAttribute('aria-label',date.toLocaleDateString('it-IT',{dateStyle:'full'})+(count?' · '+count+' contenuti':''));
+   button.setAttribute('aria-pressed',String(key===selectedCalendarDay));button.setAttribute('aria-label',date.toLocaleDateString('it-IT',{dateStyle:'full'})+(postCount?' · '+postCount+' contenuti':'')+(campaignCount?' · '+campaignCount+' campagne':''));
    const number=document.createElement('strong');number.textContent=String(date.getDate());button.append(number);
-   if(count){const badge=document.createElement('span');badge.className='nwb-calendar-count';badge.textContent=count+' '+(count===1?'contenuto':'contenuti');button.append(badge);}
+   if(postCount){const badge=document.createElement('span');badge.className='nwb-calendar-count';badge.textContent=postCount+' '+(postCount===1?'contenuto':'contenuti');button.append(badge);}if(campaignCount){const badge=document.createElement('span');badge.className='nwb-calendar-count';badge.textContent=campaignCount+' '+(campaignCount===1?'campagna':'campagne');button.append(badge);}
    button.addEventListener('click',()=>{selectedCalendarDay=key;if(date.getMonth()!==calendarMonth.getMonth()||date.getFullYear()!==calendarMonth.getFullYear()){calendarMonth=new Date(date.getFullYear(),date.getMonth(),1);loadCalendar();}else{renderCalendar();renderCalendarEvents();}});
    grid.append(button);
   }
@@ -186,7 +186,8 @@ function init(){
   const target=$('nwb-calendar-events');target.replaceChildren();
   const heading=document.createElement('strong');heading.textContent='Contenuti del '+new Date(selectedCalendarDay+'T12:00:00').toLocaleDateString('it-IT',{dateStyle:'full'});target.append(heading);
   const rows=calendarRows.filter(row=>row.scheduled_at&&localDayKey(new Date(row.scheduled_at))===selectedCalendarDay).sort((a,b)=>new Date(a.scheduled_at)-new Date(b.scheduled_at));
-  if(!rows.length){const empty=document.createElement('p');empty.className='nwb-muted';empty.textContent='Nessun promemoria editoriale in questa giornata.';target.append(empty);return;}
+  const campaigns=campaignCache.filter(row=>row.start_date===selectedCalendarDay);
+  if(!rows.length&&!campaigns.length){const empty=document.createElement('p');empty.className='nwb-muted';empty.textContent='Nessun contenuto o avvio campagna in questa giornata.';target.append(empty);return;}
   rows.forEach(row=>{
    const item=document.createElement('article');item.className='nwb-calendar-events';
    const title=document.createElement('strong');title.textContent=new Date(row.scheduled_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' · '+(row.destination_label||row.destination||'Canale');
@@ -195,6 +196,7 @@ function init(){
    const excerpt=document.createElement('p');excerpt.textContent=(row.content||'').slice(0,220)+(row.content&&row.content.length>220?'…':'');item.append(excerpt);
    target.append(item);
   });
+  campaigns.forEach(campaign=>{const item=document.createElement('article');item.className='nwb-calendar-events';const title=document.createElement('strong');title.textContent='Campagna · '+campaign.title;item.append(title);const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[campaign.status||'planned',campaign.central_theme||'Tema da definire'].join(' · ');item.append(detail);target.append(item);});
  }
  async function loadCalendar(){
   try{
@@ -204,7 +206,7 @@ function init(){
    const {data,error}=await c.from('nextway_personal_branding_posts').select('id,title,destination,destination_label,content,content_format,status,scheduled_at').eq('owner_profile_id',s.user.id).not('scheduled_at','is',null).gte('scheduled_at',start.toISOString()).lt('scheduled_at',end.toISOString()).order('scheduled_at',{ascending:true}).limit(150);
    if(error)throw error;
    calendarRows=data||[];
-   $('nwb-calendar-status').textContent=calendarRows.length+' contenuti pianificati o con promemoria nel mese. Nessuna pubblicazione automatica.';
+   $('nwb-calendar-status').textContent=calendarRows.length+' contenuti e '+campaignCache.filter(row=>row.start_date&&row.start_date>=localDayKey(start)&&row.start_date<localDayKey(end)).length+' avvii campagna nel mese. Nessuna pubblicazione automatica.';
    renderCalendar();
   }catch(error){$('nwb-calendar-status').textContent='Calendario non disponibile: '+(error.message||'errore di caricamento');}
  }
