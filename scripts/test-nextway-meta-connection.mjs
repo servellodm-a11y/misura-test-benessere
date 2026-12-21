@@ -26,7 +26,7 @@ assert.match(ui, /window\.location\.assign\(data\.authorization_url\)/);
 assert.match(ui, /Facebook Page e Instagram professionale/);
 assert.match(ui, /profilo Facebook personale/);
 assert.match(ui, /account Instagram consumer/);
-assert.match(ui, /Non pubblica, non modifica post e non legge messaggi/);
+assert.match(ui, /non salva post, non modifica contenuti, non pubblica e non legge messaggi/);
 
 assert.match(start, /auth\.getUser\(token\)/);
 assert.match(start, /profile\?\.active !== true/);
@@ -53,7 +53,7 @@ assert.doesNotMatch(callback, /console\.log\(.*token/i);
 
 assert.match(status, /auth\.getUser\(token\)/);
 assert.match(status, /select\("meta_user_id,display_name,token_expires_at,granted_scopes,connected_at,updated_at"\)/);
-assert.match(status, /select\("asset_type,external_id,name,username,parent_page_id,page_tasks,discovered_at,updated_at"\)/);
+assert.match(status, /select\("id,asset_type,external_id,name,username,parent_page_id,page_tasks,discovered_at,updated_at"\)/);
 assert.doesNotMatch(status, /access_token_ciphertext|access_token_iv/);
 assert.match(contentPreview, /auth\.getUser/);
 assert.match(contentPreview, /owner_profile_id/);
