@@ -30,6 +30,7 @@ function init(){
   if(target.pathname===current && (!target.hash || document.querySelector(target.hash)))link.setAttribute('aria-current','page');
  });
  header.insertAdjacentElement('afterend',nav);
+
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();

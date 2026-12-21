@@ -42,10 +42,6 @@ assert.doesNotMatch(page, /id="importFeed"/);
 assert.match(page, /function safeFeedUrl/);
 assert.match(page, /u\.protocol!=='https:'/);
 assert.match(page, /u\.username\|\|u\.password/);
-assert.match(page, /credentials:'omit'/);
-assert.match(page, /redirect:'error'/);
-assert.match(page, /mode:'cors'/);
-assert.match(page, /1_048_576/);
 assert.match(page, /slice\(0,10\)/);
 assert.match(page, /review_status:'pending'/);
 assert.match(page, /signal_type:'other_public_context'/);
@@ -53,7 +49,6 @@ assert.match(page, /confidence:'low'/);
 assert.match(page, /non è utilizzabile dal Setter/i);
 assert.match(page, /Rifiuta evidenza/);
 assert.match(page, /review_status:'rejected'/);
-assert.match(page, /function feedItemUrl\(item,feedUrl\)/);
 assert.match(crm, /nextway-evidenze\.html/);
 
 assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
@@ -69,13 +64,33 @@ assert.match(page, /id="previewFeed"/);
 assert.match(page, /id="feedPreview"/);
 assert.match(page, /id="importPreview"/);
 assert.match(page, /async function previewPublicFeed\(\)/);
+assert.match(page, /functions\.invoke\('nextway-feed-preview'/);
+assert.match(page, /workspace_id:option\.dataset\.workspace/);
+assert.doesNotMatch(page, /readFeedLimited|parsePublicFeed/);
+
 assert.match(page, /Anteprima pronta\. Nessun record è stato creato\./);
 assert.match(page, /async function importSelectedFeedItem\(\)/);
+assert.doesNotMatch(page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadEvidence(")), /sensitive_data_excluded:true/, "RSS evidence must remain unattested until manual verification");
+assert.match(page, /review_status:'verified'[\s\S]*?sensitive_data_excluded:true/, "only the explicit manual verification action may set the sensitive-data attestation");
 assert.match(page, /previewItems\[index\]/);
 assert.match(page, /\.insert\(payload\)\.select\('id'\)\.single\(\)/);
 assert.match(page, /Importato 1 contenuto/);
 assert.match(page, /slice\(0,10\)/);
 assert.doesNotMatch(page, /id="importFeed"/);
 assert.doesNotMatch(page, /async function importPublicFeed\(\)/);
+
+
+const inboxMigration = readFileSync("supabase/migrations/20261221100000_nextway_workspace_public_evidence_inbox.sql", "utf8");
+assert.match(inboxMigration, /ALTER TABLE public\.nextway_lead_public_evidence[\s\S]*?ALTER COLUMN lead_id DROP NOT NULL/i, "public evidence may be archived before Lead association");
+assert.match(inboxMigration, /WHERE lead_id IS NULL/i, "unassigned workspace evidence must have a targeted inbox index");
+assert.match(page, /id="unassignedEvidenceList"/, "the page must expose the workspace inbox");
+assert.match(page, /async function loadUnassignedEvidence\(\)/, "the workspace inbox must be loaded");
+assert.match(page, /\.is\('lead_id',null\)/, "the inbox must show only unassigned evidence");
+assert.match(page, /update\(\{lead_id:select\.value\}\)/, "Lead association must be an explicit manual action");
+assert.match(page, /stato di revisione è rimasto invariato/i, "association must not silently verify evidence");
+const feedImport = page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadUnassignedEvidence("));
+assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "RSS import must not require or assign a Lead");
+assert.match(feedImport, /\.eq\('workspace_id',previewWorkspaceId\)/, "RSS duplicate detection must be workspace-scoped");
+assert.match(feedImport, /Importato 1 contenuto nell’archivio del workspace/i, "RSS import must confirm workspace-level storage");
 
 console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, review, Setter guardrails, RSS preview and single-item import).");
