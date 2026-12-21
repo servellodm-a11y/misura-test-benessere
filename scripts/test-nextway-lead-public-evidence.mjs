@@ -79,4 +79,18 @@ assert.match(page, /slice\(0,10\)/);
 assert.doesNotMatch(page, /id="importFeed"/);
 assert.doesNotMatch(page, /async function importPublicFeed\(\)/);
 
+
+const inboxMigration = readFileSync("supabase/migrations/20261221100000_nextway_workspace_public_evidence_inbox.sql", "utf8");
+assert.match(inboxMigration, /ALTER TABLE public\.nextway_lead_public_evidence[\s\S]*?ALTER COLUMN lead_id DROP NOT NULL/i, "public evidence may be archived before Lead association");
+assert.match(inboxMigration, /WHERE lead_id IS NULL/i, "unassigned workspace evidence must have a targeted inbox index");
+assert.match(page, /id="unassignedEvidenceList"/, "the page must expose the workspace inbox");
+assert.match(page, /async function loadUnassignedEvidence\(\)/, "the workspace inbox must be loaded");
+assert.match(page, /\.is\('lead_id',null\)/, "the inbox must show only unassigned evidence");
+assert.match(page, /update\(\{lead_id:select\.value\}\)/, "Lead association must be an explicit manual action");
+assert.match(page, /stato di revisione è rimasto invariato/i, "association must not silently verify evidence");
+const feedImport = page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadUnassignedEvidence("));
+assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "RSS import must not require or assign a Lead");
+assert.match(feedImport, /\.eq\('workspace_id',previewWorkspaceId\)/, "RSS duplicate detection must be workspace-scoped");
+assert.match(feedImport, /Importato 1 contenuto nell’archivio del workspace/i, "RSS import must confirm workspace-level storage");
+
 console.log("NEXTWAY Lead public evidence: PASS (schema/RLS, manual capture, review, Setter guardrails, RSS preview and single-item import).");
