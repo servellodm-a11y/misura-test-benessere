@@ -157,7 +157,12 @@ async function importSelectedFeedItem(){
  const button=$('importPreview');button.disabled=true;$('feedStatus').textContent='Verifica duplicati e preparazione di un solo elemento...';
  try{
   const existingQuery=client.from('nextway_lead_public_evidence').select('id').eq('workspace_id',previewWorkspaceId);
-  const existing=item.url?await existingQuery.eq('source_url',item.url).limit(1):await existingQuery.is('source_url',null).eq('source_label',item.title).eq('published_at',item.publishedAt).limit(1);
+  let existing;
+  if(item.url)existing=await existingQuery.eq('source_url',item.url).limit(1);
+  else{
+   const byTitle=existingQuery.is('source_url',null).eq('source_label',item.title);
+   existing=item.publishedAt?await byTitle.eq('published_at',item.publishedAt).limit(1):await byTitle.is('published_at',null).limit(1);
+  }
   if(existing.error)throw new Error('Non è stato possibile controllare i duplicati: '+existing.error.message);
   const duplicate=Boolean(existing.data?.length);
   if(duplicate){$('feedStatus').textContent='Questo elemento risulta già archiviato. Nessun record creato.';button.disabled=false;return}
