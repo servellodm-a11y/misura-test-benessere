@@ -65,7 +65,10 @@ assert.match(page, /id="feedPreview"/);
 assert.match(page, /id="importPreview"/);
 assert.match(page, /async function previewPublicFeed\(\)/);
 assert.match(page, /functions\.invoke\('nextway-feed-preview'/);
-assert.match(page, /workspace_id:option\.dataset\.workspace/);
+assert.match(page, /workspace_id:activeWorkspaceId,lead_id:leadId\|\|null/, "manual evidence must be stored in the selected workspace with an optional Lead");
+assert.match(page, /Lead \(facoltativo\)/, "manual evidence capture must not require a Lead");
+assert.match(page, /leadId\|\|null/, "manual evidence without a Lead must enter the workspace inbox");
+assert.match(page, /renderWorkspaceLeadOptions\(\)/, "Lead options must be limited to the active workspace");
 assert.doesNotMatch(page, /readFeedLimited|parsePublicFeed/);
 
 assert.match(page, /Anteprima pronta\. Nessun record è stato creato\./);
@@ -87,6 +90,8 @@ assert.match(page, /id="unassignedEvidenceList"/, "the page must expose the work
 assert.match(page, /async function loadUnassignedEvidence\(\)/, "the workspace inbox must be loaded");
 assert.match(page, /\.is\('lead_id',null\)/, "the inbox must show only unassigned evidence");
 assert.match(page, /update\(\{lead_id:select\.value\}\)/, "Lead association must be an explicit manual action");
+assert.match(page, /review_status==='pending'/, "unassigned inbox evidence must offer review while pending");
+assert.match(page, /Resta nell’inbox finché non viene associata a un Lead/, "verified unassigned evidence must remain in the inbox until association");
 assert.match(page, /stato di revisione è rimasto invariato/i, "association must not silently verify evidence");
 const feedImport = page.slice(page.indexOf("async function importSelectedFeedItem(){"), page.indexOf("async function loadUnassignedEvidence("));
 assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "RSS import must not require or assign a Lead");
