@@ -37,10 +37,11 @@ function resultPage(result: string) {
   return new Response(html, { status: 200, headers: { "content-type": "text/html; charset=UTF-8", "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 async function graphGet(version: string, path: string, token: string, appSecret: string) {
-  const params = new URLSearchParams({ fields: path.includes("?") ? "" : "", access_token: token, appsecret_proof: await appSecretProof(token, appSecret) });
-  params.delete("fields");
-  const separator = path.includes("?") ? "&" : "?";
-  const response = await fetch("https://graph.facebook.com/" + version + "/" + path + separator + params.toString());
+  const target = new URL("https://graph.facebook.com/" + version + "/" + path);
+  if (target.hostname !== "graph.facebook.com" || target.protocol !== "https:") throw new Error("meta_graph_target_invalid");
+  target.searchParams.set("access_token", token);
+  target.searchParams.set("appsecret_proof", await appSecretProof(token, appSecret));
+  const response = await fetch(target.toString());
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.error) throw new Error("meta_graph_request_failed");
   return payload;
