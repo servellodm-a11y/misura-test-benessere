@@ -84,7 +84,11 @@ for (const script of evidencePage.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/
   if (script[1].trim()) assert.doesNotThrow(() => new Function(script[1]), "public evidence page inline JavaScript must parse");
 }
 assert.match(evidencePreview, /functions\.invoke\('nextway-feed-preview'/, "public evidence page must use the authenticated server-side feed reader");
-assert.match(evidencePreview, /workspace_id:activeWorkspaceId/, "feed preview must use the active authorized workspace without requiring a Lead selection");
+assert.match(evidencePage, /id="workspace"/, "the page must let the user choose the workspace for feed and inbox operations");
+assert.match(evidencePage, /workspaceSelect\.addEventListener\('change'/, "changing workspace must reload the inbox and clear stale feed previews");
+assert.match(evidencePreview, /workspace_id:activeWorkspaceId/, "feed preview must use the selected authorized workspace without requiring a Lead selection");
+assert.match(evidencePage, /excerpt:item\.excerpt\|\|item\.title/, "empty feed summaries must fall back to the title for the required evidence excerpt");
+assert.match(evidencePage, /\.eq\('workspace_id',activeWorkspaceId\)\.is\('lead_id',null\)/, "inbox association updates must be scoped to the selected workspace");
 assert.doesNotMatch(evidencePreview, /leadSelect|selectedOptions|leadId/, "feed preview must not depend on a selected Lead");
 const feedImport = evidencePage.slice(evidencePage.indexOf("async function importSelectedFeedItem(){"), evidencePage.indexOf("async function loadUnassignedEvidence("));
 assert.doesNotMatch(feedImport, /leadId|selectedOptions|lead_id:/, "feed import must archive an unassigned workspace evidence record without a Lead");
