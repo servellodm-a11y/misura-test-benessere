@@ -13,6 +13,17 @@ assert.match(script, /nextway_personal_branding_settings/);
 assert.match(script, /nextway_personal_branding_posts/);
 assert.match(script, /nextway_personal_branding_campaigns/);
 assert.match(script, /nwb-campaign-planner/);
+assert.match(script, /nwb-editorial-calendar/);
+assert.match(script, /nwb-calendar-prev/);
+assert.match(script, /nwb-calendar-next/);
+assert.match(script, /function renderCalendar/);
+assert.match(script, /function renderCalendarEvents/);
+assert.match(script, /async function loadCalendar/);
+assert.match(script, /scheduled_at/);
+assert.match(script, /gte/);
+assert.match(script, /lt/);
+assert.match(script, /Nessuna pubblicazione automatica/);
+assert.match(script, /Nessun promemoria editoriale in questa giornata/);
 assert.match(script, /nwb-save-campaign/);
 assert.match(script, /central_theme/);
 assert.match(script, /core_message/);
@@ -70,4 +81,4 @@ assert.match(script, /addEventListener\('input',\(\)=>\{updatePreview\(\);format
 assert.match(script, /addEventListener\('change',\(\)=>\{const dest=/);
 assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon/);
 
-console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale e pubblicazione manuale verificati.");
+console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale, calendario mensile e pubblicazione manuale verificati.");
