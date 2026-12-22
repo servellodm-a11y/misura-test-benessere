@@ -48,7 +48,7 @@ function init(){
   <div class="nwb-guide" id="nwb-professional-profile">
    <h3 style="margin-top:0">Anagrafica professionale centrale</h3>
    <p class="nwb-muted">Nome, recapiti, presentazione e collegamenti professionali si gestiscono da un unico punto. Personal Branding utilizza questa anagrafica senza duplicare o sovrascrivere i dati.</p>
-   <a href="/nextway-ai.html#nextway-personal-profile" style="display:inline-block;padding:9px 12px;border-radius:8px;background:#2457d6;color:#fff;text-decoration:none;font-weight:700">Apri profilo e recapiti centrali</a>
+   <a href="/area-profilo/" style="display:inline-block;padding:9px 12px;border-radius:8px;background:#2457d6;color:#fff;text-decoration:none;font-weight:700">Apri profilo e recapiti centrali</a>
   </div>
   <div class="nwb-grid">
    <div>
