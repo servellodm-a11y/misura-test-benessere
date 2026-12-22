@@ -20,13 +20,14 @@ assert.match(cloud, /const personalBranding=location\.pathname===['"]\/area-pers
 assert.match(cloud, /if\(!leadWorkspace&&!personalBranding\)root\.hidden=true/);
 assert.match(cloud, /if\(personalBranding\|\|centralProfile\)root\.classList\.add\(['"]nw-auth-only['"]\)/);
 assert.match(cloud, /NEXTWAY · Accesso/);
-assert.match(cloud, /nw-auth-only .*nwbox:nth-of-type\(2\)\{display:none\}/);
+assert.match(cloud, /nw-auth-only>\\.nwbox:not\\(:first-of-type\\)\\{display:none\\}/);
 assert.match(cloud, /window\.NEXTWAY_CLOUD=\{/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-cloud.js"'), "Personal Branding may reuse the shared cloud API");
 assert.match(html, /href="\/area-personal-branding\//);
 assert.match(script, /nextway-personal-branding-root/);
 const profileScript = await readFile(new URL('../nextway-profile.js', import.meta.url), 'utf8');
 assert.match(profileScript, /window\.addEventListener\('nextway:cloud-ready',mountAuthPanel\)/, 'Central profile must mount the sign-in panel regardless of script load order');
+assert.match(profileScript, /area-profilo/);
 assert.match(profileScript, /connection\.hidden=false/);
 assert.match(profileScript, /connection\.classList\.add\('nw-auth-only'\)/);
 assert.match(profileScript, /root\.insertAdjacentElement\('afterbegin',connection\)/);
