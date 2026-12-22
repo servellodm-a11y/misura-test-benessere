@@ -36,7 +36,12 @@ function init(){
  <p class="np-muted"><strong>Privacy:</strong> inserisci soltanto recapiti professionali. Il telefono e WhatsApp sono conservati nel profilo privato e non vengono pubblicati automaticamente né usati per inviare messaggi. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
  </div>`;
  header.insertAdjacentElement('afterend',root);
- if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
+ // Keep the sign-in controls inside the profile section when this page is opened from its navigation anchor.
+ if(location.hash==='#nextway-personal-profile'){
+  const connection=document.getElementById('nw-cloud');
+  if(connection){connection.hidden=false;root.insertAdjacentElement('afterbegin',connection);}
+  root.scrollIntoView({block:'start',behavior:'auto'});
+ }
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load'),importButton=root.querySelector('#np-import');
  const setStatus=value=>status.textContent=value;
  async function load({manual=false}={}){
