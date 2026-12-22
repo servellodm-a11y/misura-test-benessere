@@ -84,7 +84,7 @@ form.addEventListener('submit',async e=>{
   const api=window.NEXTWAY_CLOUD;if(!api?.active||!api?.addAnalyzedLeadToLocalArchive)throw new Error('Collegamento all’archivio condiviso non disponibile.');
   const {s}=await api.active();
   const verifiedAt=x.verified_at||new Date().toISOString().slice(0,10);
-  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceSelect.value,verified_at:verifiedAt,identity_check:'confirmed',manual_review_confirmed:$('manual_review_confirmed').checked,fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
+  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceSelect.value,verified_at:verifiedAt,identity_check:'confirmed',eligibility_confirmed:checks,manual_review_confirmed:$('manual_review_confirmed').checked,fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
   if(saved.duplicate){resultBox.textContent='Scheda non duplicata: esiste già nell’archivio locale condiviso un record con la stessa fonte e workspace. Apri Gestione Lead per consultarlo.';return;}
   pendingLeadId=saved.lead.id;
   resultBox.replaceChildren();
