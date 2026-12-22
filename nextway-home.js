@@ -8,7 +8,7 @@ function init(){
  const countLabel=document.getElementById('notificationCount');
  if(!button||!panel||!content)return;
  const setMessage=value=>{content.replaceChildren();const p=document.createElement('p');p.textContent=value;content.append(p);};
- button.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));});
+ button.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)load();});
  if(!config?.supabaseUrl||!config?.supabasePublishableKey||!window.supabase?.createClient){
   setMessage('Connessione centrale non disponibile. Apri Gestione Lead e verifica la configurazione.');
   return;
@@ -44,8 +44,8 @@ function init(){
    const areas={};unread.forEach(item=>{areas[item.area]=(areas[item.area]||0)+1;});
    Object.keys(areaNames).forEach(area=>badgeFor(area,areas[area]||0));
    content.replaceChildren();
-   if(!notifications.length){const empty=document.createElement('p');empty.textContent='Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);return;}
-   notifications.forEach(item=>{
+   if(!notifications.length){const empty=document.createElement('p');empty.textContent='Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);}
+   else notifications.forEach(item=>{
     const row=document.createElement('article');row.className='nextway-notification'+(item.read_at?' is-read':'');
     const open=document.createElement('button');open.type='button';open.className='nextway-notification-open';
     const title=document.createElement('strong');title.textContent=item.title||'Notifica NEXTWAY';
