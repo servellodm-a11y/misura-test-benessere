@@ -32,6 +32,31 @@ function init(){
  function readSearchArchiveRows(userId){try{const value=JSON.parse(localStorage.getItem(localArchiveKey(userId))||'[]');return Array.isArray(value)?value:[]}catch{throw new Error('Archivio locale non leggibile.');}}
  function readSearchArchiveMeta(lead){const notes=String(lead?.notes||''),marker='[NEXTWAY_PROSPECT_METADATA_V1]',i=notes.lastIndexOf(marker);if(i<0)return {};try{const value=JSON.parse(notes.slice(i+marker.length).trim());return value&&typeof value==='object'?value:{}}catch{return {}}}
  function getLocalSearchArchiveIndex(userId,workspaceId=''){const rows=readSearchArchiveRows(userId),urls=[],identityKeys=[],prospects=[];for(const lead of rows){if(lead.is_test)continue;if(workspaceId&&lead.workspace_id!==workspaceId)continue;const url=canonicalSearchArchiveUrl(lead.url),meta=readSearchArchiveMeta(lead),keys=Array.isArray(meta.identity_keys)?meta.identity_keys.filter(value=>typeof value==='string'):[];if(url)urls.push(url);identityKeys.push(...keys);prospects.push({url,identity_keys:keys,status:String(lead.status||'Da verificare'),name:String(lead.name||'').slice(0,120),cloud_id:typeof lead.cloud_id==='string'?lead.cloud_id:'',workspace_id:lead.workspace_id||null});}return {urls:[...new Set(urls)],identity_keys:[...new Set(identityKeys)],prospects};}
+ function addAnalyzedLeadToLocalArchive(userId,record){
+  const key=localArchiveKey(userId),url=safeHttpUrl(record?.url);
+  if(!url)throw new Error('URL della fonte non valido.');
+  const workspaceId=String(record?.workspace_id||'').trim();
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))throw new Error('Seleziona un workspace operativo valido.');
+  const name=String(record?.name||'').trim().slice(0,120),profession=String(record?.profession||'').trim().slice(0,180);
+  const source=String(record?.source||'').trim().slice(0,200),evidence=String(record?.evidence||'').trim().slice(0,4000);
+  if(!name||!profession||!source||!evidence)throw new Error('Nome, professione, fonte ed evidenza sono obbligatori.');
+  const category=String(record?.category||'');
+  if(!CRM_LEAD_CATEGORIES.includes(category))throw new Error('Categoria CRM non valida.');
+  const verifiedAt=String(record?.verified_at||'').trim();
+  if(record?.identity_check!=='confirmed'||!hasValidVerificationDate(verifiedAt))throw new Error('La verifica individuale e la data di verifica sono obbligatorie.');
+  const scores={fit:30,activity:20,presence:15,interest:20,approach:15};
+  const cleanScores={};
+  for(const [field,max] of Object.entries(scores)){const value=Number(record?.[field]||0);if(!Number.isFinite(value)||value<0||value>max)throw new Error('Punteggio non valido: '+field);cleanScores[field]=Math.round(value);}
+  const total=Object.values(cleanScores).reduce((sum,value)=>sum+value,0);
+  const manualReview=record?.manual_review_confirmed===true;
+  if(manualReview&&total<50)throw new Error('La conferma della qualificazione manuale richiede almeno 50 punti.');
+  const rows=readSearchArchiveRows(userId),canonical=canonicalSearchArchiveUrl(url);
+  const duplicate=rows.find(item=>!item.is_test&&item.workspace_id===workspaceId&&canonicalSearchArchiveUrl(item.url)===canonical);
+  if(duplicate)return {duplicate:true,lead:duplicate};
+  const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
+  const lead={id,workspace_id:workspaceId,name,profession,company_brand:String(record?.company_brand||'').trim().slice(0,180),location:String(record?.location||'').trim().slice(0,180),category,category_manual_confirmed:true,partner_type:String(record?.partner_type||'').trim().slice(0,120),mode:String(record?.mode||'Affinità professionale').trim().slice(0,120),signal_type:'Altro segnale documentato',source,url,evidence,verified_at:verifiedAt,identity_check:'confirmed',qualification:manualReview?'Qualificato':'Da approfondire',manual_review_confirmed:manualReview,fit:cleanScores.fit,activity:cleanScores.activity,presence:cleanScores.presence,interest:cleanScores.interest,approach:cleanScores.approach,status:'Da verificare',notes:String(record?.notes||'').trim().slice(0,4000),eligibility_confirmed:true,is_test:false,created:new Date().toISOString(),local_dirty:true};
+  rows.unshift(lead);localStorage.setItem(key,JSON.stringify(rows));return {duplicate:false,lead};
+ }
  function addSearchLeadToLocalArchive(userId,record){
   const key=localArchiveKey(userId),url=safeHttpUrl(record?.url);if(!url)throw new Error('URL della fonte non valido.');
   const workspaceId=typeof record?.workspace_id==='string'?record.workspace_id.trim():'';if(workspaceId&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))throw new Error('Workspace non valido: acquisizione sospesa.');
@@ -462,7 +487,7 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
- window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
+ window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
  function fromCloud(r){return {id:r.id,cloud_id:r.id,owner_profile_id:r.owner_profile_id,workspace_id:r.workspace_id||null,is_test:isTechnicalTestLead(r),name:r.display_name,profession:r.profession||'',company_brand:r.company_brand||'',location:r.location||'',category:r.category,category_manual_confirmed:CRM_LEAD_CATEGORIES.includes(r.category)&&r.identity_check==='confirmed'&&hasValidVerificationDate(r.verified_at),commercial_audience:r.commercial_audience||'',partner_type:r.partner_type||'',mode:r.discovery_mode||'',signal_type:r.public_signal||'',source:r.source_name,url:r.source_url,evidence:r.public_evidence,verified_at:r.verified_at||'',identity_check:r.identity_check,qualification:r.qualification,manual_reviewed_at:r.manual_reviewed_at||null,manual_reviewed_by:r.manual_reviewed_by||null,fit:r.score_fit,activity:r.score_activity,presence:r.score_presence,interest:r.score_interest,approach:r.score_approach,status:r.status,notes:r.notes||'',created:r.created_at,archived_at:r.archived_at||null,archive_reason:r.archive_reason||'',cloud_updated_at:r.updated_at,local_dirty:false};}
  function canonicalMemoryUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function updateLocalAcquisitionHistory(userId,sourceUrl,acquiredAt){
