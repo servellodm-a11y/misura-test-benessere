@@ -922,7 +922,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
    refreshZoomProposal();
    if(!events.length){const empty=document.createElement('p');empty.className='small';empty.textContent='Nessuna attività registrata per questo Lead.';list.append(empty);return;}
    events.forEach(ev=>{
-    const item=document.createElement('div');item.style.cssText='border-top:1px solid #e5eaf1;padding:10px 0';
+    const item=document.createElement('div');item.dataset.activityId=String(ev.id);item.style.cssText='border-top:1px solid #e5eaf1;padding:10px 0';
     const title=document.createElement('strong');title.textContent=(activityTypes[ev.activity_type]||'Attività')+' · '+ev.subject;item.append(title);
     if(ev.source_system==='gmail'){const source=document.createElement('p');source.className='small';source.textContent='Gmail · importazione manuale · sola lettura';item.append(source);}
     const date=document.createElement('p');date.className='small';date.textContent='Registrata: '+new Date(ev.occurred_at).toLocaleString('it-IT');item.append(date);
@@ -936,6 +936,8 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
      if(ev.next_action_status==='open'){const actions=document.createElement('div');actions.className='actions';[['done','Segna completato'],['cancelled','Annulla follow-up']].forEach(([status,label])=>{const button=document.createElement('button');button.type='button';button.className='btn alt';button.textContent=label;button.addEventListener('click',async()=>{button.disabled=true;try{await window.NEXTWAY_CLOUD.setLeadActivityStatus(ev.id,status);await loadEvents();}catch(err){alert('Aggiornamento non riuscito: '+err.message);button.disabled=false;}});actions.append(button);});item.append(actions);}
     }
     list.append(item);
+    const requestedActivity=new URLSearchParams(location.search).get('openActivity');
+    if(requestedActivity&&String(ev.id)===requestedActivity){item.style.outline='3px solid #2457d6';item.style.outlineOffset='3px';item.scrollIntoView({behavior:'smooth',block:'center'});item.tabIndex=-1;item.focus({preventScroll:true});const marker=document.createElement('p');marker.className='small';marker.textContent='Attività aperta dalla notifica NEXTWAY.';item.prepend(marker);}
    });
   };
   const loadEvents=async()=>{list.replaceChildren();const loading=document.createElement('p');loading.className='small';loading.textContent='Caricamento attività…';list.append(loading);const events=await window.NEXTWAY_CLOUD.getLeadActivities(x.cloud_id);renderEvents(events);};
