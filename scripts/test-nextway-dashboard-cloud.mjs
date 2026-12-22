@@ -14,5 +14,15 @@ assert.match(source, /\.range\(offset,offset\+pageSize-1\)/, "dashboard must pag
 assert.match(source, /isTechnicalTestLead\(x\)/, "technical test records must be excluded");
 assert.doesNotMatch(source, /localStorage/, "dashboard must not use a browser-local archive as its source of truth");
 assert.match(html, /id="dashboard-refresh"/, "dashboard must expose a manual refresh control");
+assert.match(source, /from\('nextway_lead_activities'\)\.select\(/, "dashboard must read CRM follow-up activities");
+assert.match(source, /eq\('owner_profile_id',session\.user\.id\).*eq\('next_action_status','open'\)/, "follow-up query must be scoped to the authenticated owner and open actions");
+assert.match(source, /not\('next_action_at','is',null\)/, "only scheduled follow-ups must be included");
+assert.match(source, /function renderFollowups\(rows\)/, "dashboard must render the follow-up agenda");
+assert.match(source, /followup-overdue/, "dashboard must count overdue follow-ups");
+assert.match(source, /followup-today/, "dashboard must count follow-ups due today");
+assert.match(source, /followup-week/, "dashboard must count follow-ups due within seven days");
+assert.doesNotMatch(source, /\.insert\(|\.update\(/, "dashboard agenda must remain read-only");
+assert.match(html, /id="followups"/, "dashboard must expose the follow-up list");
+
 
 console.log("NEXTWAY dashboard central cloud archive contract: PASS");
