@@ -8,7 +8,7 @@ const [html, personalBrandingHtml, script] = await Promise.all([
 ]);
 
 assert.match(html, /src="\/nextway-personal-branding\.js"/);
-assert.doesNotMatch(html, /href="#nw-personal-branding"/);
+assert.match(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
 assert.doesNotMatch(html, /href="\/nextway-personal-branding\.html"/);
 assert.match(script, /nextway_personal_branding_settings/);
