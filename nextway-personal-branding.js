@@ -197,7 +197,7 @@ function init(){
   const campaigns=campaignCache.filter(row=>row.start_date===selectedCalendarDay);
   if(!rows.length&&!campaigns.length){const empty=document.createElement('p');empty.className='nwb-muted';empty.textContent='Nessun contenuto o avvio campagna in questa giornata.';target.append(empty);return;}
   rows.forEach(row=>{
-   const item=document.createElement('article');item.className='nwb-calendar-events';
+   const item=document.createElement('article');item.className='nwb-calendar-events';item.dataset.postId=String(row.id);
    const title=document.createElement('strong');title.textContent=new Date(row.scheduled_at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})+' · '+(row.destination_label||row.destination||'Canale');
    item.append(title);
    const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[row.title||'Bozza senza titolo',row.content_format||'Post standard',row.status||'scheduled'].join(' · ');item.append(detail);
@@ -217,12 +217,16 @@ function init(){
     item.append(schedule,move);
    }
    target.append(item);
+   const requestedPost=new URLSearchParams(location.search).get('postId');
+   if(requestedPost&&String(row.id)===requestedPost){item.style.outline='3px solid #2457d6';item.style.outlineOffset='3px';item.scrollIntoView({behavior:'smooth',block:'center'});item.tabIndex=-1;item.focus({preventScroll:true});const marker=document.createElement('p');marker.className='nwb-muted';marker.textContent='Contenuto aperto dalla notifica NEXTWAY.';item.prepend(marker);}
   });
   campaigns.forEach(campaign=>{const item=document.createElement('article');item.className='nwb-calendar-events';const title=document.createElement('strong');title.textContent='Campagna · '+campaign.title;item.append(title);const detail=document.createElement('p');detail.className='nwb-muted';detail.textContent=[campaign.status||'planned',campaign.central_theme||'Tema da definire'].join(' · ');item.append(detail);target.append(item);});
  }
  async function loadCalendar(){
   try{
    const {c,s}=await context();
+   const requestedPost=new URLSearchParams(location.search).get('postId');
+   if(requestedPost){const target=await c.from('nextway_personal_branding_posts').select('scheduled_at').eq('id',requestedPost).eq('owner_profile_id',s.user.id).maybeSingle();if(target.error)throw target.error;if(target.data?.scheduled_at){const scheduled=new Date(target.data.scheduled_at);calendarMonth=new Date(scheduled.getFullYear(),scheduled.getMonth(),1);selectedCalendarDay=localDayKey(scheduled);}}
    const start=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
    const end=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);
    const {data,error}=await c.from('nextway_personal_branding_posts').select('id,title,destination,destination_label,content,content_format,status,scheduled_at').eq('owner_profile_id',s.user.id).not('scheduled_at','is',null).gte('scheduled_at',start.toISOString()).lt('scheduled_at',end.toISOString()).order('scheduled_at',{ascending:true}).limit(150);
