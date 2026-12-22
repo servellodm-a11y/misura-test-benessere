@@ -20,6 +20,7 @@ has(extensionMigration, "https://misura-test-benessere.netlify.app/");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
 has(cloud, "async function getPersonalProfile()");
+has(cloud, "_exists:Boolean(data)");
 has(cloud, "async function savePersonalProfile(input)");
 has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,");
 has(cloud, "calendly.com/mimmo_servello");
@@ -49,6 +50,7 @@ has(page, 'src="/nextway-profile.js"');
 has(ui, "async function load({manual=false}={})");
 has(ui, "Caricamento iniziale del profilo dal database centrale");
 has(ui, "Profilo disponibile dal database centrale");
+has(ui, "Nessun profilo centrale ancora salvato per questo account");
 has(ui, "loadButton.addEventListener('click',()=>load({manual:true})");
 has(ui, "Ricaricamento del profilo dal database centrale in corso");
 has(ui, "Profilo ricaricato correttamente dal database centrale");
