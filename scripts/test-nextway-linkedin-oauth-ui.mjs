@@ -6,6 +6,7 @@ const cloud = require("node:fs").readFileSync(new URL("../nextway-cloud.js", imp
 assert.match(cloud, /id="nw-linkedin-connect"/, "Central access panel must expose the LinkedIn connect action");
 assert.match(cloud, /const operationalPath=String\\(location\\.pathname/ , "Lead route detection must normalize the current path");
 assert.match(cloud, /operationalPath===\x27\/nextway-ai\x27\|\|operationalPath===\x27\/nextway-ai\.html\x27/, "Central login panel must be enabled on both extensionless and HTML Lead routes");
+assert.match(cloud, /await resumePendingSync\(\);location\.reload\(\);/, "Successful login must reload modules automatically after the central session and archive are ready");
 assert.match(cloud, /id="nw-linkedin-status"/, "LinkedIn OAuth feedback must be visible");
 assert.match(cloud, /nextway-linkedin-oauth-start/, "Connect action must call the authenticated OAuth start endpoint");
 assert.match(cloud, /const \{s\}=await active\(\)/, "Connect action must require an active NEXTWAY session");
