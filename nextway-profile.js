@@ -31,13 +31,13 @@ function init(){
  <label>Instagram · URL profilo<input name="instagram_url" type="url" maxlength="500" placeholder="https://www.instagram.com/..."></label>
  <label>Sito web pubblico<input name="website_url" type="url" maxlength="500" placeholder="https://www.tuosito.it"></label>
  <label>Calendly · prenotazione Zoom<input name="calendly_url" type="url" maxlength="500" value="https://calendly.com/mimmo_servello"></label>
- </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
+ </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button><button id="np-import" type="button" style="background:#edf1f7;color:#24344d">Recupera dati già salvati</button></form>
  <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
  <p class="np-muted"><strong>Privacy:</strong> inserisci soltanto recapiti professionali. Il telefono e WhatsApp sono conservati nel profilo privato e non vengono pubblicati automaticamente né usati per inviare messaggi. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
  </div>`;
  header.insertAdjacentElement('afterend',root);
  if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
- const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load');
+ const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load'),importButton=root.querySelector('#np-import');
  const setStatus=value=>status.textContent=value;
  async function load({manual=false}={}){
   if(loadButton.disabled)return;
@@ -59,6 +59,29 @@ function init(){
    loadButton.textContent=originalLabel;
   }
  }
+ async function importLegacy(){
+  if(importButton.disabled)return;
+  importButton.disabled=true;
+  try{
+   const api=window.NEXTWAY_CLOUD;if(!api?.active)throw new Error('Connessione centrale non disponibile.');
+   const {c,s}=await api.active();
+   const {data:legacy,error}=await c.from('nextway_personal_branding_settings').select('full_name,professional_role,professional_city,professional_website,professional_email,professional_phone,professional_whatsapp,professional_bio,personal_facebook_url,linkedin_profile_url,instagram_profile_url').eq('owner_profile_id',s.user.id).maybeSingle();
+   if(error)throw error;
+   if(!legacy){setStatus('Non risultano dati precedenti da recuperare.');return;}
+   const map={display_name:'full_name',professional_role:'professional_role',professional_city:'professional_city',professional_phone:'professional_phone',professional_whatsapp:'professional_whatsapp',professional_bio:'professional_bio',public_email:'professional_email',website_url:'professional_website',facebook_url:'personal_facebook_url',linkedin_url:'linkedin_profile_url',instagram_url:'instagram_profile_url'};
+   const pending=[];
+   for(const [centralKey,legacyKey] of Object.entries(map)){
+    const field=form.elements[centralKey],value=String(legacy[legacyKey]||'').trim();
+    if(field&&!String(field.value||'').trim()&&value){pending.push({field,value});}
+   }
+   if(!pending.length){setStatus('Nessun campo centrale vuoto da completare: i dati esistenti sono stati mantenuti.');return;}
+   if(!window.confirm('Sono disponibili '+pending.length+' valori dal vecchio Personal Branding. Verranno copiati soltanto nei campi centrali vuoti; nessun dato sarà salvato finché non premi “Salva profilo”. Procedere?'))return;
+   pending.forEach(item=>{item.field.value=item.value;});
+   setStatus(pending.length+' campi recuperati nel modulo. Controllali e premi “Salva profilo” per confermare il salvataggio.');
+  }catch(error){setStatus('Recupero non riuscito: '+(error?.message||String(error)));}
+  finally{importButton.disabled=false;}
+ }
+ importButton.addEventListener('click',importLegacy);
  form.addEventListener('submit',async event=>{
   event.preventDefault();save.disabled=true;setStatus('Salvataggio in corso…');
   try{const data=Object.fromEntries(new FormData(form).entries());await window.NEXTWAY_CLOUD.savePersonalProfile(data);setStatus('Profilo personale salvato in modo sicuro.');}
