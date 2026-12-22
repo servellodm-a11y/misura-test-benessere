@@ -40,7 +40,7 @@ function init(){
  // The cloud script can initialize before or after this module; both orders are supported.
  const mountAuthPanel=()=>{
   const connection=document.getElementById('nw-cloud');
-  if(!connection||location.hash!=='#nextway-personal-profile')return false;
+  if(!connection||!['/area-profilo/','/nextway-profile.html'].includes(location.pathname))return false;
   connection.hidden=false;
   connection.removeAttribute('hidden');
   connection.style.display='block';
@@ -50,7 +50,7 @@ function init(){
  };
  mountAuthPanel();
  window.addEventListener('nextway:cloud-ready',mountAuthPanel);
- if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
+ if(['/area-profilo/','/nextway-profile.html'].includes(location.pathname))root.scrollIntoView({block:'start',behavior:'auto'});
  const form=root.querySelector('#np-form'),status=root.querySelector('#np-status'),save=root.querySelector('#np-save'),loadButton=root.querySelector('#np-load'),importButton=root.querySelector('#np-import');
  const setStatus=value=>status.textContent=value;
  async function load({manual=false}={}){
