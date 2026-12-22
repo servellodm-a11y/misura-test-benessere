@@ -8,6 +8,8 @@ assert.match(cloud, /const operationalPath=String\\(location\\.pathname/ , "Lead
 assert.match(cloud, /operationalPath===\x27\/nextway-ai\x27\|\|operationalPath===\x27\/nextway-ai\.html\x27/, "Central login panel must be enabled on both extensionless and HTML Lead routes");
 assert.match(cloud, /await resumePendingSync\(\);location\.reload\(\);/, "Successful login must reload modules automatically after the central session and archive are ready");
 assert.match(cloud, /id="nw-linkedin-status"/, "LinkedIn OAuth feedback must be visible");
+assert.match(cloud, /nextway-linkedin-oauth-status/, "Central connection panel must read the persisted LinkedIn connection status");
+assert.match(cloud, /LinkedIn già collegato · pubblicazione personale autorizzata/, "Central status must distinguish an existing authorized LinkedIn connection from an unstarted OAuth flow");
 assert.match(cloud, /nextway-linkedin-oauth-start/, "Connect action must call the authenticated OAuth start endpoint");
 assert.match(cloud, /const \{s\}=await active\(\)/, "Connect action must require an active NEXTWAY session");
 assert.match(cloud, /target\.origin!==['"]https:\/\/www\.linkedin\.com['"]/, "OAuth redirect must be restricted to LinkedIn");
