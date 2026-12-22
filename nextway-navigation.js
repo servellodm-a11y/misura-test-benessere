@@ -15,6 +15,7 @@ function init(){
  #nextway-global-navigation a:focus-visible{outline:3px solid #6b91ed;outline-offset:2px}
  @media(max-width:600px){#nextway-global-navigation{margin:8px 10px 0;padding:8px;gap:6px}#nextway-global-navigation a{font-size:12px;padding:8px}}
  </style>
+ <a href="/nextway-home.html">Home</a>
  <a href="/nextway-ai.html">Gestione Lead</a>
  <a href="/nextway-motore-ricerca.html">Motore ricerca</a>
  <a href="/nextway-ricerca.html">Ricerca assistita</a>
@@ -30,7 +31,6 @@ function init(){
   if(target.pathname===current && (!target.hash || document.querySelector(target.hash)))link.setAttribute('aria-current','page');
  });
  header.insertAdjacentElement('afterend',nav);
-
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
