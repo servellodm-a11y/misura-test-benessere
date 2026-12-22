@@ -959,7 +959,27 @@
     "Es. IT": "E.g. IT",
     "URL HTTPS, DOI o riferimento ufficiale": "HTTPS URL, DOI or official reference",
     "10.xxxx/xxxxx": "10.xxxx/xxxxx",
-    "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
+    "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: ",
+    "Agenda follow-up CRM": "CRM follow-up agenda",
+    "Scaduti": "Overdue",
+    "Da recuperare": "To recover",
+    "Oggi": "Today",
+    "In scadenza oggi": "Due today",
+    "Prossimi 7 giorni": "Next 7 days",
+    "Da pianificare": "To plan",
+    "Caricamento attività CRM…": "Loading CRM activities…",
+    "Agenda aggiornata dal CRM centrale.": "Agenda updated from the central CRM.",
+    "Nessun follow-up aperto registrato.": "No open follow-ups recorded.",
+    "Sono mostrate solo le prossime azioni aperte associate ai Lead del tuo account. Per modificarle, apri Gestione Lead.": "Only open next actions linked to your account's Leads are shown. To edit them, open Lead Management.",
+    "Telefonata": "Phone call",
+    "Messaggio": "Message",
+    "Incontro": "Meeting",
+    "Nota": "Note",
+    "Attività": "Activity",
+    "Lead senza nome": "Unnamed Lead",
+    "Scaduto": "Overdue",
+    "Programmato": "Scheduled",
+    "Accedi a NEXTWAY per consultare i follow-up.": "Sign in to NEXTWAY to view follow-ups."
   };
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
