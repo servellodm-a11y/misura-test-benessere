@@ -39,7 +39,7 @@ function init(){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))throw new Error('Seleziona un workspace operativo valido.');
   const name=String(record?.name||'').trim().slice(0,120),profession=String(record?.profession||'').trim().slice(0,180);
   const source=String(record?.source||'').trim().slice(0,200),evidence=String(record?.evidence||'').trim().slice(0,4000);
-  if(!name||!profession||!source||!evidence)throw new Error('Nome, professione, fonte ed evidenza sono obbligatori.');
+  if(!name||!source||!evidence)throw new Error('Nome, fonte ed evidenza sono obbligatori.');
   const category=String(record?.category||'');
   if(!CRM_LEAD_CATEGORIES.includes(category))throw new Error('Categoria CRM non valida.');
   const verifiedAt=String(record?.verified_at||'').trim();
