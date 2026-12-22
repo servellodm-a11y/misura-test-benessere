@@ -39,4 +39,8 @@ assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be create
 assert.ok(setter.includes("if (window.location.hash === '#nw-setter')"), "AI Setter must handle navigation after its dynamic section is inserted");
 assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'start' })"), "AI Setter must scroll into view after dynamic insertion");
 
+const homePage = fs.readFileSync("nextway-home.html", "utf8");
+assert.ok(homePage.includes('href="/area-personal-branding/"'), "Home Personal Branding tile must use the standalone area route");
+assert.ok(fs.existsSync("area-personal-branding/index.html"), "standalone Personal Branding route must exist");
+
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
