@@ -25,6 +25,8 @@
     "Analisi e prequalificazione": "Lead analysis and prequalification",
     "Evidenze pubbliche Lead": "Public Lead evidence",
     "Dashboard": "Dashboard",
+    "Connessione all’archivio centrale in corso…": "Connecting to the central archive…",
+    "Aggiorna dati": "Refresh data",
     "AI Setter": "AI Setter",
     "Amministrazione NEXTWAY": "NEXTWAY administration",
 

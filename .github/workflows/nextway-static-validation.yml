@@ -52,6 +52,7 @@ on:
       - "docs/nextway-lead-public-evidence.md"
       - "scripts/test-nextway-lead-public-evidence.mjs"
       - "nextway-dashboard.html"
+      - "scripts/test-nextway-dashboard-cloud.mjs"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
@@ -171,6 +172,7 @@ on:
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
+      - "scripts/test-nextway-dashboard-cloud.mjs"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
@@ -289,6 +291,8 @@ jobs:
         run: node scripts/test-nextway-zinzino-official-document-importer.mjs
       - name: Validate NEXTWAY Lead management restyle
         run: node scripts/test-nextway-lead-management-restyle.mjs
+      - name: Validate NEXTWAY dashboard central cloud archive
+        run: node scripts/test-nextway-dashboard-cloud.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
