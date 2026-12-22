@@ -49,6 +49,8 @@ on:
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
+      - "nextway-home.js"
+      - "scripts/test-nextway-notification-direct-targets.mjs"
       - "scripts/test-nextway-evidence-notification.mjs"
       - "supabase/migrations/20261222180000_nextway_evidence_review_notification.sql"
       - "docs/nextway-lead-public-evidence.md"
@@ -175,6 +177,9 @@ on:
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
       - "nextway-personal-branding.js"
+      - "nextway-home.js"
+      - "nextway-evidenze.html"
+      - "scripts/test-nextway-notification-direct-targets.mjs"
       - "scripts/test-nextway-personal-branding.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-i18n.js"
@@ -399,6 +404,8 @@ jobs:
         run: node scripts/test-nextway-lead-public-evidence.mjs
       - name: Validate NEXTWAY pending evidence notification
         run: node scripts/test-nextway-evidence-notification.mjs
+      - name: Validate NEXTWAY notification direct targets
+        run: node scripts/test-nextway-notification-direct-targets.mjs
       - name: Validate NEXTWAY central prospect field provenance persistence
         run: node scripts/test-nextway-central-prospect-field-provenance.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
