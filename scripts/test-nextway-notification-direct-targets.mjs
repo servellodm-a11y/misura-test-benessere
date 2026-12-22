@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+
+const home=fs.readFileSync('nextway-home.js','utf8');
+const evidence=fs.readFileSync('nextway-evidenze.html','utf8');
+const crm=fs.readFileSync('nextway-ai.html','utf8');
+const branding=fs.readFileSync('nextway-personal-branding.js','utf8');
+
+assert.match(home,/select\('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at'\)/,'Notifications must load their exact source references');
+assert.match(home,/from\('nextway_lead_activities'\)\.select\('lead_id'\)/,'CRM activity notification must resolve its Lead');
+assert.match(home,/params\.set\('openLead',activity\.data\.lead_id\);params\.set\('openActivity',item\.source_id\)/,'CRM activity notification must route to the exact Lead and activity');
+assert.match(home,/from\('nextway_lead_public_evidence'\)\.select\('workspace_id'\)/,'Evidence notification must resolve its authorized workspace');
+assert.match(home,/params\.set\('evidenceId',item\.source_id\);params\.set\('workspaceId',evidence\.data\.workspace_id\)/,'Evidence notification must route to the exact evidence and workspace');
+assert.match(home,/params\.set\('postId',item\.source_id\)/,'Personal Branding notification must route to the exact post');
+
+assert.match(evidence,/get\('workspaceId'\)/,'Evidence page must restore the notification workspace');
+assert.match(evidence,/card\.dataset\.evidenceId=String\(item\.id\)/,'Evidence cards must expose the record id');
+assert.match(evidence,/get\('evidenceId'\)/,'Evidence page must read the direct target');
+assert.match(evidence,/target\.scrollIntoView\(\{behavior:'smooth',block:'center'\}\)/,'Evidence page must focus the selected record');
+
+assert.match(crm,/item\.dataset\.activityId=String\(ev\.id\)/,'CRM activity rows must expose their id');
+assert.match(crm,/get\('openActivity'\)/,'CRM activity view must read the notification target');
+assert.match(crm,/Attività aperta dalla notifica NEXTWAY/,'CRM activity view must visibly identify the selected activity');
+assert.match(crm,/params\.get\('openLead'\)/,'CRM must open the associated Lead before focusing its activity');
+
+assert.match(branding,/get\('postId'\)/,'Personal Branding calendar must read the notification target');
+assert.match(branding,/select\('scheduled_at'\)\.eq\('id',requestedPost\)\.eq\('owner_profile_id',s\.user\.id\)/,'Personal Branding must resolve the post within the authenticated owner scope');
+assert.match(branding,/item\.dataset\.postId=String\(row\.id\)/,'Calendar entries must expose the post id');
+assert.match(branding,/Contenuto aperto dalla notifica NEXTWAY/,'Calendar must visibly identify the selected post');
+
+assert.doesNotMatch(home,/\.insert\(/,'Notification navigation must not create records');
+assert.doesNotMatch(home,/\.update\(\{[^}]*status/,'Notification navigation must not modify source records');
+for(const [name,source] of [['home',home],['branding',branding]]){
+ new vm.Script(source,{filename:name+'.js'});
+}
+for(const [name,source] of [['evidence',evidence],['crm',crm]]){
+ const scripts=[...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1]);
+ assert.ok(scripts.length>0,name+' inline script must exist');
+ scripts.forEach((script,index)=>new vm.Script(script,{filename:name+'-inline-'+index+'.js'}));
+}
+console.log('NEXTWAY notification direct-target checks passed.');
