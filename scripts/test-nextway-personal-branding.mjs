@@ -12,7 +12,9 @@ assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must 
 assert.doesNotMatch(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
 assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
-assert.match(cloud, /location\.pathname!==['"]\/nextway-ai\.html['"]\)return/);
+assert.match(cloud, /const leadWorkspace=location\.pathname===['"]\/nextway-ai\.html['"]/);
+assert.match(cloud, /if\(!leadWorkspace\)root\.hidden=true/);
+assert.match(cloud, /window\.NEXTWAY_CLOUD=\{/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-cloud.js"'), "Personal Branding may reuse the shared cloud API");
 assert.match(html, /href="\/area-personal-branding\//);
 assert.match(script, /nextway-personal-branding-root/);
