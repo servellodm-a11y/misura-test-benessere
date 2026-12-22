@@ -20,7 +20,7 @@ assert.match(page,/nextway_list_accessible_workspaces/);
 assert.match(page,/api\.addAnalyzedLeadToLocalArchive\(s\.user\.id/);
 assert.match(page,/api\.syncLead\(pendingLeadId\)/);
 assert.match(page,/confirm\('Confermi la creazione di un Lead e della relativa conversazione Setter/);
-assert.match(page,/La scheda viene prima salvata nell’archivio condiviso/);
+assert.match(page,/La scheda viene prima salvata nell’archivio locale condiviso/);
 assert.match(page,/Record TEST salvato soltanto nel browser/);
 assert.doesNotMatch(page,/localStorage\.setItem\(KEY,JSON\.stringify\(records\)\);document\.getElementById\('result'\)\.textContent='Scheda salvata nell’archivio locale/);
 
