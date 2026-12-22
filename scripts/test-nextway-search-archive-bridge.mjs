@@ -29,7 +29,7 @@ assert.doesNotMatch(search,/syncLead\(/,'Search capture must not create a CRM Le
 
 assert.match(archive,/row\.dataset\.localId=String\(x\.id\|\|''\)/);
 assert.match(archive,/function focusRequestedLocalLeadReview\(\)/);
-assert.match(archive,/new URLSearchParams\(location\.search\)\.get\('reviewLead'\)/);
+assert.match(archive,/const params=new URLSearchParams\(location\.search\);const requestedId=params\.get\('reviewLead'\)/);
 assert.match(archive,/focusRequestedLocalLeadReview\(\)/);
 assert.match(archive,/const check=row\.querySelector\('input\[type="checkbox"\]'\);if\(check\)check\.checked=true/,'The requested prospect must be preselected in the review queue');
 assert.match(archive,/const nameInput=row\.querySelector\('input\[type="text"\]'\);if\(nameInput\)nameInput\.focus/,'The review link must focus the manually verified name field');

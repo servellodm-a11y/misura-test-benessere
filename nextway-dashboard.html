@@ -34,7 +34,7 @@ function renderFollowups(rows){
   const date=document.createElement('b');date.textContent=item.due.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
   top.append(name,date);
   const detail=document.createElement('p');detail.className='small';detail.textContent=(labels[item.activity_type]||'Follow-up')+' · '+String(item.subject||'Senza oggetto')+' · '+(item.due<todayStart?'Scaduto':item.due<tomorrowStart?'Oggi':'Programmato');
-  wrap.append(top,detail);root.append(wrap);
+  wrap.append(top,detail);if(item.lead_id){const openLead=document.createElement('a');openLead.href='/nextway-ai.html?openLead='+encodeURIComponent(String(item.lead_id));openLead.textContent='Apri scheda Lead';openLead.className='small';openLead.setAttribute('aria-label','Apri la scheda CRM di '+String(lead?.display_name||'Lead senza nome'));wrap.append(openLead);}root.append(wrap);
  });
  if(items.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(items.length-12)+' follow-up aperti non mostrati.';root.append(more);}
 }
