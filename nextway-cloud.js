@@ -40,6 +40,7 @@ function init(){
   const name=String(record?.name||'').trim().slice(0,120),profession=String(record?.profession||'').trim().slice(0,180);
   const source=String(record?.source||'').trim().slice(0,200),evidence=String(record?.evidence||'').trim().slice(0,4000);
   if(!name||!source||!evidence)throw new Error('Nome, fonte ed evidenza sono obbligatori.');
+  if(record?.eligibility_confirmed!==true)throw new Error('Conferma prima tutti i controlli di ammissibilità.');
   const category=String(record?.category||'');
   if(!CRM_LEAD_CATEGORIES.includes(category))throw new Error('Categoria CRM non valida.');
   const verifiedAt=String(record?.verified_at||'').trim();
