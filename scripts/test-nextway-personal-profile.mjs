@@ -26,15 +26,20 @@ has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");
 has(cloud, "website_url:url('website_url')");
+for (const field of ["professional_role", "professional_city", "professional_phone", "professional_whatsapp", "professional_bio"]) {
+  has(cloud, field, "Missing central professional profile field: " + field);
+}
 
-for (const field of ["display_name", "public_email", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
+for (const field of ["display_name", "public_email", "professional_role", "professional_city", "professional_phone", "professional_whatsapp", "professional_bio", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
 has(ui, "Sito web pubblico");
-has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
-has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato;");
-assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Personal profile must not collect phone or WhatsApp numbers");
+has(ui, "Telefono professionale");
+has(ui, "WhatsApp professionale");
+has(ui, "Il telefono e WhatsApp sono conservati nel profilo privato");
+has(ui, "non vengono pubblicati automaticamente né usati per inviare messaggi");
+assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Private generic phone fields must not be collected outside the explicitly professional fields");
 has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
@@ -51,4 +56,4 @@ has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
 assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
-console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");
+console.log("NEXTWAY central personal profile, professional contacts privacy, Calendly integration and reload feedback: PASS");
