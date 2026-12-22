@@ -6,6 +6,7 @@ on:
       - "nextway-meta-connection.js"
       - "nextway-ai.html"
       - "supabase/functions/nextway-meta-oauth-*/**"
+      - "supabase/functions/nextway-meta-content-preview/**"
       - "supabase/migrations/20261221150000_nextway_meta_page_instagram_oauth.sql"
       - "scripts/test-nextway-meta-connection.mjs"
       - "docs/nextway-meta-page-instagram-connection.md"
@@ -43,3 +44,5 @@ jobs:
         run: deno check supabase/functions/nextway-meta-oauth-callback/index.ts
       - name: Type-check Meta OAuth status
         run: deno check supabase/functions/nextway-meta-oauth-status/index.ts
+      - name: Type-check Meta content preview
+        run: deno check supabase/functions/nextway-meta-content-preview/index.ts
