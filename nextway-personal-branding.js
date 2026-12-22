@@ -1,7 +1,7 @@
 (function(){
 'use strict';
 function init(){
- if(!['/nextway-personal-branding.html','/nextway-personal-branding'].includes(location.pathname)||document.getElementById('nw-personal-branding')||window.NEXTWAY_DEMO_MODE)return;
+ if(!document.getElementById('nextway-personal-branding-root')||document.getElementById('nw-personal-branding')||window.NEXTWAY_DEMO_MODE)return;
  const anchor=document.querySelector('.wrap')||document.querySelector('main');
  if(!anchor||!window.NEXTWAY_CLOUD)return;
  const section=document.createElement('section');
