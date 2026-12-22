@@ -22,6 +22,7 @@ assert.match(cloud, /if\(personalBranding\|\|centralProfile\)root\.classList\.ad
 assert.match(cloud, /NEXTWAY · Accesso/);
 assert.ok(cloud.includes('#nw-cloud.nw-auth-only>.nwbox:not(:first-of-type){display:none}'));
 assert.match(cloud, /window\.NEXTWAY_CLOUD=\{/);
+assert.match(cloud, /session=data\.session\|\|session/, "Shared cloud actions must retain the authenticated session while Supabase restores it");
 assert.ok(personalBrandingHtml.includes('src="/nextway-cloud.js"'), "Personal Branding may reuse the shared cloud API");
 assert.match(html, /href="\/area-personal-branding\//);
 assert.match(script, /nextway-personal-branding-root/);
