@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, script] = await Promise.all([
+const [html, personalBrandingHtml, script] = await Promise.all([
   readFile(new URL("../nextway-ai.html", import.meta.url), "utf8"),
+  readFile(new URL("../nextway-personal-branding.html", import.meta.url), "utf8"),
   readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8")
 ]);
 
 assert.match(html, /src="\/nextway-personal-branding\.js"/);
-assert.match(html, /href="#nw-personal-branding"/);
+assert.doesNotMatch(html, /href="#nw-personal-branding"/);
+assert.match(personalBrandingHtml, /src="\\/nextway-personal-branding\\.js"/);
 assert.doesNotMatch(html, /href="\/nextway-personal-branding\.html"/);
 assert.match(script, /nextway_personal_branding_settings/);
 assert.match(script, /nextway_personal_branding_posts/);
