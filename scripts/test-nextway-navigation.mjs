@@ -5,6 +5,7 @@ const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
 const pages = [
   "nextway-ai.html",
   "area-personal-branding/index.html",
+  "area-profilo/index.html",
   "nextway-motore-ricerca.html",
   "nextway-ricerca.html",
   "nextway-analisi.html",
@@ -28,10 +29,10 @@ for (const path of links) {
 
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
 const profile = fs.readFileSync("nextway-profile.js", "utf8");
-assert.ok(leadPage.includes('/nextway-profile.js'), "central profile must remain loaded in the Lead workspace");
+assert.ok(!leadPage.includes('/nextway-profile.js'), "central profile must be independent from the Lead workspace");
 assert.ok(navigation.includes('Profilo e recapiti'), "navigation must expose the central profile");
-assert.ok(navigation.includes('/nextway-ai.html#nextway-personal-profile'), "profile navigation must target the central profile section");
-assert.ok(profile.includes("location.hash==='#nextway-personal-profile'"), "central profile must scroll into view when opened from navigation");
+assert.ok(navigation.includes('/area-profilo/'), "profile navigation must target the standalone central profile area");
+assert.ok(profile.includes("'/area-profilo/'"), "central profile must mount on its standalone route");
 assert.ok(navigation.includes('Comunicazioni / AI Setter'), "navigation must expose communications");
 assert.ok(navigation.includes("#nw-setter"), "communications link must open the AI Setter section");
 const setter = fs.readFileSync("nextway-setter.js", "utf8");
@@ -42,5 +43,6 @@ assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'star
 const homePage = fs.readFileSync("nextway-home.html", "utf8");
 assert.ok(homePage.includes('href="/area-personal-branding/"'), "Home Personal Branding tile must use the standalone area route");
 assert.ok(fs.existsSync("area-personal-branding/index.html"), "standalone Personal Branding route must exist");
+assert.ok(fs.existsSync("area-profilo/index.html"), "standalone central profile route must exist");
 
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
