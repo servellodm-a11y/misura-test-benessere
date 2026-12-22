@@ -55,6 +55,7 @@ on:
       - "scripts/test-nextway-lead-public-evidence.mjs"
       - "nextway-dashboard.html"
       - "scripts/test-nextway-dashboard-cloud.mjs"
+      - "scripts/test-nextway-dashboard-followup-deeplink.mjs"
       - "nextway-analisi.html"
       - "scripts/test-nextway-analysis-central-archive.mjs"
       - "scripts/test-nextway-research-central-archive.mjs"
@@ -179,6 +180,7 @@ on:
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
       - "scripts/test-nextway-dashboard-cloud.mjs"
+      - "scripts/test-nextway-dashboard-followup-deeplink.mjs"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
@@ -299,6 +301,8 @@ jobs:
         run: node scripts/test-nextway-lead-management-restyle.mjs
       - name: Validate NEXTWAY dashboard central cloud archive
         run: node scripts/test-nextway-dashboard-cloud.mjs
+      - name: Validate NEXTWAY dashboard-to-CRM follow-up deep link
+        run: node scripts/test-nextway-dashboard-followup-deeplink.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
