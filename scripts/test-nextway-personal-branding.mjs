@@ -1,16 +1,19 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, personalBrandingHtml, script] = await Promise.all([
+const [html, personalBrandingHtml, script, cloud] = await Promise.all([
   readFile(new URL("../nextway-ai.html", import.meta.url), "utf8"),
   readFile(new URL("../nextway-personal-branding.html", import.meta.url), "utf8"),
-  readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8")
+  readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8"),
+  readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8")
 ]);
 
 assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must not load Personal Branding");
 assert.doesNotMatch(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
 assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
+assert.match(cloud, /location\.pathname!==['"]\/nextway-ai\.html['"]\)return/);
+assert.ok(personalBrandingHtml.includes('src="/nextway-cloud.js"'), "Personal Branding may reuse the shared cloud API");
 assert.match(html, /href="\/area-personal-branding\//);
 assert.match(script, /nextway-personal-branding-root/);
 assert.match(script, /nextway_personal_branding_settings/);
