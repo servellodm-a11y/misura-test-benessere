@@ -44,7 +44,7 @@ async function load(){
   const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
   if(profileError)throw profileError;if(profile?.active!==true)throw new Error('Profilo non abilitato alle funzioni operative.');
   let records=[],offset=0;const pageSize=500;
-  while(true){const {data,error}=await client.from('nextway_leads').select('id,owner_profile_id,display_name,category,identity_check,verified_at,score_fit,score_activity,score_presence,score_interest,score_approach,status,source_name,source_url,public_evidence,created_at,is_test').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;if(!data?.length)break;records.push(...data.filter(x=>!isTechnicalTestLead(x)));offset+=data.length;if(data.length<pageSize)break;}
+  while(true){const {data,error}=await client.from('nextway_leads').select('id,owner_profile_id,display_name,category,identity_check,verified_at,score_fit,score_activity,score_presence,score_interest,score_approach,status,source_name,source_url,public_evidence,created_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;if(!data?.length)break;records.push(...data.filter(x=>!isTechnicalTestLead(x)));offset+=data.length;if(data.length<pageSize)break;}
   render(records);status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. I record tecnici sono esclusi.';
  }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([]);}
  finally{refresh.disabled=false;}
