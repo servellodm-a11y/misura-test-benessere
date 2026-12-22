@@ -62,7 +62,7 @@ async function loadWorkspaces(){
  }catch(error){connectionState.textContent='Accesso non disponibile: '+error.message+'. Accedi da Gestione Lead sullo stesso indirizzo TEST e torna qui.';}
 }
 document.getElementById('loadWorkspaces').addEventListener('click',loadWorkspaces);
-loadWorkspaces();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadWorkspaces,{once:true});else loadWorkspaces();
 form.addEventListener('submit',async e=>{
  e.preventDefault();
  const test=document.getElementById('technicalTest').checked;
