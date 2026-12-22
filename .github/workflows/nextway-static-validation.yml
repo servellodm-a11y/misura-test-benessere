@@ -49,6 +49,8 @@ on:
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
+      - "scripts/test-nextway-evidence-notification.mjs"
+      - "supabase/migrations/20261222180000_nextway_evidence_review_notification.sql"
       - "docs/nextway-lead-public-evidence.md"
       - "scripts/test-nextway-lead-public-evidence.mjs"
       - "nextway-dashboard.html"
@@ -389,6 +391,8 @@ jobs:
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
         run: node scripts/test-nextway-lead-public-evidence.mjs
+      - name: Validate NEXTWAY pending evidence notification
+        run: node scripts/test-nextway-evidence-notification.mjs
       - name: Validate NEXTWAY central prospect field provenance persistence
         run: node scripts/test-nextway-central-prospect-field-provenance.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
