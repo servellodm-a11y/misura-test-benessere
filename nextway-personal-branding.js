@@ -51,17 +51,6 @@ function init(){
    <a href="/nextway-ai.html#nextway-personal-profile" style="display:inline-block;padding:9px 12px;border-radius:8px;background:#2457d6;color:#fff;text-decoration:none;font-weight:700">Apri profilo e recapiti centrali</a>
   </div>
   <div class="nwb-grid">
-    <label>Nome e cognome<input id="nwb-full-name" maxlength="160" autocomplete="name"></label>
-    <label>Ruolo / qualifica professionale<input id="nwb-professional-role" maxlength="180" autocomplete="organization-title"></label>
-    <label>Città e provincia (facoltative)<input id="nwb-professional-city" maxlength="120" autocomplete="address-level2"></label>
-    <label>Sito web professionale<input id="nwb-professional-website" type="url" maxlength="500" placeholder="https://…"></label>
-    <label>Email professionale<input id="nwb-professional-email" type="email" maxlength="254" autocomplete="email"></label>
-    <label>Telefono professionale<input id="nwb-professional-phone" type="tel" maxlength="40" autocomplete="tel"></label>
-    <label>WhatsApp professionale<input id="nwb-professional-whatsapp" type="tel" maxlength="40" placeholder="Numero con prefisso internazionale"></label>
-    <label>Presentazione professionale<textarea id="nwb-professional-bio" maxlength="1800" placeholder="Una presentazione sintetica della tua esperienza e del tuo lavoro"></textarea></label>
-   </div>
-  </div>
-  <div class="nwb-grid">
    <div>
     <h3>Identità professionale</h3>
     <label>Nome brand<input id="nwb-brand-name" maxlength="120"></label>
