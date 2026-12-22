@@ -7,10 +7,12 @@ const [html, personalBrandingHtml, script] = await Promise.all([
   readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8")
 ]);
 
-assert.match(html, /src="\/nextway-personal-branding\.js"/);
+assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must not load Personal Branding");
 assert.doesNotMatch(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
-assert.match(html, /href="\/nextway-personal-branding\.html"/);
+assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
+assert.match(html, /href="\/area-personal-branding\//);
+assert.match(script, /nextway-personal-branding-root/);
 assert.match(script, /nextway_personal_branding_settings/);
 assert.match(script, /nextway_personal_branding_posts/);
 assert.match(script, /nextway_personal_branding_campaigns/);
