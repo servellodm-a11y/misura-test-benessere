@@ -12,7 +12,7 @@ assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must 
 assert.doesNotMatch(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
 assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
-assert.match(cloud, /const leadWorkspace=location\.pathname===['"]\/nextway-ai\.html['"]/);
+assert.ok(cloud.includes("const operationalPath=String(location.pathname") && cloud.includes("operationalPath==='/nextway-ai'") && cloud.includes("operationalPath==='/nextway-ai.html'"), "Central login panel must support normalized extensionless and HTML Lead routes");
 assert.ok(cloud.includes("const centralProfile=location.pathname==='/area-profilo/'"));
 assert.match(cloud, /personalBranding\|\|centralProfile/);
 assert.match(cloud, /NEXTWAY · Accesso/);
