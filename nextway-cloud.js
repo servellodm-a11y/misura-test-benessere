@@ -39,7 +39,8 @@ function init(){
   if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId))throw new Error('Seleziona un workspace operativo valido.');
   const name=String(record?.name||'').trim().slice(0,120),profession=String(record?.profession||'').trim().slice(0,180);
   const source=String(record?.source||'').trim().slice(0,200),evidence=String(record?.evidence||'').trim().slice(0,4000);
-  if(!name||!profession||!source||!evidence)throw new Error('Nome, professione, fonte ed evidenza sono obbligatori.');
+  if(!name||!source||!evidence)throw new Error('Nome, fonte ed evidenza sono obbligatori.');
+  if(record?.eligibility_confirmed!==true)throw new Error('Conferma prima tutti i controlli di ammissibilità.');
   const category=String(record?.category||'');
   if(!CRM_LEAD_CATEGORIES.includes(category))throw new Error('Categoria CRM non valida.');
   const verifiedAt=String(record?.verified_at||'').trim();
@@ -54,7 +55,7 @@ function init(){
   const duplicate=rows.find(item=>!item.is_test&&item.workspace_id===workspaceId&&canonicalSearchArchiveUrl(item.url)===canonical);
   if(duplicate)return {duplicate:true,lead:duplicate};
   const id=typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10);
-  const lead={id,workspace_id:workspaceId,name,profession,company_brand:String(record?.company_brand||'').trim().slice(0,180),location:String(record?.location||'').trim().slice(0,180),category,category_manual_confirmed:true,partner_type:String(record?.partner_type||'').trim().slice(0,120),mode:String(record?.mode||'Affinità professionale').trim().slice(0,120),signal_type:'Altro segnale documentato',source,url,evidence,verified_at:verifiedAt,identity_check:'confirmed',qualification:manualReview?'Qualificato':'Da approfondire',manual_review_confirmed:manualReview,fit:cleanScores.fit,activity:cleanScores.activity,presence:cleanScores.presence,interest:cleanScores.interest,approach:cleanScores.approach,status:'Da verificare',notes:String(record?.notes||'').trim().slice(0,4000),eligibility_confirmed:true,is_test:false,created:new Date().toISOString(),local_dirty:true};
+  const lead={id,workspace_id:workspaceId,name,profession,company_brand:String(record?.company_brand||'').trim().slice(0,180),location:String(record?.location||'').trim().slice(0,180),category,category_manual_confirmed:true,partner_type:String(record?.partner_type||'').trim().slice(0,120),mode:String(record?.mode||'Affinità professionale').trim().slice(0,120),signal_type:String(record?.signal_type||'Altro segnale documentato').trim().slice(0,120),source,url,evidence,verified_at:verifiedAt,identity_check:'confirmed',qualification:manualReview?'Qualificato':'Da approfondire',manual_review_confirmed:manualReview,fit:cleanScores.fit,activity:cleanScores.activity,presence:cleanScores.presence,interest:cleanScores.interest,approach:cleanScores.approach,status:'Da verificare',notes:String(record?.notes||'').trim().slice(0,4000),eligibility_confirmed:true,is_test:false,created:new Date().toISOString(),local_dirty:true};
   rows.unshift(lead);localStorage.setItem(key,JSON.stringify(rows));return {duplicate:false,lead};
  }
  function addSearchLeadToLocalArchive(userId,record){

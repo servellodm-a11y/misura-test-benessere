@@ -6,6 +6,7 @@ const cloud=fs.readFileSync('nextway-cloud.js','utf8');
 const page=fs.readFileSync('nextway-analisi.html','utf8');
 
 assert.match(cloud,/function addAnalyzedLeadToLocalArchive\(userId,record\)/);
+assert.match(page,/eligibility_confirmed:checks/);
 assert.match(cloud,/workspace_id:workspaceId/);
 assert.match(cloud,/category_manual_confirmed:true/);
 assert.match(cloud,/identity_check:'confirmed'/);
