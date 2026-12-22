@@ -32,6 +32,11 @@ on:
       - "supabase/functions/nextway-feed-preview/**"
       - "scripts/test-nextway-central-prospect-field-provenance.mjs"
       - "nextway-ai.html"
+      - "nextway-meta-connection.js"
+      - "supabase/functions/nextway-meta-oauth-*/**"
+      - "supabase/migrations/20261221150000_nextway_meta_page_instagram_oauth.sql"
+      - "scripts/test-nextway-meta-connection.mjs"
+      - "docs/nextway-meta-page-instagram-connection.md"
       - "nextway-personal-branding.js"
       - "scripts/test-nextway-personal-branding.mjs"
       - "nextway-navigation.js"
@@ -454,6 +459,10 @@ jobs:
         run: node --check nextway-personal-branding.js
       - name: Validate NEXTWAY Personal Branding separation and editorial guard
         run: node scripts/test-nextway-personal-branding.mjs
+      - name: Syntax-check NEXTWAY Meta connection browser script
+        run: node --check nextway-meta-connection.js
+      - name: Validate NEXTWAY Meta OAuth and managed asset security contract
+        run: node scripts/test-nextway-meta-connection.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
       - name: Syntax-check NEXTWAY Gmail browser adapter
@@ -488,6 +497,12 @@ jobs:
         run: deno check supabase/functions/nextway-linkedin-oauth-callback/index.ts
       - name: Type-check LinkedIn OAuth status Edge Function
         run: deno check supabase/functions/nextway-linkedin-oauth-status/index.ts
+      - name: Type-check Meta OAuth start Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-start/index.ts
+      - name: Type-check Meta OAuth callback Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-callback/index.ts
+      - name: Type-check Meta OAuth status Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-status/index.ts
       - name: Type-check LinkedIn publish Edge Function
         run: deno check supabase/functions/nextway-linkedin-publish/index.ts
       - name: Type-check Gmail OAuth start Edge Function

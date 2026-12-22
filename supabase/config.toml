@@ -82,6 +82,16 @@ verify_jwt = false
 [functions.nextway-linkedin-oauth-status]
 verify_jwt = true
 
+# Meta OAuth callback consumes one-time server-side state; status and start require a NEXTWAY JWT.
+[functions.nextway-meta-oauth-start]
+verify_jwt = true
+
+[functions.nextway-meta-oauth-callback]
+verify_jwt = false
+
+[functions.nextway-meta-oauth-status]
+verify_jwt = true
+
 [functions.nextway-linkedin-publish]
 verify_jwt = true
 
