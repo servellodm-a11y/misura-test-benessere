@@ -102,3 +102,7 @@ assert.match(script, /addEventListener\('change',\(\)=>\{const dest=/);
 assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon/);
 
 console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale, calendario mensile e pubblicazione manuale verificati.");
+
+assert.doesNotMatch(personalBrandingHtml, /<h1>Personal Branding<\/h1>/, "The dynamic module supplies the only Personal Branding heading");
+assert.doesNotMatch(script, /oltre 30 anni|Oltre 30 anni/);
+assert.match(script, /esperienza maturata dal 2012/i);
