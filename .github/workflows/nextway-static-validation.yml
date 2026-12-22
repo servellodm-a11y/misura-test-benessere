@@ -58,6 +58,7 @@ on:
       - "nextway-analisi.html"
       - "scripts/test-nextway-analysis-central-archive.mjs"
       - "scripts/test-nextway-research-central-archive.mjs"
+      - "scripts/test-nextway-search-archive-bridge.mjs"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
@@ -467,6 +468,8 @@ jobs:
         run: node scripts/test-nextway-analysis-central-archive.mjs
       - name: Validate NEXTWAY verified research central archive handoff
         run: node scripts/test-nextway-research-central-archive.mjs
+      - name: Validate NEXTWAY search-to-archive review bridge
+        run: node scripts/test-nextway-search-archive-bridge.mjs
       - name: Syntax-check NEXTWAY public runtime config
         run: node --check nextway-public-config.js
       - name: Test NEXTWAY public runtime config bootstrap
