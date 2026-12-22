@@ -29,7 +29,8 @@ create policy nextway_notifications_update_own on public.nextway_notifications
   for update to authenticated using (owner_profile_id = (select auth.uid()))
   with check (owner_profile_id = (select auth.uid()));
 revoke all on public.nextway_notifications from anon, authenticated;
-grant select, update on public.nextway_notifications to authenticated;
+grant select on public.nextway_notifications to authenticated;
+grant update (read_at) on public.nextway_notifications to authenticated;
 
 create or replace function public.nextway_emit_notification(
   p_owner_profile_id uuid,
