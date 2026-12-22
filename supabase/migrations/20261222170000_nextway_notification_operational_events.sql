@@ -54,8 +54,10 @@ begin
   if new.status = 'scheduled' and new.scheduled_at is not null
      and (
        tg_op = 'INSERT'
-       or old.status is distinct from new.status
-       or old.scheduled_at is distinct from new.scheduled_at
+       or (tg_op = 'UPDATE' and (
+         old.status is distinct from new.status
+         or old.scheduled_at is distinct from new.scheduled_at
+       ))
      ) then
     perform public.nextway_emit_notification(
       new.owner_profile_id,
