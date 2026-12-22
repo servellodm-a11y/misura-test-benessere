@@ -112,3 +112,9 @@ create trigger nextway_conversion_request_notification
 
 comment on table public.nextway_notifications is
   'Notifiche personali NEXTWAY, visibili esclusivamente al profilo proprietario. Generate da eventi applicativi reali.';
+
+-- Trigger entrypoints are internal: do not expose SECURITY DEFINER trigger
+-- functions through the public Data API as callable RPCs.
+revoke all on function public.nextway_notify_new_public_evidence() from public, anon, authenticated;
+revoke all on function public.nextway_notify_incoming_setter_message() from public, anon, authenticated;
+revoke all on function public.nextway_notify_conversion_request() from public, anon, authenticated;
