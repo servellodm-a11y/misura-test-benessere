@@ -28,9 +28,10 @@ assert.match(start, /auth\.getUser\(token\)/);
 assert.match(start, /profile\?\.active !== true/);
 assert.match(start, /nextway_meta_oauth_states/);
 assert.match(start, /await sha256\(state\)/);
-assert.match(start, /pages_show_list/);
-assert.match(start, /pages_read_engagement/);
-assert.match(start, /instagram_basic/);
+assert.match(start, /NEXTWAY_META_LOGIN_CONFIG_ID/);
+assert.match(start, /config_id: configId/);
+assert.match(start, /override_default_response_type: "true"/);
+assert.doesNotMatch(start, /scope:/);
 assert.doesNotMatch(start, /pages_manage_posts|instagram_content_publish/);
 assert.match(start, /https:\/\/www\.facebook\.com\//);
 
