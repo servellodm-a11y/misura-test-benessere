@@ -13,7 +13,7 @@ assert.doesNotMatch(html, /href="#nw-personal-branding"/);
 assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
 assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
 assert.match(cloud, /const leadWorkspace=location\.pathname===['"]\/nextway-ai\.html['"]/);
-assert.match(cloud, /const centralProfile=leadWorkspace&&location\.hash===['"]#nextway-personal-profile['"]/);
+assert.match(cloud, /const centralProfile=location\\.pathname===['"]\\/area-profilo\\//);
 assert.match(cloud, /personalBranding\|\|centralProfile/);
 assert.match(cloud, /NEXTWAY · Accesso/);
 assert.match(cloud, /const personalBranding=location\.pathname===['"]\/area-personal-branding\//);
