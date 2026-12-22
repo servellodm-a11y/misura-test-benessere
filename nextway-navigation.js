@@ -23,7 +23,7 @@ function init(){
  <a href="/nextway-evidenze.html">Evidenze</a>
  <a href="/nextway-dashboard.html">Dashboard</a>
  <a href="/area-personal-branding/">Personal Branding</a>
- <a href="/nextway-ai.html#nextway-personal-profile">Profilo e recapiti</a>
+ <a href="/area-profilo/">Profilo e recapiti</a>
  <a href="/nextway-ai.html#nw-setter">Comunicazioni / AI Setter</a>
  <a href="/nextway-admin.html">Amministrazione</a>`;
  const currentPath=location.pathname;
