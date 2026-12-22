@@ -19,8 +19,13 @@ function init(){
  <div class="np-card"><h2 style="margin:0 0 6px">Profilo personale e recapiti</h2>
  <p class="np-muted">Un'unica anagrafica centrale per i riferimenti professionali di NEXTWAY. Il profilo è privato e accessibile solo al tuo account autenticato.</p>
  <form id="np-form"><div class="np-grid">
- <label>Nome visualizzato<input name="display_name" maxlength="120" autocomplete="name"></label>
+ <label>Nome e cognome<input name="display_name" maxlength="120" autocomplete="name"></label>
  <label>Email professionale<input name="public_email" type="email" maxlength="254" autocomplete="email"></label>
+ <label>Ruolo / qualifica professionale<input name="professional_role" maxlength="180" autocomplete="organization-title"></label>
+ <label>Città e provincia (facoltative)<input name="professional_city" maxlength="120" autocomplete="address-level2"></label>
+ <label>Telefono professionale<input name="professional_phone" type="tel" maxlength="40" autocomplete="tel"></label>
+ <label>WhatsApp professionale<input name="professional_whatsapp" type="tel" maxlength="40" placeholder="+39…"></label>
+ <label>Presentazione professionale<textarea name="professional_bio" maxlength="1800" rows="4" style="display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:4px"></textarea></label>
  <label>LinkedIn · URL profilo<input name="linkedin_url" type="url" maxlength="500" placeholder="https://www.linkedin.com/in/..."></label>
  <label>Facebook · URL profilo<input name="facebook_url" type="url" maxlength="500" placeholder="https://www.facebook.com/..."></label>
  <label>Instagram · URL profilo<input name="instagram_url" type="url" maxlength="500" placeholder="https://www.instagram.com/..."></label>
@@ -28,7 +33,7 @@ function init(){
  <label>Calendly · prenotazione Zoom<input name="calendly_url" type="url" maxlength="500" value="https://calendly.com/mimmo_servello"></label>
  </div><button id="np-save" type="submit">Salva profilo</button><button id="np-load" type="button" style="background:#edf1f7;color:#24344d">Ricarica dati</button></form>
  <div class="np-status" id="np-status" role="status" aria-live="polite">Accedi dalla Connessione centrale per gestire il profilo.</div>
- <p class="np-muted"><strong>Telefono:</strong> non raccolto e non mostrato. <strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato; la messaggistica resta subordinata a una futura integrazione autorizzata. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
+ <p class="np-muted"><strong>Privacy:</strong> inserisci soltanto recapiti professionali. Il telefono e WhatsApp sono conservati nel profilo privato e non vengono pubblicati automaticamente né usati per inviare messaggi. Il collegamento Calendly sarà utilizzabile per proporre appuntamenti quando il Lead manifesta interesse.</p>
  </div>`;
  header.insertAdjacentElement('afterend',root);
  if(location.hash==='#nextway-personal-profile')root.scrollIntoView({block:'start',behavior:'auto'});
@@ -43,7 +48,7 @@ function init(){
   try{
    const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
    const data=await api.getPersonalProfile();
-   for(const key of ['display_name','public_email','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
+   for(const key of ['display_name','public_email','professional_role','professional_city','professional_phone','professional_whatsapp','professional_bio','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
    setStatus(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.');
   }catch(error){
    const message=error&&error.message?error.message:String(error);
