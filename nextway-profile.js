@@ -63,7 +63,7 @@ function init(){
    const api=window.NEXTWAY_CLOUD;if(!api?.getPersonalProfile)throw new Error('Connessione centrale non ancora pronta. Ricarica la pagina tra qualche secondo.');
    const data=await api.getPersonalProfile();
    for(const key of ['display_name','public_email','professional_role','professional_city','professional_phone','professional_whatsapp','professional_bio','linkedin_url','facebook_url','instagram_url','website_url','calendly_url'])form.elements[key].value=data[key]||'';
-   setStatus(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.');
+   setStatus(data._exists?(manual?'Profilo ricaricato correttamente dal database centrale.':'Profilo disponibile dal database centrale.'):'Nessun profilo centrale ancora salvato per questo account. Puoi recuperare i dati precedenti oppure compilare il modulo e salvarlo.');
   }catch(error){
    const message=error&&error.message?error.message:String(error);
    setStatus((manual?'Ricaricamento non riuscito: ':'Caricamento iniziale non riuscito: ')+message);
