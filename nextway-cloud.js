@@ -13,6 +13,8 @@ function isTechnicalTestLead(record){const x=record&&typeof record==='object'?re
  function clearLocalArchive(){const archive=window.NEXTWAY_LOCAL_ARCHIVE;if(archive&&typeof archive.clear==='function')archive.clear();}
 const style=`#nw-cloud{max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033}#nw-cloud .nwbox{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:15px;margin:10px 0}#nw-cloud .nwgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#nw-cloud input,#nw-cloud textarea{width:100%;padding:9px;border:1px solid #ccd5e2;border-radius:7px;font:inherit;margin:4px 0 8px}#nw-cloud button{border:0;border-radius:7px;padding:9px 12px;background:#2457d6;color:#fff;font-weight:650;cursor:pointer;margin:4px 5px 4px 0}#nw-cloud button.secondary{background:#edf1f7;color:#24344d}#nw-cloud .nwmuted{color:#647187;font-size:12px}#nw-cloud .nwresult{border-top:1px solid #e5eaf1;padding:10px 0;overflow-wrap:anywhere}#nw-cloud .nwresult a{color:#2457d6}#nw-cloud .nwstatus{font-weight:650;margin-left:8px}@media(max-width:650px){#nw-cloud .nwgrid{grid-template-columns:1fr}}`;
 function init(){
+ // The shared cloud API is used by Personal Branding, but its connection/search UI belongs only to Lead Management.
+ if(location.pathname!=='/nextway-ai.html')return;
  if(document.getElementById('nw-cloud'))return;
  const header=document.querySelector('header');if(!header)return;
  const root=document.createElement('section');root.id='nw-cloud';
