@@ -616,5 +616,7 @@ async function getLeadForConflict(cloudId){
   window.addEventListener('nextway:supabase-ready',restoreExistingSession,{once:true});
   restoreExistingSession();
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+// A page may expose its header after a deferred script is evaluated; retry once at full load.
+window.addEventListener('load',init,{once:true});
 })();
