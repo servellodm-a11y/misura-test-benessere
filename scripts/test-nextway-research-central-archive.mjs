@@ -13,8 +13,6 @@ assert.match(page,/api\.addAnalyzedLeadToLocalArchive\(s\.user\.id/);
 assert.match(page,/api\.syncLead\(saved\.lead\.id\)/);
 assert.match(page,/confirm\('Confermi la creazione di un Lead e della relativa conversazione Setter/);
 assert.match(page,/manual_review_confirmed/);
-assert.match(page,/eligibility_confirmed:x\\.eligibility_confirmed==='on'/);
-assert.match(page,/manual_review_confirmed/);
 assert.match(page,/eligibility_confirmed:x\.eligibility_confirmed==='on'/);
 assert.match(page,/workspaceSelect\.value/);
 assert.doesNotMatch(page,/localStorage\.setItem\(['"]nextway_ai_records_v1['"]/);
