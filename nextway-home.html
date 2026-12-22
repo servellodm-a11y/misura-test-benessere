@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NEXTWAY AI | Centro di controllo</title>
 <style>
-:root{font-family:system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:22px max(18px,calc((100% - 1160px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#d7e1ff}.brand{font-weight:800;font-size:20px}.sub{font-size:12px;color:#cbd5e1}.wrap{max-width:1160px;margin:28px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}.muted{color:#657187}.small{font-size:12px;color:#657187}.section-title{margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tile{display:flex;flex-direction:column;gap:9px;min-height:145px;background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:18px;color:inherit;text-decoration:none;transition:box-shadow .15s,border-color .15s}.tile:hover{border-color:#9bb3eb;box-shadow:0 5px 18px #172a4512}.tile:focus-visible,button:focus-visible{outline:3px solid #6b91ed;outline-offset:3px}.tile .symbol{font-size:22px;color:#2457d6}.tile strong{font-size:16px}.tile p{margin:0;font-size:13px;line-height:1.45;color:#657187}.tile .open{margin-top:auto;font-size:12px;font-weight:700;color:#2457d6}.notice-area{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:17px;margin-top:22px}.bell{display:inline-flex;align-items:center;gap:9px;background:#fff;border:1px solid #dce4ef;border-radius:10px;padding:10px 13px;color:#172033;font:600 14px system-ui;cursor:pointer}.bell .icon{font-size:20px}.notice-content{margin-top:12px;padding:13px;background:#f7f9fc;border-radius:9px;font-size:13px;color:#536176;line-height:1.5}.footer{margin:30px 0;color:#657187;font-size:12px}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.grid{grid-template-columns:1fr}.tile{min-height:120px}.wrap{margin:20px auto}}
+:root{font-family:system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:22px max(18px,calc((100% - 1160px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#d7e1ff}.brand{font-weight:800;font-size:20px}.sub{font-size:12px;color:#cbd5e1}.wrap{max-width:1160px;margin:28px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;flex-wrap:wrap}.muted{color:#657187}.small{font-size:12px;color:#657187}.section-title{margin:28px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.tile{display:flex;flex-direction:column;gap:9px;min-height:145px;background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:18px;color:inherit;text-decoration:none;transition:box-shadow .15s,border-color .15s}.tile:hover{border-color:#9bb3eb;box-shadow:0 5px 18px #172a4512}.tile:focus-visible,button:focus-visible{outline:3px solid #6b91ed;outline-offset:3px}.tile .symbol{font-size:22px;color:#2457d6}.tile strong{font-size:16px}.tile p{margin:0;font-size:13px;line-height:1.45;color:#657187}.tile .open{margin-top:auto;font-size:12px;font-weight:700;color:#2457d6}.notice-area{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:17px;margin-top:22px}.bell{display:inline-flex;align-items:center;gap:9px;background:#fff;border:1px solid #dce4ef;border-radius:10px;padding:10px 13px;color:#172033;font:600 14px system-ui;cursor:pointer}.bell .icon{font-size:20px}.notice-content{margin-top:12px;padding:13px;background:#f7f9fc;border-radius:9px;font-size:13px;color:#536176;line-height:1.5}.footer{margin:30px 0;color:#657187;font-size:12px}.nextway-area-count{display:inline-flex;align-items:center;justify-content:center;min-width:21px;height:21px;margin-left:7px;padding:0 6px;border-radius:20px;background:#b42318;color:#fff;font-size:11px;font-weight:800}.nextway-area-count[hidden]{display:none}.nextway-notification{border-bottom:1px solid #e6ebf2;padding:10px 0}.nextway-notification-open{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px;border:0;border-radius:8px;background:#fff;text-align:left;cursor:pointer;font:inherit}.nextway-notification-open:hover{background:#f4f7fc}.nextway-notification.is-read .nextway-notification-open{opacity:.62}.nextway-notification-meta{font-size:11px;color:#657187}.nextway-notification-open span:last-child{font-size:13px;color:#536176}.nextway-notification-refresh{margin-top:12px;padding:8px 11px;border:1px solid #dce4ef;border-radius:8px;background:#edf2fa;font-weight:650;cursor:pointer}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.grid{grid-template-columns:1fr}.tile{min-height:120px}.wrap{margin:20px auto}}
 </style>
 </head>
 <body>
@@ -13,11 +13,11 @@
 <main class="wrap">
 <section class="intro">
  <div><h1 style="margin:0 0 7px">Centro di controllo</h1><p class="muted" style="margin:0">Un unico punto di accesso alle aree operative di NEXTWAY.</p></div>
- <button class="bell" id="notificationBell" type="button" aria-expanded="false" aria-controls="notificationContent"><span class="icon" aria-hidden="true">🔔</span> Notifiche <span class="small">In configurazione</span></button>
+ <button class="bell" id="notificationBell" type="button" aria-expanded="false" aria-controls="notificationContent"><span class="icon" aria-hidden="true">🔔</span> Notifiche <span class="small" id="notificationCount">…</span></button>
 </section>
 <section class="notice-area" id="notificationPanel" hidden>
  <strong>Centro notifiche</strong>
- <div class="notice-content" id="notificationContent" role="status">Il contatore notifiche sarà attivato quando sarà disponibile il registro centrale degli eventi. In questa versione non vengono mostrati conteggi simulati.</div>
+ <div class="notice-content" id="notificationContent" role="status" aria-live="polite">Caricamento notifiche personali…</div>
 </section>
 <h2 class="section-title">Area commerciale</h2>
 <div class="grid">
@@ -25,23 +25,20 @@
 <a class="tile" href="/nextway-motore-ricerca.html"><span class="symbol" aria-hidden="true">⌕</span><strong>Motore di ricerca</strong><p>Ricerca multi-fonte e individuazione di nuovi prospect.</p><span class="open">Apri area →</span></a>
 <a class="tile" href="/nextway-ricerca.html"><span class="symbol" aria-hidden="true">◎</span><strong>Ricerca assistita</strong><p>Ricerca pubblica, fonti ed evidenze da verificare.</p><span class="open">Apri area →</span></a>
 <a class="tile" href="/nextway-analisi.html"><span class="symbol" aria-hidden="true">⌁</span><strong>Analisi Lead</strong><p>Valutazione, pertinenza e prequalificazione.</p><span class="open">Apri area →</span></a>
-<a class="tile" href="/nextway-evidenze.html"><span class="symbol" aria-hidden="true">▤</span><strong>Evidenze</strong><p>Revisione delle fonti pubbliche e delle verifiche umane.</p><span class="open">Apri area →</span></a>
+<a class="tile" data-notification-area="evidence" href="/nextway-evidenze.html"><span class="symbol" aria-hidden="true">▤</span><strong>Evidenze</strong><p>Revisione delle fonti pubbliche e delle verifiche umane.</p><span class="open">Apri area →</span></a>
 <a class="tile" href="/nextway-dashboard.html"><span class="symbol" aria-hidden="true">▥</span><strong>Dashboard</strong><p>Indicatori e andamento dell'archivio.</p><span class="open">Apri area →</span></a>
 </div>
 <h2 class="section-title">Area personale e comunicazioni</h2>
 <div class="grid">
 <a class="tile" href="/nextway-ai.html#nextway-personal-profile"><span class="symbol" aria-hidden="true">◌</span><strong>Profilo e recapiti</strong><p>Anagrafica professionale centrale e riferimenti di contatto.</p><span class="open">Apri area →</span></a>
-<a class="tile" href="/nextway-ai.html#nw-setter"><span class="symbol" aria-hidden="true">✉</span><strong>Comunicazioni · AI Setter</strong><p>Conversazioni e bozze da revisionare. Nessun invio automatico.</p><span class="open">Apri area →</span></a>
+<a class="tile" data-notification-area="setter" href="/nextway-ai.html#nw-setter"><span class="symbol" aria-hidden="true">✉</span><strong>Comunicazioni · AI Setter</strong><p>Conversazioni e bozze da revisionare. Nessun invio automatico.</p><span class="open">Apri area →</span></a>
 <a class="tile" href="/nextway-ai.html#nw-personal-branding"><span class="symbol" aria-hidden="true">▧</span><strong>Personal Branding</strong><p>Identità social, calendario editoriale e contenuti.</p><span class="open">Apri area →</span></a>
-<a class="tile" href="/nextway-admin.html"><span class="symbol" aria-hidden="true">⚙</span><strong>Amministrazione</strong><p>Gestione organizzazione, accessi e funzioni amministrative.</p><span class="open">Apri area →</span></a>
+<a class="tile" data-notification-area="admin" href="/nextway-admin.html"><span class="symbol" aria-hidden="true">⚙</span><strong>Amministrazione</strong><p>Gestione organizzazione, accessi e funzioni amministrative.</p><span class="open">Apri area →</span></a>
 </div>
 <p class="footer">La Home è una schermata di navigazione. Le aree mantengono le proprie funzioni e autorizzazioni; il centro notifiche non mostra ancora eventi finché non viene completata la relativa integrazione.</p>
 </main>
-<script>
-(function(){
- const button=document.getElementById('notificationBell'),panel=document.getElementById('notificationPanel');
- button.addEventListener('click',function(){const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));});
-})();
-</script>
+<script defer src="/nextway-public-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="/nextway-home.js"></script>
 <script defer src="/nextway-navigation.js"></script>
 </body></html>
