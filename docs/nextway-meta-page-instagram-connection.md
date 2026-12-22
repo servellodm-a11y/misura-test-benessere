@@ -26,7 +26,7 @@ Fonti ufficiali:
 
 ## Permessi minimi richiesti
 
-Il flusso chiede:
+Il flusso Facebook Login for Business usa una configurazione Meta dedicata (`config_id`); i permessi vengono selezionati nella configurazione Meta e non passati come parametro `scope` nella richiesta OAuth. La configurazione deve includere almeno:
 - `pages_show_list`
 - `pages_read_engagement`
 - `instagram_basic`
@@ -43,6 +43,7 @@ L'accesso effettivo dipende dai permessi concessi, dai ruoli dell'utente sulla P
 
 Da impostare esclusivamente nell'ambiente Supabase TEST, dopo autorizzazione:
 - `NEXTWAY_META_APP_ID`
+- `NEXTWAY_META_LOGIN_CONFIG_ID` — ID numerico della configurazione Facebook Login for Business (non la configurazione Instagram Unified Login)
 - `NEXTWAY_META_APP_SECRET`
 - `NEXTWAY_META_REDIRECT_URI` — deve coincidere esattamente con il callback registrato nell'app Meta: `https://<project-ref>.supabase.co/functions/v1/nextway-meta-oauth-callback`
 - `NEXTWAY_META_RETURN_URL` — pagina NEXTWAY HTTPS che riceve il parametro `meta_oauth`
