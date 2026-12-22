@@ -297,7 +297,10 @@ console.log("NEXTWAY safe preview contract: PASS (10 assertions)");
 
 const personalBrandingSource = await readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8");
 const personalBrandingMigration = await readFile(new URL("../supabase/migrations/20261219180000_nextway_personal_branding_core.sql", import.meta.url), "utf8");
-assert.match(pageSource, /nextway-personal-branding\.js/);
+assert.doesNotMatch(pageSource, /nextway-personal-branding\.js/, "Lead workspace must remain independent from Personal Branding");
+const personalBrandingPage = await readFile(new URL("../nextway-personal-branding.html", import.meta.url), "utf8");
+assert.match(personalBrandingPage, /nextway-personal-branding\.js/);
+assert.match(personalBrandingPage, /nextway-personal-branding-root/);
 assert.match(personalBrandingSource, /NEXTWAY · Personal Branding/);
 assert.match(personalBrandingSource, /Separato dai workspace e dalla gestione commerciale dei Lead/);
 assert.match(personalBrandingSource, /facebook_personal/);
