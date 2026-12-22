@@ -58,6 +58,7 @@ Deno.serve(async req => {
   const appId = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_APP_ID") ?? "").trim();
   const appSecret = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_APP_SECRET") ?? "").trim();
   const configId = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID") ?? "").trim();
+  const redirectUri = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI") ?? "").trim();
   const encryptionSecret = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_TOKEN_ENCRYPTION_KEY") ?? "").trim();
   const version = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_API_VERSION") ?? "v27.0").trim();
   if (!url || !service || !appId || !appSecret || !configId || !encryptionSecret || !/^v\d+\.0$/.test(version)) return resultPage("server_configuration_missing");
@@ -76,7 +77,7 @@ Deno.serve(async req => {
 
   try {
     const exchangeUrl = new URL("https://graph.facebook.com/" + version + "/oauth/access_token");
-    exchangeUrl.search = new URLSearchParams({ client_id: appId, client_secret: appSecret, code }).toString();
+    exchangeUrl.search = new URLSearchParams({ client_id: appId, client_secret: appSecret, redirect_uri: redirectUri, code }).toString();
     const response = await fetch(exchangeUrl.toString(), { redirect: "error", signal: AbortSignal.timeout(15000) });
     const exchange = await response.json().catch(() => ({}));
     if (!response.ok || typeof exchange.access_token !== "string") return resultPage("token_exchange_failed");
