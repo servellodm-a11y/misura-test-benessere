@@ -102,7 +102,8 @@ async function boot(){
   const workspaceStorageKey='nextway:evidence:selected-workspace:'+location.hostname.toLowerCase()+':'+activeUser.id;
   let savedWorkspace='';
   try{savedWorkspace=sessionStorage.getItem(workspaceStorageKey)||''}catch{}
-  activeWorkspaceId=accessibleWorkspaces.some(w=>w.workspace_id===savedWorkspace)?savedWorkspace:accessibleWorkspaces[0].workspace_id;
+  const requestedWorkspace=new URLSearchParams(location.search).get('workspaceId')||'';
+  activeWorkspaceId=accessibleWorkspaces.some(w=>w.workspace_id===requestedWorkspace)?requestedWorkspace:accessibleWorkspaces.some(w=>w.workspace_id===savedWorkspace)?savedWorkspace:accessibleWorkspaces[0].workspace_id;
   workspaceSelect.value=activeWorkspaceId;
   workspaceSelect.disabled=accessibleWorkspaces.length<2;
   for(const w of workspaces.data){
@@ -210,7 +211,7 @@ async function loadUnassignedEvidence(){
   list.replaceChildren();list.className='';
   if(!data?.length){list.className='empty';list.textContent='Nessuna evidenza in attesa di associazione.';return}
   for(const item of data){
-   const card=node('article',undefined,'item');card.append(node('h3',item.source_label));
+   const card=node('article',undefined,'item');card.dataset.evidenceId=String(item.id);card.append(node('h3',item.source_label));
    const meta=node('p',undefined,'small');meta.append(node('span',item.review_status,'tag'),node('span','Attendibilità: '+item.confidence,'tag'));card.append(meta);
    card.append(node('p',item.excerpt));
    if(item.relevance_note)card.append(node('p','Pertinenza: '+item.relevance_note,'small'));
@@ -234,6 +235,8 @@ async function loadUnassignedEvidence(){
    const result=await client.from('nextway_lead_public_evidence').update({lead_id:select.value}).eq('id',item.id).eq('workspace_id',activeWorkspaceId).is('lead_id',null).select('id').maybeSingle();if(result.error||!result.data){assign.disabled=false;status('Associazione non riuscita: '+(result.error?.message||'record già modificato'));return}status('Evidenza associata al Lead selezionato. Lo stato di revisione è rimasto invariato.');await loadUnassignedEvidence();if($('lead').value===select.value)await loadEvidence()});
    field.append(select,assign);card.append(field);list.append(card);
   }
+  const requestedEvidence=new URLSearchParams(location.search).get('evidenceId');
+  if(requestedEvidence){const target=Array.from(list.querySelectorAll('[data-evidence-id]')).find(card=>card.dataset.evidenceId===requestedEvidence);if(target){target.style.outline='3px solid #2457d6';target.style.outlineOffset='3px';target.scrollIntoView({behavior:'smooth',block:'center'});target.tabIndex=-1;target.focus({preventScroll:true});const title=target.querySelector('h3');if(title)title.textContent=(title.textContent||'Evidenza')+' · Da questa notifica';}else status('L’evidenza indicata dalla notifica non è più nella coda non associata. Aggiorna la revisione del workspace.');}
  }catch(error){list.className='empty';list.textContent='Caricamento delle evidenze non associate non riuscito: '+(error.message||'errore di lettura archivio')}
 }
 async function loadEvidence(options={}){
