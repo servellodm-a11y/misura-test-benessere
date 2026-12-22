@@ -19,6 +19,8 @@ assert.match(start,/NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID/);
 assert.match(start,/config_id: configId/);
 assert.doesNotMatch(start,/scope:|instagram_content_publish|instagram_manage_messages|ads_management|ads_read/);
 assert.match(callback,/client_business_id/);
+assert.match(callback,/NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI/);
+assert.match(callback,/redirect_uri: redirectUri, code/);
 assert.match(callback,/me\/assigned_instagram_accounts/);
 assert.match(callback,/AES-GCM/);
 assert.match(callback,/nextway_instagram_unified_connections/);
