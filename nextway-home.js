@@ -14,7 +14,7 @@ function init(){
   return;
  }
  const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const safeTarget=value=>typeof value==='string'&&/^\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(value)?value:'/nextway-ai.html';
+ const safeTarget=value=>typeof value==='string'&&(/^\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(value)||value==='/area-personal-branding/')?value:'/nextway-ai.html';
  const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding'};
  const badgeFor=(area,count)=>{
   document.querySelectorAll('[data-notification-area="'+area+'"]').forEach(tile=>{
