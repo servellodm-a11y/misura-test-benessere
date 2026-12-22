@@ -4,6 +4,7 @@ import fs from "node:fs";
 const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
 const pages = [
   "nextway-ai.html",
+  "area-personal-branding/index.html",
   "nextway-motore-ricerca.html",
   "nextway-ricerca.html",
   "nextway-analisi.html",
