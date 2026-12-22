@@ -85,7 +85,7 @@ function init(){
   const {c,s}=await active();
   const {data,error}=await c.from('nextway_personal_profile').select('display_name,public_email,professional_role,professional_city,professional_phone,professional_whatsapp,professional_bio,linkedin_url,facebook_url,instagram_url,website_url,calendly_url').eq('owner_profile_id',s.user.id).maybeSingle();
   if(error)throw error;
-  return data||{display_name:'',public_email:'',professional_role:'',professional_city:'',professional_phone:'',professional_whatsapp:'',professional_bio:'',linkedin_url:'',facebook_url:'',instagram_url:'',website_url:'',calendly_url:'https://calendly.com/mimmo_servello'};
+  return {...(data||{display_name:'',public_email:'',professional_role:'',professional_city:'',professional_phone:'',professional_whatsapp:'',professional_bio:'',linkedin_url:'',facebook_url:'',instagram_url:'',website_url:'',calendly_url:'https://calendly.com/mimmo_servello'}),_exists:Boolean(data)};
  }
  async function savePersonalProfile(input){
   const {c,s}=await active(),value=input&&typeof input==='object'?input:{};
