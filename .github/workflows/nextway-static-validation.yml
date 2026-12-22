@@ -6,7 +6,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
+    branches: [main, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
     paths:
       - "nextway-cloud.js"
       - "nextway-profile.js"
@@ -65,6 +65,7 @@ on:
       - "nextway-i18n.js"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
+      - "scripts/test-nextway-search-archive-bridge.mjs"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
       - "docs/NEXTWAY-WORKSPACE-COMMERCIAL-CONFIG.md"
