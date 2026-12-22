@@ -4,6 +4,8 @@ const require = createRequire(import.meta.url);
 const linkedin = require("../nextway-messaging-linkedin.js");
 const cloud = require("node:fs").readFileSync(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 assert.match(cloud, /id="nw-linkedin-connect"/, "Central access panel must expose the LinkedIn connect action");
+assert.match(cloud, /replace\\\(\/\\\\\\\\\+\$\/\,\x27\x27\)/, "Route normalization must support trailing slashes");
+assert.match(cloud, /operationalPath===\x27\/nextway-ai\x27\|\|operationalPath===\x27\/nextway-ai\.html\x27/, "Central login panel must be enabled on both extensionless and HTML Lead routes");
 assert.match(cloud, /id="nw-linkedin-status"/, "LinkedIn OAuth feedback must be visible");
 assert.match(cloud, /nextway-linkedin-oauth-start/, "Connect action must call the authenticated OAuth start endpoint");
 assert.match(cloud, /const \{s\}=await active\(\)/, "Connect action must require an active NEXTWAY session");
