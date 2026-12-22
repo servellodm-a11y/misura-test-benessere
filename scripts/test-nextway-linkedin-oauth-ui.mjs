@@ -2,6 +2,14 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const linkedin = require("../nextway-messaging-linkedin.js");
+const cloud = require("node:fs").readFileSync(new URL("../nextway-cloud.js", import.meta.url), "utf8");
+assert.match(cloud, /id="nw-linkedin-connect"/, "Central access panel must expose the LinkedIn connect action");
+assert.match(cloud, /id="nw-linkedin-status"/, "LinkedIn OAuth feedback must be visible");
+assert.match(cloud, /nextway-linkedin-oauth-start/, "Connect action must call the authenticated OAuth start endpoint");
+assert.match(cloud, /const \{s\}=await active\(\)/, "Connect action must require an active NEXTWAY session");
+assert.match(cloud, /target\.origin!==['"]https:\/\/www\.linkedin\.com['"]/, "OAuth redirect must be restricted to LinkedIn");
+assert.match(cloud, /target\.pathname!==['"]\/oauth\/v2\/authorization['"]/, "OAuth redirect must use LinkedIn's authorization endpoint");
+
 assert.equal(linkedin.status().connected, false);
 assert.equal(linkedin.status({connected:true,granted_scopes:["openid","profile","email","w_member_social"],can_publish:true}).can_publish, true);
 assert.equal(linkedin.status({connected:true,granted_scopes:["openid","profile","email"],can_publish:false}).can_publish, false);
