@@ -5,7 +5,7 @@ const migration = readFileSync("supabase/migrations/20261214100000_nextway_perso
 const extensionMigration = readFileSync("supabase/migrations/20261218100000_nextway_public_website_profile.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const ui = readFileSync("nextway-profile.js", "utf8");
-const page = readFileSync("nextway-ai.html", "utf8");
+const page = readFileSync("area-profilo/index.html", "utf8");
 
 const has = (source, fragment, message) => assert.ok(source.includes(fragment), message || "Missing expected source fragment: " + fragment);
 
@@ -43,7 +43,8 @@ assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Privat
 has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
-has(page, '{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"}');
+has(page, 'src="/nextway-cloud.js"');
+has(page, 'src="/nextway-profile.js"');
 
 has(ui, "async function load({manual=false}={})");
 has(ui, "Caricamento iniziale del profilo dal database centrale");
