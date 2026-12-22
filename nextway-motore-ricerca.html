@@ -775,7 +775,7 @@ async function runSearch(runAll=false){
       dailyEntry.archive_status='captured';
       capture.textContent=result.duplicate?'Già presente nell’archivio locale':'Salvato nell’archivio locale';
       capture.disabled=true;
-      capture.title=result.duplicate?'Questo URL è già registrato.':result.lead?.category==='research_result'?'Risultato salvato in locale. Apri Archivio Lead, verifica fonte e identità, completa la classificazione e poi sincronizza.':'Prospect salvato in locale. Apri Archivio Lead e completa la verifica prima della sincronizzazione.';
+      capture.title=result.duplicate?'Questo URL è già registrato.':result.lead?.category==='research_result'?'Risultato salvato in locale. Apri Archivio Lead, premi “Completa classificazione”, verifica fonte e identità, assegna una categoria verificata e poi sincronizza.':'Prospect salvato in locale. Apri Archivio Lead e completa la verifica prima della sincronizzazione.';
       const reviewLink=document.createElement('a');reviewLink.href='/nextway-ai.html?reviewLead='+encodeURIComponent(String(result.lead?.id||''));reviewLink.className='btn alt';reviewLink.textContent='Apri scheda da verificare nell’Archivio Lead';reviewLink.style.marginLeft='8px';reviewLink.title='Apre la revisione della sola scheda appena acquisita; nessun Lead viene creato automaticamente.';if(result.lead?.id)card.append(reviewLink);
      }catch(error){status.textContent='Acquisizione non riuscita: '+error.message;}
     });
