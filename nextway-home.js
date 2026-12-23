@@ -66,6 +66,8 @@ function init(){
       const evidence=await client.from('nextway_lead_public_evidence').select('workspace_id').eq('id',item.source_id).eq('created_by',session.user.id).maybeSingle();
       if(evidence.error){setMessage('Notifica letta, ma non è stato possibile recuperare l’evidenza: '+evidence.error.message);return;}
       if(evidence.data?.workspace_id){params.set('evidenceId',item.source_id);params.set('workspaceId',evidence.data.workspace_id);destination='/nextway-evidenze.html';}
+     }else if(item.source_table==='nextway_lead_conversion_requests'&&item.source_id){
+      params.set('conversionRequestId',item.source_id);destination='/nextway-ai.html';
      }else if(item.source_table==='nextway_personal_branding_posts'&&item.source_id){
       params.set('postId',item.source_id);destination='/area-personal-branding/';
      }
