@@ -483,3 +483,29 @@ L'utente ha confermato come URL di accesso all'app NEXTWAY AI ufficiale:
 Questa conferma chiude il gate relativo all'origin web. Non implica che callback OAuth Google/LinkedIn, secrets, workspace Gmail Contacts o schema siano già configurati/verificati. Le allowlist e le return URL dovranno usare l'origin sopra, con il path applicativo solo dove richiesto dal contratto di callback. Il dominio TEST e i preview `pages.dev` restano separati.
 
 **Stato:** origin ufficiale confermata; nessuna modifica runtime, secret, OAuth, migrazione, deploy o trasferimento dati è stata eseguita. Le approvazioni operative per il rilascio ufficiale restano necessarie.
+
+
+### Workspace ufficiale di destinazione per Gmail Contacts — confermato in sola lettura
+
+Interrogazione read-only del progetto Supabase ufficiale `obqwbtlltxjfeirstsya`, usando l'UUID del profilo ufficiale già verificato, ha restituito una membership attiva:
+
+- Workspace: `Zinzino Italia`
+- Workspace key: `zinzino-italia`
+- Workspace ID: `b4b79015-ea09-46f5-9d37-501bd3895cad`
+- Ruolo: `workspace_owner`
+- Membership: `active`
+- Workspace: `active`
+
+Questo identifica il workspace ufficiale esistente per il successivo adattamento di Gmail Contacts. Non va riutilizzato l'ID del workspace TEST. Il sorgente TEST di Gmail Contacts non è portabile invariato: la variante ufficiale dovrà usare il workspace sopra e mantenere il filtro owner/account e lo stato non archiviato, senza limitarsi a cambiare l'ID hardcoded.
+
+**Stato:** workspace ufficiale identificato e verificato in sola lettura. Nessuna riga, membership o Lead è stata modificata.
+
+### Callback OAuth ufficiali attese — da confermare nei provider
+
+Sulla base degli slug delle Edge Functions già presenti nell'ufficiale e del relativo project URL, gli endpoint callback da registrare/verificare sono:
+
+- Google/Gmail: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
+- LinkedIn: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-linkedin-oauth-callback`
+- Return URL applicativa: `https://misura-test-benessere.netlify.app/nextway-ai.html`
+
+Questi sono gli URI attesi lato applicazione, non una prova che siano già registrati nella console Google Cloud o LinkedIn Developer. La registrazione/controllo presso i provider resta un gate esterno; non sono stati avviati flussi OAuth.
