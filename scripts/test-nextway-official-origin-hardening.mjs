@@ -13,6 +13,7 @@ const sources = {
   partnerSql: read("../docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"),
   gmailStart: read("../supabase/functions/nextway-gmail-oauth-start/index.ts"),
   gmailRead: read("../supabase/functions/nextway-gmail-read/index.ts"),
+  gmailContacts: read("../supabase/functions/nextway-gmail-contacts/index.ts"),
   gmailCallback: read("../supabase/functions/nextway-gmail-oauth-callback/index.ts"),
   linkedinStart: read("../supabase/functions/nextway-linkedin-oauth-start/index.ts"),
   linkedinStatus: read("../supabase/functions/nextway-linkedin-oauth-status/index.ts"),
@@ -52,6 +53,7 @@ assert.match(sources.partnerSql, /window_started_at[\s\S]*?make_interval\(secs =
 const corsFunctions = [
   ["Gmail OAuth start", sources.gmailStart],
   ["Gmail read", sources.gmailRead],
+  ["Gmail contacts", sources.gmailContacts],
   ["LinkedIn OAuth start", sources.linkedinStart],
   ["LinkedIn OAuth status", sources.linkedinStatus],
   ["LinkedIn publish", sources.linkedinPublish],
@@ -73,4 +75,16 @@ assert.match(sources.linkedinCallback, /url\.origin === canonicalOrigin && allow
 assert.match(sources.linkedinCallback, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, "LinkedIn callback must default to fail-closed");
 assert.match(sources.linkedinCallback, /previewOriginAllowed\(url\.origin\)/, "LinkedIn preview return URLs must be limited to explicit non-production mode");
 
-console.log("NEXTWAY official-origin, Gmail/LinkedIn callback, and Partner registration security contracts: OK");
+
+assert.match(sources.gmailContacts, /NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID/, "Gmail Contacts must require an environment-specific workspace id");
+assert.doesNotMatch(sources.gmailContacts, /d110b4c4-8bb9-4283-8539-3167b60ac925/, "Gmail Contacts must not hardcode the TEST workspace id");
+assert.match(sources.gmailContacts, /testMode \? leadsQuery\.eq\("is_test", true\) : leadsQuery\.or\("is_test\.is\.null,is_test\.eq\.false"\)/, "Gmail Contacts must isolate TEST and official Lead records");
+assert.match(sources.partnerSql, /token_hash text primary key check \(token_hash ~ '\^\[a-f0-9\]\{64\}\
+\)/, "Partner rate-limit table hash check must be a complete 64-char SHA-256 regex");
+assert.match(sources.partnerSql, /if p_token_hash !~ '\^\[a-f0-9\]\{64\}\
+ or p_limit/, "Partner rate-limit RPC hash check must be syntactically complete");
+assert.equal((sources.partnerSql.match(/create table if not exists/gi) || []).length, 7, "Partner/Instagram schema package must contain exactly seven tables");
+assert.equal((sources.partnerSql.match(/^commit;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction commit");
+assert.equal((sources.partnerSql.match(/^begin;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction begin");
+
+console.log("NEXTWAY official-origin, Gmail/LinkedIn, Gmail Contacts, and Partner schema security contracts: OK");
