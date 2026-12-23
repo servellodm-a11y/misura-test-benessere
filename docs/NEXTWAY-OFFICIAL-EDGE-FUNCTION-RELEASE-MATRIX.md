@@ -230,3 +230,14 @@ Nomi individuati nei sorgenti della matrice (la necessità effettiva dipende dal
 - `OPENAI_MODEL`
 
 Non inserire i valori nel repository o in chat. Le chiavi di cifratura e i client secret devono essere specifici dell'ambiente ufficiale. La presenza di `OPENAI_API_KEY` non autorizza chiamate AI o spesa: il Setter resta senza generazione finché non viene autorizzato esplicitamente e il budget è approvato. Analogamente, `TAVILY_API_KEY` non autorizza ricerche esterne automatiche.
+
+
+### Esito triage mirato RPC autenticate — 23 dicembre 2026
+
+Sono state esaminate le funzioni autenticate a maggior impatto su manutenzione, Setter e scritture CRM. Il controllo statico ha evidenziato tre guardie da rafforzare per richiedere un profilo attivo:
+- `nextway_prune_setter_generation_requests()` e `nextway_prune_workspace_setter_generation_requests()`: prima il controllo richiedeva `platform_admin` ma non verificava `profiles.active`. Ora entrambe richiedono un amministratore attivo.
+- `nextway_save_ai_analysis()` e `nextway_confirm_lead_manual_review()`: ora entrambe richiedono un profilo attivo prima di modificare analisi, punteggi o qualificazione Lead.
+
+Migrazione `20261223123000_require_active_profiles_for_admin_maintenance_and_crm_writes` applicata e verificata in TEST. Le quattro funzioni restano eseguibili da `authenticated` e non da `anon`; i controlli di ownership/ruolo esistenti sono stati mantenuti. Nessuna funzione è stata invocata durante la verifica e nessun record è stato creato, aggiornato o cancellato. Le tabelle di richieste Setter e analisi AI risultavano vuote al controllo. Nessuna modifica all'ambiente ufficiale.
+
+Il controllo statico non sostituisce la revisione completa delle altre RPC autenticate. Le funzioni che leggono dati workspace o gestiscono generazione/budget devono mantenere i controlli dedicati di membership, ownership, idempotenza e prenotazione; non è stata eseguita alcuna revoca massiva.
