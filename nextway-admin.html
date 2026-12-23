@@ -107,8 +107,33 @@
     <div id="membership-list" class="muted">Seleziona un workspace per consultare le membership.</div>
   </section>
 
+  <section class="panel" id="partner-governance-panel">
+    <h2>4. Permessi partner e assegnazione Lead</h2>
+    <p class="muted">I permessi di ricerca e budget AI partono disattivati. Puoi attivarli singolarmente e impostare limiti mensili. I Lead restano nell'archivio centrale finché non li assegni.</p>
+    <div class="grid">
+      <label>Partner attivo<select id="partner-permission-user"><option value="">Seleziona un partner attivo</option></select></label>
+      <label>Ricerche esterne consentite al mese<input id="partner-search-limit" type="number" min="0" max="10000" step="1" value="0"></label>
+      <label>Budget AI mensile in USD<input id="partner-ai-budget" type="number" min="0" max="500" step="0.01" value="0"></label>
+    </div>
+    <div class="grid">
+      <label><input id="partner-can-search" type="checkbox"> Autorizza ricerche Lead</label>
+      <label><input id="partner-can-ai" type="checkbox"> Autorizza utilizzo budget AI</label>
+    </div>
+    <button class="btn" id="partner-permissions-save" type="button">Salva autorizzazioni partner</button>
+    <div id="partner-permissions-status" class="status" aria-live="polite">Seleziona un workspace e un partner attivo.</div>
+    <div class="divider"></div>
+    <h3>Assegna un Lead</h3>
+    <div class="grid">
+      <label>Lead dell'archivio centrale<select id="lead-assignment-lead"><option value="">Seleziona un Lead</option></select></label>
+      <label>Partner responsabile<select id="lead-assignment-user"><option value="">Seleziona un partner attivo</option></select></label>
+    </div>
+    <label>Nota per il partner<textarea id="lead-assignment-note" maxlength="1000" placeholder="Indicazioni operative facoltative"></textarea></label>
+    <button class="btn" id="lead-assignment-save" type="button">Assegna Lead</button>
+    <div id="lead-assignment-list" class="muted" aria-live="polite">Nessun elenco caricato.</div>
+  </section>
+
   <section class="panel">
-    <h2>4. Knowledge Base</h2>
+    <h2>5. Knowledge Base</h2>
     <p class="muted">Carica PDF, DOCX o TXT. I documenti vengono indicizzati come pending e non sono utilizzabili dall'assistente finché non vengono approvati.</p>
     <div class="row">
       <button class="btn" id="import-zinzino-knowledge" type="button" aria-describedby="zinzino-knowledge-import-status">Importa pacchetto Zinzino (7 documenti)</button>
