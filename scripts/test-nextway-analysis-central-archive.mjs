@@ -19,10 +19,18 @@ assert.match(page,/<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/su
 assert.match(page,/<script src="\/nextway-cloud\.js"><\/script>/);
 assert.match(page,/nextway_list_accessible_workspaces/);
 assert.match(page,/api\.addAnalyzedLeadToLocalArchive\(s\.user\.id/);
-assert.match(page,/api\.syncLead\(pendingLeadId\)/);
+assert.match(page,/api\.syncLead\(lead\.id\)/);
 assert.match(page,/confirm\('Confermi la creazione di un Lead e della relativa conversazione Setter/);
-assert.match(page,/La scheda viene prima salvata nell’archivio locale condiviso/);
+assert.match(page,/La scheda viene registrata nella memoria centrale condivisa del workspace come identità provvisoria/);
 assert.match(page,/Record TEST salvato soltanto nel browser/);
+assert.match(page,/async function archiveAnalysisProspectCentral\(client, workspaceId, x\)/);
+assert.match(page,/action:'archive_prospects'/);
+assert.match(page,/Riprova archiviazione centrale/);
+assert.match(page,/Identità ed evidenze registrate nella memoria centrale condivisa del workspace/);
+assert.match(page,/Nessun Lead CRM o conversazione Setter è stato creato/);
+assert.match(page,/showAnalysisCrmTransferButton\(resultBox,status,api,lead\)/);
+assert.match(page,/api\.syncLead\(lead\.id\)/);
+assert.match(page,/workspaceId=workspaceSelect\.value/);
 assert.doesNotMatch(page,/localStorage\.setItem\(KEY,JSON\.stringify\(records\)\);document\.getElementById\('result'\)\.textContent='Scheda salvata nell’archivio locale/);
 
 const inline=[...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(s=>s.includes('addAnalyzedLeadToLocalArchive'));
