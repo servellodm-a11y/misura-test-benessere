@@ -1,3 +1,4 @@
+import { sanitizeProspectFieldProvenance, sanitizeProspectFieldVerification } from "./prospect-field-provenance.mjs";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { extractPersonName, extractProfessionalProfile, isLikelyPersonName, isLikelyPhone } from "../_shared/prospect-data-quality.mjs";
 
@@ -6,6 +7,27 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+const previewOriginAllowed = (origin: string) => !productionMode &&
+  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
+const allowedOrigins = productionMode
+  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
+    ? [canonicalOrigin]
+    : [])
+  : [...new Set([...configuredOrigins, ...(!productionMode ? ["http://localhost:8000"] : [])])];
+function isAllowedOrigin(origin: string) {
+  if (!origin) return true;
+  return productionMode
+    ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+    : allowedOrigins.includes(origin) || previewOriginAllowed(origin);
+}
 
 type SearchResult = Record<string, unknown>;
 type SearchGroup = { query: string; results: SearchResult[]; cached?: boolean };
@@ -74,6 +96,12 @@ function safeProfile(value: unknown): Record<string, unknown> {
     const v = cleanString(profile[key], key === "location" ? 120 : 180);
     if (v) output[key] = v;
   }
+  const fieldProvenance = sanitizeProspectFieldProvenance(profile.field_provenance);
+  if (Object.keys(fieldProvenance).length) {
+    output.field_provenance = fieldProvenance;
+    const fieldVerification = sanitizeProspectFieldVerification(profile.field_verification, fieldProvenance);
+    if (Object.keys(fieldVerification).length) output.field_verification = fieldVerification;
+  }
   return output;
 }
 
@@ -90,6 +118,11 @@ function safeSources(prospect: Record<string, unknown>, fallbackUrl: string) {
       snippet: cleanString(source.snippet, 700),
       evidence: cleanString(source.evidence, 900),
       collected_at: cleanString(source.collected_at, 40) || new Date().toISOString(),
+      field_provenance: sanitizeProspectFieldProvenance(source.field_provenance),
+      field_verification: sanitizeProspectFieldVerification(
+        source.field_verification,
+        sanitizeProspectFieldProvenance(source.field_provenance),
+      ),
     }];
   });
   if (!sources.length && fallbackUrl) {
@@ -99,6 +132,8 @@ function safeSources(prospect: Record<string, unknown>, fallbackUrl: string) {
       snippet: cleanString(prospect.evidence_summary, 700),
       evidence: cleanString(prospect.reason, 700),
       collected_at: new Date().toISOString(),
+      field_provenance: {},
+      field_verification: {},
     });
   }
   return sources.slice(0, 3);
@@ -153,14 +188,10 @@ async function parseBody(req: Request): Promise<Record<string, unknown> | Respon
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
-  const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-    "https://misura-test-benessere.netlify.app")
-    .split(",").map((value) => value.trim()).filter(Boolean);
-  const allowedOrigins = [...new Set([...configuredOrigins, "http://localhost:8000", "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev"])];
-  if (origin && !allowedOrigins.includes(origin)) {
-    return json({ error: "Origin non autorizzata." }, 403, allowedOrigins[0] ?? "");
+  if (!isAllowedOrigin(origin)) {
+    return json({ error: "Origin non autorizzata." }, 403, "");
   }
-  const responseOrigin = origin || allowedOrigins[0] || "";
+  const responseOrigin = origin || (productionMode ? canonicalOrigin : configuredOrigins[0] || "");
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": responseOrigin } });
   }

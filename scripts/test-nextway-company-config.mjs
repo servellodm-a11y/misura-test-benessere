@@ -405,6 +405,38 @@ assert.ok(archiveHtml.includes('if(!meta.commercial_qualification)meta.commercia
 assert.ok(archiveHtml.includes('Azione suggerita: '));
 assert.ok(archiveHtml.includes("'commercialQualificationFilter','prospectQualityFilter'"));
 assert.ok(archiveHtml.includes("sort==='commercial_priority'"));
+assert.ok(archiveHtml.includes('function normalizeProspectFieldEvidence(value)'));
+assert.ok(archiveHtml.includes('field_provenance:normalizeProspectFieldEvidence(source.field_provenance||quality?.field_provenance)'));
+assert.ok(archiveHtml.includes('function renderLeadFieldEvidence(lead)'));
+assert.ok(archiveHtml.includes('renderLeadFieldEvidence(x)'));
+assert.ok(archiveHtml.includes("mergedProfile.field_verification=Object.fromEntries"));
+const fieldEvidenceStart=archiveHtml.indexOf('function normalizeProspectFieldEvidence(value)');
+const fieldEvidenceEnd=archiveHtml.indexOf('function normalizeSearchProspectProfile(quality,title)',fieldEvidenceStart);
+const fieldEvidenceContext={Date};
+vm.runInNewContext(archiveHtml.slice(fieldEvidenceStart,fieldEvidenceEnd)+';this.normalizeProspectFieldEvidence=normalizeProspectFieldEvidence;',fieldEvidenceContext);
+const persistedFieldEvidence=fieldEvidenceContext.normalizeProspectFieldEvidence({
+ name:{status:'manually_verified',label:'Verificato manualmente',source_count:2,manual_verified:true,verified_at:'2026-12-20T10:00:00.000Z'},
+ role:{status:'corroborated',label:'Corroborato',source_count:2,manual_verified:false},
+ organization:{status:'invalid',manual_verified:true},
+ location:{status:'declared',label:'Dichiarato',source_count:1}
+});
+assert.equal(persistedFieldEvidence.name.status,'manually_verified');
+assert.equal(persistedFieldEvidence.name.verified_at,'2026-12-20T10:00:00.000Z');
+assert.equal(persistedFieldEvidence.role.status,'corroborated');
+assert.equal(persistedFieldEvidence.organization,undefined);
+assert.equal(persistedFieldEvidence.location.status,'declared');
+
+const verificationStart=archiveHtml.indexOf('function getVerificationPriority(x)');
+const verificationEnd=archiveHtml.indexOf('function getLeadPublicContacts(lead)',verificationStart);
+const verificationContext={getProspectQuality:lead=>lead.evidence_quality||null};
+vm.runInNewContext(archiveHtml.slice(verificationStart,verificationEnd)+';this.getVerificationPriority=getVerificationPriority;',verificationContext);
+const verificationLead=(score,entityType='Possibile profilo individuale')=>({evidence_quality:{score,entityType}});
+assert.equal(verificationContext.getVerificationPriority(verificationLead(95)),'high');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(65)),'medium');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(25)),'low');
+assert.equal(verificationContext.getVerificationPriority(verificationLead(95,'Azienda o organizzazione')),'low');
+assert.equal(verificationContext.getVerificationPriority({}),'missing');
+
 const commercialStart=archiveHtml.indexOf('function getCommercialQualification(x)');
 const commercialEnd=archiveHtml.indexOf('function getVerificationPriority(x)',commercialStart);
 const commercialContext={readProspectMetadata:()=>({}),getLeadPublicContacts:()=>({emails:[],phones:['+39 333 123 4567'],whatsapp:[],socials:[]})};
@@ -417,6 +449,14 @@ assert.equal(commercialContext.getCommercialPriority(qualificationLead('Prospect
 assert.equal(commercialContext.getCommercialPriority(qualificationLead('Da approfondire')),3);
 assert.equal(commercialContext.getCommercialPriority(qualificationLead('Non adatto · da scartare')),4);
 assert.equal(commercialContext.getCommercialPriority({}),5);
+
+const strongEvidenceWeakCommercial={evidence_quality:{score:95,entityType:'Possibile profilo individuale',commercial_qualification:{status:'Da approfondire'}}};
+const weakEvidenceStrongCommercial={evidence_quality:{score:25,entityType:'Identità individuale non confermata',commercial_qualification:{status:'Prospect con recapiti utilizzabili'}}};
+assert.equal(verificationContext.getVerificationPriority(strongEvidenceWeakCommercial),'high');
+assert.equal(commercialContext.getCommercialPriority(strongEvidenceWeakCommercial),3);
+assert.equal(verificationContext.getVerificationPriority(weakEvidenceStrongCommercial),'low');
+assert.equal(commercialContext.getCommercialPriority(weakEvidenceStrongCommercial),0);
+
 
 assert.ok(archiveHtml.includes("const PROSPECT_META_MARKER='[NEXTWAY_PROSPECT_METADATA_V1]'"));
 assert.ok(archiveHtml.includes('function readProspectMetadata(lead)'));
@@ -433,6 +473,10 @@ assert.ok(archiveHtml.includes('meta.public_contacts'));
 const metadataStart=archiveHtml.indexOf("const PROSPECT_META_MARKER=");
 const metadataEnd=archiveHtml.indexOf('window.NEXTWAY_LOCAL_ARCHIVE=',metadataStart);
 const metadataContext={URL,safeHttpUrl:value=>{try{const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}}};
+const fieldNormalizerStart=archiveHtml.indexOf('function normalizeProspectFieldEvidence(value)');
+const fieldNormalizerEnd=archiveHtml.indexOf('function normalizeSearchProspectProfile(quality,title)',fieldNormalizerStart);
+assert.ok(fieldNormalizerStart>=0&&fieldNormalizerEnd>fieldNormalizerStart,'Lead archive field normalizer must be available');
+vm.runInNewContext(archiveHtml.slice(fieldNormalizerStart,fieldNormalizerEnd)+';this.normalizeProspectFieldEvidence=normalizeProspectFieldEvidence;',metadataContext);
 vm.runInNewContext(archiveHtml.slice(metadataStart,metadataEnd)+';this.readProspectMetadata=readProspectMetadata;this.writeProspectMetadata=writeProspectMetadata;this.mergeLeadSourceRecords=mergeLeadSourceRecords;this.mergeSearchProspectDuplicate=mergeSearchProspectDuplicate;this.visibleLeadNotes=visibleLeadNotes;',metadataContext);
 const metadataLead={notes:'Nota umana'};
 metadataContext.writeProspectMetadata(metadataLead,{sources:[{url:'https://www.example.com/profilo/?utm_source=test',title:'Profilo',evidence:'Prova'}],public_contacts:{emails:['info@example.com']}});
@@ -679,11 +723,11 @@ assert.ok(archiveHtml.includes("'research_result'"));
 assert.ok(archiveHtml.includes('Risultato da qualificare'));
 assert.ok(archiveHtml.includes('commercial_fit:value.commercial_fit'));
 
-const crmTransfer2026HelperStart=archiveHtml.indexOf('function normalizeSearchProspectProfile(');
+const crmTransfer2026HelperStart=archiveHtml.indexOf('function normalizeProspectFieldEvidence(');
 const crmTransfer2026HelperEnd=archiveHtml.indexOf('function getCommercialQualification(',crmTransfer2026HelperStart);
 assert.ok(crmTransfer2026HelperStart>=0&&crmTransfer2026HelperEnd>crmTransfer2026HelperStart,'Search-to-CRM prospect profile normalizer must exist');
 const crmTransfer2026ProfileContext={};
-vm.runInNewContext(archiveHtml.slice(crmTransfer2026HelperStart,crmTransfer2026HelperEnd)+';this.normalizeSearchProspectProfile=normalizeSearchProspectProfile;',crmTransfer2026ProfileContext);
+vm.runInNewContext(archiveHtml.slice(crmTransfer2026HelperStart,crmTransfer2026HelperEnd)+';this.normalizeProspectFieldEvidence=normalizeProspectFieldEvidence;this.normalizeSearchProspectProfile=normalizeSearchProspectProfile;',crmTransfer2026ProfileContext);
 const crmTransfer2026Normalize=crmTransfer2026ProfileContext.normalizeSearchProspectProfile;
 const crmTransfer2026Mapped=crmTransfer2026Normalize({prospect_profile:{name:'Mario Rossi',profession:'Nutrizionista',organization:'Studio Alfa',location:'Milano',identity_status:'Possibile profilo individuale',entity_type:'Possibile profilo individuale',segment:'wellness_pro',confidence:'alta',priority:'Alta · verifica prioritaria',priority_reason:'Ruolo e identità da verificare'}},'Mario Rossi - Nutrizionista');
 assert.equal(crmTransfer2026Mapped.name,'Mario Rossi');

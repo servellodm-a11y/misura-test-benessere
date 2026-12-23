@@ -6,8 +6,14 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214]
+    branches: [main, feat/nextway-central-home-navigation, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
     paths:
+      - "nextway-accesso.html"
+      - "nextway-calendar.html"
+      - "nextway-home.html"
+      - "nextway-home.js"
+      - "nextway-navigation.js"
+      - "scripts/test-nextway-entry-calendar.mjs"
       - "nextway-cloud.js"
       - "nextway-profile.js"
       - "scripts/test-nextway-personal-profile.mjs"
@@ -29,7 +35,19 @@ on:
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
+      - "supabase/functions/nextway-feed-preview/**"
+      - "scripts/test-nextway-central-prospect-field-provenance.mjs"
       - "nextway-ai.html"
+      - "nextway-meta-connection.js"
+      - "supabase/functions/nextway-meta-oauth-*/**"
+      - "supabase/functions/nextway-meta-content-preview/**"
+      - "supabase/functions/nextway-instagram-unified-oauth-*/**"
+      - "supabase/functions/nextway-partner-registration/**"
+      - "docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"
+      - "scripts/test-nextway-official-origin-hardening.mjs"
+      - "supabase/migrations/20261221150000_nextway_meta_page_instagram_oauth.sql"
+      - "scripts/test-nextway-meta-connection.mjs"
+      - "docs/nextway-meta-page-instagram-connection.md"
       - "nextway-personal-branding.js"
       - "scripts/test-nextway-personal-branding.mjs"
       - "nextway-navigation.js"
@@ -42,16 +60,26 @@ on:
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "scripts/test-nextway-material-library.mjs"
       - "nextway-evidenze.html"
+      - "nextway-home.js"
+      - "scripts/test-nextway-notification-direct-targets.mjs"
+      - "scripts/test-nextway-evidence-notification.mjs"
+      - "supabase/migrations/20261222180000_nextway_evidence_review_notification.sql"
       - "docs/nextway-lead-public-evidence.md"
       - "scripts/test-nextway-lead-public-evidence.mjs"
       - "nextway-dashboard.html"
+      - "scripts/test-nextway-dashboard-cloud.mjs"
+      - "scripts/test-nextway-dashboard-followup-deeplink.mjs"
       - "nextway-analisi.html"
+      - "scripts/test-nextway-analysis-central-archive.mjs"
+      - "scripts/test-nextway-research-central-archive.mjs"
+      - "scripts/test-nextway-search-archive-bridge.mjs"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
       - "nextway-reset-password.html"
       - "nextway-i18n.js"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
+      - "scripts/test-nextway-search-archive-bridge.mjs"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
       - "docs/NEXTWAY-WORKSPACE-COMMERCIAL-CONFIG.md"
@@ -104,6 +132,7 @@ on:
       - "supabase/functions/nextway-gmail-read/**"
       - "supabase/functions/nextway-gmail-contacts/**"
       - "supabase/functions/nextway-gmail-send-preflight/**"
+      - "supabase/functions/nextway-gmail-send-oauth-start/**"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "supabase/migrations/20261216100000_nextway_lead_email_contacts.sql"
       - "scripts/test-nextway-gmail-lead-sender-filter.mjs"
@@ -114,6 +143,7 @@ on:
       - "nextway-messaging-ui.js"
       - "supabase/functions/nextway-linkedin-oauth-*/**"
       - "supabase/functions/nextway-linkedin-publish/**"
+      - "supabase/functions/nextway-linkedin-schedule/**"
       - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-gmail-ui.mjs"
       - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
@@ -144,6 +174,12 @@ on:
       - ".github/workflows/nextway-static-validation.yml"
   pull_request:
     paths:
+      - "nextway-accesso.html"
+      - "nextway-calendar.html"
+      - "nextway-home.html"
+      - "nextway-home.js"
+      - "nextway-navigation.js"
+      - "scripts/test-nextway-entry-calendar.mjs"
       - "scripts/test-nextway-personal-profile.mjs"
       - "nextway-profile.js"
       - "nextway-cloud.js"
@@ -159,9 +195,16 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
+      - "nextway-personal-branding.js"
+      - "nextway-home.js"
+      - "nextway-evidenze.html"
+      - "scripts/test-nextway-notification-direct-targets.mjs"
+      - "scripts/test-nextway-personal-branding.mjs"
       - "scripts/test-nextway-lead-management-restyle.mjs"
       - "nextway-i18n.js"
       - "nextway-dashboard.html"
+      - "scripts/test-nextway-dashboard-cloud.mjs"
+      - "scripts/test-nextway-dashboard-followup-deeplink.mjs"
       - "nextway-analisi.html"
       - "nextway-ricerca.html"
       - "scripts/test-nextway-partner-search-taxonomy.mjs"
@@ -192,6 +235,8 @@ on:
       - "scripts/test-nextway-prospect-deduplication.mjs"
       - "scripts/test-nextway-prospect-contactability.mjs"
       - "scripts/test-nextway-prospect-field-evidence.mjs"
+      - "scripts/test-nextway-central-prospect-field-provenance.mjs"
+      - "supabase/functions/nextway-search/prospect-field-provenance.mjs"
       - "scripts/test-nextway-prospect-capture-pipeline.mjs"
       - "scripts/test-nextway-search-auto-capture.mjs"
       - "scripts/test-nextway-sync-resume.mjs"
@@ -218,6 +263,7 @@ on:
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
+      - "supabase/functions/nextway-feed-preview/**"
       - "supabase/migrations/**"
       - "scripts/test-nextway-knowledge-upload-security.mjs"
       - "scripts/validate-nextway-audit.mjs"
@@ -277,6 +323,10 @@ jobs:
         run: node scripts/test-nextway-zinzino-official-document-importer.mjs
       - name: Validate NEXTWAY Lead management restyle
         run: node scripts/test-nextway-lead-management-restyle.mjs
+      - name: Validate NEXTWAY dashboard central cloud archive
+        run: node scripts/test-nextway-dashboard-cloud.mjs
+      - name: Validate NEXTWAY dashboard-to-CRM follow-up deep link
+        run: node scripts/test-nextway-dashboard-followup-deeplink.mjs
       - name: Validate NEXTWAY audit
         run: node scripts/validate-nextway-audit.mjs
       - name: Validate conversion provisioning security contract
@@ -347,6 +397,10 @@ jobs:
         run: node scripts/test-nextway-personal-profile.mjs
       - name: Validate NEXTWAY shared navigation
         run: node scripts/test-nextway-navigation.mjs
+      - name: Syntax-check NEXTWAY home notification controller
+        run: node --check nextway-home.js
+      - name: Validate NEXTWAY access entry and unified calendar
+        run: node scripts/test-nextway-entry-calendar.mjs
       - name: Validate NEXTWAY Calendly interest gate
         run: node scripts/test-nextway-calendly-interest-gate.mjs
       - name: Validate NEXTWAY unified public-site and multichannel prospect flow
@@ -371,6 +425,12 @@ jobs:
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
         run: node scripts/test-nextway-lead-public-evidence.mjs
+      - name: Validate NEXTWAY pending evidence notification
+        run: node scripts/test-nextway-evidence-notification.mjs
+      - name: Validate NEXTWAY notification direct targets
+        run: node scripts/test-nextway-notification-direct-targets.mjs
+      - name: Validate NEXTWAY central prospect field provenance persistence
+        run: node scripts/test-nextway-central-prospect-field-provenance.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
         run: node scripts/test-nextway-setter-upstream-errors.mjs
       - name: Validate NEXTWAY platform admin UI contract
@@ -419,6 +479,8 @@ jobs:
         run: node scripts/test-nextway-prospect-contactability.mjs
       - name: Test NEXTWAY prospect profile-field source evidence
         run: node scripts/test-nextway-prospect-field-evidence.mjs
+      - name: Test NEXTWAY prospect intake name and phone validation
+        run: node scripts/test-nextway-prospect-intake.mjs
       - name: Test NEXTWAY prospect capture pipeline with mocked archive and CRM payload
         run: node scripts/test-nextway-prospect-capture-pipeline.mjs
       - name: Test NEXTWAY automatic local prospect capture safety
@@ -437,6 +499,12 @@ jobs:
         run: node --check nextway-admin.js
       - name: Syntax-check NEXTWAY cloud browser script
         run: node --check nextway-cloud.js
+      - name: Validate NEXTWAY analysis central archive handoff
+        run: node scripts/test-nextway-analysis-central-archive.mjs
+      - name: Validate NEXTWAY verified research central archive handoff
+        run: node scripts/test-nextway-research-central-archive.mjs
+      - name: Validate NEXTWAY search-to-archive review bridge
+        run: node scripts/test-nextway-search-archive-bridge.mjs
       - name: Syntax-check NEXTWAY public runtime config
         run: node --check nextway-public-config.js
       - name: Test NEXTWAY public runtime config bootstrap
@@ -445,6 +513,12 @@ jobs:
         run: node --check nextway-personal-branding.js
       - name: Validate NEXTWAY Personal Branding separation and editorial guard
         run: node scripts/test-nextway-personal-branding.mjs
+      - name: Syntax-check NEXTWAY Meta connection browser script
+        run: node --check nextway-meta-connection.js
+      - name: Validate NEXTWAY Meta OAuth and managed asset security contract
+        run: node scripts/test-nextway-meta-connection.mjs
+      - name: Validate official origin and Partner registration security gates
+        run: node scripts/test-nextway-official-origin-hardening.mjs
       - name: Syntax-check NEXTWAY AI Setter browser script
         run: node --check nextway-setter.js
       - name: Syntax-check NEXTWAY Gmail browser adapter
@@ -471,14 +545,32 @@ jobs:
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
+      - name: Type-check RSS and Atom preview Edge Function
+        run: deno check supabase/functions/nextway-feed-preview/index.ts
       - name: Type-check LinkedIn OAuth start Edge Function
         run: deno check supabase/functions/nextway-linkedin-oauth-start/index.ts
       - name: Type-check LinkedIn OAuth callback Edge Function
         run: deno check supabase/functions/nextway-linkedin-oauth-callback/index.ts
       - name: Type-check LinkedIn OAuth status Edge Function
         run: deno check supabase/functions/nextway-linkedin-oauth-status/index.ts
+      - name: Type-check Meta OAuth start Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-start/index.ts
+      - name: Type-check Meta OAuth callback Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-callback/index.ts
+      - name: Type-check Meta OAuth status Edge Function
+        run: deno check supabase/functions/nextway-meta-oauth-status/index.ts
+      - name: Type-check Instagram Unified OAuth start Edge Function
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-start/index.ts
+      - name: Type-check Instagram Unified OAuth callback Edge Function
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-callback/index.ts
+      - name: Type-check Instagram Unified OAuth status Edge Function
+        run: deno check supabase/functions/nextway-instagram-unified-oauth-status/index.ts
+      - name: Type-check Partner Registration Edge Function
+        run: deno check supabase/functions/nextway-partner-registration/index.ts
       - name: Type-check LinkedIn publish Edge Function
         run: deno check supabase/functions/nextway-linkedin-publish/index.ts
+      - name: Type-check LinkedIn schedule Edge Function
+        run: deno check supabase/functions/nextway-linkedin-schedule/index.ts
       - name: Type-check Gmail OAuth start Edge Function
         run: deno check supabase/functions/nextway-gmail-oauth-start/index.ts
       - name: Type-check Gmail OAuth callback Edge Function
@@ -489,6 +581,10 @@ jobs:
         run: deno check supabase/functions/nextway-gmail-contacts/index.ts
       - name: Type-check Gmail server-side preflight Edge Function
         run: deno check supabase/functions/nextway-gmail-send-preflight/index.ts
+      - name: Type-check Gmail Send OAuth start Edge Function (kept disabled)
+        run: deno check supabase/functions/nextway-gmail-send-oauth-start/index.ts
+      - name: Type-check Meta content preview Edge Function
+        run: deno check supabase/functions/nextway-meta-content-preview/index.ts
       - name: Validate Gmail server-side preflight security contract
         run: node scripts/test-nextway-gmail-send-preflight.mjs
       - name: Validate Gmail OAuth read-only security contract

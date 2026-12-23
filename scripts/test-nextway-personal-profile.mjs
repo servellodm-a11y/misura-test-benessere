@@ -5,7 +5,7 @@ const migration = readFileSync("supabase/migrations/20261214100000_nextway_perso
 const extensionMigration = readFileSync("supabase/migrations/20261218100000_nextway_public_website_profile.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const ui = readFileSync("nextway-profile.js", "utf8");
-const page = readFileSync("nextway-ai.html", "utf8");
+const page = readFileSync("area-profilo/index.html", "utf8");
 
 const has = (source, fragment, message) => assert.ok(source.includes(fragment), message || "Missing expected source fragment: " + fragment);
 
@@ -20,29 +20,37 @@ has(extensionMigration, "https://misura-test-benessere.netlify.app/");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
 has(cloud, "async function getPersonalProfile()");
+has(cloud, "_exists:Boolean(data)");
 has(cloud, "async function savePersonalProfile(input)");
 has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,");
 has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");
 has(cloud, "website_url:url('website_url')");
+for (const field of ["professional_role", "professional_city", "professional_phone", "professional_whatsapp", "professional_bio"]) {
+  has(cloud, field, "Missing central professional profile field: " + field);
+}
 
-for (const field of ["display_name", "public_email", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
+for (const field of ["display_name", "public_email", "professional_role", "professional_city", "professional_phone", "professional_whatsapp", "professional_bio", "linkedin_url", "facebook_url", "instagram_url", "website_url", "calendly_url"]) {
   has(ui, field, "Missing profile field: " + field);
 }
 has(ui, "https://calendly.com/mimmo_servello");
 has(ui, "Sito web pubblico");
-has(ui, "<strong>Telefono:</strong> non raccolto e non mostrato.");
-has(ui, "<strong>WhatsApp:</strong> nessun numero o collegamento di chiamata pubblicato;");
-assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Personal profile must not collect phone or WhatsApp numbers");
+has(ui, "Telefono professionale");
+has(ui, "WhatsApp professionale");
+has(ui, "Il telefono e WhatsApp sono conservati nel profilo privato");
+has(ui, "non vengono pubblicati automaticamente né usati per inviare messaggi");
+assert.ok(!/name=["'](?:phone|telephone|whatsapp_number)["']/i.test(ui), "Private generic phone fields must not be collected outside the explicitly professional fields");
 has(ui, "window.NEXTWAY_CLOUD.savePersonalProfile");
 has(ui, 'aria-live="polite"');
 has(page, "nextway-profile.js");
-has(page, '{src:"/nextway-cloud.js"},{src:"/nextway-profile.js"}');
+has(page, 'src="/nextway-cloud.js"');
+has(page, 'src="/nextway-profile.js"');
 
 has(ui, "async function load({manual=false}={})");
 has(ui, "Caricamento iniziale del profilo dal database centrale");
 has(ui, "Profilo disponibile dal database centrale");
+has(ui, "Nessun profilo centrale ancora salvato per questo account");
 has(ui, "loadButton.addEventListener('click',()=>load({manual:true})");
 has(ui, "Ricaricamento del profilo dal database centrale in corso");
 has(ui, "Profilo ricaricato correttamente dal database centrale");
@@ -51,4 +59,4 @@ has(ui, "loadButton.disabled=true");
 has(ui, "loadButton.disabled=false");
 assert.ok(!ui.includes("Profilo aggiornato dal database centrale"), "Initial load must not display a manual reload confirmation");
 
-console.log("NEXTWAY personal profile, owner-only RLS, contact privacy, Calendly integration and reload feedback: PASS");
+console.log("NEXTWAY central personal profile, professional contacts privacy, Calendly integration and reload feedback: PASS");

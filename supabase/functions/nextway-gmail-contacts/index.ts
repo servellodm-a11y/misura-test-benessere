@@ -1,10 +1,18 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const headers = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean))];
-const productionOrigin = "https://misura-test-benessere.netlify.app";
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean))];
 const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
-const originAllowed = (origin: string) => !origin || allowed.includes(origin) || origin === productionOrigin || previewOriginAllowed(origin);
-const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || productionOrigin, "Content-Type": "application/json" } });
+const originAllowed = (origin: string) => productionMode
+  ? !!canonicalOrigin && origin === canonicalOrigin && allowed.includes(canonicalOrigin)
+  : (!origin || allowed.includes(origin) || previewOriginAllowed(origin));
+const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || allowed[0] || "") : (canonicalOrigin && allowed.includes(canonicalOrigin) ? canonicalOrigin : allowed[0] || "");
+const configuredWorkspaceId = (Deno.env.get("NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID") ?? "").trim();
+const testMode = deploymentEnvironment === "test" || deploymentEnvironment === "development";
+const validUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin), "Content-Type": "application/json" } });
 const validEmail = (value: string) => value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const safeUrl = (value: string) => {
   try {
@@ -39,8 +47,8 @@ function normalizeContact(type: string, value: string): { display: string; norma
 }
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
-  if (!originAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, productionOrigin);
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
+  if (!originAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, origin);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin) } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
   const bearer = req.headers.get("Authorization") ?? "", token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL"), key = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
@@ -53,13 +61,23 @@ Deno.serve(async req => {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "list");
   if (action === "list_leads") {
-    const { data, error } = await client.from("nextway_leads").select("id,display_name,workspace_id").eq("owner_profile_id", auth.user.id).is("archived_at", null).or("is_test.is.null,is_test.eq.false").order("updated_at", { ascending: false }).limit(200);
+    if (!validUuid(configuredWorkspaceId)) return json({ error: "Workspace Gmail Contacts non configurato." }, 503, origin);
+    let leadsQuery = client.from("nextway_leads").select("id,display_name,workspace_id")
+      .eq("owner_profile_id", auth.user.id).eq("workspace_id", configuredWorkspaceId)
+      .is("archived_at", null);
+    leadsQuery = testMode ? leadsQuery.eq("is_test", true) : leadsQuery.or("is_test.is.null,is_test.eq.false");
+    const { data, error } = await leadsQuery.order("updated_at", { ascending: false }).limit(200);
     if (error) return json({ error: "Impossibile caricare i Lead attivi." }, 503, origin);
     return json({ leads: data || [] }, 200, origin);
   }
   const leadId = typeof body.lead_id === "string" ? body.lead_id : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId)) return json({ error: "Seleziona un Lead valido." }, 400, origin);
-  const { data: lead, error: leadError } = await client.from("nextway_leads").select("id,workspace_id").eq("id", leadId).eq("owner_profile_id", auth.user.id).maybeSingle();
+  if (!validUuid(configuredWorkspaceId)) return json({ error: "Workspace Gmail Contacts non configurato." }, 503, origin);
+  let leadQuery = client.from("nextway_leads").select("id,workspace_id")
+    .eq("id", leadId).eq("owner_profile_id", auth.user.id)
+    .eq("workspace_id", configuredWorkspaceId).is("archived_at", null);
+  leadQuery = testMode ? leadQuery.eq("is_test", true) : leadQuery.or("is_test.is.null,is_test.eq.false");
+  const { data: lead, error: leadError } = await leadQuery.maybeSingle();
   if (leadError || !lead) return json({ error: "Lead non trovato o non autorizzato." }, 404, origin);
   if (action === "list") {
     const { data, error } = await client.from("nextway_contact_points")

@@ -4,6 +4,7 @@ import fs from "node:fs";
 const migration = fs.readFileSync("supabase/migrations/20261216120000_nextway_gmail_send_preflight.sql", "utf8");
 const edge = fs.readFileSync("supabase/functions/nextway-gmail-send-preflight/index.ts", "utf8");
 
+assert.match(edge, /keys\.default[\s\S]*NEXTWAY_SERVICE_ROLE_KEY/, "Gmail send preflight must prefer the injected Supabase secret key");
 for (const token of [
   "SECURITY DEFINER",
   "REVOKE ALL ON FUNCTION public.nextway_gmail_send_preflight",

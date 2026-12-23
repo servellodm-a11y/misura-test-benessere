@@ -6,11 +6,27 @@ const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 async function sha256(value: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))); }
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
 function redirect(result: string) {
-  const target = "https://deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html";
-  const url = new URL(target);
-  url.searchParams.set("gmail_oauth", result);
-  return Response.redirect(url.toString(), 303);
+  const target = (Deno.env.get("NEXTWAY_GMAIL_RETURN_URL") ?? "").trim();
+  if (!target) return new Response("OAuth return URL non configurata.", { status: 503 });
+  try {
+    const url = new URL(target);
+    const allowed = url.protocol === "https:" && (
+      productionMode
+        ? !!canonicalOrigin && url.origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+        : (allowedOrigins.includes(url.origin) || previewOriginAllowed(url.origin))
+    );
+    if (!allowed || url.username || url.password) return new Response("OAuth return URL non autorizzata.", { status: 400 });
+    url.searchParams.set("gmail_oauth", result);
+    return Response.redirect(url.toString(), 303);
+  } catch {
+    return new Response("OAuth return URL non valida.", { status: 400 });
+  }
 }
 async function encryptToken(value: string, keyBytes: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", toArrayBuffer(keyBytes), "AES-GCM", false, ["encrypt"]);
@@ -24,7 +40,16 @@ Deno.serve(async req => {
   const params = new URL(req.url).searchParams;
   const state = params.get("state") ?? "", code = params.get("code") ?? "";
   if (!state || !code || params.has("error")) return redirect("authorization_failed");
-  const url = Deno.env.get("SUPABASE_URL"), service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+  const url = Deno.env.get("SUPABASE_URL"), service = (() => {
+  const raw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
+  try {
+    const keys = raw ? JSON.parse(raw) : {};
+    if (typeof keys.default === "string" && keys.default.trim()) return keys.default.trim();
+  } catch {
+    console.error("[gmail-oauth-callback] SUPABASE_SECRET_KEYS is present but is not valid JSON");
+  }
+  return (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+})();
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID"), clientSecret = Deno.env.get("GOOGLE_OAUTH_CLIENT_SECRET");
   const redirectUri = Deno.env.get("NEXTWAY_GMAIL_REDIRECT_URI");
   const encryptionSecret = Deno.env.get("NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY");

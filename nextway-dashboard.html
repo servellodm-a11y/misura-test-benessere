@@ -1,26 +1,84 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEXTWAY AI | Dashboard</title><style>
 :root{font-family:system-ui,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:18px max(18px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#fff}.wrap{max-width:1120px;margin:26px auto;padding:0 18px}.muted,.small{color:#657187}.small{font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:#fff;border:1px solid #dfe5ee;border-radius:13px;padding:17px}.card strong{display:block;font-size:29px;color:#2457d6}.panel{margin-top:14px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{margin:13px 0}.rowtop{display:flex;justify-content:space-between;gap:10px;font-size:14px}.track{height:9px;background:#e8edf4;border-radius:10px;overflow:hidden;margin-top:5px}.fill{height:100%;background:#315ed2;border-radius:10px}.btn{display:inline-block;text-decoration:none;background:#2457d6;color:#fff;padding:10px 13px;border-radius:8px;font-weight:700}.empty{padding:18px;background:#fff7e6;border:1px solid #efdba9;border-radius:10px;margin:14px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e8edf4}.right{text-align:right}@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}table{font-size:12px}}@media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card strong{font-size:24px}}
 </style></head><body><header><div><b>NEXTWAY AI</b><div class="small" style="color:#cbd5e1">Dashboard operativa</div></div><nav><a href="/nextway-ai.html">Archivio</a>　<a href="/nextway-analisi.html">Analisi Lead</a>　<a href="/nextway-ricerca.html">Ricerca</a></nav></header>
-<main class="wrap"><h1>Dashboard Lead</h1><p class="muted">Indicatori calcolati sui record presenti nell'archivio locale di questo browser. Nessun dato dimostrativo viene aggiunto.</p><div id="empty" class="empty" hidden>Non ci sono ancora Lead archiviati. Inserisci il primo nominativo dall'area <a href="/nextway-analisi.html">Analisi e prequalificazione</a>.</div>
+<main class="wrap"><h1>Dashboard Lead</h1><p class="muted" id="dashboard-status">Connessione all’archivio centrale in corso…</p><button id="dashboard-refresh" class="btn" type="button">Aggiorna dati</button><div id="empty" class="empty" hidden>Non ci sono ancora Lead archiviati. Inserisci il primo nominativo dall'area <a href="/nextway-analisi.html">Analisi e prequalificazione</a>.</div>
 <div class="grid"><div class="card"><span class="small">Lead totali</span><strong id="total">0</strong><span class="small">Record in archivio</span></div><div class="card"><span class="small">Identità confermate</span><strong id="verified">0</strong><span class="small">Dati identificativi confermati</span></div><div class="card"><span class="small">Priorità A</span><strong id="priority">0</strong><span class="small">Punteggio da 80 a 100</span></div><div class="card"><span class="small">Da verificare</span><strong id="todo">0</strong><span class="small">Stato operativo</span></div></div>
 <div class="cols"><section class="panel"><h2>Distribuzione per categoria</h2><div id="categories"></div></section><section class="panel"><h2>Distribuzione per stato</h2><div id="states"></div></section></div>
 <div class="cols"><section class="panel"><h2>Fasce di pertinenza</h2><div id="bands"></div><p class="small">A: 80–100 · B: 65–79 · C: 50–64 · Sotto soglia: meno di 50.</p></section><section class="panel"><h2>Fonti più utilizzate</h2><div id="sources"></div></section></div>
-<section class="panel"><h2>Attività recente</h2><div id="recent"></div><p class="small">La data si riferisce all'inserimento del record nel browser, non alla data in cui la fonte è stata pubblicata.</p></section>
+<section class="panel"><h2>Attività recente</h2><div id="recent"></div><p class="small">La data si riferisce all'inserimento del record nel browser, non alla data in cui la fonte è stata pubblicata.</p></section> 
+<section class="panel"><h2>Agenda follow-up CRM</h2><div class="grid"><div class="card"><span class="small">Scaduti</span><strong id="followup-overdue">0</strong><span class="small">Da recuperare</span></div><div class="card"><span class="small">Oggi</span><strong id="followup-today">0</strong><span class="small">In scadenza oggi</span></div><div class="card"><span class="small">Prossimi 7 giorni</span><strong id="followup-week">0</strong><span class="small">Da pianificare</span></div></div><p class="small" id="followup-status" aria-live="polite">Caricamento attività CRM…</p><div id="followups"></div><p class="small">Sono mostrate solo le prossime azioni aperte associate ai Lead del tuo account. Per modificarle, apri Gestione Lead.</p></section>
 <p style="margin-top:18px"><a class="btn" href="/nextway-ai.html">Apri archivio Lead</a>　<a class="btn" href="/nextway-analisi.html">Analizza un nuovo Lead</a></p></main>
 <script>
-const KEY='nextway_ai_records_v1';let records=[];try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[];records=records.filter(x=>!x.is_test)}catch(e){records=[]}
-const $=id=>document.getElementById(id),count=(fn)=>records.filter(fn).length;
-function score(x){if(x.scoring_total!==undefined)return Number(x.scoring_total)||0;return ['fit','activity','presence','interest','approach'].reduce((n,k)=>n+(Number(x[k])||0),0)}
-function band(n){return n>=80?'A':n>=65?'B':n>=50?'C':'Sotto soglia'}
-function barList(id,items){let root=$(id);root.innerHTML='';let max=Math.max(1,...items.map(x=>x[1]));items.forEach(([label,value])=>{let wrap=document.createElement('div');wrap.className='row';let top=document.createElement('div');top.className='rowtop';let l=document.createElement('span'),v=document.createElement('b');l.textContent=label;v.textContent=value;top.append(l,v);let track=document.createElement('div');track.className='track';let fill=document.createElement('div');fill.className='fill';fill.style.width=(value/max*100)+'%';track.append(fill);wrap.append(top,track);root.append(wrap)})}
-$('total').textContent=records.length;$('verified').textContent=count(x=>x.identity_check==='confirmed');$('priority').textContent=count(x=>score(x)>=80&&x.status!=='Escluso');$('todo').textContent=count(x=>x.status==='Da verificare');$('empty').hidden=records.length>0;
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const status=$('dashboard-status');
+const refresh=$('dashboard-refresh');
 const catLabels={final_customer:'Clienti finali',wellness_professional:'Professionisti wellness',potential_partner:'Potenziali Partner'};
-barList('categories',Object.entries(catLabels).map(([k,v])=>[v,count(x=>x.category===k)]));
-barList('states',['Da verificare','Verificato','Escluso','Contattato'].map(s=>[s,count(x=>x.status===s)]));
-barList('bands',['A','B','C','Sotto soglia'].map(b=>[b,count(x=>band(score(x))===b&&x.status!=='Escluso')]));
-let sourceMap={};records.forEach(x=>{let s=(x.source||'Fonte non indicata').trim();sourceMap[s]=(sourceMap[s]||0)+1});barList('sources',Object.entries(sourceMap).sort((a,b)=>b[1]-a[1]).slice(0,8));
-let recent=records.slice().sort((a,b)=>new Date(b.created||b.verified_at||0)-new Date(a.created||a.verified_at||0)).slice(0,8),root=$('recent');if(!recent.length){root.textContent='Nessuna attività registrata.'}else{let t=document.createElement('table'),head=document.createElement('tr');['Lead','Categoria','Punteggio','Inserito'].forEach(v=>{let th=document.createElement('th');th.textContent=v;head.append(th)});t.append(head);recent.forEach(x=>{let tr=document.createElement('tr');[x.name||'Senza nome',catLabels[x.category]||'Non classificata',score(x)+'/100',x.created?new Date(x.created).toLocaleDateString('it-IT'):'—'].forEach((v,i)=>{let td=document.createElement('td');td.textContent=v;if(i===2)td.className='right';tr.append(td)});t.append(tr)});root.append(t)}
+function score(x){return ['score_fit','score_activity','score_presence','score_interest','score_approach'].reduce((n,k)=>n+(Number(x[k])||0),0);}
+function band(n){return n>=80?'A':n>=65?'B':n>=50?'C':'Sotto soglia';}
+function isTechnicalTestLead(x){const source=String(x.source_name||'').trim().toUpperCase(),url=String(x.source_url||'').trim(),evidence=String(x.public_evidence||'');return x.is_test===true||(source==='TEST TECNICO NEXTWAY'&&url==='https://example.com/nextway-test'&&evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale."));}
+function barList(id,items){const root=$(id);root.replaceChildren();const max=Math.max(1,...items.map(x=>x[1]));items.forEach(([label,value])=>{const wrap=document.createElement('div');wrap.className='row';const top=document.createElement('div');top.className='rowtop';const l=document.createElement('span'),v=document.createElement('b');l.textContent=label;v.textContent=String(value);top.append(l,v);const track=document.createElement('div');track.className='track';const fill=document.createElement('div');fill.className='fill';fill.style.width=(value/max*100)+'%';track.append(fill);wrap.append(top,track);root.append(wrap);});}
+function renderFollowups(rows){
+ const now=new Date(),todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()),tomorrowStart=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1),weekEnd=new Date(now.getFullYear(),now.getMonth(),now.getDate()+7);
+ const items=(rows||[]).filter(x=>x&&x.next_action_status==='open'&&x.next_action_at&&!(Array.isArray(x.lead)?x.lead[0]?.archived_at:x.lead?.archived_at)).map(x=>({...x,due:new Date(x.next_action_at)})).filter(x=>!Number.isNaN(x.due.getTime())).sort((a,b)=>a.due-b.due);
+ const overdue=items.filter(x=>x.due<todayStart),today=items.filter(x=>x.due>=todayStart&&x.due<tomorrowStart),week=items.filter(x=>x.due>=tomorrowStart&&x.due<weekEnd);
+ $('followup-overdue').textContent=String(overdue.length);$('followup-today').textContent=String(today.length);$('followup-week').textContent=String(week.length);
+ const root=$('followups');root.replaceChildren();
+ if(!items.length){root.textContent='Nessun follow-up aperto registrato.';return;}
+ const labels={call:'Telefonata',message:'Messaggio',email:'Email',meeting:'Incontro',note:'Nota',task:'Attività'};
+ items.slice(0,12).forEach(item=>{
+  const wrap=document.createElement('div');wrap.className='row';wrap.style.cssText='padding:10px 0;border-bottom:1px solid #e5eaf2';
+  const top=document.createElement('div');top.className='rowtop';
+  const name=document.createElement('strong');const lead=Array.isArray(item.lead)?item.lead[0]:item.lead;name.textContent=String(lead?.display_name||'Lead senza nome');
+  const date=document.createElement('b');date.textContent=item.due.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+  top.append(name,date);
+  const detail=document.createElement('p');detail.className='small';detail.textContent=(labels[item.activity_type]||'Follow-up')+' · '+String(item.subject||'Senza oggetto')+' · '+(item.due<todayStart?'Scaduto':item.due<tomorrowStart?'Oggi':'Programmato');
+  wrap.append(top,detail);if(item.lead_id){const openLead=document.createElement('a');openLead.href='/nextway-ai.html?openLead='+encodeURIComponent(String(item.lead_id));openLead.textContent='Apri scheda Lead';openLead.className='small';openLead.setAttribute('aria-label','Apri la scheda CRM di '+String(lead?.display_name||'Lead senza nome'));wrap.append(openLead);}root.append(wrap);
+ });
+ if(items.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(items.length-12)+' follow-up aperti non mostrati.';root.append(more);}
+}
+function render(records,activities=[]){
+ renderFollowups(activities);
+ const count=fn=>records.filter(fn).length;
+ $('total').textContent=String(records.length);
+ $('verified').textContent=String(count(x=>x.identity_check==='confirmed'));
+ $('priority').textContent=String(count(x=>score(x)>=80&&x.status!=='Escluso'));
+ $('todo').textContent=String(count(x=>x.status==='Da verificare'));
+ $('empty').hidden=records.length>0;
+ barList('categories',Object.entries(catLabels).map(([k,v])=>[v,count(x=>x.category===k)]));
+ barList('states',['Da verificare','Verificato','Escluso','Contattato'].map(s=>[s,count(x=>x.status===s)]));
+ barList('bands',['A','B','C','Sotto soglia'].map(b=>[b,count(x=>band(score(x))===b&&x.status!=='Escluso')]));
+ const sourceMap={};records.forEach(x=>{const source=String(x.source_name||'Fonte non indicata').trim();sourceMap[source]=(sourceMap[source]||0)+1;});
+ barList('sources',Object.entries(sourceMap).sort((a,b)=>b[1]-a[1]).slice(0,8));
+ const recent=records.slice().sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,8),root=$('recent');root.replaceChildren();
+ if(!recent.length){root.textContent='Nessuna attività registrata.';}else{const table=document.createElement('table'),head=document.createElement('tr');['Lead','Categoria','Punteggio','Inserito'].forEach(value=>{const th=document.createElement('th');th.textContent=value;head.append(th);});table.append(head);recent.forEach(x=>{const tr=document.createElement('tr');[x.display_name||'Senza nome',catLabels[x.category]||'Non classificata',score(x)+'/100',x.created_at?new Date(x.created_at).toLocaleDateString('it-IT'):'—'].forEach((value,i)=>{const td=document.createElement('td');td.textContent=value;if(i===2)td.className='right';tr.append(td);});table.append(tr);});root.append(table);}
+}
+async function load(){
+ refresh.disabled=true;status.textContent='Caricamento archivio centrale…';
+ try{
+  const config=window.NEXTWAY_PUBLIC_CONFIG;
+  if(!config?.supabaseUrl||!config?.supabasePublishableKey||!window.supabase?.createClient)throw new Error('Configurazione centrale non disponibile.');
+  const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
+  if(!session){status.textContent='Accesso NEXTWAY necessario. Accedi da Gestione Lead, poi torna qui.';render([],[]);$('followup-status').textContent='Accedi a NEXTWAY per consultare i follow-up.';return;}
+  const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
+  if(profileError)throw profileError;if(profile?.active!==true)throw new Error('Profilo non abilitato alle funzioni operative.');
+  let records=[],offset=0;const pageSize=500;
+  while(true){const {data,error}=await client.from('nextway_leads').select('id,owner_profile_id,display_name,category,identity_check,verified_at,score_fit,score_activity,score_presence,score_interest,score_approach,status,source_name,source_url,public_evidence,created_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;if(!data?.length)break;records.push(...data.filter(x=>!isTechnicalTestLead(x)));offset+=data.length;if(data.length<pageSize)break;}
+  let activities=[];let activityMessage='Agenda aggiornata dal CRM centrale.';
+  const {data:activityRows,error:activityError}=await client.from('nextway_lead_activities').select('id,lead_id,owner_profile_id,activity_type,subject,next_action_at,next_action_status,lead:nextway_leads(display_name,archived_at)').eq('owner_profile_id',session.user.id).eq('next_action_status','open').not('next_action_at','is',null).order('next_action_at',{ascending:true}).limit(200);
+  if(activityError){activityMessage='Agenda non disponibile: '+activityError.message;}else activities=activityRows||[];
+  render(records,activities);$('followup-status').textContent=activityMessage;status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. I record tecnici sono esclusi.';
+ }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);}
+ finally{refresh.disabled=false;}
+}
+refresh.addEventListener('click',load);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',load,{once:true});else load();
+})();
 </script>
+<script defer src="/nextway-public-config.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/nextway-i18n.js"></script>
 <script defer src="/nextway-navigation.js"></script>
 </body></html>

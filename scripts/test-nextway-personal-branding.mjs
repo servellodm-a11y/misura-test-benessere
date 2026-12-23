@@ -1,18 +1,63 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, script] = await Promise.all([
+const [html, personalBrandingHtml, script, cloud] = await Promise.all([
   readFile(new URL("../nextway-ai.html", import.meta.url), "utf8"),
-  readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8")
+  readFile(new URL("../nextway-personal-branding.html", import.meta.url), "utf8"),
+  readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8"),
+  readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8")
 ]);
 
-assert.match(html, /src="\/nextway-personal-branding\.js"/);
-assert.match(html, /href="#nw-personal-branding"/);
-assert.doesNotMatch(html, /href="\/nextway-personal-branding\.html"/);
+assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must not load Personal Branding");
+assert.doesNotMatch(html, /href="#nw-personal-branding"/);
+assert.ok(personalBrandingHtml.includes('src="/nextway-personal-branding.js"'));
+assert.ok(personalBrandingHtml.includes('id="nextway-personal-branding-root"'));
+assert.ok(cloud.includes("const operationalPath=String(location.pathname") && cloud.includes("operationalPath==='/nextway-ai'") && cloud.includes("operationalPath==='/nextway-ai.html'"), "Central login panel must support normalized extensionless and HTML Lead routes");
+assert.ok(cloud.includes("const centralProfile=location.pathname==='/area-profilo/'"));
+assert.match(cloud, /personalBranding\|\|centralProfile/);
+assert.match(cloud, /NEXTWAY · Accesso/);
+assert.match(cloud, /const personalBranding=location\.pathname===['"]\/area-personal-branding\//);
+assert.match(cloud, /if\(!leadWorkspace&&!personalBranding&&!centralProfile&&!accessPage\)root\.hidden=true/);
+assert.match(cloud, /if\(personalBranding\|\|centralProfile\|\|accessPage\)root\.classList\.add\(['"]nw-auth-only['"]\)/);
+assert.match(cloud, /NEXTWAY · Accesso/);
+assert.ok(cloud.includes('#nw-cloud.nw-auth-only>.nwbox:not(:first-of-type){display:none}'));
+assert.match(cloud, /window\.NEXTWAY_CLOUD=\{/);
+assert.match(cloud, /session=data\.session\|\|session/, "Shared cloud actions must retain the authenticated session while Supabase restores it");
+assert.match(cloud, /authInitialized=false,authReadyResolvers=\[\]/, "Cloud client tracks Supabase initial auth hydration");
+assert.match(cloud, /event===\x27INITIAL_SESSION\x27\)\{authInitialized=true;authReadyResolvers\.splice\(0\)\.forEach\(resolve=>resolve\(\)\);\}/, "Initial auth event releases waiting Personal Branding actions");
+assert.match(cloud, /if\(!authInitialized\)await new Promise\(resolve=>authReadyResolvers\.push\(resolve\)\)/, "Personal Branding actions wait for Supabase session restoration");
+assert.match(cloud, /event===\x27INITIAL_SESSION\x27&&!nextSession&&session\)return/, "A late empty INITIAL_SESSION event must not erase a newly authenticated session");
+assert.ok(personalBrandingHtml.includes('src="/nextway-cloud.js"'), "Personal Branding may reuse the shared cloud API");
+assert.match(html, /href="\/area-personal-branding\//);
+assert.match(script, /nextway-personal-branding-root/);
+const profileScript = await readFile(new URL('../nextway-profile.js', import.meta.url), 'utf8');
+assert.match(profileScript, /window\.addEventListener\('nextway:cloud-ready',mountAuthPanel\)/, 'Central profile must mount the sign-in panel regardless of script load order');
+assert.match(profileScript, /area-profilo/);
+assert.match(profileScript, /connection\.hidden=false/);
+assert.match(profileScript, /connection\.classList\.add\('nw-auth-only'\)/);
+assert.match(profileScript, /root\.insertAdjacentElement\('afterbegin',connection\)/);
 assert.match(script, /nextway_personal_branding_settings/);
 assert.match(script, /nextway_personal_branding_posts/);
 assert.match(script, /nextway_personal_branding_campaigns/);
 assert.match(script, /nwb-campaign-planner/);
+assert.match(script, /nwb-editorial-calendar/);
+assert.match(script, /nwb-calendar-prev/);
+assert.match(script, /nwb-calendar-next/);
+assert.match(script, /function renderCalendar/);
+assert.match(script, /function renderCalendarEvents/);
+assert.match(script, /async function loadCalendar/);
+assert.match(script, /scheduled_at/);
+assert.match(script, /gte/);
+assert.match(script, /lt/);
+assert.match(script, /Nessuna pubblicazione automatica/);
+assert.match(script, /Nessun contenuto o avvio campagna in questa giornata/);
+assert.match(script, /campaignCache\.filter\(row=>row\.start_date===key\)/);
+assert.match(script, /Campagna · /);
+assert.match(script, /Sposta promemoria/);
+assert.match(script, /Confermi di spostare il promemoria/);
+assert.match(script, /owner_profile_id/);
+assert.match(script, /status:'scheduled'/);
+assert.match(script, /Scegli una data e ora future/);
 assert.match(script, /nwb-save-campaign/);
 assert.match(script, /central_theme/);
 assert.match(script, /core_message/);
@@ -35,6 +80,10 @@ assert.match(script, /zinzino/);
 assert.match(script, /status:scheduledAt\?'scheduled':'draft'/);
 assert.match(script, /NEXTWAY non pubblicherà automaticamente/);
 assert.match(script, /Registra come pubblicato/);
+assert.match(script, /nwb-published-register/);
+assert.match(script, /publishedRows=rows\.filter\(row=>row\.status==='published'\)/);
+assert.match(script, /Pubblicato il:/);
+assert.match(script, /data non disponibile/);
 assert.match(script, /window\.confirm\('Confermi di aver pubblicato personalmente/);
 assert.match(script, /Facebook · Pagina gestita/);
 assert.match(script, /nwb-identity-guide/);
@@ -70,4 +119,8 @@ assert.match(script, /addEventListener\('input',\(\)=>\{updatePreview\(\);format
 assert.match(script, /addEventListener\('change',\(\)=>\{const dest=/);
 assert.doesNotMatch(script, /fetch\(|XMLHttpRequest|sendBeacon/);
 
-console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale e pubblicazione manuale verificati.");
+console.log("NEXTWAY Personal Branding: separazione, persistenza cloud, filtro editoriale, calendario mensile e pubblicazione manuale verificati.");
+
+assert.doesNotMatch(personalBrandingHtml, /<h1>Personal Branding<\/h1>/, "The dynamic module supplies the only Personal Branding heading");
+assert.doesNotMatch(script, /oltre 30 anni|Oltre 30 anni/);
+assert.match(script, /esperienza maturata dal 2012/i);

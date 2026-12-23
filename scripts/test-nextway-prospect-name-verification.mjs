@@ -47,12 +47,19 @@ assert.ok(centralPrepareStart >= 0 && centralPrepareEnd > centralPrepareStart,
   'central prospect transfer handler is present');
 assert.match(centralPrepare, /!duplicate\.cloud_id&&duplicate\.identity_check!==['"]confirmed['"]&&duplicate\.manual_review_confirmed!==true&&duplicate\.status===['"]Da verificare['"]&&duplicate\.category===['"]research_result['"]/,
   'only unsynchronized, unverified research-result duplicates may be refreshed');
-assert.match(centralPrepare, /duplicate\.name=name/,
-  'a corrected central person name must refresh the existing local draft');
-assert.match(centralPrepare, /duplicate\.company_brand=company/,
-  'the existing local draft must receive the corrected current-company value, including an empty value');
-assert.match(centralPrepare, /duplicate\.profession=profession/,
-  'the existing local draft must receive the source-derived profession');
+assert.match(centralPrepare, /mergeSearchProspectDuplicate\(duplicate,metadata,\{url,title:source\.title\|\|name,evidence_quality:\{prospect_profile:incomingProfile\}\},\[\]\)/,
+  'the existing local draft is refreshed through the provenance-aware merge');
+const duplicateMergeStart = html.indexOf('function mergeSearchProspectDuplicate(');
+const duplicateMergeEnd = html.indexOf('window.NEXTWAY_LOCAL_ARCHIVE=', duplicateMergeStart);
+const duplicateMerge = html.slice(duplicateMergeStart, duplicateMergeEnd);
+assert.ok(duplicateMergeStart >= 0 && duplicateMergeEnd > duplicateMergeStart,
+  'provenance-aware duplicate merge helper is present');
+assert.match(duplicateMerge, /if\(!current\|\|stillSystemManaged\)\{lead\[leadField\]=next;previous\[keys\.stored\]=next;\}/,
+  'source-derived values refresh empty or system-managed fields without overwriting user-edited values');
+assert.match(duplicateMerge, /oldEntry\?\.status==='manually_verified'&&oldEntry\.manual_verified===true&&nextEntry\?\.status!=='manually_verified'\)continue/,
+  'a manually verified field is protected from unverified incoming data');
+assert.match(duplicateMerge, /mergedProfile\.field_provenance=mergedProvenance/,
+  'the duplicate merge retains field-level provenance');
 assert.match(centralPrepare, /persist\(\{redraw:false\}\)/,
   'the refreshed local draft must be persisted and verified before being reopened');
 assert.match(centralPrepare, /openExistingLocalLead\(duplicate\)/,
