@@ -38,6 +38,32 @@ La configurazione runtime deve mantenere la regola già presente: preview Cloudf
 - Nel TEST risultano inoltre le migrazioni recenti per Meta/Instagram OAuth, profilo professionale centrale, notifiche, eventi operativi, refresh notifiche, evidenze in revisione e deduplicazione. L'ufficiale non mostra corrispondenti voci con gli stessi nomi/versioni.
 - **Esito:** nessuna migrazione da applicare ora. Preparare una matrice SQL per singola migrazione e classificare ogni elemento come già presente/equivalente, da portare, TEST-only o da sostituire con una migrazione di riconciliazione. Non applicare in blocco la differenza di 56.
 
+### Confronto dei file SQL nel repository
+
+Confronto diretto della cartella `supabase/migrations` tra il branch TEST e `main`:
+
+- Branch TEST: **93 file SQL**.
+- `main`: **84 file SQL**.
+- **9 file presenti soltanto nel branch TEST**.
+- **0 file presenti soltanto in `main`**.
+- **0 file comuni con contenuto differente** (SHA Git identico per i file con lo stesso nome).
+
+I 9 file SQL aggiuntivi in TEST sono:
+
+| Migrazione TEST-only | Ambito | Stato |
+|---|---|---|
+| `20261221100000_nextway_workspace_public_evidence_inbox.sql` | Evidenze pubbliche in ingresso, prima dell'associazione manuale a un Lead | Presente e applicata in TEST |
+| `20261221150000_nextway_meta_page_instagram_oauth.sql` | Strutture OAuth Meta/Instagram, token e asset protetti | Presente e applicata in TEST |
+| `20261222120000_nextway_personal_branding_professional_profile_contacts.sql` | Recapiti professionali in Personal Branding | Presente e applicata in TEST |
+| `20261222153000_nextway_central_professional_profile_contacts.sql` | Città e recapiti nel profilo centrale | Presente e applicata in TEST |
+| `20261222160000_nextway_central_notifications.sql` | Tabella e infrastruttura notifiche centrali | Presente e applicata in TEST |
+| `20261222170000_nextway_notification_operational_events.sql` | Notifiche da attività CRM e promemoria editoriali reali | Presente e applicata in TEST |
+| `20261222173000_nextway_refresh_operational_notifications.sql` | Aggiornamento della notifica quando cambia l'attività sorgente | Presente e applicata in TEST |
+| `20261222180000_nextway_evidence_review_notification.sql` | Notifica per nuova evidenza da verificare | Presente e applicata in TEST |
+| `20261223090000_deduplicate_evidence_notifications.sql` | Rimozione del trigger duplicato sulle evidenze | Presente e applicata in TEST |
+
+**Interpretazione:** questi 9 file costituiscono la differenza SQL effettiva tra i due branch Git. Non dimostrano, da soli, che tutte le strutture siano assenti dal database ufficiale: il registro ufficiale contiene migrazioni con timestamp e nomi differenti. Prima di un eventuale passaggio occorre controllare le strutture e le policy già presenti nell'ufficiale e preparare migrazioni di riconciliazione solo per le differenze reali. Nessuno di questi 9 file è stato applicato all'ufficiale.
+
 ### Supabase Edge Functions
 
 Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
