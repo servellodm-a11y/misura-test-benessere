@@ -58,6 +58,7 @@
     "Seleziona un Lead": "Select a Lead",
     "Partner responsabile": "Assigned partner",
     "Nota per il partner": "Note for the partner",
+    "Indicazioni operative facoltative": "Optional operational instructions",
     "Assegna Lead": "Assign Lead",
     "5. Knowledge Base": "5. Knowledge Base",
     "Seleziona workspace, Lead e partner attivo.": "Select a workspace, Lead and active partner.",
