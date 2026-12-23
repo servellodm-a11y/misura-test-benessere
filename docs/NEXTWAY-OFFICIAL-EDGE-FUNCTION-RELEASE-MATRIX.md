@@ -32,13 +32,13 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 | `nextway-workspace-admin` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede ruolo `platform_admin` attivo. **BLOCCATA**: allowlist include vari host preview TEST hardcoded. Non attivare fino a allowlist ufficiale minima e test autorizzativi. |
 | `nextway-knowledge-ingest` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede workspace/document/chunk schema e ruolo admin. **BLOCCATA**: host preview hardcoded. Nessun ingest/documento in questa fase. |
 | `nextway-knowledge-upload` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede bucket documenti e tabella knowledge. **BLOCCATA**: host preview hardcoded. Nessun upload. |
-| `nextway-gmail-contacts` | `SUPABASE_URL`, publishable/anon key, `NEXTWAY_ALLOWED_ORIGINS` | **NON PORTARE AS-IS**: sorgente limita intenzionalmente l'operatività al workspace TEST `d110b4c4-8bb9-4283-8539-3167b60ac925` e a `is_test=true`. Richiede adattamento al workspace ufficiale verificato e test di isolamento prima del porting. |
+| `nextway-gmail-contacts` | `SUPABASE_URL`, publishable/anon key, `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`, `NEXTWAY_ENVIRONMENT`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO**: workspace ID esterno configurabile; TEST usa `is_test=true`, official usa `is_test=false/null`; entrambi limitano a owner, workspace configurato e Lead non archiviati. Configurare il workspace ID distinto in ciascun progetto. |
 | `nextway-search` | `SUPABASE_URL`, publishable key, service key, `TAVILY_API_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede RPC prospect/workspace presenti e origin ufficiale. Il sorgente aggiunge origin localhost e un host preview in modo statico: rimuovere dalla build ufficiale. Nessuna ricerca esterna in questo passaggio. |
 
 ## Differenze ambientali da non appiattire
 
 - `nextway-gmail-oauth-callback`: il redirect preview hardcoded è stato rimosso; il callback richiede `NEXTWAY_GMAIL_RETURN_URL` e ne valida l'origin in produzione.
-- `nextway-gmail-contacts`: il workspace TEST è codificato nel sorgente. Non può essere distribuita in ufficiale invariata.
+- `nextway-gmail-contacts`: il sorgente non contiene più un UUID workspace hardcoded; richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` specifico per ambiente e applica filtri separati TEST/official. Non distribuire finché la variabile non è configurata e i test CI aggiornati non sono superati.
 - `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`: contengono allowlist di preview/local hardcoded oltre alla variabile ambientale. Una allowlist ufficiale non deve accettare host TEST.
 - Gmail e LinkedIn (start/read/status/publish/schedule): i sorgenti ora adottano `NEXTWAY_ENVIRONMENT` fail-closed, `NEXTWAY_CANONICAL_APP_ORIGIN` e corrispondenza esatta con `NEXTWAY_ALLOWED_ORIGINS` in produzione. I pattern preview sono ammessi solo con ambiente esplicitamente `test`/`development`.
 - Le chiavi di cifratura Gmail e LinkedIn devono essere generate separatamente per il progetto ufficiale; non riutilizzare i valori TEST.
@@ -46,7 +46,7 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 ## Configurazione ufficiale richiesta prima del deploy
 
 ### Origin e redirect
-- Confermare l'origin canonica della web app NEXTWAY AI ufficiale (non assumere che la root marketing o il dominio Netlify del profilo siano la web app).
+- Origin canonica della web app NEXTWAY AI ufficiale già confermata: `https://misura-test-benessere.netlify.app`.
 - Definire `NEXTWAY_ALLOWED_ORIGINS` solo con origin ufficiali confermate; nessun `pages.dev` preview e nessun `localhost`.
 - Registrare nel provider Google OAuth il redirect esatto della funzione callback ufficiale.
 - Registrare nel provider LinkedIn OAuth il redirect esatto della funzione callback ufficiale.
@@ -65,7 +65,7 @@ Nessun valore di secret è stato letto o copiato durante questa ricognizione.
 
 1. Confermare l'origin canonica dell'app ufficiale e le callback Google/LinkedIn.
 2. Preparare una variante ufficiale dei sorgenti che elimini tutti gli host preview/local e il redirect Netlify di test; mantenere il ramo TEST invariato fino alla revisione.
-3. Adattare `nextway-gmail-contacts` al workspace ufficiale senza importare il workspace ID TEST.
+3. Configurare `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` in TEST e official con i rispettivi workspace, senza trasferire ID o record tra ambienti.
 4. Applicare, solo dopo autorizzazione esplicita, i pacchetti schema ufficiali e controllare RPC, bucket, policy e privilegi.
 5. Configurare secrets indipendenti nell'official project; non leggere o esportare valori TEST.
 6. Distribuire una funzione alla volta, preservando i flag `verify_jwt` e le funzioni ufficial-only.
@@ -88,7 +88,7 @@ Il pacchetto tecnico è pronto per la revisione finale, ma non può essere dichi
 1. origin canonica dell'app NEXTWAY AI ufficiale;
 2. redirect URI Google e LinkedIn effettivamente registrati;
 3. disponibilità dei secrets ufficiali (solo conferma di presenza, senza mostrarne i valori);
-4. workspace ufficiale di destinazione per l'operatività Gmail Contacts;
+4. configurare `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` nel progetto ufficiale con il workspace Zinzino Italia già verificato;
 5. approvazione esplicita per l'esecuzione delle migrazioni e per ciascun deploy ufficiale.
 
 Fino ad allora lo stato è **PREPARATO — BLOCCATO DAI GATE DI CONFIGURAZIONE/AUTORIZZAZIONE**, non pubblicato e non eseguito.
@@ -148,7 +148,7 @@ Verifica read-only sul progetto ufficiale: il profilo ufficiale risulta membro a
 - ID `b4b79015-ea09-46f5-9d37-501bd3895cad`
 - ruolo `workspace_owner`, membership e workspace entrambi `active`.
 
-Il sorgente TEST, che è limitato a un workspace TEST e a record `is_test=true`, non deve essere distribuito as-is. Preparare una variante ufficiale che usi il workspace ufficiale sopra, il proprietario autenticato e il filtro dei record non archiviati; non trasferire l'ID del workspace TEST.
+Il sorgente ora richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`, non contiene l'ID TEST e applica `is_test=true` solo in TEST; in production limita i record a `is_test=false/null`. Il workspace ufficiale `zinzino-italia` è già stato verificato. Prima di un eventuale deploy, configurare la variabile con l'ID del workspace ufficiale nel solo progetto official e il corrispondente ID TEST nel progetto TEST.
 
 ### Callback attesi da verificare nei provider
 
@@ -366,4 +366,20 @@ Per Partner Registration vale lo stesso vincolo di origin esatta in produzione, 
 
 Le chiavi AES-GCM Meta e Instagram devono essere generate indipendentemente nell'ambiente ufficiale, ciascuna di 32 byte; non riutilizzare chiavi TEST. Gli URI callback devono essere registrati nelle rispettive console Meta e corrispondere esattamente ai valori server-side. Nessun segreto o valore di configurazione è stato letto o trasferito.
 
-**Test automatici aggiunti:** `scripts/test-nextway-official-origin-hardening.mjs`, richiamato dalla workflow statica insieme ai type-check Deno delle tre funzioni Instagram e di Partner Registration. Il test copre la modalità production, la chiusura dei wildcard preview, la return URL, il rate limit e i privilegi SQL.
+**Test automatici aggiunti:** `scripts/test-nextway-official-origin-hardening.mjs`, richiamato dalla workflow statica insieme ai type-check Deno delle tre funzioni Instagram e di Partner Registration. Il test copre la modalità production, la chiusura dei wildcard preview, le return URL, il rate limit, i privilegi SQL, la correttezza del regex SHA-256 nel pacchetto SQL e l'isolamento Gmail Contacts per ambiente.
+
+
+## Snapshot schema e registri aggiornato — 23 dicembre 2026, 13:10 CET
+
+Ricognizione read-only dei cataloghi live:
+- Tabelle public: TEST **56**, official **45**. Differenza: **11** tabelle presenti in TEST e assenti in official.
+- Prerequisiti del primo porting: **10** tabelle: `nextway_notifications`; 3 tabelle Meta OAuth; 3 tabelle Instagram Unified OAuth; `nextway_workspace_company_requirements`; `nextway_partner_registration_links`; `nextway_partner_registration_requests`.
+- Una tabella aggiuntiva `nextway_linkedin_dispatch_settings` è legata al dispatcher/worker LinkedIn. È esclusa dal primo rilascio perché worker e dispatcher restano disabilitati.
+- `nextway_partner_registration_rate_limits` risulta già presente in official; il pacchetto Social/Partner la crea con `IF NOT EXISTS` e applica i controlli/privilegi previsti.
+- `nextway_lead_public_evidence.lead_id`: nullable in TEST, NOT NULL in official; il pacchetto base contiene l'adeguamento e l'indice parziale per evidenze non ancora associate.
+- Migration registry: TEST **108**, official **45**. Nessuna versione numerica coincide tra i due registri, perché TEST include baseline e riparazioni con versioni/nomi diversi. Il delta non è una lista di migrazioni da riprodurre: vietata l'applicazione massiva; usare solo i due pacchetti SQL preparati e una revisione per oggetto.
+- Edge Functions: TEST **24**, official **19**. TEST-only: Meta/Instagram OAuth, Partner Registration, Feed Preview, LinkedIn Schedule Worker. Official-only: Gmail Send start/callback e Knowledge Source Import, da preservare; `hyper-api` è estranea a NEXTWAY.
+
+**Correzione necessaria al pacchetto Social/Partner:** durante il controllo è stato rilevato un difetto di integrità nel blocco SQL del rate limit (regex SHA-256 incompleto e frammenti duplicati dopo il primo COMMIT). Il file è stato ricostruito in forma pulita: 7 CREATE TABLE, un BEGIN/COMMIT, regex SHA-256 completo e RPC service_role-only. La correzione è nel branch; non è stata eseguita su alcun database. La CI aggiornata deve superare il nuovo test prima di considerare il pacchetto validato.
+
+**Gate aggiornati:** origin ufficiale e workspace Zinzino Italia confermati; secrets e callback provider non verificati; configurazione `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` non applicata; schema official non modificato. Il primo rilascio non include Meta/Instagram/Partner, Gmail Send, LinkedIn publish/worker, Feed Preview o AI a pagamento.
