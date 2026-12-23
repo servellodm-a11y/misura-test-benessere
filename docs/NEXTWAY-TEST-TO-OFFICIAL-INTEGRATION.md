@@ -615,7 +615,7 @@ L'ultimo inventario read-only rileva:
 - Tabelle public: TEST 56, official 45.
 - Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, assente in entrambi i progetti: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
 - Undicesima differenza: `nextway_linkedin_dispatch_settings`, presente solo in TEST e legata al dispatcher/worker LinkedIn. È esclusa dal primo rilascio, perché worker e dispatcher restano disabilitati.
-- `nextway_partner_registration_rate_limits` è già presente nell'official; la definizione nel pacchetto Social/Partner resta idempotente.
+- `nextway_partner_registration_rate_limits` è assente sia in TEST sia in official; il pacchetto Social/Partner la crea e include la RPC service_role-only.
 - Migration registry: TEST 108, official 45; **zero versioni numeriche condivise**. Le due cronologie sono registrate con baseline, timestamp e nomi differenti. Non è corretto trattare il delta 63 come migrazioni da applicare: la riconciliazione deve essere oggetto-per-oggetto, non replay della storia TEST.
 - Edge Functions: TEST 24, official 19. Le funzioni official-only Gmail Send start/callback e Knowledge Source Import vanno preservate; `hyper-api` non appartiene a NEXTWAY. Le funzioni TEST-only Meta/Instagram/Partner, Feed Preview e LinkedIn Schedule Worker non entrano nel primo rilascio.
 
@@ -627,4 +627,4 @@ Durante il controllo di integrità è stato trovato un difetto nel blocco del ra
 
 Il sorgente nel branch è stato aggiornato per richiedere `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` e non contiene più l'UUID del workspace TEST. In modalità TEST seleziona esclusivamente `is_test=true`; in production esclusivamente `is_test=false/null`. Entrambi i percorsi richiedono proprietario autenticato, workspace configurato e Lead non archiviati. Il workspace ufficiale Zinzino Italia è stato verificato in sola lettura; la variabile non è stata impostata e il deploy non è stato eseguito.
 
-**Stato:** correzioni sorgente e pacchetto nel branch; nuova CI in attesa. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
+**Stato:** correzioni sorgente e pacchetto nel branch; CI `51329928145` in corso per l'ulteriore test del pacchetto base. La precedente CI `51329290070` ha già superato i test Gmail Contacts, SQL Partner e type-check Deno. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
