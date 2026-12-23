@@ -289,6 +289,9 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329
 
 ## Hardening origin funzioni core — 23 dicembre 2026
 
-Sei funzioni core sono state aggiornate nel branch di integrazione: AI Setter, Conversion Provisioning, Workspace Admin, Knowledge Ingest, Knowledge Upload e Search. Ora applicano origin production fail-closed, accettano preview Pages solo in modalità TEST/development esplicita e non contengono fallback statici Pages/local. La CI aggiornata verifica il contratto su tutte e sei.
+Sei funzioni core sono state aggiornate nel branch di integrazione: AI Setter, Conversion Provisioning, Workspace Admin, Knowledge Ingest, Knowledge Upload e Search. Ora applicano origin production fail-closed, accettano preview Pages solo in modalità TEST/development esplicita e non contengono fallback statici Pages/local. La CI `51331540985` ha verificato il contratto su tutte e sei le funzioni: 140 step completati, nessun fallimento, inclusi i type-check Deno.
 
 Questo intervento non modifica il comportamento di autenticazione, autorizzazione, budget, provisioning o scrittura dati. Non sono state invocate funzioni, eseguite ricerche, caricati documenti o generate bozze. Nessun deploy TEST/official. Configurare `NEXTWAY_ENVIRONMENT=test` prima di distribuire in TEST; in official usare solo l'origin canonica e allowlist ufficiale.
+
+
+**CI hardening origin funzioni core:** COMPLETATA — SUCCESS, 140 step, 0 fallimenti. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51331540985
