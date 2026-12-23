@@ -29,7 +29,7 @@ function init(){
   try{
    const {data:{session},error:sessionError}=await client.auth.getSession();
    if(sessionError)throw sessionError;
-   if(!session){countLabel.textContent='Accedi';setMessage('Accedi da Gestione Lead per consultare le notifiche personali.');return;}
+   if(!session){location.replace('/nextway-accesso.html');return;}
    const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
    if(profileError)throw profileError;
    if(profile?.active!==true){countLabel.textContent='0';setMessage('Il profilo non è ancora abilitato alle funzioni operative.');return;}
