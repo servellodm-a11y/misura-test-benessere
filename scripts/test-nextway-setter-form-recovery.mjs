@@ -29,3 +29,16 @@ assert.match(setter, /Riprova generazione sulla conversazione creata/,
   "the retry action must clearly identify that it reuses the existing conversation");
 
 console.log("NEXTWAY AI Setter form recovery after generation failure: PASS");
+
+assert.match(setter, /<textarea id="nwst-draft"[^>]*disabled[^>]*>/,
+  "AI Setter draft must be editable only after generation");
+assert.ok(setter.includes("originalDraft = payload.message"),
+  "the generated AI text must be retained as the immutable original draft");
+assert.ok(setter.includes("originalDraft = row.original_content || row.content || ''"),
+  "the saved original AI text must be restored when reopening a conversation");
+assert.match(setter, /addEventListener\('input', \(\) => \{\s*lastDraft = \$\('nwst-draft'\)\.value;/,
+  "manual edits must update the text used by the copy action");
+assert.match(setter, /navigator\.clipboard\.writeText\(editedDraft\)/,
+  "copy action must use the personalized draft, not the original AI text");
+assert.match(setter, /Ripristina bozza originale/,
+  "the user must be able to restore the original AI suggestion");

@@ -356,6 +356,94 @@ Deno.serve(async (req) => {
       return respond({ success: true, membership: data }, 200, origin);
     }
 
+    if (action === "set_member_permissions") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id) ||
+          typeof body.user_id !== "string" || !uuidPattern.test(body.user_id) ||
+          typeof body.can_search_leads !== "boolean" ||
+          typeof body.can_use_ai_budget !== "boolean" ||
+          !Number.isInteger(body.monthly_search_limit) ||
+          typeof body.monthly_ai_budget_usd !== "number") {
+        return respond({ error: "Permessi o limiti del partner non validi" }, 400, origin);
+      }
+      const { data, error } = await caller.rpc("nextway_set_workspace_member_permissions", {
+        p_workspace_id: body.workspace_id,
+        p_user_id: body.user_id,
+        p_can_search_leads: body.can_search_leads,
+        p_monthly_search_limit: body.monthly_search_limit,
+        p_can_use_ai_budget: body.can_use_ai_budget,
+        p_monthly_ai_budget_usd: body.monthly_ai_budget_usd,
+      });
+      if (error) throw error;
+      return respond({ success: true, permissions: data }, 200, origin);
+    }
+
+    if (action === "list_member_permissions") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
+        return respond({ error: "workspace_id non valido" }, 400, origin);
+      }
+      const { data, error } = await caller.from("nextway_workspace_member_permissions")
+        .select("workspace_id,user_id,can_search_leads,monthly_search_limit,can_use_ai_budget,monthly_ai_budget_usd,updated_by,updated_at")
+        .eq("workspace_id", body.workspace_id)
+        .order("user_id", { ascending: true })
+        .limit(500);
+      if (error) throw error;
+      return respond({ success: true, permissions: data ?? [] }, 200, origin);
+    }
+
+    if (action === "assign_lead") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id) ||
+          typeof body.lead_id !== "string" || !uuidPattern.test(body.lead_id) ||
+          typeof body.assigned_to !== "string" || !uuidPattern.test(body.assigned_to)) {
+        return respond({ error: "Workspace, Lead o partner destinatario non validi" }, 400, origin);
+      }
+      const { data, error } = await caller.rpc("nextway_assign_lead", {
+        p_workspace_id: body.workspace_id,
+        p_lead_id: body.lead_id,
+        p_assigned_to: body.assigned_to,
+        p_note: typeof body.note === "string" ? body.note.slice(0, 1000) : null,
+      });
+      if (error) throw error;
+      return respond({ success: true, assignment: data }, 200, origin);
+    }
+
+    if (action === "list_workspace_leads") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
+        return respond({ error: "workspace_id non valido" }, 400, origin);
+      }
+      const { data, error } = await caller.from("nextway_leads")
+        .select("id,display_name,category,status,owner_profile_id,created_at")
+        .eq("workspace_id", body.workspace_id)
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return respond({ success: true, leads: data ?? [] }, 200, origin);
+    }
+
+    if (action === "list_lead_assignments") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
+        return respond({ error: "workspace_id non valido" }, 400, origin);
+      }
+      const { data, error } = await caller.from("nextway_lead_assignments")
+        .select("id,workspace_id,lead_id,assigned_to,assigned_by,status,assigned_at,revoked_at,note")
+        .eq("workspace_id", body.workspace_id)
+        .order("assigned_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return respond({ success: true, assignments: data ?? [] }, 200, origin);
+    }
+
+    if (action === "revoke_lead_assignment") {
+      if (typeof body.assignment_id !== "string" || !uuidPattern.test(body.assignment_id)) {
+        return respond({ error: "assignment_id non valido" }, 400, origin);
+      }
+      const { data, error } = await caller.rpc("nextway_revoke_lead_assignment", {
+        p_assignment_id: body.assignment_id,
+      });
+      if (error) throw error;
+      return respond({ success: true, revoked: data === true }, 200, origin);
+    }
+
     if (action === "list_documents") {
       if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
         return respond({ error: "workspace_id non valido" }, 400, origin);

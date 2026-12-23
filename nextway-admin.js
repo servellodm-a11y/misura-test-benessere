@@ -7,7 +7,7 @@
     if (!cloud) return;
 
     const $ = (id) => document.getElementById(id);
-    const state = { workspaces: [], profiles: [], pendingAccounts: [], memberships: [], documents: [], prompts: [], criteria: [], pendingZinzinoSeed: null };
+    const state = { workspaces: [], profiles: [], pendingAccounts: [], memberships: [], documents: [], prompts: [], criteria: [], partnerPermissions: [], leadAssignments: [], workspaceLeads: [], pendingZinzinoSeed: null };
     const status = (message) => { $("admin-status").textContent = message; };
     function money(value) {
       return new Intl.NumberFormat("it-IT", { style: "currency", currency: "USD" }).format(Number(value || 0));
@@ -335,6 +335,89 @@
       });
     }
 
+    function syncPartnerPermissionForm() {
+      const userId = $("partner-permission-user").value;
+      const permission = state.partnerPermissions.find((item) => item.user_id === userId);
+      $("partner-can-search").checked = Boolean(permission?.can_search_leads);
+      $("partner-search-limit").value = String(permission?.monthly_search_limit ?? 0);
+      $("partner-can-ai").checked = Boolean(permission?.can_use_ai_budget);
+      $("partner-ai-budget").value = String(permission?.monthly_ai_budget_usd ?? 0);
+    }
+
+    async function loadPartnerGovernance() {
+      const workspace = selectedWorkspace();
+      const partnerSelect = $("partner-permission-user");
+      const assignmentPartnerSelect = $("lead-assignment-user");
+      const leadSelect = $("lead-assignment-lead");
+      const assignmentTarget = $("lead-assignment-list");
+      if (!workspace) return;
+      const [permissions, assignments, leads] = await Promise.all([
+        adminAction({ action: "list_member_permissions", workspace_id: workspace.id }),
+        adminAction({ action: "list_lead_assignments", workspace_id: workspace.id }),
+        adminAction({ action: "list_workspace_leads", workspace_id: workspace.id })
+      ]);
+      state.partnerPermissions = permissions.permissions || [];
+      state.leadAssignments = assignments.assignments || [];
+      state.workspaceLeads = leads.leads || [];
+      const activeMembers = state.memberships.filter((m) =>
+        m.membership_status === "active" && m.workspace_role !== "workspace_viewer"
+      );
+      const names = new Map(state.profiles.map((profile) => [profile.id, profile.name]));
+      const previousPartner = partnerSelect.value;
+      const previousAssignmentPartner = assignmentPartnerSelect.value;
+      partnerSelect.replaceChildren(new Option("Seleziona un partner attivo", ""));
+      assignmentPartnerSelect.replaceChildren(new Option("Seleziona un partner attivo", ""));
+      activeMembers.forEach((member) => {
+        const label = (names.get(member.user_id) || "Partner") + " · " + member.workspace_role;
+        partnerSelect.add(new Option(label, member.user_id));
+        assignmentPartnerSelect.add(new Option(label, member.user_id));
+      });
+      if (activeMembers.some((m) => m.user_id === previousPartner)) partnerSelect.value = previousPartner;
+      else if (activeMembers.length) partnerSelect.value = activeMembers[0].user_id;
+      if (activeMembers.some((m) => m.user_id === previousAssignmentPartner)) assignmentPartnerSelect.value = previousAssignmentPartner;
+      else if (activeMembers.length) assignmentPartnerSelect.value = activeMembers[0].user_id;
+      syncPartnerPermissionForm();
+
+      const previousLead = leadSelect.value;
+      leadSelect.replaceChildren(new Option("Seleziona un Lead dell'archivio", ""));
+      state.workspaceLeads.forEach((lead) => {
+        leadSelect.add(new Option((lead.display_name || "Lead senza nome") + " · " + lead.status, lead.id));
+      });
+      if (state.workspaceLeads.some((lead) => lead.id === previousLead)) leadSelect.value = previousLead;
+
+      assignmentTarget.replaceChildren();
+      if (!state.leadAssignments.length) {
+        assignmentTarget.append(node("p", "Nessun Lead assegnato. I contatti restano nell'archivio centrale.", "muted"));
+      } else {
+        state.leadAssignments.forEach((assignment) => {
+          const lead = state.workspaceLeads.find((item) => item.id === assignment.lead_id);
+          const item = node("div", undefined, "item");
+          item.append(node("strong", lead?.display_name || "Lead " + assignment.lead_id.slice(0, 8)));
+          item.append(node("p", "Assegnato a: " + (names.get(assignment.assigned_to) || assignment.assigned_to) + " · Stato: " + assignment.status, "muted"));
+          item.append(node("p", "Assegnato il: " + new Date(assignment.assigned_at).toLocaleString("it-IT"), "muted"));
+          if (assignment.note) item.append(node("p", "Nota: " + assignment.note, "muted"));
+          if (assignment.status === "active") {
+            const revoke = node("button", "Revoca assegnazione", "btn warn");
+            revoke.type = "button";
+            revoke.addEventListener("click", async () => {
+              if (!confirm(window.NEXTWAY_I18N?.translate("Revocare l'accesso di questo partner al Lead assegnato?") || "Revocare l'accesso di questo partner al Lead assegnato?")) return;
+              revoke.disabled = true;
+              try {
+                await adminAction({ action: "revoke_lead_assignment", assignment_id: assignment.id });
+                await loadPartnerGovernance();
+                status(window.NEXTWAY_I18N?.translate("Assegnazione revocata. Il partner non visualizza più il Lead.") || "Assegnazione revocata. Il partner non visualizza più il Lead.");
+              } catch (error) {
+                status((window.NEXTWAY_I18N?.translate("Revoca non completata: ") || "Revoca non completata: ") + error.message);
+                revoke.disabled = false;
+              }
+            });
+            item.append(revoke);
+          }
+          assignmentTarget.append(item);
+        });
+      }
+    }
+
     async function loadDocuments() {
       const workspace = selectedWorkspace();
       const target = $("document-list");
@@ -447,6 +530,9 @@
       if (commercialCurrent) commercialCurrent.textContent = workspace?.settings?.commercial ? "Configurazione commerciale presente · " + workspace.name : (workspace ? "Configurazione commerciale non ancora impostata · " + workspace.name : "Seleziona un workspace.");
       if (!workspace) {
         state.memberships = [];
+        state.partnerPermissions = [];
+        state.leadAssignments = [];
+        state.workspaceLeads = [];
         state.documents = [];
         state.prompts = [];
         state.criteria = [];
@@ -454,6 +540,7 @@
         return;
       }
       await Promise.all([loadMemberships(), loadDocuments(), loadGovernance()]);
+      await loadPartnerGovernance();
       renderWorkspaceReadiness();
     }
 
@@ -1121,6 +1208,63 @@
       } finally {
         button.disabled = false;
       }
+    });
+
+    $("partner-permission-user")?.addEventListener("change", syncPartnerPermissionForm);
+
+    $("partner-permissions-save")?.addEventListener("click", async () => {
+      const workspace = selectedWorkspace();
+      const userId = $("partner-permission-user").value;
+      const statusTarget = $("partner-permissions-status");
+      if (!workspace || !userId) { statusTarget.textContent = "Seleziona workspace e partner attivo."; return; }
+      const monthlySearchLimit = Number($("partner-search-limit").value);
+      const monthlyAiBudget = Number($("partner-ai-budget").value);
+      if (!Number.isInteger(monthlySearchLimit) || monthlySearchLimit < 0 || monthlySearchLimit > 10000 ||
+          !Number.isFinite(monthlyAiBudget) || monthlyAiBudget < 0 || monthlyAiBudget > 500) {
+        statusTarget.textContent = "Limiti non validi: ricerche 0–10000, budget AI 0–500 USD.";
+        return;
+      }
+      const button = $("partner-permissions-save");
+      button.disabled = true;
+      statusTarget.textContent = "Salvataggio autorizzazioni in corso…";
+      try {
+        await adminAction({
+          action: "set_member_permissions",
+          workspace_id: workspace.id,
+          user_id: userId,
+          can_search_leads: $("partner-can-search").checked,
+          monthly_search_limit: monthlySearchLimit,
+          can_use_ai_budget: $("partner-can-ai").checked,
+          monthly_ai_budget_usd: monthlyAiBudget
+        });
+        await loadPartnerGovernance();
+        statusTarget.textContent = "Autorizzazioni salvate. Le nuove regole sono applicate dal database.";
+      } catch (error) {
+        statusTarget.textContent = "Autorizzazioni non salvate: " + error.message;
+      } finally { button.disabled = false; }
+    });
+
+    $("lead-assignment-save")?.addEventListener("click", async () => {
+      const workspace = selectedWorkspace();
+      const leadId = $("lead-assignment-lead").value;
+      const userId = $("lead-assignment-user").value;
+      if (!workspace || !leadId || !userId) { status(window.NEXTWAY_I18N?.translate("Seleziona workspace, Lead e partner attivo.") || "Seleziona workspace, Lead e partner attivo."); return; }
+      const button = $("lead-assignment-save");
+      button.disabled = true;
+      try {
+        await adminAction({
+          action: "assign_lead",
+          workspace_id: workspace.id,
+          lead_id: leadId,
+          assigned_to: userId,
+          note: $("lead-assignment-note").value
+        });
+        $("lead-assignment-note").value = "";
+        await loadPartnerGovernance();
+        status(window.NEXTWAY_I18N?.translate("Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.") || "Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.");
+      } catch (error) {
+        status((window.NEXTWAY_I18N?.translate("Assegnazione non completata: ") || "Assegnazione non completata: ") + error.message);
+      } finally { button.disabled = false; }
     });
 
     $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);

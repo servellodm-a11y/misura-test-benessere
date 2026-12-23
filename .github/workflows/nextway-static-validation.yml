@@ -3,6 +3,11 @@ name: NEXTWAY static validation
 # Runs the complete static validation suite on the feature branch.
 # Re-run after tightening Owner activation assertions.
 # Keep localization and restored-session regression checks in the same validation run.
+# Include persistent AI Setter draft personalization and editor-state regression checks.
+# Keep original-draft recovery assertions aligned with the persisted draft schema.
+# Regression test verifies both the generated source text and cloud-restored original.
+# Revalidate the complete feature-branch suite after the latest assertion correction.
+# Validate the localized AI Setter draft editor messages in both supported languages.
 
 on:
   push:
@@ -164,6 +169,7 @@ on:
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
+      - "scripts/test-nextway-partner-governance.mjs"
       - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
       - "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql"
       - "scripts/test-nextway-admin-ui.mjs"
@@ -591,3 +597,5 @@ jobs:
         run: node scripts/test-nextway-gmail-oauth-readonly.mjs
       - name: Validate Gmail filtering to manually registered Lead senders
         run: node scripts/test-nextway-gmail-lead-sender-filter.mjs
+      - name: Validate NEXTWAY partner permissions, Lead assignments and budget boundaries
+        run: node scripts/test-nextway-partner-governance.mjs

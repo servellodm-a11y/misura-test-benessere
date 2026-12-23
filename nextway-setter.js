@@ -23,7 +23,7 @@
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
-        #nw-setter .nwst-draft{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:70px}
+        #nw-setter .nwst-draft{display:block;width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:150px;resize:vertical;font:inherit;color:#172033}#nw-setter textarea.nwst-draft{width:100%;min-height:140px;resize:vertical}
         @media(max-width:650px){#nw-setter .nwst-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwst-box">
@@ -112,10 +112,14 @@
       </div>
       <div class="nwst-box">
         <h3 style="margin-top:0">Bozza AI generata</h3>
-        <div id="nwst-draft" class="nwst-draft">Qui apparirà il testo proposto dall'AI Setter.</div>
+        <div id="nwst-original-wrap" hidden><p class="nwst-muted"><strong>Testo originale AI</strong></p><div id="nwst-original" class="nwst-draft"></div></div>
+        <label for="nwst-draft">Personalizza il messaggio proposto</label>
+        <textarea id="nwst-draft" class="nwst-draft" rows="6" maxlength="10000" disabled placeholder="Qui apparirà il testo proposto dall'AI Setter."></textarea>
         <p id="nwst-meta" class="nwst-muted"></p>
-        <button id="nwst-copy" class="secondary" type="button" disabled>Copia bozza</button>
-        <p class="nwst-muted">La bozza viene salvata nello storico come non approvata e non inviata. L'invio non è disponibile in questa versione.</p>
+        <button id="nwst-save" type="button" disabled>Salva versione personalizzata</button>
+        <button id="nwst-copy" class="secondary" type="button" disabled>Copia testo personalizzato</button>
+        <button id="nwst-restore" class="secondary" type="button" disabled>Ripristina bozza originale</button>
+        <p class="nwst-muted">Il partner può personalizzare la bozza. Ogni versione viene registrata nello storico. La revisione e l'invio restano manuali: NEXTWAY non invia il messaggio.</p>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
     if (window.location.hash === '#nw-setter') {
@@ -129,6 +133,9 @@
     const $ = id => document.getElementById(id);
     const say = message => { $('nwst-status').textContent = message; };
     let lastDraft = '';
+    let originalDraft = '';
+    let lastDraftMessageId = '';
+    let savedDraftContent = '';
     let isGenerating = false;
     let isCreating = false;
     let pendingRequestScope = '';
@@ -398,7 +405,10 @@
         openLeadButton.hidden = !selected?.lead_id;
         openLeadButton.disabled = !selected?.lead_id;
       };
-      select.onchange = updateLeadLink;
+      select.onchange = () => {
+        updateLeadLink();
+        loadSavedDraft(select.value).catch(error => say('Impossibile caricare la bozza: ' + error.message));
+      };
       openLeadButton.onclick = () => {
         const selected = available.find(row => row.id === select.value);
         if (!selected?.lead_id) return;
@@ -411,6 +421,61 @@
         : excludedCount
           ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
           : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
+    }
+
+    function clearDraftEditor(message) {
+      lastDraft = '';
+      lastDraftMessageId = '';
+      originalDraft = '';
+      savedDraftContent = '';
+      $('nwst-draft').value = '';
+      $('nwst-draft').disabled = true;
+      $('nwst-original').textContent = '';
+      $('nwst-original-wrap').hidden = true;
+      $('nwst-meta').textContent = message || '';
+      $('nwst-save').disabled = true;
+      $('nwst-copy').disabled = true;
+      $('nwst-restore').disabled = true;
+    }
+
+    function displaySavedDraft(row) {
+      if (!row) {
+        clearDraftEditor('Nessuna bozza AI non inviata disponibile per questa conversazione.');
+        return;
+      }
+      lastDraftMessageId = row.id;
+      originalDraft = row.original_content || row.content || '';
+      lastDraft = row.content || '';
+      savedDraftContent = lastDraft;
+      $('nwst-original').textContent = originalDraft;
+      $('nwst-original-wrap').hidden = false;
+      $('nwst-draft').value = lastDraft;
+      $('nwst-draft').disabled = false;
+      $('nwst-meta').textContent = row.last_edited_at
+        ? 'Bozza personalizzata · Autore: ' + (row.last_edited_by || 'non disponibile') + ' · Ultima modifica: ' + new Date(row.last_edited_at).toLocaleString()
+        : 'Bozza AI originale · Non approvata · Non inviata';
+      $('nwst-save').disabled = true;
+      $('nwst-copy').disabled = !lastDraft;
+      $('nwst-restore').disabled = !originalDraft;
+    }
+
+    async function loadSavedDraft(conversationId) {
+      if (!conversationId) {
+        clearDraftEditor('Seleziona una conversazione per visualizzare la bozza.');
+        return;
+      }
+      const { c } = await cloud.active();
+      const { data, error } = await c.from('nextway_setter_messages')
+        .select('id,content,ai_generated,sent_at,original_content,last_edited_by,last_edited_at')
+        .eq('conversation_id', conversationId)
+        .eq('direction', 'outgoing')
+        .eq('ai_generated', true)
+        .is('sent_at', null)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      displaySavedDraft(data);
     }
 
     async function generateDraft(conversationId, goal) {
@@ -462,8 +527,14 @@
           throw new Error(payload.error || ('Errore HTTP ' + response.status));
         }
         clearIdempotencyKey(conversationId, goal, responseLanguage);
-        lastDraft = payload.message || '';
-        $('nwst-draft').textContent = lastDraft;
+        lastDraftMessageId = payload.message_id || '';
+        originalDraft = payload.message || '';
+        lastDraft = originalDraft;
+        savedDraftContent = lastDraft;
+        $('nwst-original').textContent = originalDraft;
+        $('nwst-original-wrap').hidden = Boolean(!originalDraft);
+        $('nwst-draft').value = lastDraft;
+        $('nwst-draft').disabled = !lastDraftMessageId;
         $('nwst-meta').textContent = [
           'Strategia: ' + (payload.strategy || '—'),
           'Obiettivo: ' + (payload.objective || '—'),
@@ -471,8 +542,9 @@
           'Prossimo passo: ' + (payload.next_step || '—'),
           'Bozza salvata · Non approvata · Non inviata'
         ].join('\n');
+        $('nwst-save').disabled = true;
         $('nwst-copy').disabled = !lastDraft;
-        say('Bozza generata e salvata. Nessun messaggio è stato inviato.');
+        say('Bozza generata e salvata. Puoi personalizzarla prima di copiarla. Nessun messaggio è stato inviato.');
       } catch (error) {
         if (!keepIdempotencyKey) {
           const failedLanguage = $('nwst-language').value === 'en' ? 'en' : 'it';
@@ -632,10 +704,52 @@
         updateCreateButtonLabel();
       }
     });
+    $('nwst-draft').addEventListener('input', () => {
+      const current = $('nwst-draft').value.trim();
+      $('nwst-save').disabled = !lastDraftMessageId || !current || current.length > 10000 || current === savedDraftContent;
+    });
+    $('nwst-save').addEventListener('click', async () => {
+      const content = $('nwst-draft').value.trim();
+      if (!lastDraftMessageId || !content || content === savedDraftContent) return;
+      $('nwst-save').disabled = true;
+      try {
+        const { c } = await cloud.active();
+        const { data, error } = await c.rpc('nextway_update_setter_draft', {
+          p_message_id: lastDraftMessageId,
+          p_content: content
+        });
+        if (error) throw error;
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || result.success !== true) throw new Error('Salvataggio della personalizzazione non confermato.');
+        lastDraft = content;
+        savedDraftContent = content;
+        $('nwst-meta').textContent = 'Bozza personalizzata salvata · Revisione registrata · Non approvata · Non inviata';
+        $('nwst-copy').disabled = false;
+        $('nwst-restore').disabled = !originalDraft;
+        say('Personalizzazione salvata. Nessun messaggio è stato inviato.');
+      } catch (error) {
+        say('Salvataggio della personalizzazione non riuscito: ' + error.message);
+      } finally {
+        $('nwst-save').disabled = $('nwst-draft').value.trim() === savedDraftContent || !lastDraftMessageId;
+      }
+    });
+    $('nwst-draft').addEventListener('input', () => {
+      lastDraft = $('nwst-draft').value;
+      $('nwst-copy').disabled = !lastDraft.trim();
+    });
+    $('nwst-restore').addEventListener('click', () => {
+      if (!originalDraft) return;
+      $('nwst-draft').value = originalDraft;
+      lastDraft = originalDraft;
+      $('nwst-copy').disabled = false;
+      $('nwst-save').disabled = originalDraft === savedDraftContent;
+      say('Bozza originale ripristinata. Salva la modifica per registrarla nello storico.');
+    });
     $('nwst-copy').addEventListener('click', async () => {
-      if (!lastDraft) return;
-      try { await navigator.clipboard.writeText(lastDraft); say('Bozza copiata negli appunti.'); }
-      catch (_) { say('Copia automatica non disponibile. Seleziona il testo della bozza e copialo manualmente.'); }
+      const editedDraft = $('nwst-draft').value.trim();
+      if (!editedDraft) return;
+      try { await navigator.clipboard.writeText(editedDraft); say('Testo personalizzato copiato. L’invio resta manuale.'); }
+      catch (_) { say('Copia automatica non disponibile. Seleziona il testo personalizzato e copialo manualmente.'); }
     });
 
     updateCreateButtonLabel();
