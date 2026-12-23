@@ -34,6 +34,7 @@ on:
       - "nextway-ai.html"
       - "nextway-meta-connection.js"
       - "supabase/functions/nextway-meta-oauth-*/**"
+      - "supabase/functions/nextway-meta-content-preview/**"
       - "supabase/functions/nextway-instagram-unified-oauth-*/**"
       - "supabase/functions/nextway-partner-registration/**"
       - "docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"
@@ -125,6 +126,7 @@ on:
       - "supabase/functions/nextway-gmail-read/**"
       - "supabase/functions/nextway-gmail-contacts/**"
       - "supabase/functions/nextway-gmail-send-preflight/**"
+      - "supabase/functions/nextway-gmail-send-oauth-start/**"
       - "scripts/test-nextway-gmail-send-preflight.mjs"
       - "supabase/migrations/20261216100000_nextway_lead_email_contacts.sql"
       - "scripts/test-nextway-gmail-lead-sender-filter.mjs"
@@ -563,6 +565,10 @@ jobs:
         run: deno check supabase/functions/nextway-gmail-contacts/index.ts
       - name: Type-check Gmail server-side preflight Edge Function
         run: deno check supabase/functions/nextway-gmail-send-preflight/index.ts
+      - name: Type-check Gmail Send OAuth start Edge Function (kept disabled)
+        run: deno check supabase/functions/nextway-gmail-send-oauth-start/index.ts
+      - name: Type-check Meta content preview Edge Function
+        run: deno check supabase/functions/nextway-meta-content-preview/index.ts
       - name: Validate Gmail server-side preflight security contract
         run: node scripts/test-nextway-gmail-send-preflight.mjs
       - name: Validate Gmail OAuth read-only security contract
