@@ -28,6 +28,8 @@ assert.match(page,/centralButton\.addEventListener\('click',archiveCentral\)/);
 assert.match(page,/manual_review_confirmed/);
 assert.match(page,/eligibility_confirmed:x\.eligibility_confirmed==='on'/);
 assert.match(page,/workspaceSelect\.value/);
+assert.match(page,/workspaceId=workspaceSelect\.value/);
+assert.match(page,/archiveVerifiedProspectCentral\(client,workspaceId,x\)/);
 assert.doesNotMatch(page,/localStorage\.setItem\(['"]nextway_ai_records_v1['"]/);
 assert.match(page,/DOMContentLoaded'\s*,\s*loadWorkspaces/);
 assert.ok(page.indexOf('/nextway-cloud.js')<page.indexOf('const $=id=>document.getElementById(id)'), 'Cloud runtime must load before research page handlers');
