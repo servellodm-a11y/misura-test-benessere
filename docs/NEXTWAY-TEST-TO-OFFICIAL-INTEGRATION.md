@@ -532,3 +532,28 @@ La classificazione delle RPC di supporto è registrata nel runbook e nella matri
 La verifica finale in TEST ha confermato grants authenticated/anon e search_path della funzione rate-limit, presenza della nuova migrazione nel registro, nessuna invocazione RPC e nessuna modifica a record, budget, token o provider. I 27 warning Security Advisor per funzioni SECURITY DEFINER accessibili ad authenticated non sono stati dichiarati risolti: richiedono triage puntuale ulteriore, senza revoche in blocco.
 
 Il pacchetto di integrazione resta **PREPARATO IN TEST — NON RILASCIATO**. Nessuna migrazione, funzione, configurazione, dato o account dell'ambiente ufficiale è stato modificato. Merge in main, deploy, OAuth, pubblicazione e trasferimento dati restano bloccati fino ad autorizzazione specifica.
+
+
+### Chiusura triage SECURITY DEFINER e ricognizione schema ufficiale — 23 dicembre 2026
+
+**TEST — triage dei 27 warning authenticated:** rilevazione catalogo completa: 27 funzioni SECURITY DEFINER eseguibili da `authenticated`; 0 eseguibili da `anon`; 0 prive di `search_path` esplicito. La classificazione per famiglie è:
+- Setter e budget: claim, completamento e recupero output con profilo attivo, owner della richiesta, conversazione e membership; prenotazione budget con profilo attivo, claim valido, workspace coerente e governance; lettura governance e output temporaneo con accesso workspace/owner.
+- CRM e conversione: creazione idempotente e percorso commerciale con profilo attivo e verifica identità; richiesta conversione con owner/workspace e profilo attivo; revisione manuale e analisi con profilo attivo e ownership o ruolo admin; annullamento conversione riservato a platform_admin attivo.
+- Workspace e consultazione: helper accesso controlla profilo attivo, membership e workspace attivi; helper gestione limita a owner/admin; elenco workspace e clienti/match CRM applicano profilo attivo o delegano all'helper.
+- Amministrazione AI: lettura/modifica budget e cleanup sono riservati a platform_admin attivo.
+- Rate limit: profilo attivo richiesto prima di consumare quote.
+- Contabilizzazione AI: `nextway_record_ai_usage` finalizza solo l'evento prenotato dall'owner autenticato, con lock, limiti token e idempotenza; non aggiungere un gate profilo attivo che impedisca di contabilizzare una chiamata già autorizzata dopo una disattivazione.
+
+Esito: i 27 avvisi sono warning di esposizione delle RPC al ruolo autenticato, non evidenza di esecuzione anonima. Non è giustificata una revoca in blocco. Resta separato il warning Auth `auth_leaked_password_protection`: protezione password compromesse disabilitata; richiede decisione e intervento nel pannello Auth, non modificato in questo lavoro.
+
+**Schema ufficiale — verifica catalogo read-only:** presenti le tabelle core e le colonne operative necessarie per attività CRM, conversioni, evidenze, Setter, profilo e Personal Branding. Restano assenti 10 tabelle preparate nei pacchetti SQL:
+- notifiche: `nextway_notifications`;
+- Meta OAuth: `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`;
+- Instagram Unified OAuth: `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`;
+- Partner Registration: `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
+
+La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; il pacchetto base prevede di renderla nullable e creare un indice parziale per la coda evidenze non ancora associate. Le colonne professionali di Personal Branding e le colonne chiave di attività/bozze sono già presenti.
+
+**Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 6 CREATE TABLE (3 Instagram + 3 Partner) e la RPC di attivazione. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
+
+**Stato:** ricognizione schema ufficiale COMPLETATA E VERIFICATA in sola lettura. Nessuna migrazione o configurazione è stata applicata all'ufficiale. I due pacchetti richiedono ancora revisione e approvazione specifica prima dell'esecuzione.
