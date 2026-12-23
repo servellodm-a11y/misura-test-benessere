@@ -28,6 +28,8 @@ assert.match(aiGuard, /before insert on public\.nextway_ai_usage_events/i);
 assert.match(aiGuard, /can_use_ai_budget/);
 assert.match(aiGuard, /monthly_ai_budget_usd/);
 assert.match(aiGuard, /auth\.uid\(\)<>new\.owner_profile_id/);
+assert.match(aiGuard, /pg_advisory_xact_lock[\s\S]*?hashtextextended[\s\S]*?new\.workspace_id::text[\s\S]*?new\.owner_profile_id::text[\s\S]*?select coalesce\(sum/i,
+  "AI budget reservations must be serialized per workspace and member before summing usage");
 
 const quotaIndex = search.indexOf('"nextway_reserve_workspace_search"');
 const rateIndex = search.indexOf('if (!rateLimit.allowed)');
