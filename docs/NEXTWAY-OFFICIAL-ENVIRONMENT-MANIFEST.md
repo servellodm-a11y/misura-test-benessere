@@ -141,3 +141,13 @@ Il contratto automatico `test-nextway-official-origin-hardening.mjs` ora include
 Nessun deploy, nessuna migrazione, nessun OAuth, nessun import PDF, nessun invio Gmail, nessuna pubblicazione e nessuna chiamata AI sono stati eseguiti. Le modifiche sono sorgente-only, nel branch di integrazione.
 
 **CI aggiornamento funzioni residue:** workflow push \`51333619818\` COMPLETATA — SUCCESS, 142 step riusciti, 0 fallimenti. Sono passati il contratto di origin hardening, il type-check Deno di Gmail Send OAuth Start e Meta Content Preview; il job messaging ha superato i type-check Gmail Send e il relativo contratto (\`51333634962\` SUCCESS). La validazione pull request della workflow statica era ancora in corso al momento dell'aggiornamento; la run push completa ha comunque verificato i sorgenti del branch.
+
+
+## Stato esecuzione official — 23 dicembre 2026, 14:00 CET
+
+- Schema official: applicate le migrazioni `nextway_official_core_schema_alignment`, `nextway_official_social_partner_schema` e `nextway_official_profile_fields`. Le 11 tabelle aggiuntive sono presenti con RLS attiva.
+- Dati personali: trasferiti profilo professionale e impostazioni Personal Branding al profilo official; 2 Lead preservati; nessun post tecnico, token OAuth o dato Lead TEST trasferito.
+- Secrets: **NON VERIFICATI / DA CONFIGURARE MANUALMENTE** nella Dashboard Supabase official. I tool collegati non consentono gestione dei secrets e i valori non devono essere copiati in chat o repository.
+- Deploy Edge Functions official: **NON ESEGUITO**. Attendere la configurazione dei secrets e il controllo della matrice release.
+- OAuth official: **NON ESEGUITO**. Meta/Instagram e Partner Registration esclusi dal primo porting finché non siano disponibili app e secrets official.
+- Merge in `main` e deploy frontend: **NON ESEGUITI**. PR #171 resta draft.
