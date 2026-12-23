@@ -53,13 +53,13 @@ Deno.serve(async req => {
   const body = await req.json().catch(() => ({}));
   const action = String(body.action || "list");
   if (action === "list_leads") {
-    const { data, error } = await client.from("nextway_leads").select("id,display_name,workspace_id").eq("owner_profile_id", auth.user.id).is("archived_at", null).or("is_test.is.null,is_test.eq.false").order("updated_at", { ascending: false }).limit(200);
+    const { data, error } = await client.from("nextway_leads").select("id,display_name,workspace_id").eq("owner_profile_id", auth.user.id).eq("workspace_id", "d110b4c4-8bb9-4283-8539-3167b60ac925").eq("is_test", true).is("archived_at", null).order("updated_at", { ascending: false }).limit(200);
     if (error) return json({ error: "Impossibile caricare i Lead attivi." }, 503, origin);
     return json({ leads: data || [] }, 200, origin);
   }
   const leadId = typeof body.lead_id === "string" ? body.lead_id : "";
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId)) return json({ error: "Seleziona un Lead valido." }, 400, origin);
-  const { data: lead, error: leadError } = await client.from("nextway_leads").select("id,workspace_id").eq("id", leadId).eq("owner_profile_id", auth.user.id).maybeSingle();
+  const { data: lead, error: leadError } = await client.from("nextway_leads").select("id,workspace_id").eq("id", leadId).eq("owner_profile_id", auth.user.id).eq("workspace_id", "d110b4c4-8bb9-4283-8539-3167b60ac925").eq("is_test", true).is("archived_at", null).maybeSingle();
   if (leadError || !lead) return json({ error: "Lead non trovato o non autorizzato." }, 404, origin);
   if (action === "list") {
     const { data, error } = await client.from("nextway_contact_points")
