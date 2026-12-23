@@ -1,16 +1,21 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const headers = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
+const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
 const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean))];
-const productionOrigin = "https://misura-test-benessere.netlify.app";
-const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const productionOrigin = canonicalOrigin || "https://misura-test-benessere.netlify.app";
+const previewOriginAllowed = (origin: string) => !productionMode && /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const isAllowedOrigin = (origin: string) => Boolean(origin) && (productionMode
+  ? Boolean(canonicalOrigin && origin === canonicalOrigin && allowed.includes(origin))
+  : allowed.includes(origin) || origin === productionOrigin || previewOriginAllowed(origin));
 const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || productionOrigin, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const b64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 async function sha256(value: string) { return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))), b => b.toString(16).padStart(2, "0")).join(""); }
 
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
-  if (origin && !allowed.includes(origin) && origin !== productionOrigin && !previewOriginAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, productionOrigin);
+  if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin non autorizzata." }, 403, productionOrigin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || productionOrigin } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
