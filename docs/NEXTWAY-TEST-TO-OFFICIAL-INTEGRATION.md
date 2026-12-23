@@ -366,3 +366,51 @@ Questa è la sequenza operativa da seguire quando verrà autorizzato il passaggi
 5. Confermare che Gmail Send, social publish e dispatcher restino non attivati.
 
 **Condizione di arresto:** se una funzione richiede un segreto non configurato, un permesso aggiuntivo, una spesa AI, una migrazione distruttiva o una pubblicazione/invio, interrompere quella fase e richiedere autorizzazione. La preparazione tecnica non costituisce consenso all'esecuzione.
+
+
+### Verifica dipendenze live e isolamento degli account — 23 dicembre 2026
+
+Verifica read-only eseguita direttamente sui cataloghi dei due progetti Supabase. Non sono state lette credenziali, token o contenuti dei Lead.
+
+**Dipendenze delle funzioni TEST-only**
+
+| Funzione | Tabelle / RPC rilevate nel sorgente | Esito rispetto allo schema ufficiale live |
+|---|---|---|
+| Meta OAuth Start/Status/Callback | `profiles`, `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets` | Le tre tabelle Meta non esistono ancora nell'ufficiale. Il pacchetto SQL preparato copre queste tabelle; serve applicazione autorizzata prima del deploy. |
+| Instagram Unified OAuth Start/Status/Callback | `profiles`, `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets` | Le tre tabelle Instagram non esistono nell'ufficiale e non sono incluse nel pacchetto SQL attuale. Porting BLOCCATO finché non viene preparata e revisionata la relativa estensione schema. |
+| Partner Registration | `profiles`, `nextway_workspaces`, `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`, `nextway_workspace_memberships`, `partner_details`; RPC `nextway_release_partner_registration_activation` | Nell'ufficiale risultano assenti `nextway_workspace_company_requirements`, `nextway_partner_registration_links` e `nextway_partner_registration_requests`. La presenza e la firma della RPC devono essere verificate prima di ogni porting. Porting BLOCCATO. |
+| Feed Preview | `profiles`; RPC `nextway_has_workspace_access` | Dipendenza tabellare minima presente; verificare la RPC e il workspace effettivo prima di un eventuale deploy. Funzione opzionale, non necessaria al passaggio iniziale. |
+| LinkedIn Schedule Worker | `nextway_linkedin_connections`; RPC `nextway_linkedin_claim_due_posts`, `nextway_linkedin_finish_scheduled_post` | Tabelle principali presenti; non portare né attivare il worker ufficiale. La pubblicazione programmata resta esclusa. |
+
+**Riscontro schema ufficiale live**
+
+Sono presenti nell'ufficiale: `profiles`, `nextway_leads`, `nextway_personal_profile`, `nextway_personal_branding_posts`, `nextway_workspace_memberships`, `nextway_workspaces`, `nextway_linkedin_connections`, `nextway_linkedin_scheduled_posts`, `nextway_setter_conversations` e `nextway_lead_activities`.
+
+Sono assenti nell'ufficiale: le tre tabelle Meta, le tre tabelle Instagram Unified, le tre tabelle Partner Registration indicate nella matrice e `nextway_notifications`. Quest'ultima è già prevista dal pacchetto SQL consolidato. L'assenza di tabelle non va risolta distribuendo direttamente le funzioni: prima occorre una migrazione completa, revisionata e autorizzata.
+
+**Isolamento account: riscontro dei profili live**
+
+La verifica ha confermato che gli identificativi UUID dei profili non sono trasferibili tra progetti e che la stessa email può avere UUID diversi:
+- Nel progetto TEST, `mimmo.servello@gmail.com` è associato al profilo `affe0493-41c8-469a-bca0-d359a6d1b51a`; il profilo TEST ha 3 Lead, 1 record Profilo personale e 1 bozza Personal Branding.
+- Nel progetto TEST esiste anche un profilo `servello.dm@gmail.com` con UUID `de51c8ca-feeb-4662-947b-f4e244ccb960`; questo non è l'identificativo da riutilizzare nell'altro progetto.
+- Nel progetto ufficiale, `servello.dm@gmail.com` è associato al profilo live `0c15585e-aa21-4ec3-917d-25f4ac0a5ae6`; sono presenti 2 Lead e 1 record Profilo personale.
+
+Questi conteggi sono solo inventario, non autorizzano né implicano trasferimenti. I due database restano separati. In qualsiasi futura importazione consentita, il proprietario di destinazione deve essere risolto nel progetto ufficiale tramite la sessione/account ufficiale e il relativo `auth.uid()`, mai copiando `owner_profile_id` dal TEST. Le righe di TEST non vanno sovrascritte o unite ai dati ufficiali; in particolare i 2 Lead ufficiali già presenti devono essere preservati.
+
+**Regole tecniche obbligatorie per le funzioni condivise**
+
+1. Ogni Edge Function deve usare esclusivamente `SUPABASE_URL` e chiavi del proprio progetto; nessuna URL o chiave TEST può essere riutilizzata nel deploy ufficiale.
+2. Le operazioni con privilegi elevati devono risolvere l'utente dal Bearer token validato e vincolare ogni lettura/scrittura a `owner_profile_id = auth.user.id` o al controllo di ruolo previsto dalla funzione. Non accettare un owner id fornito dal client come prova di autorizzazione.
+3. I segreti OAuth, le chiavi AES-GCM di cifratura token, le allowlist CORS e i redirect URI devono essere distinti per progetto. Non copiare token o ciphertext da TEST a ufficiale.
+4. Le funzioni ufficial-only Gmail Send e Knowledge Source Import devono essere preservate; le funzioni TEST non possono sostituirle per somiglianza di nome o area.
+5. Il deploy delle funzioni è subordinato alla presenza di tutte le tabelle/RPC dipendenti, alla verifica di `verify_jwt`, alle origini autorizzate e alla compatibilità delle chiavi server.
+
+**Decisione di porting aggiornata**
+
+- Meta OAuth: preparazione schema necessaria; deploy non autorizzato.
+- Instagram Unified OAuth: BLOCCATO, schema assente e pacchetto SQL da estendere.
+- Partner Registration: BLOCCATO, dipendenze DB assenti e allowlist preview da rimuovere.
+- Feed Preview: opzionale, non incluso nel primo rilascio.
+- LinkedIn Schedule Worker: escluso e non attivare.
+- Funzioni Gmail Send ufficiali: preservare senza modifiche.
+- Dati personali, Lead, conversazioni, evidenze, campagne, bozze, token: nessun trasferimento in questa fase.
