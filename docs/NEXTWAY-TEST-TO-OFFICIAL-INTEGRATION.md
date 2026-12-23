@@ -31,20 +31,34 @@ La configurazione runtime deve mantenere la regola già presente: preview Cloudf
 
 ### Migrazioni Supabase
 
-- Registro Supabase TEST: **93 migrazioni applicate**.
-- Registro Supabase ufficiale: **43 migrazioni applicate**.
-- I registri non sono confrontabili contando soltanto le righe: TEST contiene migrazioni baseline e riparazioni specifiche dell'ambiente; alcune migrazioni hanno nomi/versioni diversi tra gli ambienti.
-- Nel TEST sono presenti, tra le altre, le migrazioni funzionali recenti per Meta Page/Instagram OAuth, profilo professionale, notifiche centrali, eventi operativi, refresh notifiche, evidenze in revisione e deduplicazione. Non risultano nel registro ufficiale con gli stessi nomi/versioni.
-- **Esito:** inventario da riconciliare migration-per-migration prima di ogni applicazione. Non eseguire le 50 migrazioni di differenza come blocco unico e non applicare automaticamente tutte le migrazioni del branch.
+- Registro Supabase TEST: **101 migrazioni applicate** (snapshot 23/12/2026).
+- Registro Supabase ufficiale: **45 migrazioni applicate** (snapshot 23/12/2026).
+- La differenza numerica è **56**, ma non equivale a 56 migrazioni da applicare: TEST contiene baseline, riparazioni e migrazioni con timestamp/nome diversi; anche alcune migrazioni funzionali condivise hanno versioni di registro differenti.
+- Le due liste sono state lette integralmente. Non è ancora stata dimostrata l'equivalenza SQL tra tutte le coppie con nomi differenti: serve una mappatura per contenuto e dipendenze, non un confronto testuale del solo nome.
+- Nel TEST risultano inoltre le migrazioni recenti per Meta/Instagram OAuth, profilo professionale centrale, notifiche, eventi operativi, refresh notifiche, evidenze in revisione e deduplicazione. L'ufficiale non mostra corrispondenti voci con gli stessi nomi/versioni.
+- **Esito:** nessuna migrazione da applicare ora. Preparare una matrice SQL per singola migrazione e classificare ogni elemento come già presente/equivalente, da portare, TEST-only o da sostituire con una migrazione di riconciliazione. Non applicare in blocco la differenza di 56.
 
 ### Supabase Edge Functions
 
-- TEST: **22** funzioni attive.
-- Ufficiale: **19** funzioni attive.
-- Presenti soltanto in TEST: `nextway-feed-preview`, `nextway-meta-oauth-start`, `nextway-meta-oauth-callback`, `nextway-meta-oauth-status`, `nextway-instagram-unified-oauth-start`, `nextway-instagram-unified-oauth-callback`, `nextway-instagram-unified-oauth-status`.
-- Presenti soltanto nell'ufficiale: `nextway-gmail-send-oauth-start`, `nextway-gmail-send-oauth-callback`, `nextway-knowledge-source-import`.
-- Le funzioni con lo stesso nome hanno versioni e hash che possono differire tra i due progetti. La presenza dello stesso slug non prova equivalenza del codice.
-- **Esito:** confronto sorgente-per-sorgente, secrets e callback richiesto. Non distribuire in blocco le funzioni TEST sull'ufficiale: ciò potrebbe sovrascrivere funzioni ufficiali già operative, in particolare Gmail send.
+Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
+
+| Voce | TEST | Ufficiale |
+|---|---:|---:|
+| Funzioni attive | 24 | 19 |
+| Slug presenti in entrambi | 15 | 15 |
+| Slug solo in TEST | 9 | — |
+| Slug solo nell'ufficiale | — | 4 |
+| Hash identici tra gli slug comuni | 0 | 0 |
+
+**Solo TEST (9):** `nextway-linkedin-schedule-worker`, `nextway-instagram-unified-oauth-status`, `nextway-instagram-unified-oauth-callback`, `nextway-meta-oauth-callback`, `nextway-partner-registration`, `nextway-instagram-unified-oauth-start`, `nextway-meta-oauth-status`, `nextway-feed-preview`, `nextway-meta-oauth-start`.
+
+**Solo ufficiale (4):** `nextway-knowledge-source-import`, `nextway-gmail-send-oauth-callback`, `hyper-api`, `nextway-gmail-send-oauth-start`.
+
+**Presenti in entrambi, ma con codice/hash differenti (15):** `nextway-gmail-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-schedule`, `nextway-linkedin-oauth-callback`, `nextway-gmail-contacts`, `nextway-conversion-provisioning`, `nextway-ai-setter`, `nextway-search`, `nextway-knowledge-upload`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-linkedin-publish`, `nextway-linkedin-oauth-start`, `nextway-knowledge-ingest`, `nextway-workspace-admin`.
+
+**Lettura operativa:** nessuno dei 15 slug condivisi può essere considerato uguale sulla sola base del nome. Sono state aperte le sorgenti delle funzioni Meta/Instagram e LinkedIn publish in TEST, e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
+
+**Esito:** confronto hash e inventario completati; confronto semantico completo dei 15 slug comuni ancora da fare. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
 
 ## 3. Sequenza obbligatoria prima dell'ambiente ufficiale
 
