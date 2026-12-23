@@ -33,7 +33,7 @@ function init(){
    const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
    if(profileError)throw profileError;
    if(profile?.active!==true){countLabel.textContent='0';setMessage('Il profilo non è ancora abilitato alle funzioni operative.');return;}
-   const {data:rows,error}=await client.from('nextway_notifications').select('id,area,event_type,title,body,target_url,created_at,read_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).limit(30);
+   const {data:rows,error}=await client.from('nextway_notifications').select('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).limit(30);
    if(error)throw error;
    const notifications=rows||[];
    const unread=notifications.filter(item=>!item.read_at);
@@ -56,7 +56,20 @@ function init(){
       const {error:updateError}=await client.from('nextway_notifications').update({read_at:new Date().toISOString()}).eq('id',item.id).eq('owner_profile_id',session.user.id);
       if(updateError){setMessage('Non è stato possibile aggiornare lo stato della notifica: '+updateError.message);return;}
      }
-     location.href=safeTarget(item.target_url);
+     let destination=safeTarget(item.target_url);
+     const params=new URLSearchParams();
+     if(item.source_table==='nextway_lead_activities'&&item.source_id){
+      const activity=await client.from('nextway_lead_activities').select('lead_id').eq('id',item.source_id).eq('owner_profile_id',session.user.id).maybeSingle();
+      if(activity.error){setMessage('Notifica letta, ma non è stato possibile recuperare l’attività CRM: '+activity.error.message);return;}
+      if(activity.data?.lead_id){params.set('openLead',activity.data.lead_id);params.set('openActivity',item.source_id);destination='/nextway-ai.html';}
+     }else if(item.source_table==='nextway_lead_public_evidence'&&item.source_id){
+      const evidence=await client.from('nextway_lead_public_evidence').select('workspace_id').eq('id',item.source_id).eq('created_by',session.user.id).maybeSingle();
+      if(evidence.error){setMessage('Notifica letta, ma non è stato possibile recuperare l’evidenza: '+evidence.error.message);return;}
+      if(evidence.data?.workspace_id){params.set('evidenceId',item.source_id);params.set('workspaceId',evidence.data.workspace_id);destination='/nextway-evidenze.html';}
+     }else if(item.source_table==='nextway_personal_branding_posts'&&item.source_id){
+      params.set('postId',item.source_id);destination='/area-personal-branding/';
+     }
+     const query=params.toString();location.href=destination+(query?(destination.includes('?')?'&':'?')+query:'');
     });
     row.append(open);content.append(row);
    });
