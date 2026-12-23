@@ -31,95 +31,94 @@ create index if not exists nextway_setter_message_revisions_message_idx
 alter table public.nextway_setter_message_revisions enable row level security;
 revoke all on public.nextway_setter_message_revisions from public,anon,authenticated;
 
--- A workspace member sees Setter conversations/messages only when they own them,
--- administer the workspace, or hold an active assignment to the related Lead.
+-- Central authorization predicate used by the Setter RLS policies.
+-- SECURITY DEFINER avoids recursive policy evaluation on membership/assignment tables;
+-- the caller must still be authenticated and have an active NEXTWAY profile.
+create or replace function public.nextway_can_access_setter_conversation(
+  p_workspace_id uuid,
+  p_lead_id uuid,
+  p_owner_profile_id uuid
+)
+returns boolean
+language sql
+stable
+security definer
+set search_path=pg_catalog,public
+as $$
+  select auth.uid() is not null
+    and public.nextway_is_profile_active()
+    and (
+      p_owner_profile_id=auth.uid()
+      or public.nextway_is_platform_admin()
+      or (p_workspace_id is not null and public.nextway_can_manage_workspace(p_workspace_id))
+      or exists (
+        select 1
+        from public.nextway_lead_assignments a
+        join public.nextway_workspace_memberships m
+          on m.workspace_id=a.workspace_id and m.user_id=a.assigned_to
+        where a.lead_id=p_lead_id
+          and a.workspace_id=p_workspace_id
+          and a.assigned_to=auth.uid()
+          and a.status='active'
+          and m.membership_status='active'
+          and m.workspace_role<>'workspace_viewer'
+      )
+    );
+$$;
+revoke all on function public.nextway_can_access_setter_conversation(uuid,uuid,uuid) from public,anon;
+grant execute on function public.nextway_can_access_setter_conversation(uuid,uuid,uuid) to authenticated;
+
+-- Restrict every operation separately: an active assignment is the partner's
+-- boundary; workspace membership alone does not grant access to every Lead.
 drop policy if exists nextway_setter_conversations_assignment_scope on public.nextway_setter_conversations;
-create policy nextway_setter_conversations_assignment_scope
-  on public.nextway_setter_conversations as restrictive for all to authenticated
-  using (
-    owner_profile_id=auth.uid()
-    or public.nextway_is_platform_admin()
-    or (workspace_id is not null and public.nextway_can_manage_workspace(workspace_id))
-    or exists (
-      select 1 from public.nextway_lead_assignments a
-      join public.nextway_workspace_memberships m
-        on m.workspace_id=a.workspace_id and m.user_id=a.assigned_to
-      where a.lead_id=nextway_setter_conversations.lead_id
-        and a.workspace_id=nextway_setter_conversations.workspace_id
-        and a.assigned_to=auth.uid()
-        and a.status='active'
-        and m.membership_status='active'
-        and m.workspace_role<>'workspace_viewer'
-    )
-  )
-  with check (
-    owner_profile_id=auth.uid()
-    or public.nextway_is_platform_admin()
-    or (workspace_id is not null and public.nextway_can_manage_workspace(workspace_id))
-    or exists (
-      select 1 from public.nextway_lead_assignments a
-      join public.nextway_workspace_memberships m
-        on m.workspace_id=a.workspace_id and m.user_id=a.assigned_to
-      where a.lead_id=nextway_setter_conversations.lead_id
-        and a.workspace_id=nextway_setter_conversations.workspace_id
-        and a.assigned_to=auth.uid()
-        and a.status='active'
-        and m.membership_status='active'
-        and m.workspace_role<>'workspace_viewer'
-    )
-  );
+create policy nextway_setter_conversations_assignment_select
+  on public.nextway_setter_conversations as restrictive for select to authenticated
+  using (public.nextway_can_access_setter_conversation(workspace_id,lead_id,owner_profile_id));
+create policy nextway_setter_conversations_assignment_insert
+  on public.nextway_setter_conversations as restrictive for insert to authenticated
+  with check (public.nextway_can_access_setter_conversation(workspace_id,lead_id,owner_profile_id));
+create policy nextway_setter_conversations_assignment_update
+  on public.nextway_setter_conversations as restrictive for update to authenticated
+  using (public.nextway_can_access_setter_conversation(workspace_id,lead_id,owner_profile_id))
+  with check (public.nextway_can_access_setter_conversation(workspace_id,lead_id,owner_profile_id));
+create policy nextway_setter_conversations_assignment_delete
+  on public.nextway_setter_conversations as restrictive for delete to authenticated
+  using (public.nextway_can_access_setter_conversation(workspace_id,lead_id,owner_profile_id));
 
 drop policy if exists nextway_setter_messages_assignment_scope on public.nextway_setter_messages;
-create policy nextway_setter_messages_assignment_scope
-  on public.nextway_setter_messages as restrictive for all to authenticated
-  using (
-    owner_profile_id=auth.uid()
-    or public.nextway_is_platform_admin()
-    or exists (
-      select 1 from public.nextway_setter_conversations c
-      where c.id=nextway_setter_messages.conversation_id
-        and (
-          c.owner_profile_id=auth.uid()
-          or public.nextway_is_platform_admin()
-          or (c.workspace_id is not null and public.nextway_can_manage_workspace(c.workspace_id))
-          or exists (
-            select 1 from public.nextway_lead_assignments a
-            join public.nextway_workspace_memberships m
-              on m.workspace_id=a.workspace_id and m.user_id=a.assigned_to
-            where a.lead_id=c.lead_id
-              and a.workspace_id=c.workspace_id
-              and a.assigned_to=auth.uid()
-              and a.status='active'
-              and m.membership_status='active'
-              and m.workspace_role<>'workspace_viewer'
-          )
-        )
-    )
-  )
-  with check (
-    owner_profile_id=auth.uid()
-    or public.nextway_is_platform_admin()
-    or exists (
-      select 1 from public.nextway_setter_conversations c
-      where c.id=nextway_setter_messages.conversation_id
-        and (
-          c.owner_profile_id=auth.uid()
-          or public.nextway_is_platform_admin()
-          or (c.workspace_id is not null and public.nextway_can_manage_workspace(c.workspace_id))
-          or exists (
-            select 1 from public.nextway_lead_assignments a
-            join public.nextway_workspace_memberships m
-              on m.workspace_id=a.workspace_id and m.user_id=a.assigned_to
-            where a.lead_id=c.lead_id
-              and a.workspace_id=c.workspace_id
-              and a.assigned_to=auth.uid()
-              and a.status='active'
-              and m.membership_status='active'
-              and m.workspace_role<>'workspace_viewer'
-          )
-        )
-    )
-  );
+create policy nextway_setter_messages_assignment_select
+  on public.nextway_setter_messages as restrictive for select to authenticated
+  using (exists (
+    select 1 from public.nextway_setter_conversations c
+    where c.id=nextway_setter_messages.conversation_id
+      and public.nextway_can_access_setter_conversation(c.workspace_id,c.lead_id,c.owner_profile_id)
+  ));
+create policy nextway_setter_messages_assignment_insert
+  on public.nextway_setter_messages as restrictive for insert to authenticated
+  with check (exists (
+    select 1 from public.nextway_setter_conversations c
+    where c.id=nextway_setter_messages.conversation_id
+      and public.nextway_can_access_setter_conversation(c.workspace_id,c.lead_id,c.owner_profile_id)
+  ));
+create policy nextway_setter_messages_assignment_update
+  on public.nextway_setter_messages as restrictive for update to authenticated
+  using (exists (
+    select 1 from public.nextway_setter_conversations c
+    where c.id=nextway_setter_messages.conversation_id
+      and public.nextway_can_access_setter_conversation(c.workspace_id,c.lead_id,c.owner_profile_id)
+  ))
+  with check (exists (
+    select 1 from public.nextway_setter_conversations c
+    where c.id=nextway_setter_messages.conversation_id
+      and public.nextway_can_access_setter_conversation(c.workspace_id,c.lead_id,c.owner_profile_id)
+  ));
+create policy nextway_setter_messages_assignment_delete
+  on public.nextway_setter_messages as restrictive for delete to authenticated
+  using (exists (
+    select 1 from public.nextway_setter_conversations c
+    where c.id=nextway_setter_messages.conversation_id
+      and public.nextway_can_access_setter_conversation(c.workspace_id,c.lead_id,c.owner_profile_id)
+  ));
 
 create or replace function public.nextway_update_setter_draft(
   p_message_id uuid,
