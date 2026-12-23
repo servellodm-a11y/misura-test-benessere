@@ -1,0 +1,92 @@
+# NEXTWAY AI — manifesto configurazione ambiente ufficiale
+
+**Stato: preparazione documentale — NON applicato.**  
+Progetto Supabase ufficiale: `obqwbtlltxjfeirstsya`. Origin web canonica già confermata: `https://misura-test-benessere.netlify.app`. Il progetto TEST `kwpnigyjwjmiijaaatzr` resta separato.
+
+Questo manifesto elenca i nomi delle variabili e i gate per gruppo di funzioni. Non contiene valori, non legge secrets e non autorizza configurazioni, OAuth, invii, pubblicazioni, migrazioni o deploy.
+
+## Regole di isolamento
+
+- Ogni Edge Function ufficiale deve usare esclusivamente URL, chiavi e database del progetto Supabase ufficiale.
+- Non copiare token OAuth, ciphertext, chiavi di cifratura, stati OAuth, UUID owner, Lead o record da TEST.
+- `NEXTWAY_ALLOWED_ORIGINS` deve contenere soltanto `https://misura-test-benessere.netlify.app`; non includere `pages.dev`, deploy preview o localhost.
+- Per le funzioni che adottano il selettore ambiente, impostare `NEXTWAY_ENVIRONMENT=production`. In TEST, prima di distribuire sorgenti che adottano il selettore, impostare esplicitamente `NEXTWAY_ENVIRONMENT=test`.
+- La origin confermata è quella della web app. L'URL Supabase è un backend e non va inserito nella allowlist browser.
+- Le chiavi server e quelle di cifratura devono essere indipendenti tra TEST e official. Mai inserire valori nel repository o in chat.
+
+## Configurazione comune Supabase
+
+| Variabile | Tipo | Regola |
+|---|---|---|
+| `SUPABASE_URL` | endpoint | URL del progetto official |
+| `SUPABASE_PUBLISHABLE_KEY` oppure `SUPABASE_ANON_KEY` | pubblica | Configurare una sola chiave compatibile con il codice distribuito |
+| `NEXTWAY_SERVICE_ROLE_KEY` oppure `SUPABASE_SERVICE_ROLE_KEY` oppure `SUPABASE_SECRET_KEYS` | segreta server-side | Usare il contratto della funzione; non esporre al browser |
+| `NEXTWAY_ENVIRONMENT` | configurazione | `production` nell'ambiente ufficiale |
+| `NEXTWAY_CANONICAL_APP_ORIGIN` | configurazione | `https://misura-test-benessere.netlify.app` |
+| `NEXTWAY_ALLOWED_ORIGINS` | configurazione | Solo la origin canonica ufficiale |
+
+## Google / Gmail
+
+| Funzione | Variabili richieste | Stato e gate |
+|---|---|---|
+| `nextway-gmail-oauth-start` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: origin/CORS va reso fail-closed e il fallback statico preview rimosso; registrare il redirect callback ufficiale in Google Cloud. |
+| `nextway-gmail-oauth-callback` | `SUPABASE_URL`; chiave server; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; nuova `NEXTWAY_GMAIL_RETURN_URL` | **BLOCCATA**: il sorgente contiene ancora un redirect finale hardcoded a un deploy preview Netlify. Prima del porting, rendere la return URL configurabile e accettare solo HTTPS con origin esattamente uguale alla canonica e presente nella allowlist. |
+| `nextway-gmail-read` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: origin/CORS fail-closed. Mantenere scope Gmail `gmail.readonly`; non abilitare invio o creazione bozze. Chiave cifratura nuova e indipendente. |
+| `nextway-gmail-contacts` | `SUPABASE_URL`; chiave pubblica; `NEXTWAY_ALLOWED_ORIGINS` | **NON PORTARE AS-IS**: il sorgente è vincolato al workspace TEST e a `is_test=true`. Adattare al workspace ufficiale verificato e validare l'isolamento prima del rilascio. |
+
+**Google callback da registrare:**  
+`https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
+
+Gmail rimane in sola lettura. Le funzioni ufficial-only `nextway-gmail-send-oauth-start` e `nextway-gmail-send-oauth-callback` devono essere preservate senza attivare scope, invio o bozze. Non sovrascriverle con sorgenti TEST e non configurare/avviare il flusso Send in questo passaggio.
+
+## LinkedIn
+
+| Funzione | Variabili richieste | Stato e gate |
+|---|---|---|
+| `nextway-linkedin-oauth-start` | comuni Supabase; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: rendere CORS/origin fail-closed; registrare callback esatto nel prodotto LinkedIn ufficiale. |
+| `nextway-linkedin-oauth-callback` | `SUPABASE_URL`; chiave server; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_CLIENT_SECRET`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_LINKEDIN_RETURN_URL` | **DA COMPLETARE**: validare la return URL HTTPS contro origin canonica/allowlist; generare una chiave cifratura indipendente. |
+| `nextway-linkedin-oauth-status` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: rendere CORS/origin fail-closed; mantenere la risposta senza token o dati sensibili. |
+| `nextway-linkedin-publish` | comuni Supabase; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: nessuna pubblicazione autorizzata. Richiede origin fail-closed e autorizzazione esplicita per ogni pubblicazione. |
+| `nextway-linkedin-schedule` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: non abilitare programmazione/pubblicazione automatica; origin fail-closed prima del porting. |
+| `nextway-linkedin-schedule-worker` | `SUPABASE_URL`; chiave server; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; firma worker | **ESCLUSA DAL RILASCIO**: non distribuire né attivare il worker; dispatcher resta disabilitato. |
+
+**LinkedIn callback da registrare:**  
+`https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-linkedin-oauth-callback`
+
+Non riutilizzare il token collegato in TEST. Il collegamento ufficiale dovrà essere effettuato dall'account ufficiale tramite OAuth autorizzato; nessun token viene trasferito.
+
+## Meta, Instagram e Partner
+
+Le funzioni Meta/Instagram/Partner hanno già una modalità production fail-closed preparata nel branch. Prima di un eventuale rilascio servono:
+- Meta: `NEXTWAY_META_APP_ID`, `NEXTWAY_META_APP_SECRET`, `NEXTWAY_META_LOGIN_CONFIG_ID`, `NEXTWAY_META_REDIRECT_URI`, `NEXTWAY_META_RETURN_URL`, `NEXTWAY_META_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_META_API_VERSION`.
+- Instagram Unified: `NEXTWAY_INSTAGRAM_UNIFIED_APP_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_APP_SECRET`, `NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI`, `NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL`, `NEXTWAY_INSTAGRAM_UNIFIED_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_INSTAGRAM_UNIFIED_API_VERSION`.
+- Partner Registration: `NEXTWAY_PARTNER_INVITE_REDIRECT_URL`, configurazione Supabase ufficiale, workspace aziendale ufficiale verificato.
+- Le chiavi AES-GCM devono essere generate separatamente per official e decodificare esattamente 32 byte.
+- Meta/Instagram restano esclusi dal primo porting finché non siano presenti app ufficiali, schema e secrets. Partner Registration resta bloccata finché non siano verificati workspace, gate amministrativi e inviti.
+
+## Ricerca, AI Setter e Knowledge
+
+- Ricerca: `TAVILY_API_KEY` solo se e quando la ricerca esterna ufficiale viene autorizzata. La origin ufficiale deve essere l'unica allowlisted; rimuovere host preview/local statici.
+- AI Setter: `OPENAI_API_KEY` e `OPENAI_MODEL` solo dopo approvazione esplicita del budget. Nessuna chiamata provider o generazione in questa fase.
+- Knowledge Upload/Ingest: comuni Supabase e chiave server; verificare schema, bucket, ruoli e origin prima del porting. Nessun upload/ingest.
+- Workspace Admin e Conversion Provisioning: comuni Supabase; conservare i controlli platform_admin attivo. Nessuna attivazione, invito o provisioning.
+
+## Verifiche statiche richieste prima del porting Gmail/LinkedIn
+
+1. Rimuovere i fallback statici di origin Netlify e i wildcard preview da Gmail start/read e LinkedIn start/status/publish/schedule.
+2. Applicare una policy coerente con il modello Meta/Instagram: ambiente ufficiale fail-closed, origin HTTPS esatta e presente nella allowlist; in TEST preview solo con `NEXTWAY_ENVIRONMENT=test`.
+3. Sostituire il redirect hardcoded nel callback Gmail con `NEXTWAY_GMAIL_RETURN_URL` e validazione rigorosa.
+4. Validare `NEXTWAY_LINKEDIN_RETURN_URL` con la stessa regola.
+5. Aggiungere test statici per assenza di host preview/local nei sorgenti destinati a official e per rifiuto delle return URL non canoniche.
+6. Verificare la presenza dei secrets nel pannello Supabase official senza leggerne o condividerne i valori.
+
+## Stato complessivo
+
+- Origin web ufficiale: **COMPLETATO E VERIFICATO**.
+- Inventario dei nomi variabili e callback Google/LinkedIn: **COMPLETATO**.
+- Hardening origin Gmail/LinkedIn e correzione return URL Gmail: **DA COMPLETARE**.
+- Secrets ufficiali: presenza non verificata; valori non letti.
+- OAuth official, migrazioni official, deploy official, trasferimento dati: **NON ESEGUITI**.
+- Gmail Send, LinkedIn publish/scheduler, AI provider, ricerca esterna, inviti Partner: **NON ATTIVATI**.
+
+Questo manifesto è una lista di configurazione e gate, non una procedura automatica. Non autorizza l'esecuzione di alcuna attività sull'ambiente ufficiale.
