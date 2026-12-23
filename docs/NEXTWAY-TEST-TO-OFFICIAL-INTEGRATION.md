@@ -639,3 +639,6 @@ Nel branch sono state aggiornate sei funzioni che mantenevano host preview/local
 La policy ora è fail-closed: in produzione si accetta esclusivamente l'origin HTTPS canonica esattamente presente nella allowlist; gli host Pages preview sono ammessi solo se `NEXTWAY_ENVIRONMENT=test` o `development`. I fallback statici e gli host preview/local hardcoded sono stati rimossi. Le richieste server-to-server senza header Origin restano ammesse. Il test statico copre le sei funzioni; la CI aggiornata è in esecuzione.
 
 Nessuna funzione è stata distribuita. Prima del deploy TEST va configurato esplicitamente `NEXTWAY_ENVIRONMENT=test`, origin/allowlist e le variabili specifiche. Official richiede la propria configurazione production.
+
+
+**CI hardening origin funzioni core:** COMPLETATA — SUCCESS, 140 step, 0 fallimenti. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51331540985
