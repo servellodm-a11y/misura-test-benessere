@@ -406,6 +406,20 @@ Deno.serve(async (req) => {
       return respond({ success: true, assignment: data }, 200, origin);
     }
 
+    if (action === "list_workspace_leads") {
+      if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
+        return respond({ error: "workspace_id non valido" }, 400, origin);
+      }
+      const { data, error } = await caller.from("nextway_leads")
+        .select("id,display_name,category,status,owner_profile_id,created_at")
+        .eq("workspace_id", body.workspace_id)
+        .is("archived_at", null)
+        .order("created_at", { ascending: false })
+        .limit(500);
+      if (error) throw error;
+      return respond({ success: true, leads: data ?? [] }, 200, origin);
+    }
+
     if (action === "list_lead_assignments") {
       if (typeof body.workspace_id !== "string" || !uuidPattern.test(body.workspace_id)) {
         return respond({ error: "workspace_id non valido" }, 400, origin);
