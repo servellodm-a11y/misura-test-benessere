@@ -1,0 +1,131 @@
+# NEXTWAY AI — Runbook di rilascio TEST → ambiente ufficiale
+
+**Stato:** documento operativo preparatorio. **NON ESEGUIRE** le attività che modificano l'ambiente ufficiale senza autorizzazione esplicita.
+**Ambienti:** TEST Supabase `kwpnigyjwjmiijaaatzr`; ufficiale Supabase `obqwbtlltxjfeirstsya`.
+**Applicazione ufficiale:** `https://misura-test-benessere.netlify.app/nextway-ai.html`
+**Origin ufficiale:** `https://misura-test-benessere.netlify.app`
+**Account TEST:** `mimmo.servello@gmail.com`
+**Account ufficiale:** `servello.dm@gmail.com`
+**Workspace ufficiale verificato:** Zinzino Italia, key `zinzino-italia`, ID `b4b79015-ea09-46f5-9d37-501bd3895cad`, membership `workspace_owner / active`.
+
+## 1. Regole inderogabili
+
+- TEST e ufficiale sono ambienti distinti: URL, chiavi, OAuth secrets, token, utenti e dati non sono intercambiabili.
+- Non copiare gli UUID owner di TEST nell'ufficiale. Il proprietario ufficiale deve essere risolto dalla sessione ufficiale autenticata (`auth.uid()`).
+- Non sovrascrivere i 2 Lead già presenti nell'account ufficiale. Nessun trasferimento dei 3 Lead TEST o dei contenuti Personal Branding è autorizzato da questo runbook.
+- Non abilitare invio Gmail, generazione AI a pagamento, dispatcher/worker LinkedIn, pubblicazione social o automazioni di conversione durante il rilascio.
+- Non eseguire SQL di schema, deploy di Edge Functions, modifiche provider OAuth o trasferimenti dati senza approvazione esplicita per la fase ufficiale.
+- Nessun merge verso `main`, deploy Netlify/Cloudflare ufficiale o pubblicazione è autorizzato dal presente documento.
+
+## 2. Artefatti di rilascio già preparati
+
+| Artefatto | Percorso | Stato |
+|---|---|---|
+| Piano di integrazione e differenze ambienti | `docs/NEXTWAY-TEST-TO-OFFICIAL-INTEGRATION.md` | Preparato e aggiornato |
+| Matrice Edge Functions | `docs/NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md` | Preparata e aggiornata |
+| Schema base ufficiale | `docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql` | Preparato, NON eseguito |
+| Schema social e partner | `docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql` | Preparato, NON eseguito |
+| Runbook presente | `docs/NEXTWAY-OFFICIAL-RELEASE-RUNBOOK.md` | Preparato, NON eseguito |
+
+I due file SQL sono pacchetti di riferimento da revisionare. Non sono migrazioni automatiche e non devono essere copiati nella cartella `supabase/migrations` né lanciati in blocco senza confronto finale con lo schema ufficiale aggiornato.
+
+## 3. Sequenza di rilascio controllato
+
+### Gate 0 — Autorizzazione e congelamento
+
+Prima di qualsiasi modifica ufficiale:
+1. Ottenere autorizzazione esplicita per la specifica finestra di rilascio e per ciascuna classe di modifica (schema, funzioni, OAuth, dati, frontend).
+2. Registrare commit TEST di riferimento e stato delle configurazioni ufficiali.
+3. Fare backup/esportazione verificabile dello schema e dei dati interessati; verificare la procedura di ripristino.
+4. Confermare che nessuna attività di invio, pubblicazione o dispatch sia in coda o abilitata.
+
+**Stop:** se manca autorizzazione, backup verificato o identificazione certa dell'ambiente, non procedere.
+
+### Gate 1 — Schema database
+
+1. Confrontare i due pacchetti SQL con lo schema ufficiale corrente, tabella per tabella e policy per policy.
+2. Verificare in particolare la compatibilità di `nextway_lead_public_evidence.lead_id` (nell'ufficiale era NOT NULL) e gli impatti sulle funzioni che associano evidenze.
+3. Applicare prima lo schema base, poi lo schema Social/Partner solo se le relative funzioni sono incluse nel rilascio.
+4. Eseguire ogni pacchetto in transazione e verificare esito, RLS, grants, indici, trigger e funzioni. Registrare il risultato e lo snapshot successivo.
+5. Non inserire righe di test nell'account ufficiale.
+
+**Stop:** qualsiasi errore SQL, dipendenza non risolta, policy più permissiva o differenza non spiegata interrompe il rilascio.
+
+### Gate 2 — Edge Functions e segreti
+
+1. Usare la matrice `NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md` come inventario, non come comando di deploy.
+2. Per ogni funzione condivisa, distribuire solo il sorgente TEST approvato dopo aver verificato compatibilità con schema ufficiale, variabili d'ambiente, origin, autenticazione e comportamento specifico dell'ambiente.
+3. Non sostituire le funzioni ufficiali esclusive senza decisione esplicita: `nextway-knowledge-source-import`, `nextway-gmail-send-oauth-start`, `nextway-gmail-send-oauth-callback` e `hyper-api` devono essere preservate o escluse consapevolmente.
+4. Le funzioni Gmail Contacts devono usare il workspace ufficiale Zinzino Italia e lo scope dell'owner ufficiale; non portare il filtro del workspace TEST o `is_test=true` nell'ambiente ufficiale.
+5. Mantenere `nextway-conversion-provisioning` con il suo flusso di autenticazione interno: `verify_jwt=false` è intenzionale nel bundle verificato; non cambiarlo senza revisione del protocollo.
+6. Mantenere le callback OAuth self-authenticating con la configurazione gateway prevista. Non attivare worker/dispatcher LinkedIn.
+7. Configurare i segreti direttamente nell'ambiente ufficiale, senza copiarne i valori da TEST. Non inserire mai segreti nel repository o nei log.
+
+**Stop:** segreto mancante, origin non autorizzata, funzione non compatibile, JWT/gateway non coerente o test di sicurezza non superato.
+
+### Gate 3 — Provider OAuth e origin
+
+Origin e return URL ufficiali previste:
+- App return URL: `https://misura-test-benessere.netlify.app/nextway-ai.html`
+- Google/Gmail callback: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
+- LinkedIn callback: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-linkedin-oauth-callback`
+
+Questi endpoint sono ricavati dagli slug delle funzioni ufficiali; la loro presenza nelle console provider non è stata verificata. Prima del rilascio:
+1. Verificare nelle console Google Cloud e LinkedIn Developer gli URI di redirect esatti, gli scope, le app e i client ID destinati all'ambiente ufficiale.
+2. Verificare l'eventuale configurazione Meta/Facebook e Instagram separatamente; non riutilizzare automaticamente l'app/config TEST.
+3. Verificare le allowlist CORS/origin e le return URL delle funzioni, inclusi i percorsi di errore.
+4. Eseguire OAuth solo dopo approvazione, con l'account ufficiale e senza abilitare permessi di pubblicazione/invio non richiesti.
+
+### Gate 4 — Dati e separazione account
+
+1. Accedere all'app ufficiale con `servello.dm@gmail.com` e ricavare il profilo proprietario dalla sessione autenticata; non riutilizzare l'UUID del profilo TEST.
+2. Preservare i 2 Lead già esistenti nell'account ufficiale.
+3. Preparare una mappa di trasferimento separata per ogni entità autorizzata (profilo, impostazioni Personal Branding, campagne, bozze, evidenze, conversazioni, attività), con ID sorgente, ID destinazione, owner e regole di deduplicazione.
+4. Escludere dati tecnici di test e contenuti di prova; non trasferire token OAuth o credenziali.
+5. Eseguire un trasferimento solo con autorizzazione specifica, in modalità idempotente e con conteggi prima/dopo. Nessun trasferimento è incluso nel rilascio tecnico di questo runbook.
+
+### Gate 5 — Frontend ufficiale
+
+1. Verificare il commit e l'artefatto frontend TEST da promuovere.
+2. Controllare che la configurazione ufficiale punti esclusivamente a `https://obqwbtlltxjfeirstsya.supabase.co` e all'origin Netlify ufficiale.
+3. Verificare che non siano inclusi endpoint, chiavi pubbliche, redirect o workspace TEST.
+4. Preparare il rilascio Netlify come operazione separata e con rollback disponibile.
+5. Pubblicare solo dopo autorizzazione esplicita specifica. La semplice preparazione non autorizza il deploy.
+
+### Gate 6 — Test finali indispensabili
+
+Eseguire una sola verifica mirata per ciascun blocco dopo il relativo rilascio:
+- accesso account ufficiale e profilo corretto;
+- workspace Zinzino Italia e isolamento owner;
+- lettura dashboard/CRM e navigazione tra aree;
+- notifiche operative e apertura del record corretto;
+- evidenze e revisione con permessi corretti;
+- Personal Branding: lettura/salvataggio bozza senza pubblicazione;
+- AI Setter: controlli di identità e autorizzazione; nessuna generazione provider senza consenso;
+- Gmail: sola lettura se autorizzata; invio disabilitato;
+- LinkedIn/Meta/Instagram: connessione e stato permessi, senza pubblicare;
+- assenza di accesso incrociato ai dati TEST.
+
+Registrare per ciascuna prova: ambiente, account, data, esito e riferimento tecnico. Non ripetere test già superati in assenza di una modifica che ne cambi il comportamento.
+
+## 4. Rollback
+
+- **Database:** ripristinare il backup o applicare una migrazione compensativa revisionata. Non improvvisare `DROP` o cancellazioni di dati.
+- **Edge Functions:** conservare versione precedente e configurazione dei segreti; ripristinare la versione precedente se il test mirato fallisce.
+- **OAuth:** revocare/disabilitare la nuova configurazione o il client coinvolto senza eliminare connessioni o token preesistenti non pertinenti.
+- **Frontend:** ripristinare l'ultimo deploy Netlify stabile.
+- **Dati:** usare il registro di mapping per annullare solo gli inserimenti creati dal trasferimento autorizzato; non sovrascrivere dati preesistenti.
+
+Ogni rollback deve essere registrato e verificato prima di riprendere il rilascio.
+
+## 5. Stato attuale e blocchi residui
+
+**Preparato:** sorgenti TEST allineati alle versioni TEST verificate per le funzioni già censite; inventario delle differenze; due pacchetti SQL; origin ufficiale e workspace ufficiale identificati; sequenza di rilascio e rollback documentati.
+
+**Da completare prima di un rilascio ufficiale:** revisione finale dei pacchetti SQL sullo schema corrente; verifica dei secrets e delle console OAuth ufficiali; decisione sulle funzioni TEST-only da portare; approvazione e pianificazione dell'eventuale trasferimento dati; autorizzazione esplicita al deploy frontend/backend.
+
+**Non eseguito:** SQL ufficiale, deploy Edge Functions ufficiali, configurazione provider, OAuth ufficiale, trasferimento dati, merge verso `main`, deploy Netlify, invio Gmail, generazione AI, pubblicazione social e attivazione dispatcher.
+
+## 6. Criterio di chiusura
+
+Il passaggio è completabile solo quando tutti i gate applicabili risultano superati, i dati dei due account restano separati, i servizi di invio/pubblicazione restano disabilitati salvo autorizzazione dedicata e il rollback è disponibile. La preparazione documentale non equivale a rilascio o pubblicazione.
