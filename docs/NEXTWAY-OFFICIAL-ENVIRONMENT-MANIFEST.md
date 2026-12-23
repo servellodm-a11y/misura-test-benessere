@@ -32,7 +32,7 @@ Questo manifesto elenca i nomi delle variabili e i gate per gruppo di funzioni. 
 | `nextway-gmail-oauth-start` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO, VALIDAZIONE CI SUPERATA**: origin/CORS ora usa modalità production fail-closed; configurare `NEXTWAY_ENVIRONMENT=production`, origin canonica e allowlist ufficiale. Registrare il redirect callback in Google Cloud. |
 | `nextway-gmail-oauth-callback` | `SUPABASE_URL`; chiave server; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; nuova `NEXTWAY_GMAIL_RETURN_URL` | **SORGENTE AGGIORNATO, VALIDAZIONE CI SUPERATA**: il callback usa `NEXTWAY_GMAIL_RETURN_URL` e accetta solo HTTPS con origin canonica/allowlist in produzione. La variabile va configurata prima del deploy; registrare il callback Google esatto. |
 | `nextway-gmail-read` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO, VALIDAZIONE CI SUPERATA**: origin/CORS fail-closed. Mantenere scope Gmail `gmail.readonly`; non abilitare invio o creazione bozze. Chiave cifratura nuova e indipendente. |
-| `nextway-gmail-contacts` | comuni Supabase; `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`; `NEXTWAY_ALLOWED_ORIGINS`; `NEXTWAY_ENVIRONMENT` | **SORGENTE AGGIORNATO, VALIDAZIONE CI IN CORSO**: workspace configurato per ambiente; TEST limita a `is_test=true`, official a `is_test=false/null`; Lead sempre owner/workspace-scoped e non archiviati. Configurare il workspace ID corretto in ciascun progetto. |
+| `nextway-gmail-contacts` | comuni Supabase; `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`; `NEXTWAY_ALLOWED_ORIGINS`; `NEXTWAY_ENVIRONMENT` | **SORGENTE AGGIORNATO, CI SUPERATA**: workspace configurato per ambiente; TEST limita a `is_test=true`, official a `is_test=false/null`; Lead sempre owner/workspace-scoped e non archiviati. Configurare il workspace ID corretto in ciascun progetto prima del deploy. |
 
 **Google callback da registrare:**  
 `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
@@ -77,14 +77,14 @@ Le funzioni Meta/Instagram/Partner hanno già una modalità production fail-clos
 - Gmail callback: redirect preview hardcoded rimosso; usa `NEXTWAY_GMAIL_RETURN_URL`.
 - Gmail Contacts: sorgente ora richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`, non contiene più l'UUID del workspace TEST e applica filtri diversi per TEST e production. Entrambi gli ambienti richiedono owner, workspace configurato e Lead non archiviato.
 - I pattern preview sono ammessi solo se `NEXTWAY_ENVIRONMENT=test` o `development`. Prima di un eventuale deploy TEST, impostare esplicitamente `NEXTWAY_ENVIRONMENT=test` e configurare `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`.
-- La nuova CI deve includere Gmail Contacts e i controlli di integrità SQL del pacchetto Partner.
+- La CI aggiornata `51329290070` ha superato i test Gmail Contacts, i controlli di integrità SQL del pacchetto Partner e i type-check Deno delle funzioni interessate.
 - La presenza dei secrets official non è verificabile tramite i permessi disponibili senza leggerne i valori; resta un gate manuale prima del deploy.
 
 ## Stato complessivo
 
 - Origin web ufficiale: **COMPLETATO E VERIFICATO**.
 - Inventario dei nomi variabili e callback Google/LinkedIn: **COMPLETATO**.
-- Hardening origin Gmail/LinkedIn e return URL Gmail/LinkedIn: **COMPLETATO NEL SORGENTE; CI AGGIORNATA IN CORSO**.
+- Hardening origin Gmail/LinkedIn e return URL Gmail/LinkedIn: **COMPLETATO E VERIFICATO NEL SORGENTE E IN CI**.
 - Gmail Contacts workspace isolation: **COMPLETATO NEL SORGENTE; CI AGGIORNATA IN CORSO**.
 - Secrets ufficiali: presenza non verificata; valori non letti.
 - OAuth official, migrazioni official, deploy official, trasferimento dati: **NON ESEGUITI**.
@@ -103,3 +103,6 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 
 **Aggiornamento finale CI:** la workflow `51326766985` è ora **COMPLETATA — SUCCESS**. Tutti i test e type-check del run sono conclusi con esito positivo.
+
+
+**CI aggiornata Gmail Contacts + SQL Partner:** COMPLETATA — SUCCESS. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329290070
