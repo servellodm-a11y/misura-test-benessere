@@ -10,8 +10,17 @@ assert.match(cloud,/signal_type:String\(record\?\.signal_type\|\|'Altro segnale 
 assert.match(cloud,/addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive/);
 assert.match(page,/nextway_list_accessible_workspaces/);
 assert.match(page,/api\.addAnalyzedLeadToLocalArchive\(s\.user\.id/);
+assert.match(page,/async function archiveVerifiedProspectCentral\(client, workspaceId, x\)/);
+assert.match(page,/action:'archive_prospects'/);
+assert.match(page,/archive_status|Stato: provvisorio\/non acquisito/);
+assert.match(page,/Registrazione centrale non completata/);
+assert.match(page,/Riprova archiviazione centrale/);
+assert.match(page,/Identità e fonte registrate nella memoria centrale condivisa del workspace/);
+assert.match(page,/Nessun Lead CRM o conversazione Setter è stato creato/);
+assert.match(page,/showCrmTransferButton\(msg,status,api,lead\)/);
 assert.match(page,/api\.syncLead\(saved\.lead\.id\)/);
 assert.match(page,/confirm\('Confermi la creazione di un Lead e della relativa conversazione Setter/);
+assert.match(page,/centralButton\.addEventListener\('click',archiveCentral\)/);
 assert.match(page,/manual_review_confirmed/);
 assert.match(page,/eligibility_confirmed:x\.eligibility_confirmed==='on'/);
 assert.match(page,/workspaceSelect\.value/);
