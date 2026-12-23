@@ -136,7 +136,7 @@ Il passaggio è completabile solo quando tutti i gate applicabili risultano supe
 I due progetti Supabase risultano raggiungibili e `ACTIVE_HEALTHY`. TEST espone 24 Edge Functions attive; l'ufficiale 19. Le versioni attive e gli avvisi Security Advisor sono registrati nella [matrice Edge Functions](NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md).
 
 **Gate di sicurezza da chiudere prima del rilascio:**
-- verificare le due funzioni TEST `nextway_guard_partner_company_enrollment()` e `nextway_guard_partner_registration_review()` segnalate come `SECURITY DEFINER` eseguibili da `anon`; stabilire se l'esecuzione RPC pubblica sia necessaria. Non applicare revoche indiscriminate;
+- **COMPLETATO IN TEST:** le funzioni `nextway_guard_partner_company_enrollment()` e `nextway_guard_partner_registration_review()` sono trigger-only (`RETURNS trigger`), ciascuna collegata a un solo trigger. Migrazione `20261223120000_restrict_partner_guard_trigger_execute` applicata e verificata: accesso diretto revocato a `PUBLIC`/`anon`/`authenticated`, mantenuto a `service_role`; i due trigger restano presenti. Nessuna modifica nell'ambiente ufficiale.
 - classificare le RPC `SECURITY DEFINER` accessibili ad `authenticated` in entrambi i progetti, distinguendo quelle intenzionalmente pubbliche da quelle che richiedono revoca o spostamento in schema non esposto; verificare ownership, ruolo e controlli interni;
 - valutare la protezione Auth contro password compromesse, attualmente disabilitata in entrambi i progetti;
 - verificare presenza e correttezza dei secrets direttamente nella dashboard Supabase ufficiale. I valori non sono disponibili tramite gli strumenti collegati e non devono essere copiati in chat o repository.
