@@ -115,6 +115,40 @@ Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
 
 Sono state inoltre aperte le sorgenti delle funzioni Meta/Instagram in TEST e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
 
+### Allineamento tra sorgenti Git e funzioni realmente distribuite
+
+È stato confrontato anche il file `supabase/functions/<slug>/index.ts` nel branch Git TEST con il bundle effettivamente distribuito in entrambi i progetti Supabase. Il risultato impedisce di assumere che il codice nel repository sia già quello attivo nel database TEST.
+
+| Funzione condivisa | File nel branch Git | Bundle TEST | Bundle ufficiale |
+|---|---|---|---|
+| `nextway-gmail-oauth-start` | Uguale a TEST | Uguale al branch | Diverso |
+| `nextway-linkedin-oauth-status` | Uguale a entrambi | Uguale | Uguale |
+| `nextway-linkedin-schedule` | Uguale all'ufficiale | Diverso | Uguale al branch |
+| `nextway-linkedin-oauth-callback` | Uguale a entrambi | Uguale | Uguale |
+| `nextway-gmail-contacts` | Diverso da entrambi | Diverso | Diverso |
+| `nextway-conversion-provisioning` | Uguale all'ufficiale | Diverso | Uguale al branch |
+| `nextway-ai-setter` | Uguale all'ufficiale | Diverso | Uguale al branch |
+| `nextway-search` | Diverso da entrambi | TEST e ufficiale uguali | TEST e ufficiale uguali |
+| `nextway-gmail-read` | Uguale a TEST | Uguale al branch | Diverso |
+| `nextway-gmail-oauth-callback` | Uguale a TEST | Uguale al branch | Diverso |
+| `nextway-linkedin-publish` | Uguale a entrambi | Uguale | Uguale |
+| `nextway-linkedin-oauth-start` | Uguale a entrambi | Uguale | Uguale |
+| `nextway-knowledge-ingest` | Uguale all'ufficiale | Diverso | Uguale al branch |
+| `nextway-workspace-admin` | Uguale all'ufficiale | Diverso | Uguale al branch |
+| `nextway-knowledge-upload` | Confronto bundle non stabile al momento del recupero | — | — |
+
+**Conseguenza operativa:** il branch Git TEST contiene già alcune sorgenti che corrispondono al bundle ufficiale ma non al bundle attualmente distribuito in Supabase TEST. Altre sorgenti Git sono diverse da entrambi i bundle. Prima di ogni distribuzione TEST va quindi verificata la corrispondenza tra file, bundle, migrazioni e secrets; non si deve distribuire automaticamente tutto il branch né dedurre l'ambiente di destinazione dal solo nome del branch.
+
+**Priorità di allineamento in TEST, senza attivare operazioni esterne:**
+
+1. `nextway-ai-setter`: il branch contiene il controllo account attivo e il recupero delle evidenze pubbliche verificate; il bundle TEST distribuito non li contiene. Prima di distribuirlo occorre verificare la configurazione di budget e provider e mantenere il controllo di esclusione dei record tecnici.
+2. `nextway-workspace-admin`: il branch contiene azioni amministrative presenti nell'ufficiale ma assenti dal bundle TEST; prima di distribuire vanno verificati ruolo, account attivo, conferma email e protezioni contro la sospensione dell'ultimo amministratore.
+3. `nextway-knowledge-ingest`: branch e ufficiale condividono la logica di indicizzazione; il bundle TEST distribuito è più vecchio. Verificare dipendenze e segreti prima di aggiornare.
+4. `nextway-linkedin-schedule`: il branch usa upsert idempotente mentre il bundle TEST distribuito usa insert. Il dispatcher resta disabilitato; nessun invio.
+5. `nextway-gmail-contacts` e `nextway-search`: le sorgenti Git sono varianti distinte; non distribuirle finché non è chiarito il perimetro di workspace e l'esclusione dei record reali/di test.
+
+Non è stata eseguita alcuna distribuzione Edge Function. Nessun token, secret o valore di configurazione è stato letto o modificato.
+
 ### Differenze rilevanti nelle funzioni condivise
 
 Un controllo mirato delle funzioni più sensibili ha rilevato:
