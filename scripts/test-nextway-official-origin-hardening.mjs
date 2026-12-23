@@ -17,7 +17,7 @@ for (const [name, source] of Object.entries(sources).filter(([name]) => name.end
   assert.match(source, /NEXTWAY_ENVIRONMENT/ , name + " must have an explicit deployment environment");
   assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
   assert.match(source, /productionMode[\s\S]*?allowed\.includes\(origin\)/, name + " must use exact origin matching in production");
-  assert.match(source, /!productionMode[\s\S]*?pages\\\.dev/, name + " must restrict preview wildcard matching to non-production");
+  assert.match(source, /const (previewOriginAllowed|previewAllowed) = \(origin: string\) => !productionMode/, name + " must restrict preview wildcard matching to non-production");
 }
 
 for (const [name, source, param] of [
@@ -26,7 +26,7 @@ for (const [name, source, param] of [
 ]) {
   assert.match(source, /NEXTWAY_ENVIRONMENT/, name + " must distinguish production");
   assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must pin the return origin");
-  assert.match(source, new RegExp("allowedOrigins\\.includes\\(url?\\.origin\\)"), name + " must check the return origin against the exact allowlist");
+  assert.match(source, /allowedOrigins\.includes\(\w+\.origin\)/, name + " must check the return origin against the exact allowlist");
   assert.ok(source.includes(param), name + " must preserve the callback result parameter");
 }
 
