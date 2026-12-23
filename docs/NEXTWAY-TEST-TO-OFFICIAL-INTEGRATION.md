@@ -281,3 +281,15 @@ Le funzioni di ricerca, ingestione e upload sono ora allineate al ramo TEST. Il 
 - I sorgenti repository per `nextway-instagram-unified-oauth-start`, `nextway-instagram-unified-oauth-status`, `nextway-instagram-unified-oauth-callback` e `nextway-partner-registration` non risultano presenti nei percorsi attesi del ramo TEST. I bundle attivi non sono stati modificati. Prima di portarli nell'ambiente ufficiale occorre recuperarne e versionarne i sorgenti, poi adattare origini, app, redirect e segreti ufficiali.
 - La funzione `nextway-linkedin-schedule-worker` è presente in TEST ma non va abilitata nel flusso ufficiale finché non sarà autorizzata esplicitamente la pubblicazione programmata.
 - Nessun OAuth Meta/Instagram è stato avviato durante questa attività; nessun dato, token, Lead o contenuto è stato trasferito.
+
+
+### Pacchetto SQL consolidato per lo schema ufficiale — preparato, NON eseguito
+
+Creato `docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql` (commit `257b6ddbc8f`) come pacchetto unico e transazionale per:
+- rendere nullable `nextway_lead_public_evidence.lead_id` e aggiungere l'indice della coda evidenze non assegnate;
+- creare le tre tabelle Meta OAuth con RLS e accesso solo server-side;
+- aggiungere i campi professionali a Personal Branding e Profilo centrale;
+- creare lo stream notifiche con policy owner-only, funzioni SECURITY DEFINER e trigger per evidenze, messaggi Setter, richieste conversione, attività CRM e promemoria editoriali;
+- mantenere un solo trigger per le evidenze in revisione ed evitare notifiche duplicate.
+
+Il file è in `docs/sql`, non in `supabase/migrations`, per evitare che la CLI tenti di riprodurre in blocco le migrazioni specifiche TEST sull'ambiente ufficiale. Contiene intestazione esplicita di non esecuzione e transazione `BEGIN/COMMIT`. **Non è stato eseguito su TEST né su produzione**; va sottoposto a revisione tecnica e usato solo dopo autorizzazione esplicita per l'ambiente ufficiale. Non contiene trasferimenti di dati personali o backfill.
