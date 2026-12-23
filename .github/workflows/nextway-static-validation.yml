@@ -164,6 +164,7 @@ on:
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
+      - "scripts/test-nextway-partner-governance.mjs"
       - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
       - "supabase/migrations/20261202145625_nextway_ai_budget_reservation_scope.sql"
       - "scripts/test-nextway-admin-ui.mjs"
@@ -591,3 +592,5 @@ jobs:
         run: node scripts/test-nextway-gmail-oauth-readonly.mjs
       - name: Validate Gmail filtering to manually registered Lead senders
         run: node scripts/test-nextway-gmail-lead-sender-filter.mjs
+      - name: Validate NEXTWAY partner permissions, Lead assignments and budget boundaries
+        run: node scripts/test-nextway-partner-governance.mjs
