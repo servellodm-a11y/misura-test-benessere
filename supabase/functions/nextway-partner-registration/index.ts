@@ -1,13 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-  "https://feat-nextway-company-enrollm.misura-test-benessere.pages.dev")
+const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
+const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? (productionMode ? "" :
+  "https://feat-nextway-company-enrollm.misura-test-benessere.pages.dev"))
   .split(",").map((value) => value.trim()).filter(Boolean);
 function isAllowedOrigin(origin: string) {
   try {
     const parsed = new URL(origin);
-    return allowedOrigins.includes(origin) ||
-      (parsed.protocol === "https:" && parsed.hostname.endsWith(".misura-test-benessere.pages.dev"));
+    if (parsed.protocol !== "https:") return false;
+    if (productionMode) return Boolean(canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(origin));
+    return allowedOrigins.includes(origin) || parsed.hostname.endsWith(".misura-test-benessere.pages.dev");
   } catch { return false; }
 }
 const cors = {
