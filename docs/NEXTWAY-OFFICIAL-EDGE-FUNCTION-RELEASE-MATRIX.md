@@ -242,3 +242,20 @@ Sono state esaminate le funzioni autenticate a maggior impatto su manutenzione, 
 Migrazione `20261223123000_require_active_profiles_for_admin_maintenance_and_crm_writes` applicata e verificata in TEST. Le quattro funzioni restano eseguibili da `authenticated` e non da `anon`; i controlli di ownership/ruolo esistenti sono stati mantenuti. Nessuna funzione è stata invocata durante la verifica e nessun record è stato creato, aggiornato o cancellato. Le tabelle di richieste Setter e analisi AI risultavano vuote al controllo. Nessuna modifica all'ambiente ufficiale.
 
 Il controllo statico non sostituisce la revisione completa delle altre RPC autenticate. Le funzioni che leggono dati workspace o gestiscono generazione/budget devono mantenere i controlli dedicati di membership, ownership, idempotenza e prenotazione; non è stata eseguita alcuna revoca massiva.
+
+
+### Hardening RPC Setter, budget e acquisizione CRM — 23 dicembre 2026
+
+Ulteriori controlli mirati hanno individuato percorsi legacy nei quali l'ownership della conversazione/Lead era verificata, ma lo stato attivo del profilo non veniva controllato in modo esplicito prima dell'operazione o del replay idempotente. Sono state rafforzate in TEST otto RPC:
+- `nextway_begin_setter_generation()`, `nextway_complete_setter_generation()`, `nextway_store_setter_generation_output()` e `nextway_reserve_ai_budget()`: controllo esplicito del profilo attivo anche per conversazioni legacy senza workspace;
+- `nextway_get_workspace_commercial_config()` e `nextway_create_lead_conversion_request()`: controllo esplicito del profilo attivo prima della lettura della configurazione e della creazione della richiesta;
+- `nextway_create_lead_with_conversation_idempotent_v2()` e `nextway_create_lead_with_conversation_commercial_v4()`: controllo esplicito del profilo attivo anche nei percorsi di replay idempotente.
+
+Migrazioni applicate in TEST e presenti nel ramo:
+- `20261223130000_require_active_profiles_for_setter_budget_rpcs`
+- `20261223131500_require_active_profiles_for_workspace_config_and_conversion`
+- `20261223133000_require_active_profiles_for_idempotent_lead_rpcs`
+
+Verifica SQL successiva: tutte e otto le funzioni mantengono `EXECUTE` per `authenticated`, non per `anon`, e contengono il controllo `nextway_is_profile_active()`. Nessuna RPC è stata invocata; nessuna generazione AI, prenotazione budget, creazione Lead, conversione o invio è stato eseguito.
+
+Il Security Advisor continua a riportare 27 funzioni `SECURITY DEFINER` eseguibili da `authenticated`: è un avviso di esposizione RPC, non una prova automatica di vulnerabilità. Le funzioni applicative intenzionalmente invocabili restano esposte ai soli utenti autenticati e devono essere valutate sui rispettivi controlli interni. Non sono state revocate in blocco. La segnalazione relativa alle funzioni eseguibili da `anon` resta assente dopo l'hardening delle due guardie trigger-only.
