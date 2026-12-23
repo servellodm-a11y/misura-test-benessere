@@ -562,7 +562,8 @@ La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; 
 ### Preparazione hardening ufficiale Meta, Instagram e Partner — 23 dicembre 2026
 
 Nel branch di integrazione TEST sono stati aggiornati i sorgenti (non distribuiti) per supportare una modalità di produzione esplicita:
-- `NEXTWAY_ENVIRONMENT=production` richiede `NEXTWAY_CANONICAL_APP_ORIGIN` e `NEXTWAY_ALLOWED_ORIGINS` con corrispondenza esatta; nessun wildcard Pages preview è accettato.
+- Il comportamento è fail-closed: se `NEXTWAY_ENVIRONMENT` è assente o diverso da `test`/`development`, si applicano le regole production. Nel progetto TEST che distribuisce questi sorgenti va impostato esplicitamente `NEXTWAY_ENVIRONMENT=test`.
+- In production `NEXTWAY_CANONICAL_APP_ORIGIN` deve essere presente in `NEXTWAY_ALLOWED_ORIGINS` con corrispondenza esatta; nessun wildcard Pages preview è accettato.
 - I callback OAuth Meta e Instagram vincolano la return URL all'origin canonica e alla allowlist.
 - Partner Registration usa origin esatta in produzione e non accetta fallback preview.
 - La registrazione pubblica Partner ha un limite atomico di 5 richieste ogni 15 minuti per link. Il contatore è server-only e la RPC rate-limit è riservata a `service_role`.
