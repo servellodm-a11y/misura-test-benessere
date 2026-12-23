@@ -6,11 +6,27 @@ const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (value: string) => Uint8Array.from(atob(value), c => c.charCodeAt(0));
 const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 async function sha256(value: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))); }
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
 function redirect(result: string) {
-  const target = "https://deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html";
-  const url = new URL(target);
-  url.searchParams.set("gmail_oauth", result);
-  return Response.redirect(url.toString(), 303);
+  const target = (Deno.env.get("NEXTWAY_GMAIL_RETURN_URL") ?? "").trim();
+  if (!target) return new Response("OAuth return URL non configurata.", { status: 503 });
+  try {
+    const url = new URL(target);
+    const allowed = url.protocol === "https:" && (
+      productionMode
+        ? !!canonicalOrigin && url.origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+        : (allowedOrigins.includes(url.origin) || previewOriginAllowed(url.origin))
+    );
+    if (!allowed || url.username || url.password) return new Response("OAuth return URL non autorizzata.", { status: 400 });
+    url.searchParams.set("gmail_oauth", result);
+    return Response.redirect(url.toString(), 303);
+  } catch {
+    return new Response("OAuth return URL non valida.", { status: 400 });
+  }
 }
 async function encryptToken(value: string, keyBytes: Uint8Array) {
   const key = await crypto.subtle.importKey("raw", toArrayBuffer(keyBytes), "AES-GCM", false, ["encrypt"]);
