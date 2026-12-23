@@ -53,3 +53,14 @@ for (const action of ["set_member_permissions", "list_member_permissions", "assi
 assert.match(workspaceAdmin, /caller\\.rpc\\("nextway_assign_lead"/);
 assert.match(workspaceAdmin, /caller\\.rpc\\("nextway_set_workspace_member_permissions"/);
 console.log("Workspace admin partner-governance API contract: PASS");
+
+const adminHtml = fs.readFileSync("nextway-admin.html", "utf8");
+const adminUi = fs.readFileSync("nextway-admin.js", "utf8");
+for (const control of ["partner-permission-user", "partner-can-search", "partner-search-limit", "partner-can-ai", "partner-ai-budget", "lead-assignment-lead", "lead-assignment-user", "partner-permissions-save", "lead-assignment-save"]) {
+  assert.ok(adminHtml.includes('id="' + control + '"'), "missing admin UI control: " + control);
+}
+assert.match(adminUi, /loadPartnerGovernance/);
+assert.match(adminUi, /set_member_permissions/);
+assert.match(adminUi, /assign_lead/);
+assert.match(adminUi, /revoke_lead_assignment/);
+console.log("NEXTWAY partner governance admin UI contract: PASS");
