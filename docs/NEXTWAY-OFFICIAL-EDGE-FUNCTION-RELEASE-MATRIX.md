@@ -322,9 +322,9 @@ Esito della revisione statica: **RLS e privilegi coerenti con il modello amminis
 **Conclusione:** i due pacchetti SQL hanno superato la revisione statica dei privilegi e delle policy; sono pronti per un passaggio autorizzativo, non per l'esecuzione automatica. Le funzioni Meta/Instagram sono portabili solo dopo configurazione ufficiale e hardening delle URL; Partner Registration richiede correzioni di origin e gate per inviti/provisioning; Feed Preview è opzionale; LinkedIn worker è escluso.
 
 
-### Funzione TEST-only aggiuntiva rilevata: `nextway-meta-content-preview`
+### Sorgente aggiuntivo nel ramo: `nextway-meta-content-preview`
 
-La ricognizione del ramo ha individuato anche `nextway-meta-content-preview`, non inclusa nella prima tabella perché aggiunta come funzione separata.
+La ricognizione Git ha individuato anche il sorgente `nextway-meta-content-preview`, non incluso nella prima tabella. La presenza del file nel branch non dimostra che la funzione sia attualmente distribuita nel progetto TEST: il suo stato live va considerato **non confermato** e non va conteggiata tra le funzioni attive senza una verifica dell'inventario.
 
 - **Classificazione: OPZIONALE, NON PORTARE NEL PRIMO RILASCIO.**
 - Legge in sola lettura fino a 25 contenuti da una Pagina Facebook o da un account Instagram professionale già collegato; non pubblica, non salva i risultati e non modifica Lead.
