@@ -341,6 +341,8 @@ L'azione pubblica `submit_registration` usa il token ad alta entropia del link, 
 
 **Implementato nel branch TEST, non distribuito:** le quattro funzioni OAuth Meta/Instagram di start/status e i due callback ora supportano una modalità esplicita `NEXTWAY_ENVIRONMENT=production`.
 
+Il comportamento è fail-closed: se `NEXTWAY_ENVIRONMENT` è assente o diverso da `test`/`development`, si applica il controllo production. Solo con `NEXTWAY_ENVIRONMENT=test` (ambiente TEST) o `development` sono ammessi i pattern preview.
+
 In produzione:
 - `NEXTWAY_CANONICAL_APP_ORIGIN` deve essere valorizzata con l'origin HTTPS ufficiale;
 - `NEXTWAY_ALLOWED_ORIGINS` deve includere esattamente quell'origin;
@@ -356,7 +358,7 @@ Per Partner Registration vale lo stesso vincolo di origin esatta in produzione, 
 
 | Area | Variabili richieste |
 |---|---|
-| Origin comune | `NEXTWAY_ENVIRONMENT=production`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` (solo origin canonica) |
+| Origin comune | `NEXTWAY_ENVIRONMENT=production` (facoltativa perché il default è fail-closed), `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` (solo origin canonica). Nell'ambiente TEST che distribuisce questi sorgenti va impostato esplicitamente `NEXTWAY_ENVIRONMENT=test`. |
 | Meta | `NEXTWAY_META_APP_ID`, `NEXTWAY_META_APP_SECRET`, `NEXTWAY_META_LOGIN_CONFIG_ID`, `NEXTWAY_META_REDIRECT_URI`, `NEXTWAY_META_RETURN_URL`, `NEXTWAY_META_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_META_API_VERSION` |
 | Instagram Unified | `NEXTWAY_INSTAGRAM_UNIFIED_APP_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_APP_SECRET`, `NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI`, `NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL`, `NEXTWAY_INSTAGRAM_UNIFIED_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_INSTAGRAM_UNIFIED_API_VERSION` |
 | Partner | `NEXTWAY_PARTNER_INVITE_REDIRECT_URL` (origin ufficiale), Supabase URL/publishable key/service key ufficiali |
