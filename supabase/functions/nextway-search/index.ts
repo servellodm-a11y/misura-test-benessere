@@ -265,26 +265,6 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Non hai una membership attiva con permessi di ricerca in questo workspace." }, 403, responseOrigin);
   }
 
-  // Every partner search consumes one explicitly authorized monthly search unit.
-  // Read-only archive/lookup actions do not consume a search unit.
-  if (action === "search") {
-    const { data: searchQuota, error: searchQuotaError } = await supabase.rpc(
-      "nextway_reserve_workspace_search",
-      { p_workspace_id: workspaceId },
-    );
-    const quota = Array.isArray(searchQuota) ? searchQuota[0] : null;
-    if (searchQuotaError || quota?.allowed !== true) {
-      return json({
-        error: searchQuotaError
-          ? "Autorizzazione alla ricerca non disponibile."
-          : "Limite di ricerche non autorizzato o raggiunto. Contatta l'amministratore NEXTWAY.",
-        reason: "workspace_search_permission_required",
-        used_monthly: Number(quota?.used_monthly ?? 0),
-        monthly_limit: Number(quota?.monthly_limit ?? 0),
-      }, searchQuotaError ? 403 : 429, responseOrigin);
-    }
-  }
-
   if (!trustedWriter) {
     return json({ error: "Servizio di scrittura centrale non configurato: ricerca e acquisizione sospese." }, 503, responseOrigin);
   }
@@ -697,6 +677,23 @@ Deno.serve(async (req: Request) => {
         remaining: 0,
         cached_queries: cachedGroups.length,
       }, 429, responseOrigin);
+    }
+
+    // Reserve a partner search unit only when an uncached external search is ready to start.
+    const { data: searchQuota, error: searchQuotaError } = await supabase.rpc(
+      "nextway_reserve_workspace_search",
+      { p_workspace_id: workspaceId },
+    );
+    const quota = Array.isArray(searchQuota) ? searchQuota[0] : null;
+    if (searchQuotaError || quota?.allowed !== true) {
+      return json({
+        error: searchQuotaError
+          ? "Autorizzazione alla ricerca non disponibile."
+          : "Limite di ricerche non autorizzato o raggiunto. Contatta l'amministratore NEXTWAY.",
+        reason: "workspace_search_permission_required",
+        used_monthly: Number(quota?.used_monthly ?? 0),
+        monthly_limit: Number(quota?.monthly_limit ?? 0),
+      }, searchQuotaError ? 403 : 429, responseOrigin);
     }
 
     for (const entry of uncached) {
