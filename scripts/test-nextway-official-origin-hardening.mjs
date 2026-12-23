@@ -10,7 +10,15 @@ const sources = {
   instagramStatus: read("../supabase/functions/nextway-instagram-unified-oauth-status/index.ts"),
   instagramCallback: read("../supabase/functions/nextway-instagram-unified-oauth-callback/index.ts"),
   partner: read("../supabase/functions/nextway-partner-registration/index.ts"),
-  partnerSql: read("../docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql")
+  partnerSql: read("../docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"),
+  gmailStart: read("../supabase/functions/nextway-gmail-oauth-start/index.ts"),
+  gmailRead: read("../supabase/functions/nextway-gmail-read/index.ts"),
+  gmailCallback: read("../supabase/functions/nextway-gmail-oauth-callback/index.ts"),
+  linkedinStart: read("../supabase/functions/nextway-linkedin-oauth-start/index.ts"),
+  linkedinStatus: read("../supabase/functions/nextway-linkedin-oauth-status/index.ts"),
+  linkedinCallback: read("../supabase/functions/nextway-linkedin-oauth-callback/index.ts"),
+  linkedinPublish: read("../supabase/functions/nextway-linkedin-publish/index.ts"),
+  linkedinSchedule: read("../supabase/functions/nextway-linkedin-schedule/index.ts")
 };
 
 for (const [name, source] of Object.entries(sources).filter(([name]) => name.endsWith("Start") || name.endsWith("Status"))) {
@@ -40,4 +48,28 @@ assert.match(sources.partnerSql, /revoke all on function public\.nextway_consume
 assert.match(sources.partnerSql, /grant execute on function public\.nextway_consume_partner_registration_rate_limit\(text,integer,integer\) to service_role/, "Rate-limit RPC must be service-role only");
 assert.match(sources.partnerSql, /window_started_at[\s\S]*?make_interval\(secs => p_window_seconds\)/, "Rate-limit counter must reset atomically after its window");
 
-console.log("NEXTWAY official-origin and Partner registration security contracts: OK");
+
+const corsFunctions = [
+  ["Gmail OAuth start", sources.gmailStart],
+  ["Gmail read", sources.gmailRead],
+  ["LinkedIn OAuth start", sources.linkedinStart],
+  ["LinkedIn OAuth status", sources.linkedinStatus],
+  ["LinkedIn publish", sources.linkedinPublish],
+  ["LinkedIn schedule", sources.linkedinSchedule]
+];
+for (const [name, source] of corsFunctions) {
+  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
+  assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical origin in production");
+  assert.match(source, /origin === canonicalOrigin && allowed\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
+  assert.match(source, /if \(!originAllowed\(origin\)\)/, name + " must reject origins outside the environment policy");
+  assert.doesNotMatch(source, /const productionOrigin = "https:\/\/misura-test-benessere\.netlify\.app"/, name + " must not use a hardcoded production-origin fallback");
+}
+assert.match(sources.gmailCallback, /NEXTWAY_GMAIL_RETURN_URL/, "Gmail callback must use a configurable return URL");
+assert.match(sources.gmailCallback, /url\.origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, "Gmail callback must pin the return URL to the exact official origin");
+assert.match(sources.gmailCallback, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, "Gmail callback must default to fail-closed");
+assert.doesNotMatch(sources.gmailCallback, /deploy-preview-161--misura-test-benessere\.netlify\.app/, "Gmail callback must not contain a preview redirect");
+assert.match(sources.linkedinCallback, /url\.origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, "LinkedIn callback must pin the return URL to the exact official origin");
+assert.match(sources.linkedinCallback, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, "LinkedIn callback must default to fail-closed");
+assert.match(sources.linkedinCallback, /previewOriginAllowed\(url\.origin\)/, "LinkedIn preview return URLs must be limited to explicit non-production mode");
+
+console.log("NEXTWAY official-origin, Gmail/LinkedIn callback, and Partner registration security contracts: OK");
