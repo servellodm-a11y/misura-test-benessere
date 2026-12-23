@@ -38,7 +38,7 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 ## Differenze ambientali da non appiattire
 
 - `nextway-gmail-oauth-callback`: il redirect preview hardcoded è stato rimosso; il callback richiede `NEXTWAY_GMAIL_RETURN_URL` e ne valida l'origin in produzione.
-- `nextway-gmail-contacts`: il sorgente non contiene più un UUID workspace hardcoded; richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` specifico per ambiente e applica filtri separati TEST/official. Non distribuire finché la variabile non è configurata e i test CI aggiornati non sono superati.
+- `nextway-gmail-contacts`: il sorgente non contiene più un UUID workspace hardcoded; richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` specifico per ambiente e applica filtri separati TEST/official. CI aggiornata superata; prima del deploy configurare la variabile con il workspace ufficiale corretto.
 - `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`: contengono allowlist di preview/local hardcoded oltre alla variabile ambientale. Una allowlist ufficiale non deve accettare host TEST.
 - Gmail e LinkedIn (start/read/status/publish/schedule): i sorgenti ora adottano `NEXTWAY_ENVIRONMENT` fail-closed, `NEXTWAY_CANONICAL_APP_ORIGIN` e corrispondenza esatta con `NEXTWAY_ALLOWED_ORIGINS` in produzione. I pattern preview sono ammessi solo con ambiente esplicitamente `test`/`development`.
 - Le chiavi di cifratura Gmail e LinkedIn devono essere generate separatamente per il progetto ufficiale; non riutilizzare i valori TEST.
