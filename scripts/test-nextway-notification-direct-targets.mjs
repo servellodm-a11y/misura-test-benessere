@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 
 const home=fs.readFileSync('nextway-home.js','utf8');
+const cloud=fs.readFileSync('nextway-cloud.js','utf8');
 const evidence=fs.readFileSync('nextway-evidenze.html','utf8');
 const crm=fs.readFileSync('nextway-ai.html','utf8');
 const branding=fs.readFileSync('nextway-personal-branding.js','utf8');
