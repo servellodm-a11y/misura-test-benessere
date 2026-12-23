@@ -6,26 +6,34 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-  "https://misura-test-benessere.netlify.app")
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ""))
   .filter(Boolean);
+const previewOriginAllowed = (origin: string) => !productionMode &&
+  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
+const allowedOrigins = productionMode
+  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
+    ? [canonicalOrigin]
+    : [])
+  : [...new Set(configuredOrigins)];
+function isAllowedOrigin(origin: string) {
+  if (!origin) return true;
+  return productionMode
+    ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+    : allowedOrigins.includes(origin) || previewOriginAllowed(origin);
+}
 
-// Permette il test locale; autenticazione e autorizzazioni restano obbligatorie.
-const allowedOrigins = [...new Set([
-  ...configuredOrigins,
-  "http://localhost:8000",
-  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
-  "https://feat-nextway-personal-profil.misura-test-benessere.pages.dev",
-])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function response(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json",
-      ...(origin && allowedOrigins.includes(origin) ? { "Access-Control-Allow-Origin": origin } : {}) },
+      ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}) },
   });
 }
 function safeErrorCode(error: unknown): string {
@@ -66,7 +74,7 @@ Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
   if (req.method === "OPTIONS") return response({}, 200, origin);
   if (req.method !== "POST") return response({ error: "Metodo non consentito" }, 405, origin);
-  if (origin && !allowedOrigins.includes(origin)) return response({ error: "Origine non autorizzata" }, 403, origin);
+  if (!isAllowedOrigin(origin)) return response({ error: "Origine non autorizzata" }, 403, origin);
 
   const authorization = req.headers.get("authorization") ?? "";
   const token = authorization.replace(/^Bearer\s+/i, "");
