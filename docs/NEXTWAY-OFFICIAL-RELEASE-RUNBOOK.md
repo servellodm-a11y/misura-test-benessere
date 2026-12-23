@@ -108,6 +108,17 @@ Eseguire una sola verifica mirata per ciascun blocco dopo il relativo rilascio:
 
 Registrare per ciascuna prova: ambiente, account, data, esito e riferimento tecnico. Non ripetere test già superati in assenza di una modifica che ne cambi il comportamento.
 
+### Ulteriore hardening Setter, budget e acquisizione CRM — 23 dicembre 2026
+
+Migrazioni TEST aggiuntive:
+- `20261223130000_require_active_profiles_for_setter_budget_rpcs`
+- `20261223131500_require_active_profiles_for_workspace_config_and_conversion`
+- `20261223133000_require_active_profiles_for_idempotent_lead_rpcs`
+
+Otto RPC ora richiedono esplicitamente un profilo attivo: avvio/completamento/salvataggio generazione Setter, prenotazione budget, lettura configurazione commerciale workspace, creazione richiesta conversione, acquisizione Lead idempotente v2 e acquisizione commerciale v4 (incluso replay). La verifica ha confermato il mantenimento dell'accesso authenticated e l'assenza di accesso anonimo. Nessuna funzione è stata invocata e nessun dato è stato creato o modificato.
+
+Il Security Advisor mostra ancora 27 warning per RPC `SECURITY DEFINER` accessibili a utenti autenticati. Non si procede con revoche indiscriminate: i controlli devono essere valutati per funzione e mantenuti compatibili con i flussi applicativi. Le due segnalazioni anonime precedenti non risultano più presenti.
+
 ### Aggiornamento triage RPC TEST — 23 dicembre 2026
 
 Oltre alla chiusura delle due funzioni trigger-only, sono state rafforzate quattro RPC autenticate:
