@@ -260,3 +260,6 @@ La workflow NEXTWAY static validation sul commit sorgente `42fc523c9866b8e98c71b
 Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326766985
 
 **Stato:** hardening sorgente Gmail/LinkedIn e controlli tecnici **COMPLETATI E VERIFICATI** nel branch di integrazione. Non equivale a deploy: Supabase TEST e official non sono stati modificati da queste modifiche; nessun OAuth, invio, pubblicazione o scheduler è stato attivato. Prima del deploy TEST va impostato `NEXTWAY_ENVIRONMENT=test`; official richiede i secrets e le callback provider propri.
+
+
+**Aggiornamento finale CI:** la workflow `51326766985` è ora **COMPLETATA — SUCCESS**. Tutti i test e type-check del run sono conclusi con esito positivo.
