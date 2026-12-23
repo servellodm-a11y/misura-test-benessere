@@ -27,13 +27,13 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 | `nextway-linkedin-oauth-callback` | `SUPABASE_URL`, service key, `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_CLIENT_SECRET`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_LINKEDIN_RETURN_URL` | Return URL validata nel sorgente contro HTTPS, origin canonica e allowlist in produzione; chiave cifratura indipendente e configurazione provider restano necessarie. |
 | `nextway-linkedin-publish` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Origin fail-closed nel sorgente; nessuna pubblicazione autorizzata. Mantenere feature/dispatcher disabilitati; non eseguire test di pubblicazione. |
 | `nextway-linkedin-schedule` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_ALLOWED_ORIGINS` | Origin fail-closed nel sorgente; nessuna programmazione/pubblicazione automatica autorizzata. Il dispatcher e il worker restano disabilitati. |
-| `nextway-ai-setter` | `SUPABASE_URL`, publishable key, `NEXTWAY_ALLOWED_ORIGINS`, `OPENAI_API_KEY`, `OPENAI_MODEL` | **BLOCCATA per attivazione**: sorgente contiene host preview hardcoded. Prima del porting rimuoverli dalla allowlist ufficiale. Non eseguire generazioni o richieste provider; nessun credito senza approvazione. |
-| `nextway-conversion-provisioning` | `SUPABASE_URL`, publishable key, `NEXTWAY_SERVICE_ROLE_KEY` o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede profilo `platform_admin` attivo e RPC `nextway_release_conversion_activation`. **BLOCCATA**: sorgente contiene host preview hardcoded. Mantenere `verify_jwt=false` come comportamento attuale solo perché la funzione valida internamente il Bearer; non cambiare senza revisione. Nessun invito/provisioning. |
-| `nextway-workspace-admin` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede ruolo `platform_admin` attivo. **BLOCCATA**: allowlist include vari host preview TEST hardcoded. Non attivare fino a allowlist ufficiale minima e test autorizzativi. |
-| `nextway-knowledge-ingest` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede workspace/document/chunk schema e ruolo admin. **BLOCCATA**: host preview hardcoded. Nessun ingest/documento in questa fase. |
-| `nextway-knowledge-upload` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede bucket documenti e tabella knowledge. **BLOCCATA**: host preview hardcoded. Nessun upload. |
+| `nextway-ai-setter` | `SUPABASE_URL`, publishable key, `NEXTWAY_ALLOWED_ORIGINS`, `OPENAI_API_KEY`, `OPENAI_MODEL` | **SORGENTE AGGIORNATO, CI IN CORSO**: origin production fail-closed, preview Pages ammesso solo con `NEXTWAY_ENVIRONMENT=test/development`. AI Provider resta bloccato senza budget e autorizzazione esplicita. |
+| `nextway-conversion-provisioning` | `SUPABASE_URL`, publishable key, `NEXTWAY_SERVICE_ROLE_KEY` o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede profilo `platform_admin` attivo e RPC `nextway_release_conversion_activation`. **SORGENTE AGGIORNATO, CI IN CORSO**: origin production fail-closed, preview solo in TEST/dev. Mantenere `verify_jwt=false` perché la funzione valida internamente il Bearer; non cambiare senza revisione. Nessun invito/provisioning. |
+| `nextway-workspace-admin` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede ruolo `platform_admin` attivo. **SORGENTE AGGIORNATO, CI IN CORSO**: origin production fail-closed; preview solo in TEST/dev. Conservare il controllo `platform_admin` attivo e i test autorizzativi. |
+| `nextway-knowledge-ingest` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede workspace/document/chunk schema e ruolo admin. **SORGENTE AGGIORNATO, CI IN CORSO**: origin production fail-closed; preview solo in TEST/dev. Nessun ingest/documento in questa fase. |
+| `nextway-knowledge-upload` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede bucket documenti e tabella knowledge. **SORGENTE AGGIORNATO, CI IN CORSO**: origin production fail-closed; preview solo in TEST/dev. Nessun upload. |
 | `nextway-gmail-contacts` | `SUPABASE_URL`, publishable/anon key, `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`, `NEXTWAY_ENVIRONMENT`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO**: workspace ID esterno configurabile; TEST usa `is_test=true`, official usa `is_test=false/null`; entrambi limitano a owner, workspace configurato e Lead non archiviati. Configurare il workspace ID distinto in ciascun progetto. |
-| `nextway-search` | `SUPABASE_URL`, publishable key, service key, `TAVILY_API_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede RPC prospect/workspace presenti e origin ufficiale. Il sorgente aggiunge origin localhost e un host preview in modo statico: rimuovere dalla build ufficiale. Nessuna ricerca esterna in questo passaggio. |
+| `nextway-search` | `SUPABASE_URL`, publishable key, service key, `TAVILY_API_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede RPC prospect/workspace presenti e origin ufficiale. Il sorgente applica origin production fail-closed; preview Pages solo in TEST/dev. La ricerca esterna resta esclusa senza autorizzazione e senza chiave provider. |
 
 ## Differenze ambientali da non appiattire
 
@@ -387,3 +387,23 @@ Ricognizione read-only dei cataloghi live:
 
 **Esito CI aggiornato:** `51329928145` — **COMPLETATA / SUCCESS**. Test statico dei due pacchetti schema official, hardening origin Gmail/LinkedIn/Meta/Instagram, workspace scoping Gmail Contacts e type-check Deno delle funzioni modificate.  
 Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
+
+
+## Hardening origin delle funzioni core — 23 dicembre 2026
+
+Aggiornati nel branch:
+- `nextway-ai-setter`
+- `nextway-conversion-provisioning`
+- `nextway-workspace-admin`
+- `nextway-knowledge-ingest`
+- `nextway-knowledge-upload`
+- `nextway-search`
+
+Tutte adottano ora la stessa policy fail-closed:
+- in produzione l'origin browser è ammessa solo se HTTPS, uguale a `NEXTWAY_CANONICAL_APP_ORIGIN` e presente in `NEXTWAY_ALLOWED_ORIGINS`;
+- se la modalità non è esplicitamente `test` o `development`, si applica production;
+- host Pages preview ammessi solo nei due ambienti non produttivi espliciti;
+- rimossi i fallback e gli host Pages/local hardcoded dai sorgenti aggiornati;
+- richieste server-to-server senza header Origin continuano a essere ammesse, mentre le richieste browser non canoniche vengono rifiutate.
+
+La CI è stata estesa per verificare tutte e sei le funzioni. **Nessun deploy** è stato eseguito: prima del deploy TEST impostare `NEXTWAY_ENVIRONMENT=test`, origin/allowlist e variabili workspace; l'ambiente official richiede la propria configurazione production.
