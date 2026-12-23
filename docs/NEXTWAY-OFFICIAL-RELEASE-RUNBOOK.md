@@ -228,3 +228,12 @@ Nel branch TEST sono state preparate modifiche sorgente, non distribuite, per im
 Configurazione official richiesta: `NEXTWAY_ENVIRONMENT=production` (facoltativa perché il default è fail-closed), `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` con la sola origin ufficiale; variabili Meta e Instagram App ID/Secret/Config ID/Redirect URI/Return URL/API version e chiavi AES-GCM indipendenti da 32 byte; `NEXTWAY_PARTNER_INVITE_REDIRECT_URL` con destinazione ufficiale. Supabase URL, publishable key e service key devono appartenere al progetto ufficiale. I valori non sono stati letti o copiati da TEST.
 
 La workflow statica ora include il test `scripts/test-nextway-official-origin-hardening.mjs` e type-check Deno per le tre funzioni Instagram e Partner Registration. Il porting resta bloccato fino a configurazione provider, segreti ufficiali e autorizzazione di rilascio. Nessun deploy, migrazione, OAuth, invito o provisioning è stato eseguito.
+
+
+### Manifesto configurazione ambiente ufficiale — 23 dicembre 2026
+
+È stato aggiunto `docs/NEXTWAY-OFFICIAL-ENVIRONMENT-MANIFEST.md` con il registro delle variabili per Supabase, Google/Gmail, LinkedIn, Meta/Instagram, Partner, Ricerca e AI Setter, senza valori di secrets. Il documento riporta i callback ufficiali Google e LinkedIn, l'origin web ufficiale già confermata e i gate per ogni gruppo.
+
+La ricognizione ha evidenziato che Gmail e LinkedIn richiedono ancora hardening delle origin/CORS prima del porting: alcuni sorgenti conservano fallback Netlify e wildcard preview. Il callback Gmail contiene ancora una return URL preview hardcoded, quindi resta bloccato fino alla sua sostituzione con una variabile configurabile e validata. Gmail Send official-only è preservato e non viene attivato; LinkedIn publish e worker restano disabilitati.
+
+**Stato:** manifesto documentale COMPLETATO E VERIFICATO nel branch TEST. Nessun secret è stato letto, copiato o modificato; nessun OAuth, invio, pubblicazione, deploy, migrazione o trasferimento è stato eseguito. Le correzioni sorgente Gmail/LinkedIn sono ancora DA COMPLETARE e non vengono dichiarate concluse.
