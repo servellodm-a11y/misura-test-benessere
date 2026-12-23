@@ -18,6 +18,7 @@ function init(){
  const leadWorkspace=operationalPath==='/nextway-ai'||operationalPath==='/nextway-ai.html';
  const centralProfile=location.pathname==='/area-profilo/'||location.pathname==='/nextway-profile.html';
  const accessPage=operationalPath==='/nextway-accesso.html';
+ if(accessPage)return; // The dedicated access page owns its visible login form.
  const personalBranding=location.pathname==='/area-personal-branding/'||location.pathname==='/nextway-personal-branding.html';
  if(document.getElementById('nw-cloud'))return;
  const header=document.querySelector('header');if(!header)return;
