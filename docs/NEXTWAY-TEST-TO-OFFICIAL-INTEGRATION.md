@@ -414,3 +414,24 @@ Questi conteggi sono solo inventario, non autorizzano né implicano trasferiment
 - LinkedIn Schedule Worker: escluso e non attivare.
 - Funzioni Gmail Send ufficiali: preservare senza modifiche.
 - Dati personali, Lead, conversazioni, evidenze, campagne, bozze, token: nessun trasferimento in questa fase.
+
+
+### Estensione schema ufficiale per Instagram Unified e Partner Registration — preparata, NON eseguita
+
+Creato il file aggiuntivo `docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql`, basato su cataloghi, colonne, vincoli, policy RLS e definizioni RPC lette nel progetto TEST il 23 dicembre 2026.
+
+Contiene:
+- le tre tabelle Instagram Unified OAuth (state hash, connessione con token cifrato, asset professionali), con RLS attiva e accesso esclusivamente `service_role`;
+- `nextway_workspace_company_requirements`, con policy per soli `platform_admin` attivi;
+- `nextway_partner_registration_links`, che conserva solo l'hash del token d'invito e consente operazioni Data API ai soli amministratori attivi;
+- `nextway_partner_registration_requests`, con email normalizzata, stati controllati e lettura/aggiornamento limitati agli amministratori attivi;
+- RPC `nextway_release_partner_registration_activation(uuid,uuid)`, con controllo del ruolo JWT `service_role` e privilegio EXECUTE esclusivo al servizio.
+
+La tabella ufficiale `partner_details` esiste già e contiene le colonne base necessarie al collegamento partner; non viene ricreata né modificata da questo pacchetto. Anche `profiles`, `nextway_workspaces` e `nextway_workspace_memberships` sono già presenti nell'ufficiale.
+
+**Non eseguito in TEST o nell'ambiente ufficiale.** È un pacchetto DDL preparato per revisione; non crea link, richieste, token o account. Deve essere valutato insieme a `NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql`, in particolare per la coerenza di privilegi, policy e dipendenze condivise, prima di qualsiasi esecuzione autorizzata.
+
+La matrice di porting resta:
+- Instagram Unified: schema ora preparato, ma deploy funzione ancora subordinato a revisione e configurazione Meta ufficiale.
+- Partner Registration: schema ora preparato; deploy ancora bloccato finché non viene rimossa l'origine preview predefinita e verificata l'allowlist ufficiale.
+- Nessun OAuth, invito o provisioning è stato eseguito.
