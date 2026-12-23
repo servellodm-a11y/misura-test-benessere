@@ -11,6 +11,7 @@ const sources = {
   instagramCallback: read("../supabase/functions/nextway-instagram-unified-oauth-callback/index.ts"),
   partner: read("../supabase/functions/nextway-partner-registration/index.ts"),
   partnerSql: read("../docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"),
+  baseSql: read("../docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql"),
   gmailStart: read("../supabase/functions/nextway-gmail-oauth-start/index.ts"),
   gmailRead: read("../supabase/functions/nextway-gmail-read/index.ts"),
   gmailContacts: read("../supabase/functions/nextway-gmail-contacts/index.ts"),
@@ -84,5 +85,13 @@ assert.ok(sources.partnerSql.includes("if p_token_hash !~ '^[a-f0-9]{64}$' or p_
 assert.equal((sources.partnerSql.match(/create table if not exists/gi) || []).length, 7, "Partner/Instagram schema package must contain exactly seven tables");
 assert.equal((sources.partnerSql.match(/^commit;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction commit");
 assert.equal((sources.partnerSql.match(/^begin;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction begin");
+
+assert.equal((sources.baseSql.match(/create table if not exists/gi) || []).length, 4, "Base official schema package must contain exactly four tables");
+assert.equal((sources.baseSql.match(/^begin;$/gm) || []).length, 1, "Base official schema package must contain one transaction begin");
+assert.equal((sources.baseSql.match(/^commit;$/gm) || []).length, 1, "Base official schema package must contain one transaction commit");
+assert.match(sources.baseSql, /alter column lead_id drop not null/i, "Base package must allow unassigned public evidence pending review");
+assert.match(sources.baseSql, /grant update \(read_at\) on public\.nextway_notifications to authenticated/i, "Notifications must allow the owner to update only read_at");
+assert.match(sources.baseSql, /revoke all on public\.nextway_meta_oauth_states from public, anon, authenticated/i, "Meta OAuth state must remain server-only");
+
 
 console.log("NEXTWAY official-origin, Gmail/LinkedIn, Gmail Contacts, and Partner schema security contracts: OK");
