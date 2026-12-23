@@ -218,12 +218,13 @@ La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; 
 ### Hardening modalità produzione OAuth e Partner Registration — 23 dicembre 2026
 
 Nel branch TEST sono state preparate modifiche sorgente, non distribuite, per impedire che il porting ufficiale erediti gli accessi preview:
-- Le funzioni Meta/Instagram start e status richiedono in modalità `NEXTWAY_ENVIRONMENT=production` una origin esatta presente in `NEXTWAY_ALLOWED_ORIGINS` e uguale a `NEXTWAY_CANONICAL_APP_ORIGIN`; i pattern Pages preview sono disabilitati.
+- Il comportamento è fail-closed: se `NEXTWAY_ENVIRONMENT` è assente o diverso da `test`/`development`, si applicano le regole production. Nell'ambiente TEST che distribuisce questi sorgenti va impostato esplicitamente `NEXTWAY_ENVIRONMENT=test`.
+- Le funzioni Meta/Instagram start e status richiedono in modalità production una origin esatta presente in `NEXTWAY_ALLOWED_ORIGINS` e uguale a `NEXTWAY_CANONICAL_APP_ORIGIN`; i pattern Pages preview sono disabilitati.
 - I callback Meta/Instagram accettano la return URL soltanto se HTTPS, con origin identica a `NEXTWAY_CANONICAL_APP_ORIGIN` e presente nella allowlist.
 - Partner Registration applica lo stesso controllo esatto; nessun fallback preview è consentito in production.
 - `submit_registration` applica 5 tentativi per link ogni 900 secondi tramite contatore atomico server-only e RPC con EXECUTE esclusivo a `service_role`.
 - Il pacchetto SQL Social/Partner ora comprende 7 tabelle (3 Instagram, 3 Partner, 1 rate limit) e 2 RPC service-role-only.
 
-Configurazione official richiesta: `NEXTWAY_ENVIRONMENT=production`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` con la sola origin ufficiale; variabili Meta e Instagram App ID/Secret/Config ID/Redirect URI/Return URL/API version e chiavi AES-GCM indipendenti da 32 byte; `NEXTWAY_PARTNER_INVITE_REDIRECT_URL` con destinazione ufficiale. Supabase URL, publishable key e service key devono appartenere al progetto ufficiale. I valori non sono stati letti o copiati da TEST.
+Configurazione official richiesta: `NEXTWAY_ENVIRONMENT=production` (facoltativa perché il default è fail-closed), `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` con la sola origin ufficiale; variabili Meta e Instagram App ID/Secret/Config ID/Redirect URI/Return URL/API version e chiavi AES-GCM indipendenti da 32 byte; `NEXTWAY_PARTNER_INVITE_REDIRECT_URL` con destinazione ufficiale. Supabase URL, publishable key e service key devono appartenere al progetto ufficiale. I valori non sono stati letti o copiati da TEST.
 
 La workflow statica ora include il test `scripts/test-nextway-official-origin-hardening.mjs` e type-check Deno per le tre funzioni Instagram e Partner Registration. Il porting resta bloccato fino a configurazione provider, segreti ufficiali e autorizzazione di rilascio. Nessun deploy, migrazione, OAuth, invito o provisioning è stato eseguito.
