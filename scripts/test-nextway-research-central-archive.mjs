@@ -17,7 +17,7 @@ assert.match(page,/Riprova archiviazione centrale/);
 assert.match(page,/Identità e fonte registrate nella memoria centrale condivisa del workspace/);
 assert.match(page,/Nessun Lead CRM o conversazione Setter è stato creato/);
 assert.match(page,/showCrmTransferButton\(msg,status,api,lead\)/);
-assert.match(page,/api\.syncLead\(saved\.lead\.id\)/);
+assert.match(page,/api\.syncLead\(lead\.id\)/);
 assert.match(page,/confirm\('Confermi la creazione di un Lead e della relativa conversazione Setter/);
 assert.match(page,/centralButton\.addEventListener\('click',archiveCentral\)/);
 assert.match(page,/manual_review_confirmed/);
