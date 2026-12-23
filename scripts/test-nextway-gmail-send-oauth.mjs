@@ -6,6 +6,7 @@ const start = fs.readFileSync("supabase/functions/nextway-gmail-send-oauth-start
 const callback = fs.readFileSync("supabase/functions/nextway-gmail-send-oauth-callback/index.ts", "utf8");
 const config = fs.readFileSync("supabase/config.toml", "utf8");
 
+assert.match(callback, /secretKeys\.default[\s\S]*NEXTWAY_SERVICE_ROLE_KEY/, "Gmail send callback must prefer the injected Supabase secret key");
 for (const token of [
   "gmail_send_credentials",
   "AES-256-GCM",
