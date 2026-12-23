@@ -23,7 +23,7 @@
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
-        #nw-setter .nwst-draft{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:70px}#nw-setter textarea.nwst-draft{width:100%;min-height:140px;resize:vertical}
+        #nw-setter .nwst-draft{display:block;width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:150px;resize:vertical;font:inherit;color:#172033}#nw-setter textarea.nwst-draft{width:100%;min-height:140px;resize:vertical}
         @media(max-width:650px){#nw-setter .nwst-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwst-box">
@@ -117,7 +117,8 @@
         <textarea id="nwst-draft" class="nwst-draft" rows="6" maxlength="10000" disabled placeholder="Qui apparirà il testo proposto dall'AI Setter."></textarea>
         <p id="nwst-meta" class="nwst-muted"></p>
         <button id="nwst-save" type="button" disabled>Salva versione personalizzata</button>
-        <button id="nwst-copy" class="secondary" type="button" disabled>Copia bozza</button>
+        <button id="nwst-copy" class="secondary" type="button" disabled>Copia testo personalizzato</button>
+        <button id="nwst-restore" class="secondary" type="button" disabled>Ripristina bozza originale</button>
         <p class="nwst-muted">Il partner può personalizzare la bozza. Ogni versione viene registrata nello storico. La revisione e l'invio restano manuali: NEXTWAY non invia il messaggio.</p>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
@@ -132,6 +133,7 @@
     const $ = id => document.getElementById(id);
     const say = message => { $('nwst-status').textContent = message; };
     let lastDraft = '';
+    let originalDraft = '';
     let lastDraftMessageId = '';
     let originalDraft = '';
     let savedDraftContent = '';
@@ -541,7 +543,7 @@
         ].join('\n');
         $('nwst-save').disabled = true;
         $('nwst-copy').disabled = !lastDraft;
-        say('Bozza generata e salvata. Nessun messaggio è stato inviato.');
+        say('Bozza generata e salvata. Puoi personalizzarla prima di copiarla. Nessun messaggio è stato inviato.');
       } catch (error) {
         if (!keepIdempotencyKey) {
           const failedLanguage = $('nwst-language').value === 'en' ? 'en' : 'it';
@@ -729,10 +731,22 @@
         $('nwst-save').disabled = $('nwst-draft').value.trim() === savedDraftContent || !lastDraftMessageId;
       }
     });
+    $('nwst-draft').addEventListener('input', () => {
+      lastDraft = $('nwst-draft').value;
+      $('nwst-copy').disabled = !lastDraft.trim();
+    });
+    $('nwst-restore').addEventListener('click', () => {
+      if (!originalDraft) return;
+      $('nwst-draft').value = originalDraft;
+      lastDraft = originalDraft;
+      $('nwst-copy').disabled = false;
+      say('Bozza originale ripristinata.');
+    });
     $('nwst-copy').addEventListener('click', async () => {
-      if (!lastDraft) return;
-      try { await navigator.clipboard.writeText(lastDraft); say('Bozza copiata negli appunti.'); }
-      catch (_) { say('Copia automatica non disponibile. Seleziona il testo della bozza e copialo manualmente.'); }
+      const editedDraft = $('nwst-draft').value.trim();
+      if (!editedDraft) return;
+      try { await navigator.clipboard.writeText(editedDraft); say('Testo personalizzato copiato. L’invio resta manuale.'); }
+      catch (_) { say('Copia automatica non disponibile. Seleziona il testo personalizzato e copialo manualmente.'); }
     });
 
     updateCreateButtonLabel();
