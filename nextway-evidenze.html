@@ -236,7 +236,21 @@ async function loadUnassignedEvidence(){
    field.append(select,assign);card.append(field);list.append(card);
   }
   const requestedEvidence=new URLSearchParams(location.search).get('evidenceId');
-  if(requestedEvidence){const target=Array.from(list.querySelectorAll('[data-evidence-id]')).find(card=>card.dataset.evidenceId===requestedEvidence);if(target){target.style.outline='3px solid #2457d6';target.style.outlineOffset='3px';target.scrollIntoView({behavior:'smooth',block:'center'});target.tabIndex=-1;target.focus({preventScroll:true});const title=target.querySelector('h3');if(title)title.textContent=(title.textContent||'Evidenza')+' · Da questa notifica';}else status('L’evidenza indicata dalla notifica non è più nella coda non associata. Aggiorna la revisione del workspace.');}
+  if(requestedEvidence){
+   let target=Array.from(document.querySelectorAll('[data-evidence-id]')).find(card=>card.dataset.evidenceId===requestedEvidence);
+   if(!target){
+    const assigned=await client.from('nextway_lead_public_evidence').select('id,workspace_id,lead_id').eq('id',requestedEvidence).eq('workspace_id',activeWorkspaceId).maybeSingle();
+    if(assigned.error)throw assigned.error;
+    if(assigned.data?.lead_id&&(workspaceLeads.get(activeWorkspaceId)||[]).some(lead=>lead.id===assigned.data.lead_id)){
+     $('lead').value=assigned.data.lead_id;
+     rememberLeadSelection();
+     await loadEvidence();
+     target=Array.from(document.querySelectorAll('#evidenceList [data-evidence-id]')).find(card=>card.dataset.evidenceId===requestedEvidence);
+    }
+   }
+   if(target){target.style.outline='3px solid #2457d6';target.style.outlineOffset='3px';target.scrollIntoView({behavior:'smooth',block:'center'});target.tabIndex=-1;target.focus({preventScroll:true});const title=target.querySelector('h3');if(title&&!title.textContent.includes('Da questa notifica'))title.textContent=(title.textContent||'Evidenza')+' · Da questa notifica';}
+   else status('L’evidenza indicata dalla notifica non è disponibile nella coda o tra quelle associate ai Lead del workspace autorizzato.');
+  }
  }catch(error){list.className='empty';list.textContent='Caricamento delle evidenze non associate non riuscito: '+(error.message||'errore di lettura archivio')}
 }
 async function loadEvidence(options={}){
@@ -254,7 +268,7 @@ async function loadEvidence(options={}){
   list.replaceChildren();list.className='';
   if(!data?.length){list.className='empty';list.textContent='Nessuna evidenza registrata per questo Lead.'}
   else for(const item of data){
-  const card=node('article',undefined,'item');card.append(node('h3',item.source_label));
+  const card=node('article',undefined,'item');card.dataset.evidenceId=String(item.id);card.append(node('h3',item.source_label));
   const meta=node('p',undefined,'small');meta.append(node('span',item.signal_type,'tag'),node('span',item.review_status,'tag'),node('span','Attendibilità: '+item.confidence,'tag'));card.append(meta);
   card.append(node('p',item.excerpt));
   if(item.relevance_note)card.append(node('p','Pertinenza: '+item.relevance_note,'small'));
