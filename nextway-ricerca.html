@@ -55,8 +55,8 @@ document.getElementById('capture').addEventListener('submit',async e=>{
  const msg=document.getElementById('capturemsg');msg.textContent='Salvataggio locale e registrazione nella memoria centrale condivisa…';
  try{
   const api=window.NEXTWAY_CLOUD;if(!api?.active||!api?.addAnalyzedLeadToLocalArchive)throw new Error('Collegamento all’archivio NEXTWAY non disponibile.');
-  const {c:client,s}=await api.active(),verifiedAt=x.verified_at||new Date().toISOString().slice(0,10);
-  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceSelect.value,verified_at:verifiedAt,identity_check:'confirmed',eligibility_confirmed:x.eligibility_confirmed==='on',manual_review_confirmed:x.manual_review_confirmed==='on',fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
+  const {c:client,s}=await api.active(),workspaceId=workspaceSelect.value,verifiedAt=x.verified_at||new Date().toISOString().slice(0,10);
+  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceId,verified_at:verifiedAt,identity_check:'confirmed',eligibility_confirmed:x.eligibility_confirmed==='on',manual_review_confirmed:x.manual_review_confirmed==='on',fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
   const lead=saved.lead;
   if(!lead)throw new Error('La scheda locale non è disponibile per il collegamento centrale.');
   msg.replaceChildren();
@@ -65,7 +65,7 @@ document.getElementById('capture').addEventListener('submit',async e=>{
   const archiveCentral=async()=>{
    centralButton.disabled=true;centralButton.textContent='Registrazione centrale in corso…';
    try{
-    await archiveVerifiedProspectCentral(client,workspaceSelect.value,x);
+    await archiveVerifiedProspectCentral(client,workspaceId,x);
     centralButton.remove();
     status.textContent=(saved.duplicate?'Scheda locale già presente. ':'Scheda salvata. ')+'Identità e fonte registrate nella memoria centrale condivisa del workspace. Stato: provvisorio/non acquisito. Punteggio '+score+'/100. Nessun Lead CRM o conversazione Setter è stato creato.';
     showCrmTransferButton(msg,status,api,lead);
