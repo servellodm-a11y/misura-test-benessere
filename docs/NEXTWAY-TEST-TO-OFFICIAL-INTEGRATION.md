@@ -469,3 +469,17 @@ Il documento definisce la configurazione ufficiale richiesta, i segreti indipend
 **Decisione:** nessun deploy ufficiale finché non sono confermati l'origin canonica della web app ufficiale, i redirect Google/LinkedIn, la presenza dei secrets ufficiali e il workspace ufficiale per Gmail Contacts. Le funzioni ufficial-only Gmail Send e Knowledge Source Import sono da preservare; LinkedIn worker e invocazioni AI restano esclusi.
 
 Link: `docs/NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md`.
+
+
+### Origin web ufficiale confermata dall'utente — 23 dicembre 2026
+
+L'utente ha confermato come URL di accesso all'app NEXTWAY AI ufficiale:
+
+- URL applicazione: `https://misura-test-benessere.netlify.app/nextway-ai.html`
+- Origin web canonica: `https://misura-test-benessere.netlify.app` (solo schema + host + porta; il path `/nextway-ai.html` identifica la pagina di accesso).
+- Supabase ufficiale: `https://obqwbtlltxjfeirstsya.supabase.co` — backend/database, non URL del browser.
+- Account ufficiale: `servello.dm@gmail.com`.
+
+Questa conferma chiude il gate relativo all'origin web. Non implica che callback OAuth Google/LinkedIn, secrets, workspace Gmail Contacts o schema siano già configurati/verificati. Le allowlist e le return URL dovranno usare l'origin sopra, con il path applicativo solo dove richiesto dal contratto di callback. Il dominio TEST e i preview `pages.dev` restano separati.
+
+**Stato:** origin ufficiale confermata; nessuna modifica runtime, secret, OAuth, migrazione, deploy o trasferimento dati è stata eseguita. Le approvazioni operative per il rilascio ufficiale restano necessarie.
