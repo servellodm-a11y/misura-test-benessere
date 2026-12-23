@@ -10,6 +10,7 @@ const hardening = await read("supabase/migrations/20261219094000_nextway_linkedi
 const claimFix = await read("supabase/migrations/20261219095000_fix_nextway_linkedin_claim_due_ambiguity.sql");
 const ui = await read("nextway-messaging-ui.js");
 
+assert.match(api, /defaultSecretKey \|\| Deno\.env\.get\("NEXTWAY_SERVICE_ROLE_KEY"\)/, "LinkedIn scheduler must prefer the injected Supabase secret key");
 assert.match(api, /auth\.getUser\(token\)/);
 assert.match(api, /profile\?\.active !== true/);
 assert.match(api, /owner_profile_id", owner/);
