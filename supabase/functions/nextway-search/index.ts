@@ -8,6 +8,27 @@ const corsHeaders = {
   "Vary": "Origin",
 };
 
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
+  .split(",")
+  .map((origin) => origin.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+const previewOriginAllowed = (origin: string) => !productionMode &&
+  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
+const allowedOrigins = productionMode
+  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
+    ? [canonicalOrigin]
+    : [])
+  : [...new Set(configuredOrigins)];
+function isAllowedOrigin(origin: string) {
+  if (!origin) return true;
+  return productionMode
+    ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+    : allowedOrigins.includes(origin) || previewOriginAllowed(origin);
+}
+
 type SearchResult = Record<string, unknown>;
 type SearchGroup = { query: string; results: SearchResult[]; cached?: boolean };
 
@@ -167,14 +188,10 @@ async function parseBody(req: Request): Promise<Record<string, unknown> | Respon
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
-  const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-    "https://misura-test-benessere.netlify.app")
-    .split(",").map((value) => value.trim()).filter(Boolean);
-  const allowedOrigins = [...new Set([...configuredOrigins, "http://localhost:8000", "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev"])];
-  if (origin && !allowedOrigins.includes(origin)) {
-    return json({ error: "Origin non autorizzata." }, 403, allowedOrigins[0] ?? "");
+  if (!isAllowedOrigin(origin)) {
+    return json({ error: "Origin non autorizzata." }, 403, "");
   }
-  const responseOrigin = origin || allowedOrigins[0] || "";
+  const responseOrigin = origin || (productionMode ? canonicalOrigin : configuredOrigins[0] || "");
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: { ...corsHeaders, "Access-Control-Allow-Origin": responseOrigin } });
   }
