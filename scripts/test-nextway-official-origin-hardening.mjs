@@ -90,7 +90,7 @@ for (const [name, source] of additionalCorsFunctions) {
   assert.match(source, /previewOriginAllowed = \(origin: string\) => !productionMode/, name + " must allow Pages preview only in explicit non-production mode");
   assert.match(source, /if \(!isAllowedOrigin\(origin\)\)/, name + " must reject origins outside the environment policy");
   assert.doesNotMatch(source, /https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev"/i, name + " must not hardcode a Pages preview hostname");
-  assert.doesNotMatch(source, /http:\/\/localhost:8000/, name + " must not hardcode a local origin");
+  assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, name + " may allow localhost only outside production mode");
 }
 
 assert.match(sources.gmailCallback, /NEXTWAY_GMAIL_RETURN_URL/, "Gmail callback must use a configurable return URL");
