@@ -400,14 +400,14 @@
             const revoke = node("button", "Revoca assegnazione", "btn warn");
             revoke.type = "button";
             revoke.addEventListener("click", async () => {
-              if (!confirm("Revocare l'accesso di questo partner al Lead assegnato?")) return;
+              if (!confirm(window.NEXTWAY_I18N?.translate("Revocare l'accesso di questo partner al Lead assegnato?") || "Revocare l'accesso di questo partner al Lead assegnato?")) return;
               revoke.disabled = true;
               try {
                 await adminAction({ action: "revoke_lead_assignment", assignment_id: assignment.id });
                 await loadPartnerGovernance();
-                status("Assegnazione revocata. Il partner non visualizza più il Lead.");
+                status(window.NEXTWAY_I18N?.translate("Assegnazione revocata. Il partner non visualizza più il Lead.") || "Assegnazione revocata. Il partner non visualizza più il Lead.");
               } catch (error) {
-                status("Revoca non completata: " + error.message);
+                status((window.NEXTWAY_I18N?.translate("Revoca non completata: ") || "Revoca non completata: ") + error.message);
                 revoke.disabled = false;
               }
             });
@@ -1263,7 +1263,7 @@
         await loadPartnerGovernance();
         status("Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.");
       } catch (error) {
-        status("Assegnazione non completata: " + error.message);
+        status((window.NEXTWAY_I18N?.translate("Assegnazione non completata: ") || "Assegnazione non completata: ") + error.message);
       } finally { button.disabled = false; }
     });
 
