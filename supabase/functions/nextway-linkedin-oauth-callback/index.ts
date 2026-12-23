@@ -111,7 +111,7 @@ Deno.serve(async req => {
   } catch {
     console.error("[linkedin-oauth] SUPABASE_SECRET_KEYS is present but is not valid JSON");
   }
-  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? defaultSecretKey).trim();
+  const service = (defaultSecretKey || Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
   const clientId = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_ID") ?? "").trim();
   const clientSecret = (Deno.env.get("NEXTWAY_LINKEDIN_CLIENT_SECRET") ?? "").trim();
   const redirectUri = (Deno.env.get("NEXTWAY_LINKEDIN_REDIRECT_URI") ?? "").trim();
