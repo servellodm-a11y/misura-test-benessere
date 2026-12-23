@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const access = read('nextway-accesso.html');
+const cloud = read('nextway-cloud.js');
+const home = read('nextway-home.html');
+const homeJs = read('nextway-home.js');
+const calendar = read('nextway-calendar.html');
+const navigation = read('nextway-navigation.js');
+
+assert.match(access, /NEXTWAY AI \| Accesso/);
+assert.match(access, /nextway-public-config\.js/);
+assert.match(access, /nextway-cloud\.js/);
+assert.doesNotMatch(access, /nextway-navigation\.js/);
+assert.match(cloud, /const accessPage=location\.pathname===['"]\/nextway-accesso\.html['"]/);
+assert.match(cloud, /personalBranding\|\|centralProfile\|\|accessPage/);
+assert.match(cloud, /if\(accessPage\)\{location\.assign\(['"]\/nextway-home\.html['"]\);return;\}/);
+assert.match(cloud, /if\(accessPage\)\{location\.replace\(['"]\/nextway-home\.html['"]\);return;\}/);
+assert.match(home, /href="\/nextway-calendar\.html"/);
+assert.match(home, /notificationBell/);
+assert.match(homeJs, /location\.replace\(['"]\/nextway-accesso\.html['"]\)/);
+assert.match(calendar, /nextway_lead_activities/);
+assert.match(calendar, /nextway_personal_branding_posts/);
+assert.match(calendar, /nextway_personal_branding_campaigns/);
+assert.match(calendar, /owner_profile_id/);
+assert.match(calendar, /next_action_status/);
+assert.match(calendar, /scheduled_at/);
+assert.match(calendar, /start_date/);
+assert.match(calendar, /nextway-accesso\.html/);
+assert.match(navigation, /href="\/nextway-calendar\.html">Calendario/);
+console.log('NEXTWAY entry, access gate, home, navigation and unified calendar contract: OK');
