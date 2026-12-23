@@ -13,6 +13,10 @@ assert.match(home,/params\.set\('openLead',activity\.data\.lead_id\);params\.set
 assert.match(home,/from\('nextway_lead_public_evidence'\)\.select\('workspace_id'\)/,'Evidence notification must resolve its authorized workspace');
 assert.match(home,/params\.set\('evidenceId',item\.source_id\);params\.set\('workspaceId',evidence\.data\.workspace_id\)/,'Evidence notification must route to the exact evidence and workspace');
 assert.match(home,/params\.set\('postId',item\.source_id\)/,'Personal Branding notification must route to the exact post');
+assert.match(home,/params\.set\('conversionRequestId',item\.source_id\)/,'Conversion notification must route to the exact request');
+assert.match(cloud,/get\('conversionRequestId'\)/,'Conversion queue must read the direct notification target');
+assert.match(cloud,/String\(req\.id\)===requestedConversionRequest/,'Conversion queue must focus the exact requested record');
+assert.match(cloud,/loadLeadConversionQueue\('pending'\)/,'Conversion deep link must load the pending queue automatically');
 
 assert.match(evidence,/get\('workspaceId'\)/,'Evidence page must restore the notification workspace');
 assert.match(evidence,/card\.dataset\.evidenceId=String\(item\.id\)/,'Evidence cards must expose the record id');
