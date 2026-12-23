@@ -33,7 +33,7 @@ La configurazione runtime deve mantenere la regola già presente: preview Cloudf
 
 - Registro Supabase TEST: **108 migrazioni applicate** (snapshot 23/12/2026).
 - Registro Supabase ufficiale: **45 migrazioni applicate** (snapshot 23/12/2026).
-- La differenza numerica è **63**, ma non equivale a 56 migrazioni da applicare: TEST contiene baseline, riparazioni e migrazioni con timestamp/nome diversi; anche alcune migrazioni funzionali condivise hanno versioni di registro differenti.
+- La differenza numerica è **63**, ma non equivale a 63 migrazioni da applicare: il confronto delle versioni mostra **zero versioni numeriche condivise**. TEST contiene baseline, riparazioni e migrazioni con timestamp/nome differenti; l'equivalenza va valutata per oggetto SQL e dipendenze.
 - Le due liste sono state lette integralmente. Non è ancora stata dimostrata l'equivalenza SQL tra tutte le coppie con nomi differenti: serve una mappatura per contenuto e dipendenze, non un confronto testuale del solo nome.
 - Nel TEST risultano inoltre le migrazioni recenti per Meta/Instagram OAuth, profilo professionale centrale, notifiche, eventi operativi, refresh notifiche, evidenze in revisione e deduplicazione. L'ufficiale non mostra corrispondenti voci con gli stessi nomi/versioni.
 - **Esito:** nessuna migrazione da applicare ora. Preparare una matrice SQL per singola migrazione e classificare ogni elemento come già presente/equivalente, da portare, TEST-only o da sostituire con una migrazione di riconciliazione. Non applicare in blocco la differenza numerica di 63.
