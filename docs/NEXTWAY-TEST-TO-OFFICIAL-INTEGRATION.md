@@ -293,3 +293,24 @@ Creato `docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql` (commit `257b6ddbc8f`) c
 - mantenere un solo trigger per le evidenze in revisione ed evitare notifiche duplicate.
 
 Il file è in `docs/sql`, non in `supabase/migrations`, per evitare che la CLI tenti di riprodurre in blocco le migrazioni specifiche TEST sull'ambiente ufficiale. Contiene intestazione esplicita di non esecuzione e transazione `BEGIN/COMMIT`. **Non è stato eseguito su TEST né su produzione**; va sottoposto a revisione tecnica e usato solo dopo autorizzazione esplicita per l'ambiente ufficiale. Non contiene trasferimenti di dati personali o backfill.
+
+
+### Funzioni presenti solo nell'ambiente ufficiale — preservazione obbligatoria
+
+Inventario live dell'ambiente ufficiale `obqwbtlltxjfeirstsya`:
+- `nextway-gmail-send-oauth-start` v9, `verify_jwt=true`.
+- `nextway-gmail-send-oauth-callback` v9, `verify_jwt=false`.
+- `nextway-knowledge-source-import` v15, `verify_jwt=true`.
+- `hyper-api` v17, `verify_jwt=true`.
+
+Queste quattro funzioni sono ufficial-only e devono essere preservate durante qualsiasi futura integrazione. In particolare, le due funzioni Gmail Send non vanno sovrascritte con le versioni TEST di Gmail Read/OAuth: appartengono a un flusso distinto. Il loro stato attivo non autorizza l'invio di messaggi; nessun invio o OAuth è stato eseguito in questa attività. Le versioni e i flag gateway sono stati inventariati in sola lettura; nessun deploy o modifica è stato eseguito nell'ambiente ufficiale.
+
+### Matrice porting TEST → ufficiale
+
+- **Meta/Instagram OAuth** (`nextway-meta-oauth-start/status/callback`, `nextway-instagram-unified-oauth-start/status/callback`): richiede app Meta ufficiale, Login for Business config, redirect URI ufficiale, allowlist origini e segreti distinti; mantenere discovery-only finché non viene autorizzata la pubblicazione.
+- **Partner Registration**: prima del porting sostituire/validare l'origine preview predefinita con l'origin allowlist ufficiale e verificare separatamente il flusso inviti. Nessun invito è stato creato o spedito.
+- **Feed Preview**: funzione opzionale; portare solo se il modulo di ricerca ufficiale la richiede e dopo verifica delle dipendenze condivise.
+- **LinkedIn Schedule Worker**: non attivare nell'ambiente ufficiale. L'eventuale porting richiede autorizzazione esplicita alla pubblicazione programmata, configurazione chiavi di firma/cifratura e test in modalità non pubblicante.
+- **Gmail Send ufficiale**: preservare le funzioni ufficial-only; nessun cambiamento a permessi o flusso di invio.
+
+Non sono stati letti o esportati valori di segreti. Non sono stati eseguiti deploy, OAuth, inviti, importazioni, invii Gmail o pubblicazioni.
