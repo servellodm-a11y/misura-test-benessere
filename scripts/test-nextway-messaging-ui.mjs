@@ -202,6 +202,9 @@ assert.match(uiSource, /buildMultiChannelPlans\(planner/);
 assert.match(uiSource, /Nessun messaggio è stato inviato/);
 
 assert.match(uiSource, /nwm-conversation-list/);
+assert.match(uiSource, /Apri scheda Lead/);
+assert.match(uiSource, /\/nextway-ai\.html\?openLead=/);
+assert.match(uiSource, /row\.append\(button\)/);
 assert.match(uiSource, /nwm-contact-details/);
 assert.match(uiSource, /Registra un'interazione o una chiamata/);
 assert.match(uiSource, /nwm-next-action-date/);
