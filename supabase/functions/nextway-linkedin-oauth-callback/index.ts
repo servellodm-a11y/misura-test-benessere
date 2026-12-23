@@ -9,12 +9,22 @@ const hex = (bytes: Uint8Array) => Array.from(bytes, b => b.toString(16).padStar
 async function sha256(value: string) { return hex(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))); }
 function toArrayBuffer(value: Uint8Array): ArrayBuffer { const copy = new ArrayBuffer(value.byteLength); new Uint8Array(copy).set(value); return copy; }
 
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
 function resultPage(result: string) {
-  const target = Deno.env.get("NEXTWAY_LINKEDIN_RETURN_URL");
+  const target = (Deno.env.get("NEXTWAY_LINKEDIN_RETURN_URL") ?? "").trim();
   if (target) {
     try {
       const url = new URL(target);
-      if (url.protocol === "https:") {
+      const allowed = url.protocol === "https:" && (
+        productionMode
+          ? !!canonicalOrigin && url.origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+          : (allowedOrigins.includes(url.origin) || previewOriginAllowed(url.origin))
+      );
+      if (allowed && !url.username && !url.password) {
         url.searchParams.set("linkedin_oauth", result);
         return Response.redirect(url.toString(), 303);
       }
