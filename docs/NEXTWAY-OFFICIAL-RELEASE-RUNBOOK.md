@@ -269,9 +269,9 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 **Schema live (sola lettura):**
 - Tabelle public: TEST 56, official 45.
-- Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, assente in entrambi i progetti: `nextway_notifications`; 3 tabelle Meta OAuth; 3 tabelle Instagram Unified OAuth; `nextway_workspace_company_requirements`; `nextway_partner_registration_links`; `nextway_partner_registration_requests`.
+- Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, ora presente in TEST dopo la migrazione `20261223125012_nextway_partner_registration_rate_limit` ma ancora assente in official: `nextway_notifications`; 3 tabelle Meta OAuth; 3 tabelle Instagram Unified OAuth; `nextway_workspace_company_requirements`; `nextway_partner_registration_links`; `nextway_partner_registration_requests`.
 - `nextway_linkedin_dispatch_settings` è l'undicesima differenza, esclusa dal primo rilascio perché worker/dispatcher LinkedIn restano disabilitati.
-- `nextway_partner_registration_rate_limits` è assente sia in TEST sia in official e viene creata dal pacchetto Social/Partner.
+- `nextway_partner_registration_rate_limits` è presente in TEST con RLS attiva e RPC service_role-only; resta assente in official e dovrà essere creata durante il rilascio autorizzato.
 - `nextway_lead_public_evidence.lead_id` è nullable in TEST e NOT NULL in official; il pacchetto base contiene la correzione di schema e l'indice parziale.
 
 **Migration registry:** TEST 108, official 45; zero versioni numeriche condivise. La differenza riflette cronologie registrate con baseline e timestamp differenti, non una sequenza da replicare. Non applicare le 63 migrazioni di differenza: riconciliare gli oggetti per schema e dipendenze.
