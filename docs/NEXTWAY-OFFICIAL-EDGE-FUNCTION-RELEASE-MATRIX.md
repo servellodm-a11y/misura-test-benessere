@@ -259,3 +259,14 @@ Migrazioni applicate in TEST e presenti nel ramo:
 Verifica SQL successiva: tutte e otto le funzioni mantengono `EXECUTE` per `authenticated`, non per `anon`, e contengono il controllo `nextway_is_profile_active()`. Nessuna RPC è stata invocata; nessuna generazione AI, prenotazione budget, creazione Lead, conversione o invio è stato eseguito.
 
 Il Security Advisor continua a riportare 27 funzioni `SECURITY DEFINER` eseguibili da `authenticated`: è un avviso di esposizione RPC, non una prova automatica di vulnerabilità. Le funzioni applicative intenzionalmente invocabili restano esposte ai soli utenti autenticati e devono essere valutate sui rispettivi controlli interni. Non sono state revocate in blocco. La segnalazione relativa alle funzioni eseguibili da `anon` resta assente dopo l'hardening delle due guardie trigger-only.
+
+
+### RPC di supporto, rate limit e contabilizzazione AI — 23 dicembre 2026
+
+- `nextway_consume_api_rate_limit(text, integer)`: profilo attivo obbligatorio prima di aggiornare `nextway_api_rate_limits`; migration TEST `20261223140000_require_active_profiles_for_api_rate_limit`; EXECUTE authenticated, non anon.
+- `nextway_record_ai_usage(uuid, integer, integer, integer)`: finalizzazione di un tentativo già prenotato; ownership dell'evento, row lock, validazione dei token e idempotenza. Non bloccare la contabilizzazione per profilo disattivato dopo l'autorizzazione iniziale, per evitare prenotazioni/costi sospesi. Nessuna chiamata provider.
+- `nextway_has_workspace_access(uuid, text[])`: helper con verifica profilo attivo, membership e workspace attivi e ruolo consentito.
+- `nextway_can_manage_workspace(uuid)`: helper che delega al precedente limitando i ruoli a owner/admin.
+- `nextway_create_lead_with_conversation_commercial_v3(...)`: wrapper legacy senza EXECUTE diretto per authenticated/anon; delega alla v2 idempotente con guard profilo attivo.
+
+Verifica in TEST: rate-limit function mantiene SECURITY DEFINER e search_path esplicito; authenticated=true, anon=false; controllo profilo attivo presente. Nessuna RPC invocata e nessun contatore/record AI modificato.
