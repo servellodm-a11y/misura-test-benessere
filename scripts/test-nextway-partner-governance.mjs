@@ -71,9 +71,14 @@ assert.match(draftPersonalization, /create or replace function public\\.nextway_
 assert.match(draftPersonalization, /a\\.assigned_to=auth\\.uid\\(\\)/);
 assert.match(draftPersonalization, /v_message\\.sent_at is not null/);
 assert.match(draftPersonalization, /v_message\\.status in \\('closed','archived'\\)/);
-assert.match(draftPersonalization, /nextway_setter_conversations_assignment_scope[\\s\\S]*?as restrictive for all to authenticated/i);
-assert.match(draftPersonalization, /nextway_setter_messages_assignment_scope[\\s\\S]*?as restrictive for all to authenticated/i);
+assert.match(draftPersonalization, /nextway_setter_conversations_assignment_select[\\s\\S]*?as restrictive for select to authenticated/i);
+assert.match(draftPersonalization, /nextway_setter_messages_assignment_select[\\s\\S]*?as restrictive for select to authenticated/i);
 assert.match(draftPersonalization, /previous_content,new_content/);
+assert.match(draftPersonalization, /nextway_can_access_setter_conversation/);
+assert.match(draftPersonalization, /nextway_setter_conversations_assignment_update/);
+assert.match(draftPersonalization, /nextway_setter_messages_assignment_update/);
+assert.match(draftPersonalization, /nextway_setter_conversations_assignment_insert/);
+assert.match(draftPersonalization, /nextway_setter_messages_assignment_insert/);
 const setterUi = fs.readFileSync("nextway-setter.js", "utf8");
 assert.match(setterUi, /id="nwst-save"/);
 assert.match(setterUi, /id="nwst-original"/);
