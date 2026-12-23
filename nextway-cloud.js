@@ -28,6 +28,7 @@ function init(){
  header.insertAdjacentElement('afterend',root);
  window.dispatchEvent(new Event('nextway:cloud-ready'));
  const $=id=>document.getElementById(id),say=t=>{$('nw-message').textContent=t};
+ const requestedConversionRequest=new URLSearchParams(location.search).get('conversionRequestId');let conversionDeepLinkLoaded=false;
  const safeHttpUrl=value=>{try{const u=new URL(String(value??'').trim());return ['http:','https:'].includes(u.protocol)&&u.hostname&&!u.username&&!u.password?u.href:''}catch{return ''}};
  function canonicalSearchArchiveUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function readSearchArchiveRows(userId){try{const value=JSON.parse(localStorage.getItem(localArchiveKey(userId))||'[]');return Array.isArray(value)?value:[]}catch{throw new Error('Archivio locale non leggibile.');}}
@@ -172,7 +173,7 @@ function init(){
   const panel=$('nw-org-activity'),queue=$('nw-conversion-queue');if(!panel||!queue)return;
   panel.hidden=true;queue.hidden=true;
   if(!session)return;
-  try{if(await isPlatformAdmin()){panel.hidden=false;queue.hidden=false;}}catch(e){panel.hidden=true;queue.hidden=true;}
+  try{if(await isPlatformAdmin()){panel.hidden=false;queue.hidden=false;if(requestedConversionRequest&&!conversionDeepLinkLoaded){conversionDeepLinkLoaded=true;await loadLeadConversionQueue('pending');}}}catch(e){panel.hidden=true;queue.hidden=true;}
  }
  async function loadLeadConversionQueue(queueStatus='pending'){
   const status=$('nw-conv-status'),target=$('nw-conv-results'),button=$('nw-conv-load');
@@ -183,6 +184,7 @@ function init(){
    status.textContent=requests.length+(queueStatus==='pending'?' richieste pendenti':' richieste pronte per l’attivazione')+' (massimo 100).';
    requests.forEach(req=>{
     const item=document.createElement('div');item.className='nwresult';
+    if(requestedConversionRequest&&String(req.id)===requestedConversionRequest){item.style.outline='3px solid #2457d6';item.style.outlineOffset='3px';item.scrollIntoView({behavior:'smooth',block:'center'});item.tabIndex=-1;item.focus({preventScroll:true});const marker=node('p','Richiesta aperta dalla notifica NEXTWAY.','nwmuted');item.append(marker);}
     const title=document.createElement('strong');title.textContent=(req.conversion_type==='partner'?'Collaboratore / Partner':'Cliente')+' · '+req.full_name;
     const lead=document.createElement('p');lead.className='nwmuted';lead.textContent='Lead: '+(req.lead?.display_name||'Nome non disponibile')+' · Email: '+req.email+' · Telefono: '+(req.phone||'non indicato');
     const meta=document.createElement('p');meta.className='nwmuted';const workspaceLabel=req.workspace?.name?(req.workspace.partner_name?req.workspace.name+' · '+req.workspace.partner_name:req.workspace.name):(req.workspace_id?'Workspace '+req.workspace_id:'Percorso legacy centrale');meta.textContent='Workspace: '+workspaceLabel+' · Proprietario / sponsor: '+req.owner_profile_id+' · Richiesta: '+new Date(req.created_at).toLocaleString('it-IT');
