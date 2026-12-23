@@ -18,9 +18,17 @@ async function appSecretProof(token: string, secret: string) {
 }
 function resultPage(result: string) {
   const target = (Deno.env.get("NEXTWAY_META_RETURN_URL") ?? "").trim();
+  const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+  const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
+  const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
   if (target) {
-    try { const url = new URL(target); if (url.protocol === "https:") { url.searchParams.set("meta_oauth", result); return Response.redirect(url.toString(), 303); } }
-    catch { /* use safe local result page */ }
+    try {
+      const url = new URL(target);
+      const safe = url.protocol === "https:" && (productionMode
+        ? Boolean(canonicalOrigin && url.origin === canonicalOrigin && allowedOrigins.includes(url.origin))
+        : true);
+      if (safe) { url.searchParams.set("meta_oauth", result); return Response.redirect(url.toString(), 303); }
+    } catch { /* use safe local result page */ }
   }
   const labels: Record<string, string> = {
     connected: "Collegamento Meta completato. Sono state registrate soltanto le Pagine gestite e gli account Instagram professionali collegati.",
