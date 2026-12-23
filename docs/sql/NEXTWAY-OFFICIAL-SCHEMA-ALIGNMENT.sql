@@ -79,7 +79,7 @@ comment on table public.nextway_meta_assets is
 
 -- 3) Professional profile and Personal Branding fields.
 alter table public.nextway_personal_branding_settings
-  add column if not exists full_name text not null default 'Domenico Servello',
+  add column if not exists full_name text not null default '',
   add column if not exists professional_role text not null default '',
   add column if not exists professional_bio text not null default '',
   add column if not exists professional_city text not null default '',
