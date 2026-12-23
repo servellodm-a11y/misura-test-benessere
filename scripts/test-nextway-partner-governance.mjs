@@ -14,19 +14,19 @@ for (const table of [
 assert.match(governance, /can_search_leads boolean not null default false/);
 assert.match(governance, /can_use_ai_budget boolean not null default false/);
 assert.match(governance, /monthly_search_limit integer not null default 0/);
-assert.match(governance, /monthly_ai_budget_usd numeric\\(12,2\\) not null default 0/);
-assert.match(governance, /nextway_leads_assignment_scope[\\s\\S]*?as restrictive for select to authenticated/i);
-assert.match(governance, /assigned_to=auth\\.uid\\(\\)/i);
+assert.match(governance, /monthly_ai_budget_usd numeric\(12,2\) not null default 0/);
+assert.match(governance, /nextway_leads_assignment_scope[\s\S]*?as restrictive for select to authenticated/i);
+assert.match(governance, /assigned_to=auth\.uid\(\)/i);
 assert.match(governance, /nextway_assign_lead/);
 assert.match(governance, /nextway_revoke_lead_assignment/);
 assert.match(governance, /nextway_set_workspace_member_permissions/);
 assert.match(governance, /nextway_reserve_workspace_search/);
-assert.doesNotMatch(governance, /update\\s+public\\.nextway_leads/i, "existing Lead records must not be rewritten");
+assert.doesNotMatch(governance, /update\s+public\.nextway_leads/i, "existing Lead records must not be rewritten");
 
-assert.match(aiGuard, /before insert on public\\.nextway_ai_usage_events/i);
+assert.match(aiGuard, /before insert on public\.nextway_ai_usage_events/i);
 assert.match(aiGuard, /can_use_ai_budget/);
 assert.match(aiGuard, /monthly_ai_budget_usd/);
-assert.match(aiGuard, /auth\\.uid\\(\\)<>new\\.owner_profile_id/);
+assert.match(aiGuard, /auth\.uid\(\)<>new\.owner_profile_id/);
 
 const quotaIndex = search.indexOf('"nextway_reserve_workspace_search"');
 const rateIndex = search.indexOf('if (!rateLimit.allowed)');
@@ -41,8 +41,8 @@ console.log("Lead assignments are explicit; search and AI permissions default of
 const assigneeWrite = fs.readFileSync("supabase/migrations/20261223165646_nextway_assignee_lead_write_scope.sql", "utf8");
 assert.match(assigneeWrite, /nextway_leads_update_assignee/);
 assert.match(assigneeWrite, /nextway_guard_assigned_lead_update/);
-assert.match(assigneeWrite, /new\\.owner_profile_id is distinct from old\\.owner_profile_id/);
-assert.match(assigneeWrite, /new\\.workspace_id is distinct from old\\.workspace_id/);
+assert.match(assigneeWrite, /new\.owner_profile_id is distinct from old\.owner_profile_id/);
+assert.match(assigneeWrite, /new\.workspace_id is distinct from old\.workspace_id/);
 assert.match(assigneeWrite, /nextway_lead_activities_insert_assignee/);
 console.log("Assigned Lead write boundary static contract: PASS");
 
