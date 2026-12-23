@@ -50,6 +50,7 @@
           </label>
         </div>
         <button id="nwst-refresh" class="secondary" type="button">Aggiorna conversazioni</button>
+         <button id="nwst-open-lead" class="secondary" type="button" disabled hidden>Apri scheda Lead collegato</button>
         <button id="nwst-generate" type="button">Genera bozza dalla conversazione selezionata</button>
         <hr style="border:0;border-top:1px solid #e5eaf1;margin:16px 0">
         <h3>Nuovo prospect e prima bozza</h3>
@@ -371,12 +372,12 @@
     async function loadConversations() {
       const { c } = await cloud.active();
       const { data, error } = await c.from('nextway_setter_conversations')
-        .select('id,lead_id,status,objective,channel,lead:nextway_leads(source_name,source_url,public_evidence)')
+        .select('id,lead_id,status,objective,channel,lead:nextway_leads(display_name,source_name,source_url,public_evidence)')
         .order('created_at', { ascending: false })
         .limit(50);
       if (error) throw error;
       const select = $('nwst-conversation');
-      select.replaceChildren(new Option('Seleziona una conversazione', ''));
+      const openLeadButton = $('nwst-open-lead');
       const available = (data || []).filter(row => {
         const lead = Array.isArray(row.lead) ? row.lead[0] : row.lead;
         const source = String(lead?.source_name || '').trim().toUpperCase();
@@ -385,11 +386,25 @@
         const technicalTest = source === 'TEST TECNICO NEXTWAY' && url === 'https://example.com/nextway-test' && evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.");
         return !technicalTest && !['closed', 'archived'].includes(String(row.status || '').toLowerCase());
       });
+      select.replaceChildren(new Option('Seleziona una conversazione', ''));
       available.forEach(row => {
-        const label = [row.objective || 'Conversazione', row.channel || 'manual', row.status || '', row.id.slice(0, 8)]
+        const lead = Array.isArray(row.lead) ? row.lead[0] : row.lead;
+        const label = [lead?.display_name || row.objective || 'Conversazione', row.channel || 'manual', row.status || '', row.id.slice(0, 8)]
           .filter(Boolean).join(' · ');
         select.add(new Option(label, row.id));
       });
+      const updateLeadLink = () => {
+        const selected = available.find(row => row.id === select.value);
+        openLeadButton.hidden = !selected?.lead_id;
+        openLeadButton.disabled = !selected?.lead_id;
+      };
+      select.onchange = updateLeadLink;
+      openLeadButton.onclick = () => {
+        const selected = available.find(row => row.id === select.value);
+        if (!selected?.lead_id) return;
+        window.location.href = '/nextway-ai.html?openLead=' + encodeURIComponent(selected.lead_id);
+      };
+      updateLeadLink();
       const excludedCount = (data || []).length - available.length;
       say(available.length
         ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
