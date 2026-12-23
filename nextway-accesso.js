@@ -20,6 +20,7 @@ function init(){
  let busy=false;
  async function checkActiveAndEnter(session){
   if(!session?.user?.id)return false;
+  if(!session.user.email_confirmed_at&&!session.user.confirmed_at){await client.auth.signOut();throw new Error('Conferma prima l’indirizzo email dal link ricevuto.');}
   const {data:profile,error}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
   if(error)throw error;
   if(profile?.active!==true){
@@ -52,7 +53,7 @@ function init(){
   if(!address){say('Inserisci prima il tuo indirizzo email nel campo Email.','error');email.focus();return;}
   recover.disabled=true;say('Invio della richiesta di recupero password…');
   try{
-   const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:location.origin+'/nextway-accesso.html'});
+   const {error}=await client.auth.resetPasswordForEmail(address,{redirectTo:location.origin+'/nextway-reset-password.html'});
    if(error)throw error;
    say('Se l’indirizzo è associato a un account, riceverai le istruzioni per reimpostare la password.','success');
   }catch(error){say(error?.message||'Non è stato possibile avviare il recupero password.','error');}
