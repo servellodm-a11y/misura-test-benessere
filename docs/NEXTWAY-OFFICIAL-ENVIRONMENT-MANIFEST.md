@@ -29,9 +29,9 @@ Questo manifesto elenca i nomi delle variabili e i gate per gruppo di funzioni. 
 
 | Funzione | Variabili richieste | Stato e gate |
 |---|---|---|
-| `nextway-gmail-oauth-start` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: origin/CORS va reso fail-closed e il fallback statico preview rimosso; registrare il redirect callback ufficiale in Google Cloud. |
-| `nextway-gmail-oauth-callback` | `SUPABASE_URL`; chiave server; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; nuova `NEXTWAY_GMAIL_RETURN_URL` | **BLOCCATA**: il sorgente contiene ancora un redirect finale hardcoded a un deploy preview Netlify. Prima del porting, rendere la return URL configurabile e accettare solo HTTPS con origin esattamente uguale alla canonica e presente nella allowlist. |
-| `nextway-gmail-read` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: origin/CORS fail-closed. Mantenere scope Gmail `gmail.readonly`; non abilitare invio o creazione bozze. Chiave cifratura nuova e indipendente. |
+| `nextway-gmail-oauth-start` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO E TEST IN CORSO**: origin/CORS ora usa modalità production fail-closed; configurare `NEXTWAY_ENVIRONMENT=production`, origin canonica e allowlist ufficiale. Registrare il redirect callback in Google Cloud. |
+| `nextway-gmail-oauth-callback` | `SUPABASE_URL`; chiave server; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; nuova `NEXTWAY_GMAIL_RETURN_URL` | **SORGENTE AGGIORNATO E TEST IN CORSO**: il callback usa `NEXTWAY_GMAIL_RETURN_URL` e accetta solo HTTPS con origin canonica/allowlist in produzione. La variabile va configurata prima del deploy; registrare il callback Google esatto. |
+| `nextway-gmail-read` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO E TEST IN CORSO**: origin/CORS fail-closed. Mantenere scope Gmail `gmail.readonly`; non abilitare invio o creazione bozze. Chiave cifratura nuova e indipendente. |
 | `nextway-gmail-contacts` | `SUPABASE_URL`; chiave pubblica; `NEXTWAY_ALLOWED_ORIGINS` | **NON PORTARE AS-IS**: il sorgente è vincolato al workspace TEST e a `is_test=true`. Adattare al workspace ufficiale verificato e validare l'isolamento prima del rilascio. |
 
 **Google callback da registrare:**  
@@ -43,11 +43,11 @@ Gmail rimane in sola lettura. Le funzioni ufficial-only `nextway-gmail-send-oaut
 
 | Funzione | Variabili richieste | Stato e gate |
 |---|---|---|
-| `nextway-linkedin-oauth-start` | comuni Supabase; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: rendere CORS/origin fail-closed; registrare callback esatto nel prodotto LinkedIn ufficiale. |
-| `nextway-linkedin-oauth-callback` | `SUPABASE_URL`; chiave server; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_CLIENT_SECRET`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_LINKEDIN_RETURN_URL` | **DA COMPLETARE**: validare la return URL HTTPS contro origin canonica/allowlist; generare una chiave cifratura indipendente. |
-| `nextway-linkedin-oauth-status` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **DA COMPLETARE**: rendere CORS/origin fail-closed; mantenere la risposta senza token o dati sensibili. |
-| `nextway-linkedin-publish` | comuni Supabase; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: nessuna pubblicazione autorizzata. Richiede origin fail-closed e autorizzazione esplicita per ogni pubblicazione. |
-| `nextway-linkedin-schedule` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: non abilitare programmazione/pubblicazione automatica; origin fail-closed prima del porting. |
+| `nextway-linkedin-oauth-start` | comuni Supabase; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO E TEST IN CORSO**: CORS/origin fail-closed. Registrare callback esatto nel prodotto LinkedIn ufficiale. |
+| `nextway-linkedin-oauth-callback` | `SUPABASE_URL`; chiave server; `NEXTWAY_LINKEDIN_CLIENT_ID`; `NEXTWAY_LINKEDIN_CLIENT_SECRET`; `NEXTWAY_LINKEDIN_REDIRECT_URI`; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_LINKEDIN_RETURN_URL` | **SORGENTE AGGIORNATO E TEST IN CORSO**: return URL HTTPS vincolata a origin canonica/allowlist; generare una chiave cifratura indipendente e configurare la return URL ufficiale. |
+| `nextway-linkedin-oauth-status` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO E TEST IN CORSO**: CORS/origin fail-closed; la risposta resta priva di token o dati sensibili. |
+| `nextway-linkedin-publish` | comuni Supabase; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: origin fail-closed preparata nel sorgente, ma nessuna pubblicazione autorizzata. Ogni pubblicazione richiede autorizzazione esplicita. |
+| `nextway-linkedin-schedule` | comuni Supabase; `NEXTWAY_ALLOWED_ORIGINS` | **BLOCCATA PER ATTIVAZIONE**: origin fail-closed preparata nel sorgente; non abilitare programmazione/pubblicazione automatica. |
 | `nextway-linkedin-schedule-worker` | `SUPABASE_URL`; chiave server; `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`; firma worker | **ESCLUSA DAL RILASCIO**: non distribuire né attivare il worker; dispatcher resta disabilitato. |
 
 **LinkedIn callback da registrare:**  
