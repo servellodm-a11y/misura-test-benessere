@@ -684,7 +684,13 @@
         const state=document.createElement("small");state.textContent="Conversazione "+String(record.conversation_status||"attiva");
         button.append(title,detail,state);
         button.addEventListener("click",()=>{$("nwm-candidate").value=record.conversation_id;renderConversationList();loadGmailLeadContacts();loadSelected().catch(error=>setStatus(error.message));});
-        target.append(button);
+        const row=document.createElement("div");row.className="nwm-row";row.style.cssText="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0;padding:0;border:0";
+        row.append(button);
+        if(record.lead_id){
+          const openLead=document.createElement("a");openLead.className="nwm-muted";openLead.textContent="Apri scheda Lead";openLead.href="/nextway-ai.html?openLead="+encodeURIComponent(record.lead_id);openLead.style.cssText="padding:8px;text-decoration:underline;white-space:nowrap";
+          row.append(openLead);
+        }
+        target.append(row);
       });
     }
 
