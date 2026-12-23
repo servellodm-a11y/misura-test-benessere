@@ -47,9 +47,9 @@ Deno.serve(async req => {
   }
 
   let payload: { workspace_id?: string };
-  try { payload = await req.json(); } catch { return json({ error: "Richiesta non valida." }, 400, origin || allowed[0] || ""); }
+  try { payload = await req.json(); } catch { return json({ error: "Richiesta non valida." }, 400, responseOrigin(origin)); }
   if (!payload.workspace_id || !/^[0-9a-f-]{36}$/i.test(payload.workspace_id)) {
-    return json({ error: "Workspace non valido." }, 400, origin || allowed[0] || "");
+    return json({ error: "Workspace non valido." }, 400, responseOrigin(origin));
   }
 
   const userClient = createClient(supabaseUrl, publishableKey, {
@@ -57,11 +57,11 @@ Deno.serve(async req => {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
-  if (userError || !userData.user) return json({ error: "Sessione NEXTWAY non valida." }, 401, origin || allowed[0] || "");
+  if (userError || !userData.user) return json({ error: "Sessione NEXTWAY non valida." }, 401, responseOrigin(origin));
   const { data: profile, error: profileError } = await userClient.from("profiles")
     .select("active").eq("id", userData.user.id).maybeSingle();
   if (profileError || profile?.active !== true) {
-    return json({ error: "Account NEXTWAY non attivo." }, 403, origin || allowed[0] || "");
+    return json({ error: "Account NEXTWAY non attivo." }, 403, responseOrigin(origin));
   }
 
   const rawState = new Uint8Array(32);
@@ -77,7 +77,7 @@ Deno.serve(async req => {
     p_expires_at: expiresAt,
   });
   if (stateError || !stateId) {
-    return json({ error: "Non è stato possibile autorizzare il workspace per Gmail." }, 403, origin || allowed[0] || "");
+    return json({ error: "Non è stato possibile autorizzare il workspace per Gmail." }, 403, responseOrigin(origin));
   }
 
   const params = new URLSearchParams({
@@ -95,5 +95,5 @@ Deno.serve(async req => {
     expires_in_seconds: 600,
     scopes,
     dispatch_enabled: false,
-  }, 200, origin || allowed[0] || "");
+  }, 200, responseOrigin(origin));
 });
