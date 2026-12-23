@@ -304,3 +304,35 @@ Il branch include ora origin production fail-closed anche per Meta Content Previ
 Feed Preview resta fuori dal primo porting; LinkedIn Schedule Worker resta disabilitato. Le funzioni official-only Gmail Send sono state preservate. Nessuna funzione è stata distribuita in questo intervento.
 
 **CI aggiornamento funzioni residue:** workflow push \`51333619818\` COMPLETATA — SUCCESS, 142 step riusciti, 0 fallimenti. Sono passati il contratto di origin hardening, il type-check Deno di Gmail Send OAuth Start e Meta Content Preview; il job messaging ha superato i type-check Gmail Send e il relativo contratto (\`51333634962\` SUCCESS). La validazione pull request della workflow statica era ancora in corso al momento dell'aggiornamento; la run push completa ha comunque verificato i sorgenti del branch.
+
+
+## 8. Stato esecuzione effettiva — 23 dicembre 2026, 14:00 CET
+
+Questa sezione aggiorna e prevale sulle indicazioni preparatorie precedenti.
+
+### Schema ufficiale
+- **COMPLETATO E VERIFICATO:** migrazione `nextway_official_core_schema_alignment` applicata al progetto `obqwbtlltxjfeirstsya`.
+- **COMPLETATO E VERIFICATO:** migrazione `nextway_official_social_partner_schema` applicata al progetto `obqwbtlltxjfeirstsya`.
+- **COMPLETATO E VERIFICATO:** migrazione `nextway_official_profile_fields` applicata per allineare i campi professionali mancanti di `nextway_personal_profile`.
+- Tutte le 11 tabelle aggiuntive censite risultano presenti; RLS attiva su tutte.
+- Le tre migrazioni sono registrate nel migration registry ufficiale.
+- Nessuna riga di test, token OAuth o richiesta di registrazione è stata inserita.
+
+### Dati personali
+- **COMPLETATO E VERIFICATO:** dati professionali di `nextway_personal_profile` e impostazioni `nextway_personal_branding_settings` trasferiti dall'account TEST al profilo ufficiale autenticato identificato da `servello.dm@gmail.com`.
+- L'aggiornamento ha mantenuto i dati di contatto già presenti nell'ufficiale e ha popolato i campi professionali mancanti.
+- **Verifica successiva:** 2 Lead ufficiali, 1 profilo personale, 1 scheda Personal Branding, 0 post Personal Branding trasferiti.
+- La bozza tecnica TEST programmata non è stata trasferita. Nessun Lead TEST, token, credenziale o dato di connessione è stato trasferito.
+
+### Codice e rilascio
+- PR #171 è stata retargettata da un branch intermedio a `main`, mantenuta in draft e non unita.
+- Head attuale al momento della registrazione: `d2aed105cda825984b966fb0f30cd3c3b72c295f`.
+- La validazione statica push su tale commit è SUCCESS; la validazione pull request deve essere ricontrollata dopo il cambio di base.
+- Nessuna Edge Function è stata distribuita nell'ambiente ufficiale.
+- Nessun deploy frontend/Netlify, merge, OAuth, invio Gmail, pubblicazione social o worker è stato eseguito.
+
+### Blocco operativo residuo
+- I tool collegati non espongono un'azione per impostare o leggere i secrets Edge Functions. I secrets official devono essere configurati dal proprietario in Supabase Dashboard, senza copiare valori da TEST e senza inserirli in chat o repository.
+- Prima del deploy delle 15 funzioni condivise occorre completare la configurazione dei secrets richiesti dalla matrice, verificare origin canonica e allowlist official, quindi distribuire solo i bundle compatibili.
+- Le funzioni TEST-only Meta/Instagram e Partner Registration non fanno parte del primo porting; il worker LinkedIn resta escluso e Gmail Send resta disabilitato.
+- La PR resta draft e non va unita finché il gate secrets, la compatibilità Edge Functions e la strategia di deploy frontend senza pubblicazione non sono superati.
