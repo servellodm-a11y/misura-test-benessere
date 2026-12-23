@@ -21,7 +21,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const config=window.NEXTWAY_PUBLIC_CONFIG||{};
+const getConfig=()=>window.NEXTWAY_PUBLIC_CONFIG||{};
 let client=null,month=new Date(new Date().getFullYear(),new Date().getMonth(),1),selected=dayKey(new Date()),events=[];
 function dayKey(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 function safeDate(v){const d=new Date(v);return Number.isFinite(d.getTime())?d:null;}
@@ -51,6 +51,7 @@ function renderEvents(){
 async function load(){
  $('refresh').disabled=true;$('calendar-status').textContent='Lettura agenda personale…';
  try{
+  const config=getConfig();
   if(!config.supabaseUrl||!config.supabasePublishableKey||!window.supabase?.createClient)throw new Error('Configurazione centrale non disponibile.');
   if(!client)client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
