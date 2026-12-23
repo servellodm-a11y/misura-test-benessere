@@ -12,22 +12,14 @@ const files = [
 
 for (const relativePath of files) {
   const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
-  assert.ok(source.includes('"http://localhost:8000"'), relativePath + ": localhost origin missing");
-  if ([
-    "nextway-workspace-admin/index.ts",
-    "nextway-knowledge-ingest/index.ts",
-    "nextway-knowledge-upload/index.ts",
-  ].some((name) => relativePath.endsWith(name))) {
-    assert.ok(source.includes('"https://misura-test-benessere.pages.dev"'), relativePath + ": deployed Cloudflare Pages origin missing");
-  }
+  assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, relativePath + ": localhost must be allowed only outside production");
   assert.match(source, /\.\.\.configuredOrigins/, relativePath + ": configured origins must be preserved");
   assert.match(source, /allowedOrigins\.includes\(origin\)/, relativePath + ": explicit origin allow-list check missing");
-  if (["nextway-ai-setter/index.ts","nextway-workspace-admin/index.ts","nextway-knowledge-ingest/index.ts"].some((name) => relativePath.endsWith(name))) {
-    assert.ok(source.includes('"https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev"'), relativePath + ": stable Cloudflare branch Preview origin missing");
-  }
+  assert.match(source, /previewOriginAllowed[\s\S]*?\.pages\\?\.dev/, relativePath + ": Pages preview must be matched dynamically only outside production");
+  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, relativePath + ": production mode must fail closed by default");
   assert.match(source, /Access-Control-Allow-Origin/, relativePath + ": CORS allow-origin response missing");
   assert.match(source, /req\.method === "OPTIONS"/, relativePath + ": OPTIONS preflight handling missing");
   assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i, relativePath + ": wildcard CORS is forbidden");
 }
 
-console.log("NEXTWAY CORS: all six functions allow localhost; workspace administration also allows the verified Cloudflare Pages origin, without wildcard CORS: PASS");
+console.log("NEXTWAY CORS: all six functions restrict localhost and Pages previews to explicit non-production mode; production origin is fail-closed without wildcard CORS: PASS");
