@@ -17,6 +17,7 @@ const allowedOrigins = [...new Set([
   ...configuredOrigins,
   "http://localhost:8000",
   "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
+  "https://feat-nextway-personal-profil.misura-test-benessere.pages.dev",
 ])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -35,6 +36,16 @@ function safeErrorCode(error: unknown): string {
     }
   }
   return "UNCLASSIFIED";
+}
+function readDefaultKey(raw: string | undefined): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    const key = parsed && typeof parsed.default === "string" ? parsed.default : null;
+    return key || null;
+  } catch {
+    return raw.trim() || null;
+  }
 }
 
 async function findExistingInvite(admin: any, email: string, requestId: string) {
@@ -62,8 +73,18 @@ Deno.serve(async (req) => {
   if (!token || token === authorization) return response({ error: "Autenticazione richiesta" }, 401, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
-  const serviceKey = Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
-  const publicKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ??
+  const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
+  let managedSecretKey: string | null = null;
+  if (secretKeysRaw) {
+    try {
+      const secretKeys = JSON.parse(secretKeysRaw);
+      managedSecretKey = typeof secretKeys?.default === "string" ? secretKeys.default : null;
+    } catch {
+      managedSecretKey = null;
+    }
+  }
+  const serviceKey = managedSecretKey ?? Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY");
+  const publicKey = readDefaultKey(Deno.env.get("SUPABASE_PUBLISHABLE_KEYS")) ??
     Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY");
   if (!supabaseUrl || !serviceKey || !publicKey) {
     return response({ error: "Provisioning non configurato lato server" }, 503, origin);
@@ -92,7 +113,14 @@ Deno.serve(async (req) => {
 
   try {
     const { data: authData, error: authError } = await caller.auth.getUser(token);
-    if (authError || !authData.user) return response({ error: "Sessione non valida" }, 401, origin);
+    if (authError || !authData.user) {
+      console.warn("NEXTWAY caller authentication rejected", {
+        code: safeErrorCode(authError),
+        status: authError && typeof authError === "object" && "status" in authError
+          ? (authError as { status?: unknown }).status : null,
+      });
+      return response({ error: "Sessione non valida" }, 401, origin);
+    }
     const { data: profile, error: profileError } = await admin
       .from("profiles").select("role,active").eq("id", authData.user.id).maybeSingle();
     if (profileError) throw profileError;
