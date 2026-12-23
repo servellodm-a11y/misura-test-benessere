@@ -16,5 +16,9 @@ assert.match(source, /workspace_id:\s*formValues\.workspace_id\s*\|\|\s*null/i);
 assert.match(source, /Nessun workspace — solo platform_admin/i);
 assert.match(source, /Per creare prospect condivisi/i);
 assert.match(source, /Bozza generata e salvata\. Nessun messaggio è stato inviato/i);
+assert.match(source, /id="nwst-open-lead"/i);
+assert.match(source, /lead:nextway_leads\(display_name,source_name,source_url,public_evidence\)/i);
+assert.match(source, /window\.location\.href = '\/nextway-ai\.html\?openLead=' \+ encodeURIComponent\(selected\.lead_id\)/i);
+assert.match(source, /openLead=.*selected\.lead_id/i);
 
 console.log("NEXTWAY AI Setter workspace selector UI contract: PASS");

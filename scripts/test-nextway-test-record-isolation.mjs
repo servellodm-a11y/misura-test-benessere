@@ -33,7 +33,7 @@ assert.match(cloud, /test tecnici esclusi/);
 assert.match(crm, /function isTechnicalTestLead\(x\)/);
 assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\)/);
 assert.match(crm, /let rows=visible\.filter\(x=>/);
-assert.match(setter, /lead:nextway_leads\(source_name,source_url,public_evidence\)/);
+assert.match(setter, /lead:nextway_leads\(display_name,source_name,source_url,public_evidence\)/);
 assert.ok(setter.includes(marker));
 assert.match(setter, /return !technicalTest && !\['closed', 'archived'\]/);
 
