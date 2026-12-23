@@ -630,3 +630,12 @@ Il sorgente nel branch è stato aggiornato per richiedere `NEXTWAY_GMAIL_CONTACT
 **Stato:** correzioni sorgente e pacchetti nel branch; CI `51329928145` **COMPLETATA — SUCCESS**, inclusi test di integrità di entrambi i pacchetti SQL, isolamento Gmail Contacts e type-check Deno. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
 
 Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
+
+
+### Hardening origin funzioni core — 23 dicembre 2026
+
+Nel branch sono state aggiornate sei funzioni che mantenevano host preview/local statici: `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`.
+
+La policy ora è fail-closed: in produzione si accetta esclusivamente l'origin HTTPS canonica esattamente presente nella allowlist; gli host Pages preview sono ammessi solo se `NEXTWAY_ENVIRONMENT=test` o `development`. I fallback statici e gli host preview/local hardcoded sono stati rimossi. Le richieste server-to-server senza header Origin restano ammesse. Il test statico copre le sei funzioni; la CI aggiornata è in esecuzione.
+
+Nessuna funzione è stata distribuita. Prima del deploy TEST va configurato esplicitamente `NEXTWAY_ENVIRONMENT=test`, origin/allowlist e le variabili specifiche. Official richiede la propria configurazione production.
