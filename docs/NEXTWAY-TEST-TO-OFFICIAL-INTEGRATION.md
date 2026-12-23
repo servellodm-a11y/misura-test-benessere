@@ -435,3 +435,20 @@ La matrice di porting resta:
 - Instagram Unified: schema ora preparato, ma deploy funzione ancora subordinato a revisione e configurazione Meta ufficiale.
 - Partner Registration: schema ora preparato; deploy ancora bloccato finché non viene rimossa l'origine preview predefinita e verificata l'allowlist ufficiale.
 - Nessun OAuth, invito o provisioning è stato eseguito.
+
+
+### Compatibilità delle tabelle evento del pacchetto base — verifica live ufficiale
+
+Verificata in sola lettura la presenza nell'ufficiale delle tabelle richieste dai trigger del pacchetto base:
+`nextway_lead_public_evidence`, `nextway_setter_messages`, `nextway_lead_conversion_requests`, `nextway_lead_activities` e `nextway_personal_branding_posts`.
+
+Verificata anche la presenza delle colonne usate dai trigger:
+- evidenze: `id`, `workspace_id`, `lead_id`, `created_by`, `captured_at`, `review_status`;
+- Setter: `id`, `owner_profile_id`, `direction`;
+- conversioni: `id`, `owner_profile_id`, `status`;
+- attività CRM: `id`, `owner_profile_id`, `activity_type`, `next_action_at`, `next_action_status`;
+- Personal Branding: `id`, `owner_profile_id`, `status`, `scheduled_at`.
+
+Nota: nell'ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; il pacchetto base prevede di renderlo nullable per consentire la coda di revisione prima dell'associazione manuale. Questa modifica resta non eseguita e richiede backup e approvazione esplicita.
+
+Questa verifica riduce il rischio di trigger che puntano a tabelle/colonne inesistenti, ma non equivale a un'esecuzione di prova del DDL e non autorizza il rilascio.
