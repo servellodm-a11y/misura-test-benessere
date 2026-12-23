@@ -295,3 +295,10 @@ Questo intervento non modifica il comportamento di autenticazione, autorizzazion
 
 
 **CI hardening origin funzioni core:** COMPLETATA — SUCCESS, 140 step, 0 fallimenti. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51331540985
+
+
+## Funzioni residue — hardening origin
+
+Il branch include ora origin production fail-closed anche per Meta Content Preview, Knowledge Source Import e le funzioni Gmail Send OAuth Start / Preflight. Il contratto statico include tutte e quattro; la CI esegue i type-check Deno per Meta Content Preview e Gmail Send OAuth Start. La Knowledge Source Import resta platform_admin-only. Gmail Send resta disabilitato: nessuna API Gmail viene chiamata dal preflight e non è stata avviata alcuna autorizzazione.
+
+Feed Preview resta fuori dal primo porting; LinkedIn Schedule Worker resta disabilitato. Le funzioni official-only Gmail Send sono state preservate. Nessuna funzione è stata distribuita in questo intervento.
