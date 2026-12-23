@@ -22,6 +22,7 @@ function init(){
  <a href="/nextway-analisi.html">Analisi Lead</a>
  <a href="/nextway-evidenze.html">Evidenze</a>
  <a href="/nextway-dashboard.html">Dashboard</a>
+ <a href="/nextway-calendar.html">Calendario</a>
  <a href="/area-personal-branding/">Personal Branding</a>
  <a href="/area-profilo/">Profilo e recapiti</a>
  <a href="/nextway-ai.html#nw-setter">Comunicazioni / AI Setter</a>
