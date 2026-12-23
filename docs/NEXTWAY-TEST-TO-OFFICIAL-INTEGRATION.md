@@ -278,7 +278,7 @@ Le funzioni di ricerca, ingestione e upload sono ora allineate al ramo TEST. Il 
 
 ### Elementi ancora da completare prima dell'integrazione ufficiale
 
-- I sorgenti repository per `nextway-instagram-unified-oauth-start`, `nextway-instagram-unified-oauth-status`, `nextway-instagram-unified-oauth-callback` e `nextway-partner-registration` non risultano presenti nei percorsi attesi del ramo TEST. I bundle attivi non sono stati modificati. Prima di portarli nell'ambiente ufficiale occorre recuperarne e versionarne i sorgenti, poi adattare origini, app, redirect e segreti ufficiali.
+- I sorgenti repository di `nextway-instagram-unified-oauth-start` v4, `nextway-instagram-unified-oauth-status` v4, `nextway-instagram-unified-oauth-callback` v5 e `nextway-partner-registration` v23 sono stati recuperati dai bundle TEST attivi e aggiunti al ramo TEST, senza redeploy. Per l'eventuale porting ufficiale restano da adattare e verificare origini, app Meta, redirect e segreti. `nextway-partner-registration` conserva un'origine preview predefinita e richiede una revisione esplicita dell'allowlist prima di qualsiasi distribuzione ufficiale.
 - La funzione `nextway-linkedin-schedule-worker` è presente in TEST ma non va abilitata nel flusso ufficiale finché non sarà autorizzata esplicitamente la pubblicazione programmata.
 - Nessun OAuth Meta/Instagram è stato avviato durante questa attività; nessun dato, token, Lead o contenuto è stato trasferito.
 
