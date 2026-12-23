@@ -1,7 +1,8 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const headers = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Vary": "Origin" };
-const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
 const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
 const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean))];
 const productionOrigin = canonicalOrigin || "https://misura-test-benessere.netlify.app";
