@@ -627,4 +627,6 @@ Durante il controllo di integrità è stato trovato un difetto nel blocco del ra
 
 Il sorgente nel branch è stato aggiornato per richiedere `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` e non contiene più l'UUID del workspace TEST. In modalità TEST seleziona esclusivamente `is_test=true`; in production esclusivamente `is_test=false/null`. Entrambi i percorsi richiedono proprietario autenticato, workspace configurato e Lead non archiviati. Il workspace ufficiale Zinzino Italia è stato verificato in sola lettura; la variabile non è stata impostata e il deploy non è stato eseguito.
 
-**Stato:** correzioni sorgente e pacchetto nel branch; CI `51329928145` in corso per l'ulteriore test del pacchetto base. La precedente CI `51329290070` ha già superato i test Gmail Contacts, SQL Partner e type-check Deno. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
+**Stato:** correzioni sorgente e pacchetti nel branch; CI `51329928145` **COMPLETATA — SUCCESS**, inclusi test di integrità di entrambi i pacchetti SQL, isolamento Gmail Contacts e type-check Deno. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
+
+Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
