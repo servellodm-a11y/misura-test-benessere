@@ -300,13 +300,13 @@ Esito della revisione statica: **RLS e privilegi coerenti con il modello amminis
 
 | Funzione | Esito revisione | Condizioni prima di un eventuale porting |
 |---|---|---|
-| `nextway-meta-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app Meta ufficiale, config Login for Business, redirect esatto, secrets indipendenti e tre tabelle Meta. Il codice accetta origin Pages preview tramite pattern; in ufficiale deve usare solo l'origin canonica configurata. |
-| `nextway-meta-oauth-status` | **ESCLUSA DAL PRIMO PORTING** | Dipende dalle tabelle Meta e service key ufficiale; restituisce metadati asset, non token. Stessa allowlist origin da restringere. |
-| `nextway-meta-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. La return URL attuale verifica HTTPS ma non confronta l'host con l'allowlist: prima del porting va vincolata all'origin ufficiale esatta. Il callback salva token cifrati e sincronizza gli asset autorizzati. |
-| `nextway-instagram-unified-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app/config ID, redirect URI e tre tabelle Instagram; restringere l'allowlist da preview all'origin ufficiale. |
+| `nextway-meta-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app Meta ufficiale, config Login for Business, redirect esatto, secrets indipendenti e tre tabelle Meta. Il sorgente ora distingue `NEXTWAY_ENVIRONMENT=production`: in produzione richiede `NEXTWAY_CANONICAL_APP_ORIGIN` e corrispondenza esatta con `NEXTWAY_ALLOWED_ORIGINS`; i pattern preview restano ammessi solo fuori produzione. |
+| `nextway-meta-oauth-status` | **ESCLUSA DAL PRIMO PORTING** | Dipende dalle tabelle Meta e service key ufficiale; restituisce metadati asset, non token. Usa lo stesso controllo origin esatto in produzione; i dati restituiti restano metadati asset, non token. |
+| `nextway-meta-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. Il sorgente ora vincola in modalità production la return URL all'origin canonica e alla allowlist esatta; in TEST conserva la configurazione preview. Il callback salva token cifrati e sincronizza gli asset autorizzati. |
+| `nextway-instagram-unified-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app/config ID, redirect URI e tre tabelle Instagram; il sorgente ora applica il controllo esatto dell'origin canonica in produzione e conserva i pattern preview solo in TEST. |
 | `nextway-instagram-unified-oauth-status` | **ESCLUSA DAL PRIMO PORTING** | Dipende dalle tabelle Instagram e service key ufficiale; nessun token viene restituito al client. |
-| `nextway-instagram-unified-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, config ID, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. Vincolare la return URL all'origin ufficiale esatta. Salva token cifrati e sincronizza gli account professionali assegnati. |
-| `nextway-partner-registration` | **BLOCCATA PER PORTING** | Richiede tre tabelle Partner, tabella requisiti aziendali, workspace Zinzino ufficiale e verifica amministrativa. Il sorgente consente origin `*.misura-test-benessere.pages.dev` anche se non presente nella lista e ha un fallback preview: sostituire con confronto esatto contro l'origin ufficiale. L'azione `activate_approved` invia inviti email reali; `create_test_partner` crea account sintetici ma è protetta da un controllo che la limita al progetto TEST. Non distribuire né invocare in ufficiale finché non esistono gate espliciti per inviti, provisioning e verifica esterna del codice partner. |
+| `nextway-instagram-unified-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, config ID, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. Il sorgente ora vincola la return URL all'origin canonica e alla allowlist esatta in produzione. Salva token cifrati e sincronizza gli account professionali assegnati. |
+| `nextway-partner-registration` | **BLOCCATA PER PORTING** | Richiede tre tabelle Partner, tabella requisiti aziendali, workspace Zinzino ufficiale e verifica amministrativa. Il sorgente ora richiede in modalità production `NEXTWAY_CANONICAL_APP_ORIGIN` presente anche in `NEXTWAY_ALLOWED_ORIGINS`, senza wildcard né fallback preview. La raccolta pubblica `submit_registration` applica un limite atomico di 5 richieste ogni 15 minuti per link, tramite RPC service-role-only. Restano da configurare workspace Zinzino ufficiale e verifica amministrativa. L'azione `activate_approved` invia inviti email reali; `create_test_partner` crea account sintetici ma resta limitata al progetto TEST. L'azione `activate_approved` invia inviti email reali; `create_test_partner` crea account sintetici ma è protetta da un controllo che la limita al progetto TEST. Non distribuire né invocare in ufficiale finché non esistono gate espliciti per inviti, provisioning e verifica esterna del codice partner. |
 | `nextway-feed-preview` | **OPZIONALE, NON NECESSARIA AL PRIMO PASSAGGIO** | Anteprima RSS/Atom in sola lettura, con validazione URL, redirect upstream bloccati, limiti dimensione/tempo e controllo workspace. Richiede origin ufficiale e RPC workspace; non crea Lead né invoca AI. |
 | `nextway-linkedin-schedule-worker` | **ESCLUSA — DISPATCHER DISABILITATO** | Il worker può pubblicare post LinkedIn se riceve firma valida e trova post dovuti. Non distribuire/attivare nell'ufficiale; mantenere dispatcher disabilitato e nessuna pianificazione automatica. |
 
@@ -334,4 +334,33 @@ La ricognizione Git ha individuato anche il sorgente `nextway-meta-content-previ
 
 ### Ulteriore cautela Partner Registration
 
-L'azione pubblica `submit_registration` usa il token ad alta entropia del link e verifica scadenza/revoca e duplicati, ma non implementa un rate limit applicativo dedicato. Prima di abilitarla sull'origin ufficiale va aggiunto un limite per link/IP o un controllo anti-abuso equivalente. Questo si aggiunge ai gate già indicati per wildcard origin, inviti email reali e provisioning account.
+L'azione pubblica `submit_registration` usa il token ad alta entropia del link, verifica scadenza/revoca e duplicati e ora consuma un rate limit atomico di 5 richieste ogni 15 minuti per link. Il contatore è conservato in una tabella server-only e aggiornato da una RPC non eseguibile da anon/authenticated. Restano i gate per workspace ufficiale, verifica partner, inviti email reali e provisioning account.
+
+
+### Hardening sorgenti per modalità ufficiale — 23 dicembre 2026
+
+**Implementato nel branch TEST, non distribuito:** le quattro funzioni OAuth Meta/Instagram di start/status e i due callback ora supportano una modalità esplicita `NEXTWAY_ENVIRONMENT=production`.
+
+In produzione:
+- `NEXTWAY_CANONICAL_APP_ORIGIN` deve essere valorizzata con l'origin HTTPS ufficiale;
+- `NEXTWAY_ALLOWED_ORIGINS` deve includere esattamente quell'origin;
+- start/status rifiutano qualsiasi origin diversa, inclusi host Pages preview;
+- i callback Meta e Instagram reindirizzano soltanto se la return URL ha origin esattamente uguale alla canonica e presente nella allowlist;
+- i pattern preview sono applicabili solo quando la modalità non è production.
+
+Per Partner Registration vale lo stesso vincolo di origin esatta in produzione, senza fallback preview. Il ramo TEST conserva il comportamento preview per non interrompere i collaudi.
+
+**Rate limit Partner:** il pacchetto SQL Social/Partner è stato esteso con la tabella server-only `nextway_partner_registration_rate_limits` e la RPC `nextway_consume_partner_registration_rate_limit(text,integer,integer)`. La funzione Edge applica 5 tentativi per link ogni 900 secondi; il contatore usa upsert atomico e la RPC è eseguibile soltanto da `service_role`. Nessun rate limit è stato consumato perché la funzione non è stata invocata.
+
+**Variabili di configurazione da predisporre nell'ambiente ufficiale (valori mai copiati da TEST):**
+
+| Area | Variabili richieste |
+|---|---|
+| Origin comune | `NEXTWAY_ENVIRONMENT=production`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` (solo origin canonica) |
+| Meta | `NEXTWAY_META_APP_ID`, `NEXTWAY_META_APP_SECRET`, `NEXTWAY_META_LOGIN_CONFIG_ID`, `NEXTWAY_META_REDIRECT_URI`, `NEXTWAY_META_RETURN_URL`, `NEXTWAY_META_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_META_API_VERSION` |
+| Instagram Unified | `NEXTWAY_INSTAGRAM_UNIFIED_APP_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_APP_SECRET`, `NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI`, `NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL`, `NEXTWAY_INSTAGRAM_UNIFIED_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_INSTAGRAM_UNIFIED_API_VERSION` |
+| Partner | `NEXTWAY_PARTNER_INVITE_REDIRECT_URL` (origin ufficiale), Supabase URL/publishable key/service key ufficiali |
+
+Le chiavi AES-GCM Meta e Instagram devono essere generate indipendentemente nell'ambiente ufficiale, ciascuna di 32 byte; non riutilizzare chiavi TEST. Gli URI callback devono essere registrati nelle rispettive console Meta e corrispondere esattamente ai valori server-side. Nessun segreto o valore di configurazione è stato letto o trasferito.
+
+**Test automatici aggiunti:** `scripts/test-nextway-official-origin-hardening.mjs`, richiamato dalla workflow statica insieme ai type-check Deno delle tre funzioni Instagram e di Partner Registration. Il test copre la modalità production, la chiusura dei wildcard preview, la return URL, il rate limit e i privilegi SQL.
