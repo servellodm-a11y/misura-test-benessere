@@ -509,3 +509,13 @@ Sulla base degli slug delle Edge Functions già presenti nell'ufficiale e del re
 - Return URL applicativa: `https://misura-test-benessere.netlify.app/nextway-ai.html`
 
 Questi sono gli URI attesi lato applicazione, non una prova che siano già registrati nella console Google Cloud o LinkedIn Developer. La registrazione/controllo presso i provider resta un gate esterno; non sono stati avviati flussi OAuth.
+
+
+## Runbook operativo di rilascio
+
+La sequenza esecutiva controllata, i gate di autorizzazione, le verifiche finali e le procedure di rollback sono raccolti nel documento dedicato:
+
+- `docs/NEXTWAY-OFFICIAL-RELEASE-RUNBOOK.md`
+- [Apri il Runbook di rilascio ufficiale](NEXTWAY-OFFICIAL-RELEASE-RUNBOOK.md)
+
+Il runbook è documentazione preparatoria: non autorizza deploy, migrazioni ufficiali, configurazioni OAuth o trasferimenti dati.
