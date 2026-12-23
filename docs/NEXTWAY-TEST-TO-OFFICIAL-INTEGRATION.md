@@ -573,3 +573,11 @@ Il pacchetto SQL Social/Partner è stato aggiornato da 6 a 7 tabelle, aggiungend
 Le variabili ufficiali richieste (origin canonica, App ID/Secret/config/redirect/return Meta e Instagram, chiavi AES-GCM indipendenti, redirect inviti Partner e credenziali Supabase ufficiali) sono documentate nella matrice Edge Functions. Non sono stati copiati valori o segreti TEST. La workflow statica include test dedicato e type-check delle funzioni interessate.
 
 **Stato:** sorgenti e pacchetto preparati nel branch TEST; deploy TEST invariato; nessuna modifica al progetto official, nessun OAuth, invito email, creazione account, pubblicazione o trasferimento dati.
+
+### Manifesto configurazione ambiente ufficiale — 23 dicembre 2026
+
+È stato aggiunto `docs/NEXTWAY-OFFICIAL-ENVIRONMENT-MANIFEST.md` con il registro delle variabili per Supabase, Google/Gmail, LinkedIn, Meta/Instagram, Partner, Ricerca e AI Setter, senza valori di secrets. Il documento riporta i callback ufficiali Google e LinkedIn, l'origin web ufficiale già confermata e i gate per ogni gruppo.
+
+La ricognizione ha evidenziato che Gmail e LinkedIn richiedono ancora hardening delle origin/CORS prima del porting: alcuni sorgenti conservano fallback Netlify e wildcard preview. Il callback Gmail contiene ancora una return URL preview hardcoded, quindi resta bloccato fino alla sua sostituzione con una variabile configurabile e validata. Gmail Send official-only è preservato e non viene attivato; LinkedIn publish e worker restano disabilitati.
+
+**Stato:** manifesto documentale COMPLETATO E VERIFICATO nel branch TEST. Nessun secret è stato letto, copiato o modificato; nessun OAuth, invio, pubblicazione, deploy, migrazione o trasferimento è stato eseguito. Le correzioni sorgente Gmail/LinkedIn sono ancora DA COMPLETARE e non vengono dichiarate concluse.
