@@ -383,3 +383,7 @@ Ricognizione read-only dei cataloghi live:
 **Correzione necessaria al pacchetto Social/Partner:** durante il controllo è stato rilevato un difetto di integrità nel blocco SQL del rate limit (regex SHA-256 incompleto e frammenti duplicati dopo il primo COMMIT). Il file è stato ricostruito in forma pulita: 7 CREATE TABLE, un BEGIN/COMMIT, regex SHA-256 completo e RPC service_role-only. La correzione è nel branch; non è stata eseguita su alcun database. La CI aggiornata ha superato il nuovo test prima di considerare il pacchetto validato.
 
 **Gate aggiornati:** origin ufficiale e workspace Zinzino Italia confermati; secrets e callback provider non verificati; configurazione `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` non applicata; schema official non modificato. Il primo rilascio non include Meta/Instagram/Partner, Gmail Send, LinkedIn publish/worker, Feed Preview o AI a pagamento.
+
+
+**Esito CI aggiornato:** `51329928145` — **COMPLETATA / SUCCESS**. Test statico dei due pacchetti schema official, hardening origin Gmail/LinkedIn/Meta/Instagram, workspace scoping Gmail Contacts e type-check Deno delle funzioni modificate.  
+Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
