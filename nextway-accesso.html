@@ -6,18 +6,28 @@
 <meta name="robots" content="noindex,nofollow">
 <title>NEXTWAY AI | Accesso</title>
 <style>
-:root{font-family:system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}header{background:#111c32;color:#fff;padding:22px max(18px,calc((100% - 760px)/2))}.brand{font-weight:800;font-size:21px}.sub{font-size:13px;color:#cbd5e1;margin-top:4px}.wrap{width:min(760px,100%);margin:38px auto;padding:0 18px}.intro{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:22px;margin-bottom:16px}.intro h1{font-size:25px;margin:0 0 8px}.intro p{margin:0;color:#657187;line-height:1.55}.foot{margin-top:auto;padding:20px;text-align:center;color:#657187;font-size:12px}
+:root{font-family:system-ui,-apple-system,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column}header{background:#111c32;color:#fff;padding:22px max(18px,calc((100% - 760px)/2))}.brand{font-weight:800;font-size:21px}.sub{font-size:13px;color:#cbd5e1;margin-top:4px}.wrap{width:min(760px,100%);margin:38px auto;padding:0 18px}.intro,.login{background:#fff;border:1px solid #dce4ef;border-radius:14px;padding:22px;margin-bottom:16px}.intro h1{font-size:25px;margin:0 0 8px}.intro p{margin:0;color:#657187;line-height:1.55}.login h2{margin:0 0 8px}.env{font-size:12px;color:#657187;margin:0 0 16px}.field{margin:13px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}.field input{width:100%;padding:12px;border:1px solid #ccd5e2;border-radius:8px;font:inherit}.field input:focus{outline:3px solid #dce7ff;border-color:#2457d6}.actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}.btn{border:0;border-radius:8px;padding:11px 18px;background:#2457d6;color:#fff;font-weight:700;font:inherit;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}.link{border:0;background:none;color:#2457d6;text-decoration:underline;padding:8px 0;font:inherit;cursor:pointer}.message{min-height:22px;margin:14px 0 0;font-size:13px;line-height:1.45;color:#536176}.message[data-kind="error"]{color:#a52b23}.message[data-kind="success"]{color:#176b42}.foot{margin-top:auto;padding:20px;text-align:center;color:#657187;font-size:12px}
 </style>
 <script defer src="/nextway-public-config.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script defer src="/nextway-cloud.js"></script>
+<script defer src="/nextway-accesso.js"></script>
 </head>
 <body>
 <header><div class="brand">NEXTWAY AI</div><div class="sub">Accesso riservato · Autenticazione NEXTWAY</div></header>
 <main class="wrap">
 <section class="intro">
 <h1>Accedi al tuo spazio operativo</h1>
-<p>Dopo l’autenticazione entrerai nel Centro di controllo, da cui potrai aprire Gestione Lead, Ricerca, Analisi, Evidenze, Dashboard, Calendario, Personal Branding e le altre aree autorizzate.</p>
+<p>Inserisci le credenziali del tuo account NEXTWAY. Dopo l'autenticazione entrerai nel Centro di controllo e potrai aprire le aree autorizzate.</p>
+</section>
+<section class="login" aria-labelledby="loginTitle">
+<h2 id="loginTitle">Accedi</h2>
+<p class="env" id="environmentLabel">Connessione all'ambiente NEXTWAY in corso…</p>
+<form id="accessForm">
+<div class="field"><label for="accessEmail">Email</label><input id="accessEmail" name="email" type="email" autocomplete="username" required maxlength="254" placeholder="La tua email"></div>
+<div class="field"><label for="accessPassword">Password</label><input id="accessPassword" name="password" type="password" autocomplete="current-password" required></div>
+<div class="actions"><button class="btn" id="accessSubmit" type="submit">Accedi</button><button class="link" id="recoverPassword" type="button">Password dimenticata?</button></div>
+<p class="message" id="accessMessage" role="status" aria-live="polite"></p>
+</form>
 </section>
 </main>
 <footer class="foot">Accesso personale. Le operazioni esterne e le pubblicazioni richiedono sempre autorizzazione esplicita.</footer>
