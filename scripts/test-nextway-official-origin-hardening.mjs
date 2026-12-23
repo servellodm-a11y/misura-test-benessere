@@ -20,7 +20,13 @@ const sources = {
   linkedinStatus: read("../supabase/functions/nextway-linkedin-oauth-status/index.ts"),
   linkedinCallback: read("../supabase/functions/nextway-linkedin-oauth-callback/index.ts"),
   linkedinPublish: read("../supabase/functions/nextway-linkedin-publish/index.ts"),
-  linkedinSchedule: read("../supabase/functions/nextway-linkedin-schedule/index.ts")
+  linkedinSchedule: read("../supabase/functions/nextway-linkedin-schedule/index.ts"),
+  aiSetter: read("../supabase/functions/nextway-ai-setter/index.ts"),
+  conversionProvisioning: read("../supabase/functions/nextway-conversion-provisioning/index.ts"),
+  workspaceAdmin: read("../supabase/functions/nextway-workspace-admin/index.ts"),
+  knowledgeIngest: read("../supabase/functions/nextway-knowledge-ingest/index.ts"),
+  knowledgeUpload: read("../supabase/functions/nextway-knowledge-upload/index.ts"),
+  search: read("../supabase/functions/nextway-search/index.ts")
 };
 
 for (const [name, source] of Object.entries(sources).filter(([name]) => ["metaStart", "metaStatus", "instagramStart", "instagramStatus"].includes(name))) {
@@ -68,6 +74,25 @@ for (const [name, source] of corsFunctions) {
   assert.match(source, /if \(!originAllowed\(origin\)\)/, name + " must reject origins outside the environment policy");
   assert.doesNotMatch(source, /const productionOrigin = "https:\/\/misura-test-benessere\.netlify\.app"/, name + " must not use a hardcoded production-origin fallback");
 }
+
+const additionalCorsFunctions = [
+  ["AI Setter", sources.aiSetter],
+  ["Conversion Provisioning", sources.conversionProvisioning],
+  ["Workspace Admin", sources.workspaceAdmin],
+  ["Knowledge Ingest", sources.knowledgeIngest],
+  ["Knowledge Upload", sources.knowledgeUpload],
+  ["Public Search", sources.search]
+];
+for (const [name, source] of additionalCorsFunctions) {
+  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
+  assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
+  assert.match(source, /origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
+  assert.match(source, /previewOriginAllowed = \(origin: string\) => !productionMode/, name + " must allow Pages preview only in explicit non-production mode");
+  assert.match(source, /if \(!isAllowedOrigin\(origin\)\)/, name + " must reject origins outside the environment policy");
+  assert.doesNotMatch(source, /https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev"/i, name + " must not hardcode a Pages preview hostname");
+  assert.doesNotMatch(source, /http:\/\/localhost:8000/, name + " must not hardcode a local origin");
+}
+
 assert.match(sources.gmailCallback, /NEXTWAY_GMAIL_RETURN_URL/, "Gmail callback must use a configurable return URL");
 assert.match(sources.gmailCallback, /url\.origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, "Gmail callback must pin the return URL to the exact official origin");
 assert.match(sources.gmailCallback, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, "Gmail callback must default to fail-closed");
