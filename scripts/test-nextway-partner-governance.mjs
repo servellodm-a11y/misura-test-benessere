@@ -37,3 +37,11 @@ assert.match(search, /workspace_search_permission_required/);
 
 console.log("NEXTWAY partner governance static contract: PASS");
 console.log("Lead assignments are explicit; search and AI permissions default off; per-member monthly limits are enforced before paid operations.");
+
+const assigneeWrite = fs.readFileSync("supabase/migrations/20261223165646_nextway_assignee_lead_write_scope.sql", "utf8");
+assert.match(assigneeWrite, /nextway_leads_update_assignee/);
+assert.match(assigneeWrite, /nextway_guard_assigned_lead_update/);
+assert.match(assigneeWrite, /new\\.owner_profile_id is distinct from old\\.owner_profile_id/);
+assert.match(assigneeWrite, /new\\.workspace_id is distinct from old\\.workspace_id/);
+assert.match(assigneeWrite, /nextway_lead_activities_insert_assignee/);
+console.log("Assigned Lead write boundary static contract: PASS");
