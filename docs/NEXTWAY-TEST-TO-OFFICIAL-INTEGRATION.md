@@ -264,3 +264,20 @@ Verifica conclusiva: i tre bundle attivi sono identici ai rispettivi file sorgen
 - `nextway-gmail-read` versione 22 e `nextway-gmail-oauth-callback` versione 8: già identiche ai rispettivi sorgenti Git TEST; nessun redeploy necessario. Il callback conserva l'autenticazione gestita internamente e non è stata avviata alcuna procedura OAuth.
 
 Le funzioni di ricerca, ingestione e upload sono ora allineate al ramo TEST. Il provisioning è allineato al bundle attivo e al repository. Non sono state eseguite operazioni di ricerca, upload, invito, OAuth, lettura Gmail o invio Gmail durante l'allineamento.
+
+
+### Chiusura allineamento sorgenti condivisi e funzioni TEST-only — 23 dicembre 2026
+
+- `nextway-gmail-oauth-start` v21, `nextway-linkedin-oauth-status` v11, `nextway-linkedin-oauth-callback` v31, `nextway-linkedin-publish` v9 e `nextway-linkedin-oauth-start` v26: bundle attivi TEST identici ai sorgenti del ramo; nessun redeploy necessario.
+- `nextway-gmail-contacts` v20, `nextway-ai-setter` v16, `nextway-workspace-admin` v18 e `nextway-linkedin-schedule` v9: già riallineate e verificate nelle sezioni precedenti.
+- `nextway-search` v18: index e moduli ausiliari coincidono con il ramo TEST.
+- `nextway-feed-preview` v4: index e modulo `syndication-feed.mjs` coincidono con i sorgenti del ramo TEST.
+- `nextway-meta-oauth-start` v5: il bundle attivo TEST usa Facebook Login for Business tramite `NEXTWAY_META_LOGIN_CONFIG_ID`; il sorgente Git precedente non lo rappresentava. Il sorgente Git è stato aggiornato al bundle attivo, senza redeploy, preservando la configurazione Meta già verificata in TEST.
+- `nextway-meta-oauth-status` v4 e `nextway-meta-oauth-callback` v4: bundle attivi identici ai sorgenti del ramo TEST.
+- `nextway-linkedin-schedule-worker` v8: sorgente identico al ramo TEST. L'endpoint worker risulta distribuito/ACTIVE ma la funzione RPC di claim restituisce il blocco `dispatch_disabled_or_no_due_posts` quando il dispatcher è disabilitato o non vi sono contenuti in scadenza. Non è stato invocato, né è stata pubblicata alcuna comunicazione.
+
+### Elementi ancora da completare prima dell'integrazione ufficiale
+
+- I sorgenti repository per `nextway-instagram-unified-oauth-start`, `nextway-instagram-unified-oauth-status`, `nextway-instagram-unified-oauth-callback` e `nextway-partner-registration` non risultano presenti nei percorsi attesi del ramo TEST. I bundle attivi non sono stati modificati. Prima di portarli nell'ambiente ufficiale occorre recuperarne e versionarne i sorgenti, poi adattare origini, app, redirect e segreti ufficiali.
+- La funzione `nextway-linkedin-schedule-worker` è presente in TEST ma non va abilitata nel flusso ufficiale finché non sarà autorizzata esplicitamente la pubblicazione programmata.
+- Nessun OAuth Meta/Instagram è stato avviato durante questa attività; nessun dato, token, Lead o contenuto è stato trasferito.
