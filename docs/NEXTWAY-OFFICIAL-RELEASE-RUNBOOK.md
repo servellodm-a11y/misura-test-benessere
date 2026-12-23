@@ -285,3 +285,10 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
 
 **Gate residui indispensabili:** confermare la presenza dei secrets official senza leggerne i valori; registrare/verificare i callback Google/LinkedIn; configurare le variabili ufficiali; ottenere autorizzazione esplicita per ogni migrazione e deploy. La CI aggiornata è completata con esito positivo; restano soltanto i gate di configurazione provider, secrets e autorizzazione. Nessuna di queste attività è stata eseguita sull'official.
+
+
+## Hardening origin funzioni core — 23 dicembre 2026
+
+Sei funzioni core sono state aggiornate nel branch di integrazione: AI Setter, Conversion Provisioning, Workspace Admin, Knowledge Ingest, Knowledge Upload e Search. Ora applicano origin production fail-closed, accettano preview Pages solo in modalità TEST/development esplicita e non contengono fallback statici Pages/local. La CI aggiornata verifica il contratto su tutte e sei.
+
+Questo intervento non modifica il comportamento di autenticazione, autorizzazione, budget, provisioning o scrittura dati. Non sono state invocate funzioni, eseguite ricerche, caricati documenti o generate bozze. Nessun deploy TEST/official. Configurare `NEXTWAY_ENVIRONMENT=test` prima di distribuire in TEST; in official usare solo l'origin canonica e allowlist ufficiale.
