@@ -270,3 +270,53 @@ Il Security Advisor continua a riportare 27 funzioni `SECURITY DEFINER` eseguibi
 - `nextway_create_lead_with_conversation_commercial_v3(...)`: wrapper legacy senza EXECUTE diretto per authenticated/anon; delega alla v2 idempotente con guard profilo attivo.
 
 Verifica in TEST: rate-limit function mantiene SECURITY DEFINER e search_path esplicito; authenticated=true, anon=false; controllo profilo attivo presente. Nessuna RPC invocata e nessun contatore/record AI modificato.
+
+
+## Revisione finale pacchetti SQL e funzioni TEST-only — 23 dicembre 2026
+
+### Pacchetto `NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql`
+
+Esito della revisione statica: **struttura coerente, preparato ma non eseguibile senza autorizzazione**.
+
+- Le tre tabelle Meta OAuth hanno RLS attiva, nessuna policy per `anon` o `authenticated`, privilegi revocati a `PUBLIC/anon/authenticated` e accesso `service_role` soltanto. I token sono memorizzati nei campi ciphertext + IV.
+- `nextway_notifications` ha RLS owner-only; gli utenti autenticati possono leggere solo le proprie notifiche e aggiornare esclusivamente `read_at`. Nessun inserimento diretto concesso al client.
+- Le funzioni `SECURITY DEFINER` dei trigger hanno `search_path` esplicito e EXECUTE revocato a `PUBLIC/anon/authenticated`; vengono invocate dai trigger, non esposte come RPC client.
+- Le colonne professionali aggiunte hanno default vuoto e NOT NULL, senza copiare valori personali o record.
+- La modifica `lead_id DROP NOT NULL` è necessaria per la coda di revisione evidenze prima dell'associazione manuale; resta una modifica funzionale dello schema ufficiale e va applicata insieme alla versione applicativa compatibile.
+- Il pacchetto rimuove un vecchio trigger evidenze denominato `nextway_public_evidence_notification` e una vecchia funzione `nextway_notify_new_public_evidence()` per evitare duplicati. La ricognizione read-only sull'ufficiale ha trovato solo il trigger esistente `nextway_lead_evidence_review_reset` sulla tabella evidenze e non ha trovato la vecchia funzione: la rimozione prevista non tocca trigger ufficiali esistenti.
+- Le altre tabelle core hanno trigger preesistenti di guardia profilo attivo e aggiornamento; il pacchetto non li rimuove.
+
+### Pacchetto `NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql`
+
+Esito della revisione statica: **RLS e privilegi coerenti con il modello amministrativo; attivazione rinviata**.
+
+- Le tre tabelle Instagram OAuth sono server-only: RLS attiva, privilegi revocati a `PUBLIC/anon/authenticated`, accesso `service_role` soltanto. I token sono ciphertext + IV.
+- Le tre tabelle Partner Registration hanno RLS attiva. Le policy client richiedono un profilo `platform_admin` attivo; le richieste sono leggibili e aggiornabili solo dall'amministrazione. Il token del link viene conservato come hash SHA-256, non in chiaro.
+- La RPC `nextway_release_partner_registration_activation(uuid,uuid)` è riservata a `service_role`, verifica il ruolo JWT e ha EXECUTE revocato agli altri ruoli.
+- Il pacchetto non contiene inserimenti di dati o account. Non trasferisce richieste, link, partner o token.
+- Prima dell'esecuzione va mantenuto l'ordine: pacchetto base (tabelle profili/workspace e schema notifiche) e poi pacchetto social/partner; entrambi restano fuori da `supabase/migrations` finché non autorizzati.
+
+### Funzioni TEST-only: esito e prerequisiti
+
+| Funzione | Esito revisione | Condizioni prima di un eventuale porting |
+|---|---|---|
+| `nextway-meta-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app Meta ufficiale, config Login for Business, redirect esatto, secrets indipendenti e tre tabelle Meta. Il codice accetta origin Pages preview tramite pattern; in ufficiale deve usare solo l'origin canonica configurata. |
+| `nextway-meta-oauth-status` | **ESCLUSA DAL PRIMO PORTING** | Dipende dalle tabelle Meta e service key ufficiale; restituisce metadati asset, non token. Stessa allowlist origin da restringere. |
+| `nextway-meta-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. La return URL attuale verifica HTTPS ma non confronta l'host con l'allowlist: prima del porting va vincolata all'origin ufficiale esatta. Il callback salva token cifrati e sincronizza gli asset autorizzati. |
+| `nextway-instagram-unified-oauth-start` | **ESCLUSA DAL PRIMO PORTING** | Richiede app/config ID, redirect URI e tre tabelle Instagram; restringere l'allowlist da preview all'origin ufficiale. |
+| `nextway-instagram-unified-oauth-status` | **ESCLUSA DAL PRIMO PORTING** | Dipende dalle tabelle Instagram e service key ufficiale; nessun token viene restituito al client. |
+| `nextway-instagram-unified-oauth-callback` | **ESCLUSA DAL PRIMO PORTING** | Richiede App ID/Secret, config ID, redirect, chiave AES-GCM da 32 byte e return URL ufficiale. Vincolare la return URL all'origin ufficiale esatta. Salva token cifrati e sincronizza gli account professionali assegnati. |
+| `nextway-partner-registration` | **BLOCCATA PER PORTING** | Richiede tre tabelle Partner, tabella requisiti aziendali, workspace Zinzino ufficiale e verifica amministrativa. Il sorgente consente origin `*.misura-test-benessere.pages.dev` anche se non presente nella lista e ha un fallback preview: sostituire con confronto esatto contro l'origin ufficiale. L'azione `activate_approved` invia inviti email reali; `create_test_partner` crea account sintetici ma è protetta da un controllo che la limita al progetto TEST. Non distribuire né invocare in ufficiale finché non esistono gate espliciti per inviti, provisioning e verifica esterna del codice partner. |
+| `nextway-feed-preview` | **OPZIONALE, NON NECESSARIA AL PRIMO PASSAGGIO** | Anteprima RSS/Atom in sola lettura, con validazione URL, redirect upstream bloccati, limiti dimensione/tempo e controllo workspace. Richiede origin ufficiale e RPC workspace; non crea Lead né invoca AI. |
+| `nextway-linkedin-schedule-worker` | **ESCLUSA — DISPATCHER DISABILITATO** | Il worker può pubblicare post LinkedIn se riceve firma valida e trova post dovuti. Non distribuire/attivare nell'ufficiale; mantenere dispatcher disabilitato e nessuna pianificazione automatica. |
+
+### Gate tecnici conclusivi
+
+1. **Non eseguire ora i due pacchetti SQL** e non distribuire funzioni TEST-only: la presente revisione è documentale e read-only.
+2. Per Meta e Instagram predisporre una variante ufficiale con allowlist esatta, return URL vincolata all'origin canonica, redirect registrati nel provider e secrets/chiavi di cifratura nuovi. Nessun valore TEST deve essere copiato.
+3. Per Partner Registration rimuovere il wildcard Pages preview e il fallback TEST; separare chiaramente la fase di raccolta richiesta dalla fase che invia email o crea utenti. L'attivazione resta un'azione amministrativa esplicita, mai automatica.
+4. Feed Preview può essere portato in una fase successiva solo se richiesto; non è un prerequisito del nucleo NEXTWAY.
+5. Il worker LinkedIn resta escluso. Le funzioni ufficial-only Gmail Send e Knowledge Source Import restano intatte.
+6. Nessun OAuth è stato avviato; nessun invito/email, account Partner, contenuto LinkedIn, ricerca feed o pubblicazione è stato creato/eseguito.
+
+**Conclusione:** i due pacchetti SQL hanno superato la revisione statica dei privilegi e delle policy; sono pronti per un passaggio autorizzativo, non per l'esecuzione automatica. Le funzioni Meta/Instagram sono portabili solo dopo configurazione ufficiale e hardening delle URL; Partner Registration richiede correzioni di origin e gate per inviti/provisioning; Feed Preview è opzionale; LinkedIn worker è escluso.
