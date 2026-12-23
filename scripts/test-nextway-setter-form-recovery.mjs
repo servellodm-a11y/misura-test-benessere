@@ -32,8 +32,10 @@ console.log("NEXTWAY AI Setter form recovery after generation failure: PASS");
 
 assert.match(setter, /<textarea id="nwst-draft"[^>]*disabled[^>]*>/,
   "AI Setter draft must be editable only after generation");
-assert.match(setter, /originalDraft = lastDraft/,
-  "the original AI draft must remain available for restoration");
+assert.match(setter, /originalDraft = payload\\.message/,
+  "the generated AI text must be retained as the immutable original draft");
+assert.match(setter, /originalDraft = row\\.original_content \\|\\| row\\.content \\|\\| ''/,
+  "the saved original AI text must be restored when reopening a conversation");
 assert.match(setter, /addEventListener\('input', \(\) => \{\s*lastDraft = \$\('nwst-draft'\)\.value;/,
   "manual edits must update the text used by the copy action");
 assert.match(setter, /navigator\.clipboard\.writeText\(editedDraft\)/,
