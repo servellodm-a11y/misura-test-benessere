@@ -7,8 +7,15 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const allowedOrigins = new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-  "https://misura-test-benessere.netlify.app").split(",").map((v) => v.trim()).filter(Boolean));
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(value => value.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => !productionMode && /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const originAllowed = (origin: string) => productionMode
+  ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+  : (!origin || allowedOrigins.includes(origin) || previewOriginAllowed(origin));
+const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || allowedOrigins[0] || "") : (canonicalOrigin && allowedOrigins.includes(canonicalOrigin) ? canonicalOrigin : allowedOrigins[0] || "");
 const BUCKET = "nextway-knowledge";
 const MAX_PDF_BYTES = 12 * 1024 * 1024;
 const MAX_PDFS_PER_RUN = 10;
@@ -17,7 +24,7 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}
 function respond(body: unknown, status: number, origin: string) {
   return new Response(JSON.stringify(body), { status, headers: {
     ...corsHeaders, "Content-Type": "application/json",
-    ...(origin && allowedOrigins.has(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+    ...(originAllowed(origin) ? { "Access-Control-Allow-Origin": responseOrigin(origin) } : {}),
   }});
 }
 function safeFilename(value: string) {
@@ -70,9 +77,9 @@ async function extractPdf(bytes: Uint8Array) {
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
+  if (!originAllowed(origin)) return respond({ error: "Origine non autorizzata." }, 403, origin);
   if (req.method === "OPTIONS") return respond({}, 200, origin);
   if (req.method !== "POST") return respond({ error: "Metodo non consentito." }, 405, origin);
-  if (origin && !allowedOrigins.has(origin)) return respond({ error: "Origine non autorizzata." }, 403, origin);
 
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
   if (!token) return respond({ error: "Autenticazione richiesta." }, 401, origin);
