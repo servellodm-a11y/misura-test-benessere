@@ -90,6 +90,19 @@ Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
 
 Sono state inoltre aperte le sorgenti delle funzioni Meta/Instagram in TEST e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
 
+### Classificazione funzionale delle funzioni esclusive
+
+| Funzione | Ambiente | Classificazione / decisione |
+|---|---|---|
+| `nextway-meta-oauth-start`, `nextway-meta-oauth-callback`, `nextway-meta-oauth-status` | Solo TEST | Collegamento Meta; verificare app, redirect, origin e secrets ufficiali prima di un futuro porting. |
+| `nextway-instagram-unified-oauth-start`, `nextway-instagram-unified-oauth-callback`, `nextway-instagram-unified-oauth-status` | Solo TEST | Collegamento Instagram Unified Login; verificare config ID, redirect, origin e secrets ufficiali prima di un futuro porting. |
+| `nextway-partner-registration` | Solo TEST | Registrazione partner; il codice contiene un origin predefinito legato a una preview TEST. Non trasferire senza adattare e verificare la allowlist ufficiale. |
+| `nextway-feed-preview` | Solo TEST | Anteprima feed pubblici; funzione accessoria di ricerca, non va abilitata automaticamente nell'ufficiale. |
+| `nextway-linkedin-schedule-worker` | Solo TEST | Worker che gestisce pubblicazioni LinkedIn programmate. Deve restare disattivato; nessun dispatcher o pubblicazione durante l'integrazione. |
+| `nextway-gmail-send-oauth-start`, `nextway-gmail-send-oauth-callback` | Solo ufficiale | OAuth per autorizzazione Gmail send. Preservare; nessun invio viene attivato o portato in TEST senza approvazione separata. |
+| `nextway-knowledge-source-import` | Solo ufficiale | Importazione di fonti nella knowledge base, con estrazione PDF. Preservare e confrontare con l'attuale flusso di knowledge upload/ingest prima di eventuali modifiche. |
+| `hyper-api` | Solo ufficiale | Funzione template di esempio Supabase (risposta “Hello … admin”), non risulta parte delle funzioni NEXTWAY. Non includere nel pacchetto NEXTWAY. |
+
 **Esito:** inventario e confronto dei contenuti recuperabili completati. Restano da confrontare semanticamente le 9 funzioni con sorgente diversa e da recuperare `nextway-knowledge-upload`. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
 
 ## 3. Sequenza obbligatoria prima dell'ambiente ufficiale
