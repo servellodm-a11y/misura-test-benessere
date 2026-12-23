@@ -242,13 +242,14 @@ Interventi completati esclusivamente sul progetto Supabase TEST `kwpnigyjwjmiija
 
 - `nextway-ai-setter`: versione attiva 16. Il bundle distribuito coincide byte per byte con `supabase/functions/nextway-ai-setter/index.ts` del ramo TEST. JWT obbligatorio. L'aggiornamento non ha invocato il provider AI né generato bozze.
 - `nextway-workspace-admin`: versione attiva 18. Bundle distribuito identico al ramo TEST. Conservato il controllo su profilo `platform_admin` attivo e aggiunto il fallback compatibile tra `SUPABASE_SECRET_KEYS` e `NEXTWAY_SERVICE_ROLE_KEY`. Conservata anche l'origine preview già presente nella versione TEST precedente.
+- `nextway-linkedin-schedule`: versione attiva 9. Allineato al sorgente TEST con chiave idempotente deterministica per proprietario/data/contenuto; inserimento singolo e risposta HTTP 409 in caso di duplicato. JWT obbligatorio. L'endpoint registra la programmazione solo dopo le due conferme esplicite; worker/dispatcher restano disabilitati e non è stata programmata né pubblicata alcuna comunicazione.
 - `nextway-gmail-contacts`: versione attiva 20. Bundle distribuito identico al ramo TEST. Le letture e le operazioni sui recapiti sono vincolate al workspace TEST `d110b4c4-8bb9-4283-8539-3167b60ac925`, a `is_test = true`, al proprietario autenticato e a Lead non archiviati. JWT obbligatorio. Nessun messaggio Gmail viene inviato.
 
 Verifica conclusiva: i tre bundle attivi sono identici ai rispettivi file sorgente del ramo TEST; tutti mantengono `verify_jwt = true`.
 
 ### Divergenze mantenute intenzionalmente in sospeso
 
-- `nextway-linkedin-schedule`: il bundle TEST attivo usa `upsert` idempotente, mentre il sorgente Git usa `insert`. Non sostituire finché non è stata risolta la differenza di comportamento. Dispatcher e worker restano disabilitati; nessuna pubblicazione.
+- `nextway-linkedin-schedule`: la divergenza tra `upsert` e `insert` è stata risolta distribuendo in TEST il sorgente aggiornato con chiave deterministica e gestione esplicita del conflitto. Worker e dispatcher restano disabilitati.
 - `nextway-search`: il sorgente Git non coincide con i bundle distribuiti. Non distribuire senza prima ricostruire la differenza funzionale e i limiti di ricerca del workspace TEST.
 - `nextway-conversion-provisioning`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-knowledge-ingest`, `nextway-knowledge-upload`: mantenere la distinzione tra secret/configurazione TEST e ufficiale; nessuna sostituzione automatica.
 - Nessuna Edge Function è stata distribuita nel progetto ufficiale. Nessuna migrazione o dato personale è stato trasferito.
