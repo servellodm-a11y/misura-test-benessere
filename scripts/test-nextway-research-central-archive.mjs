@@ -12,7 +12,7 @@ assert.match(page,/nextway_list_accessible_workspaces/);
 assert.match(page,/api\.addAnalyzedLeadToLocalArchive\(s\.user\.id/);
 assert.match(page,/async function archiveVerifiedProspectCentral\(client, workspaceId, x\)/);
 assert.match(page,/action:'archive_prospects'/);
-assert.match(page,/Registrazione centrale non completata/);
+assert.match(page,/registrazione centrale non completata/);
 assert.match(page,/Riprova archiviazione centrale/);
 assert.match(page,/Identità e fonte registrate nella memoria centrale condivisa del workspace/);
 assert.match(page,/Nessun Lead CRM o conversazione Setter è stato creato/);
