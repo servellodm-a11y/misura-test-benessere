@@ -18,6 +18,8 @@ assert.match(evidence,/get\('workspaceId'\)/,'Evidence page must restore the not
 assert.match(evidence,/card\.dataset\.evidenceId=String\(item\.id\)/,'Evidence cards must expose the record id');
 assert.match(evidence,/get\('evidenceId'\)/,'Evidence page must read the direct target');
 assert.match(evidence,/target\.scrollIntoView\(\{behavior:'smooth',block:'center'\}\)/,'Evidence page must focus the selected record');
+assert.match(evidence,/from\('nextway_lead_public_evidence'\)\.select\('id,workspace_id,lead_id'\)/,'Evidence notification must also resolve a record already assigned to a Lead');
+assert.match(evidence,/\$\('lead'\)\.value=assigned\.data\.lead_id;[\s\S]*?await loadEvidence\(\)/,'Assigned evidence must open under its linked CRM Lead');
 
 assert.match(crm,/item\.dataset\.activityId=String\(ev\.id\)/,'CRM activity rows must expose their id');
 assert.match(crm,/get\('openActivity'\)/,'CRM activity view must read the notification target');
