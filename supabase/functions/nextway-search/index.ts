@@ -21,7 +21,7 @@ const allowedOrigins = productionMode
   ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
     ? [canonicalOrigin]
     : [])
-  : [...new Set(configuredOrigins)];
+  : [...new Set([...configuredOrigins, ...(!productionMode ? ["http://localhost:8000"] : [])])];
 function isAllowedOrigin(origin: string) {
   if (!origin) return true;
   return productionMode
