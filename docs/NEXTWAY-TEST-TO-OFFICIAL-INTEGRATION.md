@@ -568,7 +568,7 @@ Nel branch di integrazione TEST sono stati aggiornati i sorgenti (non distribuit
 - Partner Registration usa origin esatta in produzione e non accetta fallback preview.
 - La registrazione pubblica Partner ha un limite atomico di 5 richieste ogni 15 minuti per link. Il contatore è server-only e la RPC rate-limit è riservata a `service_role`.
 
-Il pacchetto SQL Social/Partner è stato aggiornato da 6 a 7 tabelle, aggiungendo `nextway_partner_registration_rate_limits`; include ora anche la RPC di consumo rate-limit riservata al servizio. Il pacchetto non è stato eseguito su TEST o official.
+Il pacchetto SQL Social/Partner contiene 7 tabelle e la RPC di consumo rate-limit riservata al servizio. Il pacchetto completo non è stato eseguito in blocco: in TEST la sola dipendenza rate-limit è stata applicata con la migrazione dedicata `20261223125012_nextway_partner_registration_rate_limit`; in official non è stata eseguita alcuna modifica.
 
 Le variabili ufficiali richieste (origin canonica, App ID/Secret/config/redirect/return Meta e Instagram, chiavi AES-GCM indipendenti, redirect inviti Partner e credenziali Supabase ufficiali) sono documentate nella matrice Edge Functions. Non sono stati copiati valori o segreti TEST. La workflow statica include test dedicato e type-check delle funzioni interessate.
 
@@ -613,9 +613,9 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 L'ultimo inventario read-only rileva:
 - Tabelle public: TEST 56, official 45.
-- Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, assente in entrambi i progetti: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
+- Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, ora presente in TEST dopo la migrazione `20261223125012_nextway_partner_registration_rate_limit` ma ancora assente in official: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
 - Undicesima differenza: `nextway_linkedin_dispatch_settings`, presente solo in TEST e legata al dispatcher/worker LinkedIn. È esclusa dal primo rilascio, perché worker e dispatcher restano disabilitati.
-- `nextway_partner_registration_rate_limits` è assente sia in TEST sia in official; il pacchetto Social/Partner la crea e include la RPC service_role-only.
+- `nextway_partner_registration_rate_limits` è presente in TEST con RLS attiva e RPC `nextway_consume_partner_registration_rate_limit(text,integer,integer)` riservata a `service_role`; resta assente in official. Il pacchetto Social/Partner include la definizione necessaria per il rilascio ufficiale.
 - Migration registry: TEST 108, official 45; **zero versioni numeriche condivise**. Le due cronologie sono registrate con baseline, timestamp e nomi differenti. Non è corretto trattare il delta 63 come migrazioni da applicare: la riconciliazione deve essere oggetto-per-oggetto, non replay della storia TEST.
 - Edge Functions: TEST 24, official 19. Le funzioni official-only Gmail Send start/callback e Knowledge Source Import vanno preservate; `hyper-api` non appartiene a NEXTWAY. Le funzioni TEST-only Meta/Instagram/Partner, Feed Preview e LinkedIn Schedule Worker non entrano nel primo rilascio.
 
