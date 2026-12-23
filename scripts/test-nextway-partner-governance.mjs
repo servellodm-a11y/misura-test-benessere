@@ -47,7 +47,7 @@ assert.match(assigneeWrite, /nextway_lead_activities_insert_assignee/);
 console.log("Assigned Lead write boundary static contract: PASS");
 
 const workspaceAdmin = fs.readFileSync("supabase/functions/nextway-workspace-admin/index.ts", "utf8");
-for (const action of ["set_member_permissions", "list_member_permissions", "assign_lead", "list_lead_assignments", "revoke_lead_assignment"]) {
+for (const action of ["set_member_permissions", "list_member_permissions", "assign_lead", "list_lead_assignments", "revoke_lead_assignment", "list_workspace_leads"]) {
   assert.match(workspaceAdmin, new RegExp('action === "' + action + '"'), "missing workspace admin action: " + action);
 }
 assert.match(workspaceAdmin, /caller\\.rpc\\("nextway_assign_lead"/);
