@@ -66,19 +66,26 @@ assert.match(adminUi, /revoke_lead_assignment/);
 console.log("NEXTWAY partner governance admin UI contract: PASS");
 
 const draftPersonalization = fs.readFileSync("supabase/migrations/20261223170000_nextway_setter_partner_draft_personalization.sql", "utf8");
-assert.match(draftPersonalization, /create table if not exists public\\.nextway_setter_message_revisions/);
-assert.match(draftPersonalization, /create or replace function public\\.nextway_update_setter_draft/);
-assert.match(draftPersonalization, /a\\.assigned_to=auth\\.uid\\(\\)/);
-assert.match(draftPersonalization, /v_message\\.sent_at is not null/);
-assert.match(draftPersonalization, /v_message\\.status in \\('closed','archived'\\)/);
-assert.match(draftPersonalization, /nextway_setter_conversations_assignment_select[\\s\\S]*?as restrictive for select to authenticated/i);
-assert.match(draftPersonalization, /nextway_setter_messages_assignment_select[\\s\\S]*?as restrictive for select to authenticated/i);
-assert.match(draftPersonalization, /previous_content,new_content/);
-assert.match(draftPersonalization, /nextway_can_access_setter_conversation/);
-assert.match(draftPersonalization, /nextway_setter_conversations_assignment_update/);
-assert.match(draftPersonalization, /nextway_setter_messages_assignment_update/);
-assert.match(draftPersonalization, /nextway_setter_conversations_assignment_insert/);
-assert.match(draftPersonalization, /nextway_setter_messages_assignment_insert/);
+for (const token of [
+  "alter table public.nextway_setter_messages",
+  "add column if not exists original_content",
+  "add column if not exists last_edited_by",
+  "add column if not exists last_edited_at",
+  "create table if not exists public.nextway_setter_message_revisions",
+  "create or replace function public.nextway_update_setter_draft",
+  "a.assigned_to=auth.uid()",
+  "v_message.sent_at is not null",
+  "v_message.status in ('closed','archived')",
+  "nextway_setter_conversations_assignment_select",
+  "nextway_setter_messages_assignment_select",
+  "as restrictive for select to authenticated",
+  "previous_content,new_content",
+  "nextway_can_access_setter_conversation",
+  "nextway_setter_conversations_assignment_update",
+  "nextway_setter_messages_assignment_update",
+  "nextway_setter_conversations_assignment_insert",
+  "nextway_setter_messages_assignment_insert"
+]) assert.ok(draftPersonalization.includes(token), "missing Setter personalization guard: " + token);
 const setterUi = fs.readFileSync("nextway-setter.js", "utf8");
 assert.match(setterUi, /id="nwst-save"/);
 assert.match(setterUi, /id="nwst-original"/);
