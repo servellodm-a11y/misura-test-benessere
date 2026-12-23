@@ -452,3 +452,20 @@ Verificata anche la presenza delle colonne usate dai trigger:
 Nota: nell'ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; il pacchetto base prevede di renderlo nullable per consentire la coda di revisione prima dell'associazione manuale. Questa modifica resta non eseguita e richiede backup e approvazione esplicita.
 
 Questa verifica riduce il rischio di trigger che puntano a tabelle/colonne inesistenti, ma non equivale a un'esecuzione di prova del DDL e non autorizza il rilascio.
+
+
+### Matrice finale Edge Functions condivise — 23 dicembre 2026
+
+Creato il documento operativo `docs/NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md`. Contiene per ciascuna funzione condivisa: variabili ambientali (nomi, mai valori), tabelle/RPC, prerequisiti, differenze TEST/ufficiale e decisione di porting.
+
+La revisione ha identificato blocchi specifici che impediscono il deploy diretto dei sorgenti TEST:
+- callback Gmail con return URL hardcoded su un deploy preview Netlify;
+- Gmail Contacts limitata al workspace TEST e a `is_test=true`;
+- allowlist CORS con host preview/local hardcoded in AI Setter, Conversion Provisioning, Workspace Admin, Knowledge Ingest, Knowledge Upload e Search;
+- origin Netlify statico usato come fallback da altre funzioni, da confermare e non assumere come web app ufficiale.
+
+Il documento definisce la configurazione ufficiale richiesta, i segreti indipendenti per progetto, la sequenza di porting e i gate che restano necessari. Nessun valore secret è stato letto.
+
+**Decisione:** nessun deploy ufficiale finché non sono confermati l'origin canonica della web app ufficiale, i redirect Google/LinkedIn, la presenza dei secrets ufficiali e il workspace ufficiale per Gmail Contacts. Le funzioni ufficial-only Gmail Send e Knowledge Source Import sono da preservare; LinkedIn worker e invocazioni AI restano esclusi.
+
+Link: `docs/NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md`.
