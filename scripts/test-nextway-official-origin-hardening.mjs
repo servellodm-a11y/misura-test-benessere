@@ -10,6 +10,10 @@ const sources = {
   instagramStatus: read("../supabase/functions/nextway-instagram-unified-oauth-status/index.ts"),
   instagramCallback: read("../supabase/functions/nextway-instagram-unified-oauth-callback/index.ts"),
   partner: read("../supabase/functions/nextway-partner-registration/index.ts"),
+  metaContentPreview: read("../supabase/functions/nextway-meta-content-preview/index.ts"),
+  knowledgeSourceImport: read("../supabase/functions/nextway-knowledge-source-import/index.ts"),
+  gmailSendStart: read("../supabase/functions/nextway-gmail-send-oauth-start/index.ts"),
+  gmailSendPreflight: read("../supabase/functions/nextway-gmail-send-preflight/index.ts"),
   partnerSql: read("../docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql"),
   baseSql: read("../docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql"),
   gmailStart: read("../supabase/functions/nextway-gmail-oauth-start/index.ts"),
@@ -92,6 +96,24 @@ for (const [name, source] of additionalCorsFunctions) {
   assert.doesNotMatch(source, /https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev"/i, name + " must not hardcode a Pages preview hostname");
   assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, name + " may allow localhost only outside production mode");
 }
+
+
+const remainingCorsFunctions = [
+  ["Meta content preview", sources.metaContentPreview],
+  ["Official Knowledge source import", sources.knowledgeSourceImport],
+  ["Gmail Send OAuth start (kept disabled)", sources.gmailSendStart],
+  ["Gmail Send preflight (no dispatch)", sources.gmailSendPreflight]
+];
+for (const [name, source] of remainingCorsFunctions) {
+  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
+  assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
+  assert.match(source, /origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
+  assert.match(source, /previewOriginAllowed = \(origin: string\) => !productionMode/, name + " must allow preview only in explicit non-production mode");
+  assert.match(source, /if \(!originAllowed\(origin\)\)/, name + " must reject origins outside the environment policy");
+  assert.doesNotMatch(source, /https:\/\/misura-test-benessere\.netlify\.app["]/, name + " must not use a hardcoded origin fallback");
+}
+assert.match(sources.gmailSendStart, /dispatch_enabled: false/, "Gmail Send OAuth must remain explicitly non-dispatching");
+assert.match(sources.gmailSendPreflight, /Intentionally no Gmail API call/, "Gmail Send preflight must remain a non-sending check");
 
 assert.match(sources.gmailCallback, /NEXTWAY_GMAIL_RETURN_URL/, "Gmail callback must use a configurable return URL");
 assert.match(sources.gmailCallback, /url\.origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, "Gmail callback must pin the return URL to the exact official origin");
