@@ -90,3 +90,12 @@ Le funzioni Meta/Instagram/Partner hanno già una modalità production fail-clos
 - Gmail Send, LinkedIn publish/scheduler, AI provider, ricerca esterna, inviti Partner: **NON ATTIVATI**.
 
 Questo manifesto è una lista di configurazione e gate, non una procedura automatica. Non autorizza l'esecuzione di alcuna attività sull'ambiente ufficiale.
+
+
+### Esito controlli Gmail/LinkedIn — 23 dicembre 2026
+
+La workflow NEXTWAY static validation sul commit sorgente `42fc523c9866b8e98c71b1b2c438b3c96647b429` ha completato con successo tutti i controlli sostanziali: test origin/Partner, test statici, type-check Deno di Gmail OAuth start/callback/read e LinkedIn OAuth start/callback/status, LinkedIn publish e LinkedIn schedule. Ultimo stato osservato: 138 step completati con successo; resta in esecuzione soltanto lo step automatico di cleanup del runner. Nessuno step di validazione risulta fallito in questa esecuzione.
+
+Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326766985
+
+**Stato:** hardening sorgente Gmail/LinkedIn e controlli tecnici **COMPLETATI E VERIFICATI** nel branch di integrazione. Non equivale a deploy: Supabase TEST e official non sono stati modificati da queste modifiche; nessun OAuth, invio, pubblicazione o scheduler è stato attivato. Prima del deploy TEST va impostato `NEXTWAY_ENVIRONMENT=test`; official richiede i secrets e le callback provider propri.
