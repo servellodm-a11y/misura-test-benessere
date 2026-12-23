@@ -184,7 +184,7 @@ function init(){
    status.textContent=requests.length+(queueStatus==='pending'?' richieste pendenti':' richieste pronte per l’attivazione')+' (massimo 100).';
    requests.forEach(req=>{
     const item=document.createElement('div');item.className='nwresult';
-    if(requestedConversionRequest&&String(req.id)===requestedConversionRequest){item.style.outline='3px solid #2457d6';item.style.outlineOffset='3px';item.scrollIntoView({behavior:'smooth',block:'center'});item.tabIndex=-1;item.focus({preventScroll:true});const marker=document.createElement('p');marker.className='nwmuted';marker.textContent='Richiesta aperta dalla notifica NEXTWAY.';item.append(marker);}
+    const isRequestedConversion=requestedConversionRequest&&String(req.id)===requestedConversionRequest;if(isRequestedConversion){item.style.outline='3px solid #2457d6';item.style.outlineOffset='3px';item.tabIndex=-1;const marker=document.createElement('p');marker.className='nwmuted';marker.textContent='Richiesta aperta dalla notifica NEXTWAY.';item.append(marker);}
     const title=document.createElement('strong');title.textContent=(req.conversion_type==='partner'?'Collaboratore / Partner':'Cliente')+' · '+req.full_name;
     const lead=document.createElement('p');lead.className='nwmuted';lead.textContent='Lead: '+(req.lead?.display_name||'Nome non disponibile')+' · Email: '+req.email+' · Telefono: '+(req.phone||'non indicato');
     const meta=document.createElement('p');meta.className='nwmuted';const workspaceLabel=req.workspace?.name?(req.workspace.partner_name?req.workspace.name+' · '+req.workspace.partner_name:req.workspace.name):(req.workspace_id?'Workspace '+req.workspace_id:'Percorso legacy centrale');meta.textContent='Workspace: '+workspaceLabel+' · Proprietario / sponsor: '+req.owner_profile_id+' · Richiesta: '+new Date(req.created_at).toLocaleString('it-IT');
@@ -215,7 +215,7 @@ function init(){
      });
      item.append(activate);
     }
-    target.append(item);
+    target.append(item);if(isRequestedConversion){item.scrollIntoView({behavior:'smooth',block:'center'});item.focus({preventScroll:true});}
    });
   }catch(err){status.textContent='Coda non disponibile: '+err.message;}
   finally{button.disabled=false;}
