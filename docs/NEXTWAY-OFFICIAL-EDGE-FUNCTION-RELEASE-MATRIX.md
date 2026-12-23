@@ -158,3 +158,44 @@ Il sorgente TEST, che è limitato a un workspace TEST e a record `is_test=true`,
 Gli endpoint sono ricavati dagli slug delle funzioni ufficiali esistenti. La loro registrazione effettiva nelle console Google e LinkedIn non è verificabile tramite il database Supabase; resta da confermare nei rispettivi provider. Nessun flusso OAuth è stato eseguito.
 
 **Gate aggiornati:** origin web ufficiale CONFERMATA; workspace ufficiale Gmail Contacts CONFERMATO; callback provider e presenza dei secrets ufficiali ancora da confermare. Nessun secret è stato letto o modificato, nessun deploy o migration ufficiale eseguito.
+
+
+## Rilevazione live aggiornata — 23 dicembre 2026, 11:15 CET
+
+Sola lettura tramite Supabase Management tools. Entrambi i progetti risultano `ACTIVE_HEALTHY`, regione `eu-west-1`, PostgreSQL 17.
+
+| Elemento | TEST `kwpnigyjwjmiijaaatzr` | Ufficiale `obqwbtlltxjfeirstsya` |
+|---|---:|---:|
+| Edge Functions attive | 24 | 19 |
+| `nextway-ai-setter` | v16 | v29 |
+| `nextway-search` | v18 | v22 |
+| `nextway-gmail-contacts` | v20 | v10 |
+| `nextway-gmail-read` | v22 | v12 |
+| `nextway-gmail-oauth-start` | v21 | v10 |
+| `nextway-gmail-oauth-callback` | v8 | v10 |
+| `nextway-linkedin-oauth-start` | v26 | v8 |
+| `nextway-linkedin-oauth-callback` | v31 | v8 |
+| `nextway-linkedin-oauth-status` | v11 | v8 |
+| `nextway-linkedin-publish` | v9 | v2 |
+| `nextway-linkedin-schedule` | v9 | v1 |
+| `nextway-workspace-admin` | v18 | v24 |
+| `nextway-conversion-provisioning` | v21 | v16 |
+| `nextway-knowledge-ingest` | v18 | v17 |
+| `nextway-knowledge-upload` | v17 | v15 |
+
+I numeri di versione sono locali al singolo progetto: non sono confrontabili come prova di equivalenza del codice. La verifica del bundle/source e dei parametri di configurazione resta necessaria per ogni singola funzione prima del porting. Questa rilevazione non ha modificato o invocato funzioni.
+
+### Avvisi Security Advisor rilevati
+
+Controllo `security` con severità minima `warning` completato su entrambi i progetti:
+
+- **TEST:** 2 funzioni `SECURITY DEFINER` eseguibili da `anon` (`nextway_guard_partner_company_enrollment()`, `nextway_guard_partner_registration_review()`); 29 funzioni `SECURITY DEFINER` eseguibili da `authenticated`; protezione password compromesse disabilitata.
+- **Ufficiale:** nessuna funzione `SECURITY DEFINER` eseguibile da `anon` segnalata dal controllo; 28 funzioni `SECURITY DEFINER` eseguibili da `authenticated`; protezione password compromesse disabilitata.
+
+Il lint segnala la raggiungibilità SQL/RPC, non dimostra da solo che ogni funzione sia sfruttabile: molte RPC possono essere intenzionalmente esposte e devono applicare controlli interni di identità, ownership e ruolo. Prima del rilascio occorre classificare le funzioni per contratto e verificare i controlli; non revocare in blocco gli EXECUTE, perché potrebbe interrompere funzioni applicative e trigger. Le due funzioni TEST accessibili ad `anon` richiedono priorità di revisione: verificare perché le funzioni trigger siano esposte via RPC e revocare l'accesso diretto se non previsto, mantenendo il funzionamento dei trigger.
+
+La protezione contro password compromesse è una configurazione Auth di progetto e risulta disabilitata in entrambi gli ambienti. Valutare e abilitare separatamente secondo la policy di accesso, dopo aver verificato gli effetti per gli utenti esistenti.
+
+### Limiti di verifica delle credenziali
+
+Gli strumenti collegati consentono di leggere progetti, funzioni e advisory, ma non espongono un'operazione autorizzata per elencare o leggere i valori dei Supabase Edge Function Secrets. I valori dei segreti non sono stati richiesti, letti, copiati o modificati. La verifica di presenza/rotazione di ciascuna variabile resta un passaggio da svolgere nella sezione Edge Function Secrets del progetto ufficiale, senza condividere i valori in chat o nel repository.
