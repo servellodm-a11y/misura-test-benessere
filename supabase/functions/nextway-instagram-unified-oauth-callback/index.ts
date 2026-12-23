@@ -18,7 +18,18 @@ async function appSecretProof(token: string, secret: string) {
 }
 function resultPage(result: string) {
   const target = (Deno.env.get("NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL") ?? "").trim();
-  if (target) { try { const u = new URL(target); if (u.protocol === "https:") { u.searchParams.set("instagram_unified", result); return Response.redirect(u.toString(), 303); } } catch { /* safe local page */ } }
+  const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+  const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
+  const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
+  if (target) {
+    try {
+      const u = new URL(target);
+      const safe = u.protocol === "https:" && (productionMode
+        ? Boolean(canonicalOrigin && u.origin === canonicalOrigin && allowedOrigins.includes(u.origin))
+        : true);
+      if (safe) { u.searchParams.set("instagram_unified", result); return Response.redirect(u.toString(), 303); }
+    } catch { /* safe local page */ }
+  }
   const labels: Record<string,string> = {
     connected: "Instagram professionale collegato a NEXTWAY.",
     authorization_failed: "Autorizzazione Instagram non completata.",
