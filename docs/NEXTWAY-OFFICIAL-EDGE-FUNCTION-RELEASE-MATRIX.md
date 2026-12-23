@@ -135,3 +135,26 @@ Conferma fornita dall'utente:
 Il dominio Netlify è l'origin browser dell'applicazione; il dominio Supabase è l'endpoint backend e non va inserito in `NEXTWAY_ALLOWED_ORIGINS` come origin frontend. Per le return URL dei callback usare la pagina app solo se il contratto della specifica funzione la richiede. Restano da verificare i redirect registrati presso Google e LinkedIn, la presenza dei secrets ufficiali e il workspace ufficiale Gmail Contacts.
 
 **Gate aggiornato:** origin app ufficiale CONFERMATA. Nessun secret è stato letto o modificato; nessun OAuth, deploy, migrazione o trasferimento dati è stato eseguito. La conferma dell'origin non costituisce autorizzazione al rilascio.
+
+
+## Workspace ufficiale e callback OAuth — aggiornamento 23 dicembre 2026
+
+### Gmail Contacts
+
+Verifica read-only sul progetto ufficiale: il profilo ufficiale risulta membro attivo del workspace:
+
+- `Zinzino Italia` — key `zinzino-italia`
+- ID `b4b79015-ea09-46f5-9d37-501bd3895cad`
+- ruolo `workspace_owner`, membership e workspace entrambi `active`.
+
+Il sorgente TEST, che è limitato a un workspace TEST e a record `is_test=true`, non deve essere distribuito as-is. Preparare una variante ufficiale che usi il workspace ufficiale sopra, il proprietario autenticato e il filtro dei record non archiviati; non trasferire l'ID del workspace TEST.
+
+### Callback attesi da verificare nei provider
+
+- Google/Gmail callback: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
+- LinkedIn callback: `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-linkedin-oauth-callback`
+- Return URL app: `https://misura-test-benessere.netlify.app/nextway-ai.html`
+
+Gli endpoint sono ricavati dagli slug delle funzioni ufficiali esistenti. La loro registrazione effettiva nelle console Google e LinkedIn non è verificabile tramite il database Supabase; resta da confermare nei rispettivi provider. Nessun flusso OAuth è stato eseguito.
+
+**Gate aggiornati:** origin web ufficiale CONFERMATA; workspace ufficiale Gmail Contacts CONFERMATO; callback provider e presenza dei secrets ufficiali ancora da confermare. Nessun secret è stato letto o modificato, nessun deploy o migration ufficiale eseguito.
