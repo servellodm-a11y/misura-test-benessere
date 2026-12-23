@@ -1,0 +1,93 @@
+# NEXTWAY AI — matrice rilascio Edge Functions ufficiale
+
+**Stato: preparazione tecnica, NON autorizzata all'esecuzione.**  
+Rilevazione sorgenti: 23 dicembre 2026. Branch di riferimento: `feat/nextway-central-home-navigation`.
+
+Questo documento è il registro operativo per il porting delle funzioni condivise dal progetto Supabase TEST al progetto ufficiale. Non contiene valori di segreti. Non autorizza deploy, modifica dei secrets, OAuth, pubblicazione, invio o provisioning.
+
+## Regole non derogabili
+
+1. Ogni funzione ufficiale deve usare esclusivamente URL, chiavi, database, storage e secrets del progetto ufficiale `obqwbtlltxjfeirstsya`. Il progetto TEST `kwpnigyjwjmiijaaatzr` resta separato.
+2. Non copiare token OAuth, ciphertext, stati OAuth, ID profilo, UUID Lead o righe tra i progetti.
+3. Ogni chiamata utente deve validare il Bearer con `auth.getUser(token)`; le operazioni service-role devono filtrare per l'ID restituito dal token o applicare il controllo `platform_admin` attivo.
+4. Non distribuire sorgenti TEST che contengono workspace ID, host preview o redirect TEST hardcoded. Prima occorre una build/configurazione ufficiale esplicita.
+5. Le funzioni ufficial-only Gmail Send e Knowledge Source Import sono preservate e non vanno sovrascritte.
+6. Il dispatcher LinkedIn resta escluso. Nessun invio o pubblicazione è autorizzato.
+7. Le chiamate AI a pagamento restano escluse senza autorizzazione esplicita e senza budget approvato.
+
+## Matrice funzioni condivise
+
+| Funzione | Secrets/variabili rilevate nel sorgente | Prerequisiti e decisione |
+|---|---|---|
+| `nextway-gmail-oauth-start` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (fallback `SUPABASE_ANON_KEY`), `NEXTWAY_SERVICE_ROLE_KEY` (fallback `SUPABASE_SERVICE_ROLE_KEY`), `GOOGLE_OAUTH_CLIENT_ID`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_ALLOWED_ORIGINS` | Configurare client OAuth e redirect URI ufficiali; schema `nextway_gmail_oauth_states` presente nell'ufficiale. Il sorgente ha origin predefinita Netlify condivisa: sostituire con origin ufficiale confermata. |
+| `nextway-gmail-read` | Come sopra + `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET` | Schema `nextway_gmail_connections` e `nextway_contact_points` presente. Chiave di cifratura nuova e indipendente in ufficiale; nessun token TEST. Origin predefinita Netlify da sostituire. |
+| `nextway-gmail-oauth-callback` | `SUPABASE_URL`, `NEXTWAY_SERVICE_ROLE_KEY`/fallback, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY` | **BLOCCATA**: il sorgente contiene il redirect finale fisso `deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html`. Va reso configurabile con una variabile di return URL ufficiale e validato contro l'allowlist prima del porting. |
+| `nextway-linkedin-oauth-start` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_ALLOWED_ORIGINS` | Tabella stati presente. Registrare redirect ufficiale nel prodotto LinkedIn e usare allowlist ufficiale. |
+| `nextway-linkedin-oauth-status` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_ALLOWED_ORIGINS` | Tabella connessioni presente. Nessun OAuth necessario per il deploy; status non deve rivelare token. |
+| `nextway-linkedin-oauth-callback` | `SUPABASE_URL`, service key, `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_CLIENT_SECRET`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_LINKEDIN_RETURN_URL` | Variabili return/redirect ufficiali obbligatorie; chiave cifratura indipendente; validare destinazione di ritorno. |
+| `nextway-linkedin-publish` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Codice disponibile, ma nessuna pubblicazione autorizzata. Mantenere feature/dispatcher disabilitati; non eseguire test di pubblicazione. |
+| `nextway-ai-setter` | `SUPABASE_URL`, publishable key, `NEXTWAY_ALLOWED_ORIGINS`, `OPENAI_API_KEY`, `OPENAI_MODEL` | **BLOCCATA per attivazione**: sorgente contiene host preview hardcoded. Prima del porting rimuoverli dalla allowlist ufficiale. Non eseguire generazioni o richieste provider; nessun credito senza approvazione. |
+| `nextway-conversion-provisioning` | `SUPABASE_URL`, publishable key, `NEXTWAY_SERVICE_ROLE_KEY` o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede profilo `platform_admin` attivo e RPC `nextway_release_conversion_activation`. **BLOCCATA**: sorgente contiene host preview hardcoded. Mantenere `verify_jwt=false` come comportamento attuale solo perché la funzione valida internamente il Bearer; non cambiare senza revisione. Nessun invito/provisioning. |
+| `nextway-workspace-admin` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede ruolo `platform_admin` attivo. **BLOCCATA**: allowlist include vari host preview TEST hardcoded. Non attivare fino a allowlist ufficiale minima e test autorizzativi. |
+| `nextway-knowledge-ingest` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede workspace/document/chunk schema e ruolo admin. **BLOCCATA**: host preview hardcoded. Nessun ingest/documento in questa fase. |
+| `nextway-knowledge-upload` | `SUPABASE_URL`, publishable key, service key o `SUPABASE_SECRET_KEYS`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede bucket documenti e tabella knowledge. **BLOCCATA**: host preview hardcoded. Nessun upload. |
+| `nextway-gmail-contacts` | `SUPABASE_URL`, publishable/anon key, `NEXTWAY_ALLOWED_ORIGINS` | **NON PORTARE AS-IS**: sorgente limita intenzionalmente l'operatività al workspace TEST `d110b4c4-8bb9-4283-8539-3167b60ac925` e a `is_test=true`. Richiede adattamento al workspace ufficiale verificato e test di isolamento prima del porting. |
+| `nextway-search` | `SUPABASE_URL`, publishable key, service key, `TAVILY_API_KEY`, `NEXTWAY_ALLOWED_ORIGINS` | Richiede RPC prospect/workspace presenti e origin ufficiale. Il sorgente aggiunge origin localhost e un host preview in modo statico: rimuovere dalla build ufficiale. Nessuna ricerca esterna in questo passaggio. |
+
+## Differenze ambientali da non appiattire
+
+- `nextway-gmail-oauth-callback`: redirect finale hardcoded su un deploy preview Netlify; è un difetto di portabilità da correggere nel sorgente prima del rilascio.
+- `nextway-gmail-contacts`: il workspace TEST è codificato nel sorgente. Non può essere distribuita in ufficiale invariata.
+- `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`: contengono allowlist di preview/local hardcoded oltre alla variabile ambientale. Una allowlist ufficiale non deve accettare host TEST.
+- `nextway-gmail-oauth-start`, `nextway-gmail-read`, `nextway-linkedin-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-publish`: usano un origin Netlify statico come fallback. Non considerarlo automaticamente l'origin applicativo ufficiale: deve essere confermato.
+- Le chiavi di cifratura Gmail e LinkedIn devono essere generate separatamente per il progetto ufficiale; non riutilizzare i valori TEST.
+
+## Configurazione ufficiale richiesta prima del deploy
+
+### Origin e redirect
+- Confermare l'origin canonica della web app NEXTWAY AI ufficiale (non assumere che la root marketing o il dominio Netlify del profilo siano la web app).
+- Definire `NEXTWAY_ALLOWED_ORIGINS` solo con origin ufficiali confermate; nessun `pages.dev` preview e nessun `localhost`.
+- Registrare nel provider Google OAuth il redirect esatto della funzione callback ufficiale.
+- Registrare nel provider LinkedIn OAuth il redirect esatto della funzione callback ufficiale.
+- Configurare le return URL ufficiali per i callback; validarle contro origin allowlist.
+
+### Secrets separati per progetto
+- Google: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`.
+- LinkedIn: `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_CLIENT_SECRET`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_LINKEDIN_RETURN_URL`, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`.
+- Supabase: `SUPABASE_URL`, publishable/anon key e service-role key secondo il contratto della funzione; mai scambiare valori tra progetti.
+- Ricerca: `TAVILY_API_KEY` solo se la ricerca ufficiale viene autorizzata.
+- AI Setter: `OPENAI_API_KEY` e `OPENAI_MODEL` solo dopo esplicita approvazione di spesa/credito; non richiesti per preparare il rilascio.
+
+Nessun valore di secret è stato letto o copiato durante questa ricognizione.
+
+## Sequenza di porting proposta
+
+1. Confermare l'origin canonica dell'app ufficiale e le callback Google/LinkedIn.
+2. Preparare una variante ufficiale dei sorgenti che elimini tutti gli host preview/local e il redirect Netlify di test; mantenere il ramo TEST invariato fino alla revisione.
+3. Adattare `nextway-gmail-contacts` al workspace ufficiale senza importare il workspace ID TEST.
+4. Applicare, solo dopo autorizzazione esplicita, i pacchetti schema ufficiali e controllare RPC, bucket, policy e privilegi.
+5. Configurare secrets indipendenti nell'official project; non leggere o esportare valori TEST.
+6. Distribuire una funzione alla volta, preservando i flag `verify_jwt` e le funzioni ufficial-only.
+7. Eseguire solo test autenticati e non mutativi; nessun OAuth reale, invito, email, messaggio, AI provider o pubblicazione.
+8. Trasferire dati solo con un piano separato, mapping dei proprietari tramite sessione ufficiale e consenso esplicito.
+
+## Decisioni di rilascio
+
+- Gmail Send ufficiale: preservare le funzioni `nextway-gmail-send-oauth-start/callback`.
+- Knowledge Source Import ufficiale: preservare.
+- LinkedIn Schedule Worker: escluso.
+- Meta/Instagram OAuth: esclusi dal primo porting operativo finché app ufficiali, redirect, secrets e schema non siano configurati.
+- Partner Registration: escluso finché origin e workspace/company requirements ufficiali non siano confermati.
+- AI Setter: codice non attivare né invocare senza autorizzazione di spesa.
+- Nessun trasferimento dei dati TEST nell'ufficiale in questa fase.
+
+## Gate ancora necessari
+
+Il pacchetto tecnico è pronto per la revisione finale, ma non può essere dichiarato pronto per il deploy finché non sono forniti/confermati:
+1. origin canonica dell'app NEXTWAY AI ufficiale;
+2. redirect URI Google e LinkedIn effettivamente registrati;
+3. disponibilità dei secrets ufficiali (solo conferma di presenza, senza mostrarne i valori);
+4. workspace ufficiale di destinazione per l'operatività Gmail Contacts;
+5. approvazione esplicita per l'esecuzione delle migrazioni e per ciascun deploy ufficiale.
+
+Fino ad allora lo stato è **PREPARATO — BLOCCATO DAI GATE DI CONFIGURAZIONE/AUTORIZZAZIONE**, non pubblicato e non eseguito.
