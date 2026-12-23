@@ -284,4 +284,4 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
 
-**Gate residui indispensabili:** confermare la presenza dei secrets official senza leggerne i valori; registrare/verificare i callback Google/LinkedIn; configurare le variabili ufficiali; ottenere autorizzazione esplicita per ogni migrazione e deploy. La CI precedente è superata; il controllo aggiuntivo sul pacchetto base è ancora in corso. Nessuna di queste attività è stata eseguita sull'official.
+**Gate residui indispensabili:** confermare la presenza dei secrets official senza leggerne i valori; registrare/verificare i callback Google/LinkedIn; configurare le variabili ufficiali; ottenere autorizzazione esplicita per ogni migrazione e deploy. La CI aggiornata è completata con esito positivo; restano soltanto i gate di configurazione provider, secrets e autorizzazione. Nessuna di queste attività è stata eseguita sull'official.
