@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { Script } from 'node:vm';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const access = read('nextway-accesso.html');
@@ -29,4 +30,7 @@ assert.match(calendar, /scheduled_at/);
 assert.match(calendar, /start_date/);
 assert.match(calendar, /nextway-accesso\.html/);
 assert.match(navigation, /href="\/nextway-calendar\.html">Calendario/);
+const inlineCalendarScript = calendar.match(/<script>\\s*([\\s\\S]*?)<\\/script>/)?.[1];
+assert.ok(inlineCalendarScript, 'Calendar page must contain its operational browser script');
+new Script(inlineCalendarScript, { filename: 'nextway-calendar.inline.js' });
 console.log('NEXTWAY entry, access gate, home, navigation and unified calendar contract: OK');
