@@ -7,24 +7,27 @@ const corsHeaders = {
   "Vary": "Origin",
 };
 
-const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ??
-  "https://misura-test-benessere.netlify.app")
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",")
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/$/, ""))
   .filter(Boolean);
-
-// Permette il test locale; autenticazione e autorizzazioni restano obbligatorie.
-const allowedOrigins = [...new Set([
-  ...configuredOrigins,
-  "http://localhost:8000",
-  "https://1bd94471.misura-test-benessere.pages.dev",
-  "https://feat-nextway-setter-knowledg.misura-test-benessere.pages.dev",
-  "https://feat-nextway-setter-identity.misura-test-benessere.pages.dev",
-])];
-
+const previewOriginAllowed = (origin: string) => !productionMode &&
+  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
+const allowedOrigins = productionMode
+  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
+    ? [canonicalOrigin]
+    : [])
+  : [...new Set(configuredOrigins)];
 function isAllowedOrigin(origin: string) {
-  return !origin || allowedOrigins.includes(origin);
+  if (!origin) return true;
+  return productionMode
+    ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+    : allowedOrigins.includes(origin) || previewOriginAllowed(origin);
 }
+
 
 const goals = [
   "first_contact",
