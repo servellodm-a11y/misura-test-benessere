@@ -40,7 +40,7 @@ Deno.serve(async req => {
       if (parsed && typeof parsed.default === "string") defaultSecretKey = parsed.default.trim();
     }
   } catch { console.error("[linkedin-publish] SUPABASE_SECRET_KEYS is present but is not valid JSON"); }
-  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? defaultSecretKey).trim();
+  const service = (defaultSecretKey || Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "").trim();
   if (!token || !url || !publishable || !service) return json({ error: "Configurazione NEXTWAY incompleta." }, 503, origin);
 
   let payload: Record<string, unknown>;
