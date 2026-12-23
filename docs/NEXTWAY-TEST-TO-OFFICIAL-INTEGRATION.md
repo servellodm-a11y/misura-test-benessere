@@ -557,3 +557,18 @@ La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; 
 **Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 6 CREATE TABLE (3 Instagram + 3 Partner) e la RPC di attivazione. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
 
 **Stato:** ricognizione schema ufficiale COMPLETATA E VERIFICATA in sola lettura. Nessuna migrazione o configurazione è stata applicata all'ufficiale. I due pacchetti richiedono ancora revisione e approvazione specifica prima dell'esecuzione.
+
+
+### Preparazione hardening ufficiale Meta, Instagram e Partner — 23 dicembre 2026
+
+Nel branch di integrazione TEST sono stati aggiornati i sorgenti (non distribuiti) per supportare una modalità di produzione esplicita:
+- `NEXTWAY_ENVIRONMENT=production` richiede `NEXTWAY_CANONICAL_APP_ORIGIN` e `NEXTWAY_ALLOWED_ORIGINS` con corrispondenza esatta; nessun wildcard Pages preview è accettato.
+- I callback OAuth Meta e Instagram vincolano la return URL all'origin canonica e alla allowlist.
+- Partner Registration usa origin esatta in produzione e non accetta fallback preview.
+- La registrazione pubblica Partner ha un limite atomico di 5 richieste ogni 15 minuti per link. Il contatore è server-only e la RPC rate-limit è riservata a `service_role`.
+
+Il pacchetto SQL Social/Partner è stato aggiornato da 6 a 7 tabelle, aggiungendo `nextway_partner_registration_rate_limits`; include ora anche la RPC di consumo rate-limit riservata al servizio. Il pacchetto non è stato eseguito su TEST o official.
+
+Le variabili ufficiali richieste (origin canonica, App ID/Secret/config/redirect/return Meta e Instagram, chiavi AES-GCM indipendenti, redirect inviti Partner e credenziali Supabase ufficiali) sono documentate nella matrice Edge Functions. Non sono stati copiati valori o segreti TEST. La workflow statica include test dedicato e type-check delle funzioni interessate.
+
+**Stato:** sorgenti e pacchetto preparati nel branch TEST; deploy TEST invariato; nessuna modifica al progetto official, nessun OAuth, invito email, creazione account, pubblicazione o trasferimento dati.
