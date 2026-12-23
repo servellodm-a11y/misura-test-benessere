@@ -251,3 +251,12 @@ I callback Gmail e LinkedIn ora validano le rispettive return URL contro HTTPS, 
 Il test statico `scripts/test-nextway-official-origin-hardening.mjs` è stato esteso a tutti questi contratti; la workflow include il type-check Deno anche per LinkedIn Schedule. La prima esecuzione ha rilevato un'asserzione del test troppo restrittiva, corretta nel test stesso; la nuova esecuzione sul commit più recente è in attesa/validazione.
 
 **Stato:** sorgenti aggiornati nel branch, deploy TEST non eseguito. Non dichiarare ancora il collaudo completato finché GitHub Actions non termina con esito positivo. Nessun secret è stato letto o modificato; nessun OAuth, invio, pubblicazione, scheduler, migrazione o deploy official è stato eseguito.
+
+
+### Esito controlli Gmail/LinkedIn — 23 dicembre 2026
+
+La workflow NEXTWAY static validation sul commit sorgente `42fc523c9866b8e98c71b1b2c438b3c96647b429` ha completato con successo tutti i controlli sostanziali: test origin/Partner, test statici, type-check Deno di Gmail OAuth start/callback/read e LinkedIn OAuth start/callback/status, LinkedIn publish e LinkedIn schedule. Ultimo stato osservato: 138 step completati con successo; resta in esecuzione soltanto lo step automatico di cleanup del runner. Nessuno step di validazione risulta fallito in questa esecuzione.
+
+Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326766985
+
+**Stato:** hardening sorgente Gmail/LinkedIn e controlli tecnici **COMPLETATI E VERIFICATI** nel branch di integrazione. Non equivale a deploy: Supabase TEST e official non sono stati modificati da queste modifiche; nessun OAuth, invio, pubblicazione o scheduler è stato attivato. Prima del deploy TEST va impostato `NEXTWAY_ENVIRONMENT=test`; official richiede i secrets e le callback provider propri.
