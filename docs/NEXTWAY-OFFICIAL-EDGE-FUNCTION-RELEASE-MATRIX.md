@@ -324,7 +324,7 @@ Esito della revisione statica: **RLS e privilegi coerenti con il modello amminis
 
 ### Sorgente aggiuntivo nel ramo: `nextway-meta-content-preview`
 
-La ricognizione Git ha individuato anche il sorgente `nextway-meta-content-preview`, non incluso nella prima tabella. La presenza del file nel branch non dimostra che la funzione sia attualmente distribuita nel progetto TEST: il suo stato live va considerato **non confermato** e non va conteggiata tra le funzioni attive senza una verifica dell'inventario.
+La ricognizione Git ha individuato anche il sorgente `nextway-meta-content-preview`, non incluso nella prima tabella. La verifica read-only dell'inventario Edge Functions TEST ha confermato che questo slug **non è distribuito**. È codice preparatorio nel branch, non una delle 24 funzioni live; non va conteggiato né portato automaticamente.
 
 - **Classificazione: OPZIONALE, NON PORTARE NEL PRIMO RILASCIO.**
 - Legge in sola lettura fino a 25 contenuti da una Pagina Facebook o da un account Instagram professionale già collegato; non pubblica, non salva i risultati e non modifica Lead.
