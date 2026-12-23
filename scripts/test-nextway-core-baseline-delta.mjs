@@ -47,10 +47,13 @@ assert.match(isolation, /create table if not exists public\.nextway_setter_works
 assert.match(isolation, /create or replace function public\.nextway_begin_setter_generation/i);
 
 const setterDraftPersonalization = get("20261223170000");
-assert.match(setterDraftPersonalization, /alter table public\\.nextway_setter_messages[\\s\\S]*add column if not exists original_content/i);
-assert.match(setterDraftPersonalization, /add column if not exists last_edited_by/i);
-assert.match(setterDraftPersonalization, /add column if not exists last_edited_at/i);
-assert.match(setterDraftPersonalization, /create table if not exists public\\.nextway_setter_message_revisions/i);
+for (const token of [
+  "alter table public.nextway_setter_messages",
+  "add column if not exists original_content",
+  "add column if not exists last_edited_by",
+  "add column if not exists last_edited_at",
+  "create table if not exists public.nextway_setter_message_revisions"
+]) assert.ok(setterDraftPersonalization.includes(token), "missing approved Setter schema delta: " + token);
 
 const createdCore = [...all.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(profiles|nextway_leads|nextway_setter_conversations|nextway_setter_messages|partner_details|clients)\b/gi)];
 assert.equal(createdCore.length, 0, "A versioned migration unexpectedly creates a table classified as pre-existing core.");
