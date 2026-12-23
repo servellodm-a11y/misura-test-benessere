@@ -6,7 +6,7 @@
 <header><div><b>NEXTWAY AI</b><div class="hint" style="color:#cbd5e1">Modulo di analisi e prequalificazione</div></div><nav><a style="color:#fff" href="/nextway-ai.html">Archivio Lead</a>　<a style="color:#fff" href="/nextway-dashboard.html">Dashboard</a>　<a style="color:#fff" href="/nextway-ricerca.html">Ricerca</a></nav></header>
 <main class="wrap"><h1>Analisi e prequalificazione Lead</h1><p class="muted">Valuta una persona sulla base di evidenze pubbliche verificabili. Il punteggio si aggiorna mentre compili la scheda.</p>
 <div class="notice">Il modulo non cerca persone autonomamente e non deduce interessi privati o condizioni di salute. Analizza soltanto informazioni che inserisci e che puoi documentare.</div>
-<section class="panel" id="centralArchive"><h2>Collegamento all’archivio centrale</h2><p id="connectionState" class="hint" aria-live="polite">Connessione all’account NEXTWAY in corso…</p><div class="field"><label for="workspaceSelect">Workspace operativo</label><select id="workspaceSelect"><option value="">Carica i workspace autorizzati</option></select></div><button class="btn alt" type="button" id="loadWorkspaces">Aggiorna workspace</button><p class="hint">La scheda viene prima salvata nell’archivio locale condiviso tra le aree, associato al tuo account. Il trasferimento nel CRM e la creazione della conversazione Setter avvengono solo dopo una tua conferma esplicita.</p></section>
+<section class="panel" id="centralArchive"><h2>Collegamento all’archivio centrale</h2><p id="connectionState" class="hint" aria-live="polite">Connessione all’account NEXTWAY in corso…</p><div class="field"><label for="workspaceSelect">Workspace operativo</label><select id="workspaceSelect"><option value="">Carica i workspace autorizzati</option></select></div><button class="btn alt" type="button" id="loadWorkspaces">Aggiorna workspace</button><p class="hint">La scheda viene registrata nella memoria centrale condivisa del workspace come identità provvisoria e conservata anche localmente. Il trasferimento nel CRM richiede una conferma separata.</p></section>
 <form id="analysis">
 <section class="panel"><h2>Modalità test tecnico</h2><label class="check"><input type="checkbox" id="technicalTest"> Attiva test tecnico</label><p class="hint">Il record sarà contrassegnato TEST, senza URL o verifica reale, e non sarà un Lead operativo.</p></section><section class="panel"><h2>1. Identificazione e fonte</h2><div class="grid">
 <div class="field"><label>Nome e cognome / identificativo pubblico *</label><input name="name" required maxlength="120"></div><div class="field"><label>Professione o attività *</label><input name="profession" required maxlength="140"></div>
@@ -32,7 +32,7 @@
 </div><div class="scorebox"><div><div class="hint">Punteggio totale</div><div class="score"><span id="total">0</span>/100</div><div id="band">Sotto soglia</div></div><div style="flex:1;width:100%"><b>Motivazione automatica</b><p id="reason" class="hint">Inserisci i punteggi per generare una sintesi.</p><div class="bar"><div id="fill"></div></div></div></div>
 <div class="field"><label>Note e motivazione aggiuntiva</label><textarea name="notes" placeholder="Contesto, limiti della verifica, prossima azione suggerita..."></textarea></div><label class="check"><input type="checkbox" name="manual_review_confirmed" id="manualReviewConfirm"> Confermo personalmente la revisione per qualificare il Lead (richiede almeno 50 punti)</label>
 <div class="actions"><button class="btn" type="submit">Salva nell'archivio Lead</button> <button class="btn alt" type="reset">Azzera modulo</button></div><div id="result" class="hint" aria-live="polite"></div></section>
-</form><footer>Archivio NEXTWAY: le schede vengono salvate nell’archivio locale associato al tuo account e trasferite al CRM centrale soltanto su conferma. Nessuna analisi AI, nessun invio e nessuna pubblicazione.</footer></main>
+</form><footer>Archivio NEXTWAY: le schede verificate vengono registrate nella memoria centrale provvisoria del workspace e conservate anche localmente. Il CRM viene aggiornato soltanto dopo conferma esplicita. Nessuna analisi AI, nessun invio e nessuna pubblicazione.</footer></main>
 <script src="/nextway-public-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/nextway-cloud.js"></script>
@@ -63,6 +63,30 @@ async function loadWorkspaces(){
 }
 document.getElementById('loadWorkspaces').addEventListener('click',loadWorkspaces);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',loadWorkspaces,{once:true});else loadWorkspaces();
+
+async function archiveAnalysisProspectCentral(client, workspaceId, x) {
+ const segmentMap={'Networker attivo di altra azienda':'other_networker','Ex-networker':'other_networker','Imprenditore / professionista':'entrepreneur','Altro profilo individuale':'other'};
+ const targetType=x.category==='potential_partner'?'potential_partner':x.category==='final_customer'?'potential_customer':'unknown';
+ const prospect={url:x.url,title:x.name,profile:{name:x.name,profession:x.profession||'',organization:'',location:x.location||''},
+  source_evidence:[{url:x.url,title:x.name,snippet:x.evidence,evidence:x.evidence,collected_at:new Date().toISOString()},
+   {url:x.url,title:'Dettagli della verifica manuale',snippet:'Dati dichiarati nella scheda di analisi.',evidence:['Professione: '+String(x.profession||''),'Località: '+String(x.location||''),'Fonte dichiarata: '+String(x.source||''),'Verifica manuale: '+String(x.verified_at||''),'Punteggio pertinenza: '+String(x.scoring_total||0)+'/100','Motivazione: '+String(x.notes||'')].filter(v=>!v.endsWith(': ')).join('\n'),collected_at:new Date().toISOString()}],
+  public_contacts:{emails:[],phones:[],whatsapp:[],socials:[]},target_type:targetType,segment:segmentMap[x.partner_type]||''};
+ const {data,error}=await client.functions.invoke('nextway-search',{body:{action:'archive_prospects',workspace_id:workspaceId,prospects:[prospect]}});
+ if(error)throw error;
+ if(!data||Number(data.archived_count)!==1||Number(data.failed_count)!==0)throw new Error(data?.failures?.[0]?.reason||data?.error||'Conferma dell’archivio centrale non ricevuta.');
+ return data;
+}
+function showAnalysisCrmTransferButton(container,status,api,lead){
+ const sync=document.createElement('button');sync.type='button';sync.className='btn';sync.textContent='Conferma trasferimento nel CRM centrale';
+ sync.addEventListener('click',async()=>{
+  if(!confirm('Confermi la creazione di un Lead e della relativa conversazione Setter nel workspace selezionato? Verrà trasferita soltanto questa scheda. Nessun messaggio sarà inviato.'))return;
+  sync.disabled=true;sync.textContent='Trasferimento in corso…';
+  try{const outcome=await api.syncLead(lead.id);if(outcome.record?.cloud_id){status.textContent=outcome.record._central_acquisition_pending?'Lead e conversazione creati nel CRM. La conferma della memoria centrale è ancora in sospeso.':'Lead e conversazione Setter creati nel CRM centrale. Nessun messaggio inviato.';sync.hidden=true;}
+   else{const stats=outcome.result||{};status.textContent='Trasferimento non completato. Da completare: '+(stats.deferred||0)+' · conflitti: '+(stats.conflicts||0)+' · errori: '+(stats.failed||0)+'. La scheda resta negli archivi provvisori.';sync.disabled=false;sync.textContent='Riprova trasferimento';}}
+  catch(error){status.textContent='Trasferimento non completato: '+error.message+'. La scheda resta negli archivi provvisori.';sync.disabled=false;sync.textContent='Riprova trasferimento';}
+ });container.append(sync);
+}
+
 form.addEventListener('submit',async e=>{
  e.preventDefault();
  const test=document.getElementById('technicalTest').checked;
@@ -81,23 +105,23 @@ form.addEventListener('submit',async e=>{
  if($('manual_review_confirmed').checked&&n<50){alert('La conferma della qualificazione manuale richiede almeno 50 punti.');return;}
  const save=form.querySelector('button[type="submit"]');save.disabled=true;resultBox.textContent='Salvataggio nell’archivio condiviso…';
  try{
-  const api=window.NEXTWAY_CLOUD;if(!api?.active||!api?.addAnalyzedLeadToLocalArchive)throw new Error('Collegamento all’archivio condiviso non disponibile.');
-  const {s}=await api.active();
-  const verifiedAt=x.verified_at||new Date().toISOString().slice(0,10);
-  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceSelect.value,verified_at:verifiedAt,identity_check:'confirmed',eligibility_confirmed:checks,manual_review_confirmed:$('manual_review_confirmed').checked,fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
-  if(saved.duplicate){resultBox.textContent='Scheda non duplicata: esiste già nell’archivio locale condiviso un record con la stessa fonte e workspace. Apri Gestione Lead per consultarlo.';return;}
-  pendingLeadId=saved.lead.id;
+  const api=window.NEXTWAY_CLOUD;
+  if(!api?.active||!api?.addAnalyzedLeadToLocalArchive)throw new Error('Collegamento all’archivio NEXTWAY non disponibile.');
+  const {c:client,s}=await api.active(),workspaceId=workspaceSelect.value,verifiedAt=x.verified_at||new Date().toISOString().slice(0,10);
+  const saved=api.addAnalyzedLeadToLocalArchive(s.user.id,{...x,workspace_id:workspaceId,verified_at:verifiedAt,identity_check:'confirmed',eligibility_confirmed:checks,manual_review_confirmed:$('manual_review_confirmed').checked,fit:Number(x.fit)||0,activity:Number(x.activity)||0,presence:Number(x.presence)||0,interest:Number(x.interest)||0,approach:Number(x.approach)||0});
+  const lead=saved.lead;if(!lead)throw new Error('La scheda locale non è disponibile per il collegamento centrale.');
   resultBox.replaceChildren();
-  const message=document.createElement('p');message.textContent='Scheda salvata nell’archivio locale condiviso tra le aree, associato al tuo account. Punteggio '+n+'/100 — '+band(n)+'. Non è ancora stata creata nel CRM centrale.';resultBox.append(message);
-  const sync=document.createElement('button');sync.type='button';sync.className='btn';sync.textContent='Conferma trasferimento nel CRM centrale';sync.addEventListener('click',async()=>{
-   if(!pendingLeadId||!confirm('Confermi la creazione di un Lead e della relativa conversazione Setter nel workspace selezionato? Verrà trasferita soltanto questa scheda.'))return;
-   sync.disabled=true;sync.textContent='Trasferimento in corso…';
+  const status=document.createElement('p');status.textContent='Scheda locale registrata. Verifica della memoria centrale in corso…';resultBox.append(status);
+  const retry=document.createElement('button');retry.type='button';retry.className='btn alt';retry.textContent='Riprova archiviazione centrale';
+  const archiveCentral=async()=>{
+   retry.disabled=true;retry.textContent='Registrazione centrale in corso…';
    try{
-    const outcome=await api.syncLead(pendingLeadId);
-    if(outcome.record?.cloud_id){message.textContent=outcome.record._central_acquisition_pending?'Lead e conversazione creati nel CRM. La conferma della memoria centrale è ancora in sospeso.':'Lead e conversazione Setter creati nel CRM centrale. Nessun messaggio inviato.';sync.hidden=true;}
-    else{const stats=outcome.result||{};message.textContent='Trasferimento non completato. Da completare: '+(stats.deferred||0)+' · conflitti: '+(stats.conflicts||0)+' · errori: '+(stats.failed||0)+'. La scheda resta nell’archivio condiviso.';sync.disabled=false;sync.textContent='Riprova trasferimento';}
-   }catch(error){message.textContent='Trasferimento non completato: '+error.message+'. La scheda locale è conservata.';sync.disabled=false;sync.textContent='Riprova trasferimento';}
-  });resultBox.append(sync);
+    await archiveAnalysisProspectCentral(client,workspaceId,{...x,verified_at:verifiedAt,scoring_total:n});
+    retry.remove();status.textContent=(saved.duplicate?'Scheda locale già presente. ':'Scheda salvata. ')+'Identità ed evidenze registrate nella memoria centrale condivisa del workspace. Stato provvisorio/non acquisito. Punteggio '+n+'/100. Nessun Lead CRM o conversazione Setter è stato creato.';
+    showAnalysisCrmTransferButton(resultBox,status,api,lead);
+   }catch(error){status.textContent='Scheda conservata in locale; registrazione centrale non completata: '+error.message+'. Nessun Lead CRM è stato creato.';retry.disabled=false;retry.textContent='Riprova archiviazione centrale';}
+  };
+  retry.addEventListener('click',archiveCentral);resultBox.append(retry);await archiveCentral();
   const open=document.createElement('a');open.href='/nextway-ai.html';open.textContent='Apri Gestione Lead';open.style.marginLeft='12px';resultBox.append(open);
  }catch(error){resultBox.textContent='Salvataggio non completato: '+error.message;}
  finally{save.disabled=false;}
