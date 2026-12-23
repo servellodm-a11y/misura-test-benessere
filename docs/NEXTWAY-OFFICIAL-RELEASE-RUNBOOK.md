@@ -210,7 +210,7 @@ Esito: i 27 avvisi sono warning di esposizione delle RPC al ruolo autenticato, n
 
 La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; il pacchetto base prevede di renderla nullable e creare un indice parziale per la coda evidenze non ancora associate. Le colonne professionali di Personal Branding e le colonne chiave di attività/bozze sono già presenti.
 
-**Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 6 CREATE TABLE (3 Instagram + 3 Partner) e la RPC di attivazione. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
+**Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 7 CREATE TABLE (3 Instagram + 3 Partner + rate limit) e due RPC service_role-only. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
 
 **Stato:** ricognizione schema ufficiale COMPLETATA E VERIFICATA in sola lettura. Nessuna migrazione o configurazione è stata applicata all'ufficiale. I due pacchetti richiedono ancora revisione e approvazione specifica prima dell'esecuzione.
 
