@@ -38,7 +38,16 @@ Deno.serve(async (req) => {
   const token = bearer.replace(/^Bearer\s+/i, "");
   const url = Deno.env.get("SUPABASE_URL") ?? "";
   const publishable = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-  const serviceRole = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+  const serviceRole = (() => {
+    const raw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
+    try {
+      const keys = raw ? JSON.parse(raw) : {};
+      if (typeof keys.default === "string" && keys.default.trim()) return keys.default.trim();
+    } catch {
+      console.error("[gmail-send-preflight] SUPABASE_SECRET_KEYS is present but is not valid JSON");
+    }
+    return (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "").trim();
+  })();
   if (!token || !url || !publishable || !serviceRole) {
     return json({ error: "Configurazione NEXTWAY non disponibile." }, 503, origin);
   }
