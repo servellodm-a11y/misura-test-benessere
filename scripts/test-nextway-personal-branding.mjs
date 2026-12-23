@@ -17,8 +17,8 @@ assert.ok(cloud.includes("const centralProfile=location.pathname==='/area-profil
 assert.match(cloud, /personalBranding\|\|centralProfile/);
 assert.match(cloud, /NEXTWAY · Accesso/);
 assert.match(cloud, /const personalBranding=location\.pathname===['"]\/area-personal-branding\//);
-assert.match(cloud, /if\(!leadWorkspace&&!personalBranding\)root\.hidden=true/);
-assert.match(cloud, /if\(personalBranding\|\|centralProfile\)root\.classList\.add\(['"]nw-auth-only['"]\)/);
+assert.match(cloud, /if\(!leadWorkspace&&!personalBranding&&!centralProfile&&!accessPage\)root\.hidden=true/);
+assert.match(cloud, /if\(personalBranding\|\|centralProfile\|\|accessPage\)root\.classList\.add\(['"]nw-auth-only['"]\)/);
 assert.match(cloud, /NEXTWAY · Accesso/);
 assert.ok(cloud.includes('#nw-cloud.nw-auth-only>.nwbox:not(:first-of-type){display:none}'));
 assert.match(cloud, /window\.NEXTWAY_CLOUD=\{/);
