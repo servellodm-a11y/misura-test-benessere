@@ -328,3 +328,41 @@ Nomi ricavati dai sorgenti TEST; sono riportati solo i nomi delle variabili, mai
 - **LinkedIn Schedule Worker**: `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, chiave di firma del dispatcher letta dal flusso di claim e chiave server Supabase. Non configurare/abilitare il worker ufficiale in questa fase.
 
 Prima del porting occorre creare valori distinti per l'ambiente ufficiale, aggiornare le callback URI nella console Meta/LinkedIn e limitare `NEXTWAY_ALLOWED_ORIGINS` ai soli domini ufficiali. Le chiavi di cifratura e i segreti OAuth non vanno copiati da TEST. Il presente inventario non legge né modifica i valori dei segreti.
+
+
+### Sequenza controllata per la futura integrazione ufficiale — non avviata
+
+Questa è la sequenza operativa da seguire quando verrà autorizzato il passaggio. Nessun punto qui sotto è stato eseguito sull'ambiente ufficiale.
+
+**Fase A — congelamento e protezione**
+1. Confermare il branch TEST e il commit da integrare; acquisire un backup/snapshot del database ufficiale.
+2. Verificare che gli account restino distinti: TEST mimmo.servello@gmail.com, ufficiale servello.dm@gmail.com.
+3. Conservare senza sovrascrittura le quattro funzioni ufficial-only e i relativi segreti.
+4. Escludere dispatcher, LinkedIn worker e qualsiasi invio/pubblicazione automatica.
+
+**Fase B — schema database**
+1. Riesaminare il pacchetto docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql rispetto allo schema live e alla versione SQL effettivamente approvata.
+2. Applicarlo solo al progetto ufficiale dopo autorizzazione esplicita, in una finestra controllata e con backup disponibile.
+3. Verificare soltanto struttura, policy RLS, privilegi e trigger; nessun backfill o trasferimento di righe TEST.
+4. Non applicare in blocco le migrazioni TEST e non alterare la cronologia Supabase ufficiale con migrazioni retrodatate.
+
+**Fase C — Edge Functions**
+1. Portare prima le funzioni condivise la cui sorgente TEST è stata allineata e le cui differenze ambientali sono state risolte.
+2. Per ogni funzione controllare dipendenze condivise, verify_jwt, origini autorizzate e nomi dei segreti prima del deploy.
+3. Portare Meta/Instagram solo dopo aver creato e verificato l'app Meta ufficiale, le callback e le chiavi ufficiali.
+4. Portare Partner Registration solo dopo aver eliminato il fallback all'origin preview e validato l'allowlist ufficiale.
+5. Non portare/abilitare il LinkedIn Schedule Worker; preservare Gmail Send, Knowledge Source Import e Hyper API ufficiali.
+
+**Fase D — configurazione e dati personali**
+1. Configurare separatamente i segreti OAuth, le chiavi di cifratura e gli URL ufficiali; non copiare valori da TEST.
+2. Mantenere separati i profili dei due account. Trasferire eventuali impostazioni del profilo/Personal Branding solo con un'operazione esplicita, mappata sul profilo ufficiale e approvata dall'utente.
+3. Non copiare Lead, conversazioni, evidenze, campagne, bozze o token durante l'allineamento dello schema.
+
+**Fase E — test di accettazione non pubblicanti**
+1. Login ufficiale e lettura owner-scoped del profilo.
+2. Lettura notifiche e verifica RLS per proprietario/non proprietario.
+3. Verifica di una singola navigazione per ogni deep link operativo, senza creare Lead o inviare messaggi.
+4. Verifica connessioni OAuth solo se autorizzata; altrimenti mantenere gli stati scollegati.
+5. Confermare che Gmail Send, social publish e dispatcher restino non attivati.
+
+**Condizione di arresto:** se una funzione richiede un segreto non configurato, un permesso aggiuntivo, una spesa AI, una migrazione distruttiva o una pubblicazione/invio, interrompere quella fase e richiedere autorizzazione. La preparazione tecnica non costituisce consenso all'esecuzione.
