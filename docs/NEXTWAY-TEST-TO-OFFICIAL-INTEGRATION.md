@@ -24,19 +24,19 @@ La configurazione runtime deve mantenere la regola già presente: preview Cloudf
 
 ### Git
 
-- Il confronto `main...feat/nextway-central-home-navigation` restituisce **258 commit avanti e 1 indietro**, stato `diverged`.
+- Il confronto `main...feat/nextway-central-home-navigation` restituisce **386 commit avanti e 1 indietro**, stato `diverged`.
 - L'unico commit presente su `main` e non sul branch TEST è `9b438f2136836b66c1d50998d23e79ed3bff0472`. Modifica soltanto `scripts/test-nextway-search-archive-bridge.mjs` ed è figlio di `688c74343af213c37144a60ffd8f848f6f55fac4`.
 - Non effettuare merge o cherry-pick automatico di questo commit: è un aggiornamento di test isolato e non costituisce una dipendenza funzionale del pacchetto NEXTWAY.
 - Il branch TEST include la PR #193 (questo documento). Per un eventuale pacchetto di integrazione usare un branch dedicato e una revisione esplicita del diff; non modificare direttamente `main`.
 
 ### Migrazioni Supabase
 
-- Registro Supabase TEST: **101 migrazioni applicate** (snapshot 23/12/2026).
+- Registro Supabase TEST: **108 migrazioni applicate** (snapshot 23/12/2026).
 - Registro Supabase ufficiale: **45 migrazioni applicate** (snapshot 23/12/2026).
-- La differenza numerica è **56**, ma non equivale a 56 migrazioni da applicare: TEST contiene baseline, riparazioni e migrazioni con timestamp/nome diversi; anche alcune migrazioni funzionali condivise hanno versioni di registro differenti.
+- La differenza numerica è **63**, ma non equivale a 56 migrazioni da applicare: TEST contiene baseline, riparazioni e migrazioni con timestamp/nome diversi; anche alcune migrazioni funzionali condivise hanno versioni di registro differenti.
 - Le due liste sono state lette integralmente. Non è ancora stata dimostrata l'equivalenza SQL tra tutte le coppie con nomi differenti: serve una mappatura per contenuto e dipendenze, non un confronto testuale del solo nome.
 - Nel TEST risultano inoltre le migrazioni recenti per Meta/Instagram OAuth, profilo professionale centrale, notifiche, eventi operativi, refresh notifiche, evidenze in revisione e deduplicazione. L'ufficiale non mostra corrispondenti voci con gli stessi nomi/versioni.
-- **Esito:** nessuna migrazione da applicare ora. Preparare una matrice SQL per singola migrazione e classificare ogni elemento come già presente/equivalente, da portare, TEST-only o da sostituire con una migrazione di riconciliazione. Non applicare in blocco la differenza di 56.
+- **Esito:** nessuna migrazione da applicare ora. Preparare una matrice SQL per singola migrazione e classificare ogni elemento come già presente/equivalente, da portare, TEST-only o da sostituire con una migrazione di riconciliazione. Non applicare in blocco la differenza numerica di 63.
 
 ### Confronto dei file SQL nel repository
 
@@ -546,7 +546,7 @@ Il pacchetto di integrazione resta **PREPARATO IN TEST — NON RILASCIATO**. Nes
 
 Esito: i 27 avvisi sono warning di esposizione delle RPC al ruolo autenticato, non evidenza di esecuzione anonima. Non è giustificata una revoca in blocco. Resta separato il warning Auth `auth_leaked_password_protection`: protezione password compromesse disabilitata; richiede decisione e intervento nel pannello Auth, non modificato in questo lavoro.
 
-**Schema ufficiale — verifica catalogo read-only:** presenti le tabelle core e le colonne operative necessarie per attività CRM, conversioni, evidenze, Setter, profilo e Personal Branding. Restano assenti 10 tabelle preparate nei pacchetti SQL:
+**Schema ufficiale — verifica catalogo read-only:** presenti le tabelle core e le colonne operative necessarie per attività CRM, conversioni, evidenze, Setter, profilo e Personal Branding. Restano assenti 10 tabelle di primo porting preparate nei pacchetti SQL:
 - notifiche: `nextway_notifications`;
 - Meta OAuth: `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`;
 - Instagram Unified OAuth: `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`;
@@ -554,7 +554,7 @@ Esito: i 27 avvisi sono warning di esposizione delle RPC al ruolo autenticato, n
 
 La colonna ufficiale `nextway_lead_public_evidence.lead_id` è ancora NOT NULL; il pacchetto base prevede di renderla nullable e creare un indice parziale per la coda evidenze non ancora associate. Le colonne professionali di Personal Branding e le colonne chiave di attività/bozze sono già presenti.
 
-**Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 6 CREATE TABLE (3 Instagram + 3 Partner) e la RPC di attivazione. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
+**Validazione statica pacchetti:** il pacchetto base contiene 4 CREATE TABLE (3 Meta + notifiche), l'ALTER evidenze e le funzioni/trigger relativi; il pacchetto Social/Partner contiene 7 CREATE TABLE (3 Instagram + 3 Partner + rate limit) e due RPC service_role-only. Entrambi sono transazionali e non contengono caricamenti di righe utente, token, richieste o notifiche. Restano in `docs/sql`, fuori dalle migrazioni eseguibili automaticamente.
 
 **Stato:** ricognizione schema ufficiale COMPLETATA E VERIFICATA in sola lettura. Nessuna migrazione o configurazione è stata applicata all'ufficiale. I due pacchetti richiedono ancora revisione e approvazione specifica prima dell'esecuzione.
 
@@ -607,3 +607,24 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 
 **Aggiornamento finale CI:** la workflow `51326766985` è ora **COMPLETATA — SUCCESS**. Tutti i test e type-check del run sono conclusi con esito positivo.
+
+
+### Riconciliazione live aggiornata — 23 dicembre 2026, 13:10 CET
+
+L'ultimo inventario read-only rileva:
+- Tabelle public: TEST 56, official 45.
+- Dieci tabelle necessarie al porting preparato ma assenti nell'official: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
+- Undicesima differenza: `nextway_linkedin_dispatch_settings`, presente solo in TEST e legata al dispatcher/worker LinkedIn. È esclusa dal primo rilascio, perché worker e dispatcher restano disabilitati.
+- `nextway_partner_registration_rate_limits` è già presente nell'official; la definizione nel pacchetto Social/Partner resta idempotente.
+- Migration registry: TEST 108, official 45; **zero versioni numeriche condivise**. Le due cronologie sono registrate con baseline, timestamp e nomi differenti. Non è corretto trattare il delta 63 come migrazioni da applicare: la riconciliazione deve essere oggetto-per-oggetto, non replay della storia TEST.
+- Edge Functions: TEST 24, official 19. Le funzioni official-only Gmail Send start/callback e Knowledge Source Import vanno preservate; `hyper-api` non appartiene a NEXTWAY. Le funzioni TEST-only Meta/Instagram/Partner, Feed Preview e LinkedIn Schedule Worker non entrano nel primo rilascio.
+
+### Correzione pacchetto SQL Social/Partner
+
+Durante il controllo di integrità è stato trovato un difetto nel blocco del rate limit: due regex SHA-256 erano incomplete e il file conteneva frammenti duplicati dopo il primo `COMMIT`. Il pacchetto è stato ricostruito in forma pulita e verificata staticamente: 7 CREATE TABLE, un solo BEGIN/COMMIT, controllo hash SHA-256 completo, RPC rate-limit service_role-only. Nessuna esecuzione su TEST o official.
+
+### Gmail Contacts — separazione dei workspace
+
+Il sorgente nel branch è stato aggiornato per richiedere `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` e non contiene più l'UUID del workspace TEST. In modalità TEST seleziona esclusivamente `is_test=true`; in production esclusivamente `is_test=false/null`. Entrambi i percorsi richiedono proprietario autenticato, workspace configurato e Lead non archiviati. Il workspace ufficiale Zinzino Italia è stato verificato in sola lettura; la variabile non è stata impostata e il deploy non è stato eseguito.
+
+**Stato:** correzioni sorgente e pacchetto nel branch; nuova CI in attesa. Nessuna modifica ai database, nessun secret letto o copiato, nessun OAuth/invio/pubblicazione, nessun trasferimento dati.
