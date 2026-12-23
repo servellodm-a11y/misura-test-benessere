@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { execFileSync } from "node:child_process";
 
 const governance = fs.readFileSync("supabase/migrations/20261223165448_nextway_partner_lead_assignment_and_member_permissions.sql", "utf8");
 const aiGuard = fs.readFileSync("supabase/migrations/20261223165513_nextway_ai_member_budget_guard.sql", "utf8");
@@ -92,4 +93,15 @@ assert.match(setterUi, /id="nwst-original"/);
 assert.match(setterUi, /nextway_update_setter_draft/);
 assert.match(setterUi, /Salva versione personalizzata/);
 assert.match(setterUi, /Nessun messaggio è stato inviato/);
-console.log("NEXTWAY assigned-partner draft personalization contract: PASS");
+assert.equal((setterUi.match(/let originalDraft = '';/g) || []).length, 1,
+  "original AI draft state must be declared exactly once");
+assert.match(setterUi, /last_edited_by,last_edited_at/,
+  "saved draft must retrieve editor and timestamp metadata");
+assert.match(setterUi, /Autore: ' \+ \(row\.last_edited_by/,
+  "saved draft UI must expose the last editor metadata");
+assert.match(setterUi, /\$\('nwst-restore'\)\.disabled = !originalDraft/,
+  "restore control must be enabled only when the original draft is available");
+assert.match(setterUi, /\$\('nwst-save'\)\.disabled = originalDraft === savedDraftContent/,
+  "restoring the original must become a saveable revision when content differs");
+execFileSync(process.execPath, ["--check", "nextway-setter.js"], { stdio: "pipe" });
+console.log("NEXTWAY assigned-partner draft persistence, metadata and editor syntax contract: PASS");
