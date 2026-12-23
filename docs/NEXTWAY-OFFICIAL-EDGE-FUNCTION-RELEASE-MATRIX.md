@@ -122,3 +122,16 @@ Inventario read-only dei due progetti (24 funzioni TEST, 19 ufficiali). Le versi
 Anche le versioni ufficiali di AI Setter, Workspace Admin, Knowledge Ingest/Upload, Gmail Read/OAuth e Search sono già attive e differiscono dai numeri TEST: non effettuare deploy sostitutivi per il solo fatto che il sorgente TEST è più recente. Il confronto deve restare basato su bundle, schema, secrets e comportamento, non sul numero versione.
 
 Le tre funzioni official-only Gmail Send e Knowledge Source Import sono confermate attive e preservate.
+
+
+## Origin applicativa ufficiale confermata — 23 dicembre 2026
+
+Conferma fornita dall'utente:
+
+- Pagina app: `https://misura-test-benessere.netlify.app/nextway-ai.html`
+- Origin canonica per CORS/allowlist: `https://misura-test-benessere.netlify.app`
+- Supabase ufficiale (backend): `https://obqwbtlltxjfeirstsya.supabase.co`
+
+Il dominio Netlify è l'origin browser dell'applicazione; il dominio Supabase è l'endpoint backend e non va inserito in `NEXTWAY_ALLOWED_ORIGINS` come origin frontend. Per le return URL dei callback usare la pagina app solo se il contratto della specifica funzione la richiede. Restano da verificare i redirect registrati presso Google e LinkedIn, la presenza dei secrets ufficiali e il workspace ufficiale Gmail Contacts.
+
+**Gate aggiornato:** origin app ufficiale CONFERMATA. Nessun secret è stato letto o modificato; nessun OAuth, deploy, migrazione o trasferimento dati è stato eseguito. La conferma dell'origin non costituisce autorizzazione al rilascio.
