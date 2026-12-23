@@ -140,6 +140,19 @@ create table if not exists public.nextway_notifications (
   constraint nextway_notifications_owner_event_unique unique (owner_profile_id,event_key)
 );
 
+-- Normalize the source-table constraint even if an earlier partial version exists.
+alter table public.nextway_notifications
+  drop constraint if exists nextway_notifications_source_table_check;
+alter table public.nextway_notifications
+  add constraint nextway_notifications_source_table_check
+  check (source_table in (
+    'nextway_lead_public_evidence',
+    'nextway_setter_messages',
+    'nextway_lead_conversion_requests',
+    'nextway_lead_activities',
+    'nextway_personal_branding_posts'
+  ));
+
 create index if not exists nextway_notifications_owner_unread_idx
   on public.nextway_notifications(owner_profile_id,created_at desc)
   where read_at is null;
