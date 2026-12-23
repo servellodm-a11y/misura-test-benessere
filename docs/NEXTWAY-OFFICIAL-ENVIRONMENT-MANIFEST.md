@@ -34,6 +34,10 @@ Questo manifesto elenca i nomi delle variabili e i gate per gruppo di funzioni. 
 | `nextway-gmail-read` | comuni Supabase; `GOOGLE_OAUTH_CLIENT_ID`; `GOOGLE_OAUTH_CLIENT_SECRET`; `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`; `NEXTWAY_GMAIL_REDIRECT_URI`; `NEXTWAY_ALLOWED_ORIGINS` | **SORGENTE AGGIORNATO, VALIDAZIONE CI SUPERATA**: origin/CORS fail-closed. Mantenere scope Gmail `gmail.readonly`; non abilitare invio o creazione bozze. Chiave cifratura nuova e indipendente. |
 | `nextway-gmail-contacts` | comuni Supabase; `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`; `NEXTWAY_ALLOWED_ORIGINS`; `NEXTWAY_ENVIRONMENT` | **SORGENTE AGGIORNATO, CI SUPERATA**: workspace configurato per ambiente; TEST limita a `is_test=true`, official a `is_test=false/null`; Lead sempre owner/workspace-scoped e non archiviati. Configurare il workspace ID corretto in ciascun progetto prima del deploy. |
 
+Valori da configurare separatamente per `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID` (non scambiare tra ambienti):
+- TEST `kwpnigyjwjmiijaaatzr`: `d110b4c4-8bb9-4283-8539-3167b60ac925` (`nextway-sync-test-20261211`).
+- Official `obqwbtlltxjfeirstsya`: `b4b79015-ea09-46f5-9d37-501bd3895cad` (`zinzino-italia`).
+
 **Google callback da registrare:**  
 `https://obqwbtlltxjfeirstsya.supabase.co/functions/v1/nextway-gmail-oauth-callback`
 
