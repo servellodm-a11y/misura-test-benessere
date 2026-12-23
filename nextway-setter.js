@@ -135,7 +135,6 @@
     let lastDraft = '';
     let originalDraft = '';
     let lastDraftMessageId = '';
-    let originalDraft = '';
     let savedDraftContent = '';
     let isGenerating = false;
     let isCreating = false;
@@ -436,6 +435,7 @@
       $('nwst-meta').textContent = message || '';
       $('nwst-save').disabled = true;
       $('nwst-copy').disabled = true;
+      $('nwst-restore').disabled = true;
     }
 
     function displaySavedDraft(row) {
@@ -452,10 +452,11 @@
       $('nwst-draft').value = lastDraft;
       $('nwst-draft').disabled = false;
       $('nwst-meta').textContent = row.last_edited_at
-        ? 'Bozza personalizzata · Ultima modifica: ' + new Date(row.last_edited_at).toLocaleString()
+        ? 'Bozza personalizzata · Autore: ' + (row.last_edited_by || 'non disponibile') + ' · Ultima modifica: ' + new Date(row.last_edited_at).toLocaleString()
         : 'Bozza AI originale · Non approvata · Non inviata';
       $('nwst-save').disabled = true;
       $('nwst-copy').disabled = !lastDraft;
+      $('nwst-restore').disabled = !originalDraft;
     }
 
     async function loadSavedDraft(conversationId) {
@@ -465,7 +466,7 @@
       }
       const { c } = await cloud.active();
       const { data, error } = await c.from('nextway_setter_messages')
-        .select('id,content,ai_generated,sent_at,original_content,last_edited_at')
+        .select('id,content,ai_generated,sent_at,original_content,last_edited_by,last_edited_at')
         .eq('conversation_id', conversationId)
         .eq('direction', 'outgoing')
         .eq('ai_generated', true)
@@ -724,6 +725,7 @@
         savedDraftContent = content;
         $('nwst-meta').textContent = 'Bozza personalizzata salvata · Revisione registrata · Non approvata · Non inviata';
         $('nwst-copy').disabled = false;
+        $('nwst-restore').disabled = !originalDraft;
         say('Personalizzazione salvata. Nessun messaggio è stato inviato.');
       } catch (error) {
         say('Salvataggio della personalizzazione non riuscito: ' + error.message);
@@ -740,7 +742,8 @@
       $('nwst-draft').value = originalDraft;
       lastDraft = originalDraft;
       $('nwst-copy').disabled = false;
-      say('Bozza originale ripristinata.');
+      $('nwst-save').disabled = originalDraft === savedDraftContent;
+      say('Bozza originale ripristinata. Salva la modifica per registrarla nello storico.');
     });
     $('nwst-copy').addEventListener('click', async () => {
       const editedDraft = $('nwst-draft').value.trim();
