@@ -21,7 +21,7 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 |---|---|---|
 | `nextway-gmail-oauth-start` | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` (fallback `SUPABASE_ANON_KEY`), `NEXTWAY_SERVICE_ROLE_KEY` (fallback `SUPABASE_SERVICE_ROLE_KEY`), `GOOGLE_OAUTH_CLIENT_ID`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_ALLOWED_ORIGINS` | Configurare client OAuth e redirect URI ufficiali; schema `nextway_gmail_oauth_states` presente nell'ufficiale. Il sorgente ha origin predefinita Netlify condivisa: sostituire con origin ufficiale confermata. |
 | `nextway-gmail-read` | Come sopra + `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`, `GOOGLE_OAUTH_CLIENT_SECRET` | Schema `nextway_gmail_connections` e `nextway_contact_points` presente. Chiave di cifratura nuova e indipendente in ufficiale; nessun token TEST. Origin predefinita Netlify da sostituire. |
-| `nextway-gmail-oauth-callback` | `SUPABASE_URL`, `NEXTWAY_SERVICE_ROLE_KEY`/fallback, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY` | **BLOCCATA**: il sorgente contiene il redirect finale fisso `deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html`. Va reso configurabile con una variabile di return URL ufficiale e validato contro l'allowlist prima del porting. |
+| `nextway-gmail-oauth-callback` | `SUPABASE_URL`, `NEXTWAY_SERVICE_ROLE_KEY`/fallback, `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_RETURN_URL`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY` | **BLOCCATA**: il sorgente contiene il redirect finale fisso `deploy-preview-161--misura-test-benessere.netlify.app/nextway-ai.html`. Va reso configurabile con una variabile di return URL ufficiale e validato contro l'allowlist prima del porting. |
 | `nextway-linkedin-oauth-start` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_ALLOWED_ORIGINS` | Tabella stati presente. Registrare redirect ufficiale nel prodotto LinkedIn e usare allowlist ufficiale. |
 | `nextway-linkedin-oauth-status` | `SUPABASE_URL`, publishable/anon key, service key, `NEXTWAY_ALLOWED_ORIGINS` | Tabella connessioni presente. Nessun OAuth necessario per il deploy; status non deve rivelare token. |
 | `nextway-linkedin-oauth-callback` | `SUPABASE_URL`, service key, `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_CLIENT_SECRET`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, `NEXTWAY_LINKEDIN_RETURN_URL` | Variabili return/redirect ufficiali obbligatorie; chiave cifratura indipendente; validare destinazione di ritorno. |
@@ -39,7 +39,7 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 - `nextway-gmail-oauth-callback`: redirect finale hardcoded su un deploy preview Netlify; è un difetto di portabilità da correggere nel sorgente prima del rilascio.
 - `nextway-gmail-contacts`: il workspace TEST è codificato nel sorgente. Non può essere distribuita in ufficiale invariata.
 - `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`: contengono allowlist di preview/local hardcoded oltre alla variabile ambientale. Una allowlist ufficiale non deve accettare host TEST.
-- `nextway-gmail-oauth-start`, `nextway-gmail-read`, `nextway-linkedin-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-publish`: usano un origin Netlify statico come fallback. Non considerarlo automaticamente l'origin applicativo ufficiale: deve essere confermato.
+- `nextway-gmail-oauth-start`, `nextway-gmail-read`, `nextway-linkedin-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-publish` e `nextway-linkedin-schedule`: i sorgenti ora adottano `NEXTWAY_ENVIRONMENT` fail-closed, `NEXTWAY_CANONICAL_APP_ORIGIN` e corrispondenza esatta con `NEXTWAY_ALLOWED_ORIGINS` in produzione. I pattern preview sono ammessi solo con ambiente esplicitamente `test`/`development`.
 - Le chiavi di cifratura Gmail e LinkedIn devono essere generate separatamente per il progetto ufficiale; non riutilizzare i valori TEST.
 
 ## Configurazione ufficiale richiesta prima del deploy
@@ -52,7 +52,7 @@ Questo documento è il registro operativo per il porting delle funzioni condivis
 - Configurare le return URL ufficiali per i callback; validarle contro origin allowlist.
 
 ### Secrets separati per progetto
-- Google: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`.
+- Google: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `NEXTWAY_GMAIL_REDIRECT_URI`, `NEXTWAY_GMAIL_RETURN_URL`, `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`. 
 - LinkedIn: `NEXTWAY_LINKEDIN_CLIENT_ID`, `NEXTWAY_LINKEDIN_CLIENT_SECRET`, `NEXTWAY_LINKEDIN_REDIRECT_URI`, `NEXTWAY_LINKEDIN_RETURN_URL`, `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`.
 - Supabase: `SUPABASE_URL`, publishable/anon key e service-role key secondo il contratto della funzione; mai scambiare valori tra progetti.
 - Ricerca: `TAVILY_API_KEY` solo se la ricerca ufficiale viene autorizzata.
