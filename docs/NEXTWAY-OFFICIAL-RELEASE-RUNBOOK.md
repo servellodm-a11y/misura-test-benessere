@@ -129,3 +129,16 @@ Ogni rollback deve essere registrato e verificato prima di riprendere il rilasci
 ## 6. Criterio di chiusura
 
 Il passaggio è completabile solo quando tutti i gate applicabili risultano superati, i dati dei due account restano separati, i servizi di invio/pubblicazione restano disabilitati salvo autorizzazione dedicata e il rollback è disponibile. La preparazione documentale non equivale a rilascio o pubblicazione.
+
+
+## 7. Ultima rilevazione tecnica — 23 dicembre 2026, 11:15 CET
+
+I due progetti Supabase risultano raggiungibili e `ACTIVE_HEALTHY`. TEST espone 24 Edge Functions attive; l'ufficiale 19. Le versioni attive e gli avvisi Security Advisor sono registrati nella [matrice Edge Functions](NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md).
+
+**Gate di sicurezza da chiudere prima del rilascio:**
+- verificare le due funzioni TEST `nextway_guard_partner_company_enrollment()` e `nextway_guard_partner_registration_review()` segnalate come `SECURITY DEFINER` eseguibili da `anon`; stabilire se l'esecuzione RPC pubblica sia necessaria. Non applicare revoche indiscriminate;
+- classificare le RPC `SECURITY DEFINER` accessibili ad `authenticated` in entrambi i progetti, distinguendo quelle intenzionalmente pubbliche da quelle che richiedono revoca o spostamento in schema non esposto; verificare ownership, ruolo e controlli interni;
+- valutare la protezione Auth contro password compromesse, attualmente disabilitata in entrambi i progetti;
+- verificare presenza e correttezza dei secrets direttamente nella dashboard Supabase ufficiale. I valori non sono disponibili tramite gli strumenti collegati e non devono essere copiati in chat o repository.
+
+Questi avvisi sono stati rilevati in sola lettura. Non sono state modificate policy, grants, funzioni, impostazioni Auth o secrets. Il rilascio ufficiale resta fermo finché i gate applicabili non siano stati valutati e approvati.
