@@ -161,3 +161,30 @@ I due progetti Supabase risultano raggiungibili e `ACTIVE_HEALTHY`. TEST espone 
 - verificare presenza e correttezza dei secrets direttamente nella dashboard Supabase ufficiale. I valori non sono disponibili tramite gli strumenti collegati e non devono essere copiati in chat o repository.
 
 Questi avvisi sono stati rilevati in sola lettura. Non sono state modificate policy, grants, funzioni, impostazioni Auth o secrets. Il rilascio ufficiale resta fermo finché i gate applicabili non siano stati valutati e approvati.
+
+
+### Chiusura triage RPC supporto, rate limit e contabilizzazione AI — 23 dicembre 2026
+
+Classificazione completata in TEST con lettura delle definizioni SQL, dei privilegi e dei percorsi di delega:
+
+| RPC | Classificazione | Controlli / decisione |
+|---|---|---|
+| `nextway_consume_api_rate_limit(text, integer)` | RPC applicativa autenticata, con scrittura del contatore | Migrazione `20261223140000_require_active_profiles_for_api_rate_limit` applicata in TEST: richiede ora profilo attivo prima di consumare quote; conserva limiti per scope/unità, finestra di 60 secondi e EXECUTE solo authenticated. |
+| `nextway_record_ai_usage(uuid, integer, integer, integer)` | Finalizzazione della contabilizzazione di un tentativo AI già prenotato | Mantiene autenticazione, ownership dell'evento, lock della riga, validazione dei limiti token e idempotenza per evento già settled. Non aggiunto un blocco sul profilo attivo: una disattivazione intervenuta dopo una chiamata AI autorizzata non deve impedire la registrazione del costo effettivo e lasciare una prenotazione aperta. Non avvia provider AI e non prenota budget. |
+| `nextway_has_workspace_access(uuid, text[])` | Helper di autorizzazione workspace | Verifica auth.uid, profilo attivo, stato attivo di membership/workspace e ruolo ammesso; EXECUTE authenticated, non anon. |
+| `nextway_can_manage_workspace(uuid)` | Helper di autorizzazione amministrativa workspace | Delega a `nextway_has_workspace_access` con soli ruoli owner/admin: eredita i controlli di profilo e membership attivi. Non duplicare guardie. |
+| `nextway_create_lead_with_conversation_commercial_v3(...)` | Wrapper legacy interno | Non ha EXECUTE per authenticated né anon; delega alla v2 idempotente che controlla profilo attivo. Non è un endpoint RPC pubblico. |
+
+Verifica read-only successiva alla migrazione: rate limit resta SECURITY DEFINER con search_path esplicito, EXECUTE authenticated=true e anon=false; la definizione contiene il controllo `nextway_is_profile_active()`. Nessuna RPC è stata invocata, nessun contatore è stato consumato, nessun evento AI è stato finalizzato e nessun provider è stato chiamato.
+
+La migrazione è presente nel ramo TEST: `supabase/migrations/20261223140000_require_active_profiles_for_api_rate_limit.sql`. Nessuna modifica all'ambiente ufficiale.
+
+### Controlli finali del pacchetto di integrazione — 23 dicembre 2026
+
+- **COMPLETATO E VERIFICATO IN TEST:** migration registry include la migrazione rate-limit appena applicata; i grants e il corpo della funzione sono stati riletti dopo l'applicazione.
+- **COMPLETATO E VERIFICATO:** i pacchetti SQL ufficiali base e Social/Partner restano documentazione preparatoria fuori da `supabase/migrations`; nessuna esecuzione su official.
+- **COMPLETATO E VERIFICATO:** account owner TEST e official restano distinti; nessun UUID owner TEST riutilizzato per official; nessun trasferimento eseguito.
+- **COMPLETATO E VERIFICATO:** nessuna funzione AI/provider, ricerca esterna, Gmail send, OAuth, pubblicazione social o dispatcher è stata invocata durante questi controlli.
+- **BLOCCATO PER SCELTA:** merge in `main`, deploy ufficiale, migrazioni official, configurazione OAuth/secrets e trasferimento dati richiedono i rispettivi gate e autorizzazioni specifiche.
+
+La classificazione selettiva qui registrata riguarda le RPC di supporto richieste e non equivale a dichiarare risolti tutti i warning Security Advisor (27 warning authenticated già rilevati). Questi restano da valutare per funzione, senza revoche massive.
