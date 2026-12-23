@@ -253,3 +253,14 @@ Verifica conclusiva: i tre bundle attivi sono identici ai rispettivi file sorgen
 - `nextway-search`: il sorgente Git non coincide con i bundle distribuiti. Non distribuire senza prima ricostruire la differenza funzionale e i limiti di ricerca del workspace TEST.
 - `nextway-conversion-provisioning`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-knowledge-ingest`, `nextway-knowledge-upload`: mantenere la distinzione tra secret/configurazione TEST e ufficiale; nessuna sostituzione automatica.
 - Nessuna Edge Function è stata distribuita nel progetto ufficiale. Nessuna migrazione o dato personale è stato trasferito.
+
+
+### Ulteriore allineamento Edge Functions TEST — 23 dicembre 2026
+
+- `nextway-search`: versione attiva 18. Distribuiti anche i due moduli relativi alla provenienza dei campi e alla qualità dei dati. I tre file attivi coincidono con i sorgenti del ramo TEST. JWT obbligatorio. Nessuna ricerca è stata lanciata e nessun prospect è stato acquisito.
+- `nextway-knowledge-ingest`: versione attiva 18. Sorgente TEST distribuito con fallback `SUPABASE_SECRET_KEYS` / `NEXTWAY_SERVICE_ROLE_KEY`. JWT obbligatorio. Mantenuti controlli di autorizzazione, workspace, lingua, hash e stato di approvazione.
+- `nextway-knowledge-upload`: versione attiva 17. Sorgente TEST distribuito con fallback delle chiavi e passaggio dei metadati estesi previsti dal flusso di ingestione (tipologia materiale, ambito evidenza, DOI, autori, data, prodotto/ingrediente, pubblico e mercato). JWT obbligatorio. Non è stato caricato alcun documento; il bucket non è stato modificato.
+- `nextway-conversion-provisioning`: versione attiva 21 già protetta da autenticazione Bearer e verifica server-side del profilo `platform_admin` attivo; JWT gateway resta disattivato come richiesto dal flusso self-authenticating. Il sorgente Git è stato riallineato al bundle TEST esistente, inclusi fallback delle chiavi, origine preview e gestione sicura dell'invito. Nessuna richiesta di conversione è stata attivata e nessun invito è stato inviato.
+- `nextway-gmail-read` versione 22 e `nextway-gmail-oauth-callback` versione 8: già identiche ai rispettivi sorgenti Git TEST; nessun redeploy necessario. Il callback conserva l'autenticazione gestita internamente e non è stata avviata alcuna procedura OAuth.
+
+Le funzioni di ricerca, ingestione e upload sono ora allineate al ramo TEST. Il provisioning è allineato al bundle attivo e al repository. Non sono state eseguite operazioni di ricerca, upload, invito, OAuth, lettura Gmail o invio Gmail durante l'allineamento.
