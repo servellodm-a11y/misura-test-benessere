@@ -320,3 +320,18 @@ Esito della revisione statica: **RLS e privilegi coerenti con il modello amminis
 6. Nessun OAuth è stato avviato; nessun invito/email, account Partner, contenuto LinkedIn, ricerca feed o pubblicazione è stato creato/eseguito.
 
 **Conclusione:** i due pacchetti SQL hanno superato la revisione statica dei privilegi e delle policy; sono pronti per un passaggio autorizzativo, non per l'esecuzione automatica. Le funzioni Meta/Instagram sono portabili solo dopo configurazione ufficiale e hardening delle URL; Partner Registration richiede correzioni di origin e gate per inviti/provisioning; Feed Preview è opzionale; LinkedIn worker è escluso.
+
+
+### Funzione TEST-only aggiuntiva rilevata: `nextway-meta-content-preview`
+
+La ricognizione del ramo ha individuato anche `nextway-meta-content-preview`, non inclusa nella prima tabella perché aggiunta come funzione separata.
+
+- **Classificazione: OPZIONALE, NON PORTARE NEL PRIMO RILASCIO.**
+- Legge in sola lettura fino a 25 contenuti da una Pagina Facebook o da un account Instagram professionale già collegato; non pubblica, non salva i risultati e non modifica Lead.
+- Richiede le tabelle Meta, `NEXTWAY_META_APP_SECRET`, `NEXTWAY_META_TOKEN_ENCRYPTION_KEY`, service key e origin.
+- Usa una regex che ammette host preview Pages e un origin Netlify statico: prima di un eventuale porting deve usare esclusivamente l'origin ufficiale esatta.
+- La lettura è owner-scoped e il token è decifrato solo lato server; l'asset ID è verificato prima della chiamata Graph API.
+
+### Ulteriore cautela Partner Registration
+
+L'azione pubblica `submit_registration` usa il token ad alta entropia del link e verifica scadenza/revoca e duplicati, ma non implementa un rate limit applicativo dedicato. Prima di abilitarla sull'origin ufficiale va aggiunto un limite per link/IP o un controllo anti-abuso equivalente. Questo si aggiunge ai gate già indicati per wildcard origin, inviti email reali e provisioning account.
