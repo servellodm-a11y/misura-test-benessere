@@ -314,3 +314,17 @@ Queste quattro funzioni sono ufficial-only e devono essere preservate durante qu
 - **Gmail Send ufficiale**: preservare le funzioni ufficial-only; nessun cambiamento a permessi o flusso di invio.
 
 Non sono stati letti o esportati valori di segreti. Non sono stati eseguiti deploy, OAuth, inviti, importazioni, invii Gmail o pubblicazioni.
+
+
+### Variabili di configurazione richieste per il porting OAuth e dei flussi controllati
+
+Nomi ricavati dai sorgenti TEST; sono riportati solo i nomi delle variabili, mai i relativi valori:
+
+- **Meta OAuth Start/Status**: `NEXTWAY_ALLOWED_ORIGINS`, `NEXTWAY_META_APP_ID`, `NEXTWAY_META_LOGIN_CONFIG_ID`, `NEXTWAY_META_REDIRECT_URI`, `NEXTWAY_META_API_VERSION`, URL e chiavi Supabase lato server.
+- **Meta OAuth Callback**: `NEXTWAY_META_APP_ID`, `NEXTWAY_META_APP_SECRET`, `NEXTWAY_META_REDIRECT_URI`, `NEXTWAY_META_RETURN_URL`, `NEXTWAY_META_TOKEN_ENCRYPTION_KEY`, URL e chiave server Supabase.
+- **Instagram Unified OAuth Start/Status**: `NEXTWAY_ALLOWED_ORIGINS`, `NEXTWAY_INSTAGRAM_UNIFIED_APP_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI`, `NEXTWAY_INSTAGRAM_UNIFIED_API_VERSION`, URL e chiavi Supabase lato server.
+- **Instagram Unified OAuth Callback**: `NEXTWAY_INSTAGRAM_UNIFIED_APP_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_APP_SECRET`, `NEXTWAY_INSTAGRAM_UNIFIED_CONFIG_ID`, `NEXTWAY_INSTAGRAM_UNIFIED_REDIRECT_URI`, `NEXTWAY_INSTAGRAM_UNIFIED_RETURN_URL`, `NEXTWAY_INSTAGRAM_UNIFIED_TOKEN_ENCRYPTION_KEY`, URL e chiave server Supabase.
+- **Partner Registration**: `NEXTWAY_ALLOWED_ORIGINS`, `NEXTWAY_PARTNER_INVITE_REDIRECT_URL`, URL e chiavi Supabase lato server. Il sorgente TEST contiene un origin preview predefinito da rimuovere/adattare prima del porting.
+- **LinkedIn Schedule Worker**: `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY`, chiave di firma del dispatcher letta dal flusso di claim e chiave server Supabase. Non configurare/abilitare il worker ufficiale in questa fase.
+
+Prima del porting occorre creare valori distinti per l'ambiente ufficiale, aggiornare le callback URI nella console Meta/LinkedIn e limitare `NEXTWAY_ALLOWED_ORIGINS` ai soli domini ufficiali. Le chiavi di cifratura e i segreti OAuth non vanno copiati da TEST. Il presente inventario non legge né modifica i valori dei segreti.
