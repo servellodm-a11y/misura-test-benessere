@@ -1248,7 +1248,7 @@
       const workspace = selectedWorkspace();
       const leadId = $("lead-assignment-lead").value;
       const userId = $("lead-assignment-user").value;
-      if (!workspace || !leadId || !userId) { status("Seleziona workspace, Lead e partner attivo."); return; }
+      if (!workspace || !leadId || !userId) { status(window.NEXTWAY_I18N?.translate("Seleziona workspace, Lead e partner attivo.") || "Seleziona workspace, Lead e partner attivo."); return; }
       const button = $("lead-assignment-save");
       button.disabled = true;
       try {
@@ -1261,7 +1261,7 @@
         });
         $("lead-assignment-note").value = "";
         await loadPartnerGovernance();
-        status("Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.");
+        status(window.NEXTWAY_I18N?.translate("Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.") || "Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.");
       } catch (error) {
         status((window.NEXTWAY_I18N?.translate("Assegnazione non completata: ") || "Assegnazione non completata: ") + error.message);
       } finally { button.disabled = false; }
