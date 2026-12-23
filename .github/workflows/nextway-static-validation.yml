@@ -6,6 +6,7 @@ name: NEXTWAY static validation
 # Include persistent AI Setter draft personalization and editor-state regression checks.
 # Keep original-draft recovery assertions aligned with the persisted draft schema.
 # Regression test verifies both the generated source text and cloud-restored original.
+# Revalidate the complete feature-branch suite after the latest assertion correction.
 
 on:
   push:
