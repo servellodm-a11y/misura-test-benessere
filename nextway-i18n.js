@@ -43,6 +43,7 @@
     "Assegnazione revocata. Il partner non visualizza più il Lead.": "Assignment revoked. The partner can no longer view the Lead.",
     "Revoca non completata: ": "Revocation failed: ",
     "Assegnazione non completata: ": "Assignment failed: ",
+    "4. Permessi partner e assegnazione Lead": "4. Partner permissions and Lead assignment",
     "Seleziona workspace, Lead e partner attivo.": "Select a workspace, Lead and active partner.",
     "Lead assegnato. L'origine e la proprietà centrale sono rimaste invariate.": "Lead assigned. Its original source and central ownership remain unchanged.",
 
