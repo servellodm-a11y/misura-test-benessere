@@ -21,7 +21,7 @@ const sources = {
   linkedinSchedule: read("../supabase/functions/nextway-linkedin-schedule/index.ts")
 };
 
-for (const [name, source] of Object.entries(sources).filter(([name]) => name.endsWith("Start") || name.endsWith("Status"))) {
+for (const [name, source] of Object.entries(sources).filter(([name]) => ["metaStart", "metaStatus", "instagramStart", "instagramStatus"].includes(name))) {
   assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
   assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
   assert.match(source, /productionMode[\s\S]*?allowed\.includes\(origin\)/, name + " must use exact origin matching in production");
@@ -61,6 +61,7 @@ for (const [name, source] of corsFunctions) {
   assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
   assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical origin in production");
   assert.match(source, /origin === canonicalOrigin && allowed\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
+  assert.match(source, /productionMode[\s\S]*: \(!origin \|\| allowed\.includes\(origin\) \|\| previewOriginAllowed\(origin\)\)/, name + " must permit preview origins only in explicit non-production mode");
   assert.match(source, /if \(!originAllowed\(origin\)\)/, name + " must reject origins outside the environment policy");
   assert.doesNotMatch(source, /const productionOrigin = "https:\/\/misura-test-benessere\.netlify\.app"/, name + " must not use a hardcoded production-origin fallback");
 }
