@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
+const statusFunction = require("node:fs").readFileSync(new URL("../supabase/functions/nextway-linkedin-oauth-status/index.ts", import.meta.url), "utf8");
+const startFunction = require("node:fs").readFileSync(new URL("../supabase/functions/nextway-linkedin-oauth-start/index.ts", import.meta.url), "utf8");
+const publishFunction = require("node:fs").readFileSync(new URL("../supabase/functions/nextway-linkedin-publish/index.ts", import.meta.url), "utf8");
+const callbackFunction = require("node:fs").readFileSync(new URL("../supabase/functions/nextway-linkedin-oauth-callback/index.ts", import.meta.url), "utf8");
+for (const pair of [["status", statusFunction], ["start", startFunction], ["publish", publishFunction], ["callback", callbackFunction]]) {
+  assert.match(pair[1], /defaultSecretKey \|\| Deno\.env\.get\("NEXTWAY_SERVICE_ROLE_KEY"\)/, "LinkedIn function must prefer the injected Supabase secret key: " + pair[0]);
+}
 const linkedin = require("../nextway-messaging-linkedin.js");
 const cloud = require("node:fs").readFileSync(new URL("../nextway-cloud.js", import.meta.url), "utf8");
 assert.match(cloud, /id="nw-linkedin-connect"/, "Central access panel must expose the LinkedIn connect action");
