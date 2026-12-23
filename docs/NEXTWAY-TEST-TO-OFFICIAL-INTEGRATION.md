@@ -56,9 +56,15 @@ Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
 
 **Presenti in entrambi, ma con codice/hash differenti (15):** `nextway-gmail-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-schedule`, `nextway-linkedin-oauth-callback`, `nextway-gmail-contacts`, `nextway-conversion-provisioning`, `nextway-ai-setter`, `nextway-search`, `nextway-knowledge-upload`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-linkedin-publish`, `nextway-linkedin-oauth-start`, `nextway-knowledge-ingest`, `nextway-workspace-admin`.
 
-**Lettura operativa:** nessuno dei 15 slug condivisi può essere considerato uguale sulla sola base del nome. Sono state aperte le sorgenti delle funzioni Meta/Instagram e LinkedIn publish in TEST, e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
+**Confronto delle sorgenti recuperabili:**
 
-**Esito:** confronto hash e inventario completati; confronto semantico completo dei 15 slug comuni ancora da fare. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
+- Contenuto `index.ts` identico nei due progetti, nonostante hash/versioni di deployment differenti: `nextway-linkedin-oauth-status`, `nextway-linkedin-oauth-callback`, `nextway-search`, `nextway-linkedin-publish`, `nextway-linkedin-oauth-start` (**5 funzioni**).
+- Contenuto diverso: `nextway-gmail-oauth-start`, `nextway-linkedin-schedule`, `nextway-gmail-contacts`, `nextway-conversion-provisioning`, `nextway-ai-setter`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-knowledge-ingest`, `nextway-workspace-admin` (**9 funzioni**).
+- `nextway-knowledge-upload`: il recupero del bundle ufficiale ha restituito un errore interno del servizio; contenuto non confrontato, quindi da mantenere in stato **NON VERIFICATO**.
+
+Sono state inoltre aperte le sorgenti delle funzioni Meta/Instagram in TEST e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
+
+**Esito:** inventario e confronto dei contenuti recuperabili completati. Restano da confrontare semanticamente le 9 funzioni con sorgente diversa e da recuperare `nextway-knowledge-upload`. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
 
 ## 3. Sequenza obbligatoria prima dell'ambiente ufficiale
 
