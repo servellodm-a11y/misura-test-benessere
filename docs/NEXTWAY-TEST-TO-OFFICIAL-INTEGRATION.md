@@ -581,3 +581,17 @@ Le variabili ufficiali richieste (origin canonica, App ID/Secret/config/redirect
 La ricognizione ha evidenziato che Gmail e LinkedIn richiedono ancora hardening delle origin/CORS prima del porting: alcuni sorgenti conservano fallback Netlify e wildcard preview. Il callback Gmail contiene ancora una return URL preview hardcoded, quindi resta bloccato fino alla sua sostituzione con una variabile configurabile e validata. Gmail Send official-only è preservato e non viene attivato; LinkedIn publish e worker restano disabilitati.
 
 **Stato:** manifesto documentale COMPLETATO E VERIFICATO nel branch TEST. Nessun secret è stato letto, copiato o modificato; nessun OAuth, invio, pubblicazione, deploy, migrazione o trasferimento è stato eseguito. Le correzioni sorgente Gmail/LinkedIn sono ancora DA COMPLETARE e non vengono dichiarate concluse.
+
+
+### Hardening Gmail e LinkedIn per l'ambiente ufficiale — 23 dicembre 2026
+
+Nel branch di integrazione sono stati aggiornati i sorgenti di `nextway-gmail-oauth-start`, `nextway-gmail-read`, `nextway-linkedin-oauth-start`, `nextway-linkedin-oauth-status`, `nextway-linkedin-publish` e `nextway-linkedin-schedule`:
+- fuori da `NEXTWAY_ENVIRONMENT=test/development`, l'origine browser è accettata soltanto se coincide esattamente con `NEXTWAY_CANONICAL_APP_ORIGIN` ed è presente in `NEXTWAY_ALLOWED_ORIGINS`;
+- gli host preview sono ammessi soltanto in modalità esplicitamente non-production;
+- sono stati rimossi i fallback Netlify hardcoded dalle risposte CORS.
+
+I callback Gmail e LinkedIn ora validano le rispettive return URL contro HTTPS, origin canonica e allowlist in produzione. Gmail usa la nuova variabile `NEXTWAY_GMAIL_RETURN_URL`; il redirect fisso a deploy preview è stato eliminato. In TEST, prima di distribuire questi sorgenti, va impostato esplicitamente `NEXTWAY_ENVIRONMENT=test` e va configurata una return URL preview autorizzata.
+
+Il test statico `scripts/test-nextway-official-origin-hardening.mjs` è stato esteso a tutti questi contratti; la workflow include il type-check Deno anche per LinkedIn Schedule. La prima esecuzione ha rilevato un'asserzione del test troppo restrittiva, corretta nel test stesso; la nuova esecuzione sul commit più recente è in attesa/validazione.
+
+**Stato:** sorgenti aggiornati nel branch, deploy TEST non eseguito. Non dichiarare ancora il collaudo completato finché GitHub Actions non termina con esito positivo. Nessun secret è stato letto o modificato; nessun OAuth, invio, pubblicazione, scheduler, migrazione o deploy official è stato eseguito.
