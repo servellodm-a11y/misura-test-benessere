@@ -19,7 +19,7 @@ Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
   const previewOriginAllowed = /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
   const productionOriginAllowed = origin === "https://misura-test-benessere.netlify.app";
-  if (origin && !allowed.includes(origin) && !previewOriginAllowed && !productionOriginAllowed) return json({ error: "Origin non autorizzata." }, 403, allowed[0]);
+  if (!originAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, origin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin) } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
