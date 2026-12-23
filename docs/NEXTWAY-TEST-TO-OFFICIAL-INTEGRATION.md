@@ -90,6 +90,20 @@ Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
 
 Sono state inoltre aperte le sorgenti delle funzioni Meta/Instagram in TEST e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
 
+### Differenze rilevanti nelle funzioni condivise
+
+Un controllo mirato delle funzioni più sensibili ha rilevato:
+
+| Funzione | Versione TEST / ufficiale | Differenza osservata | Decisione |
+|---|---:|---|---|
+| `nextway-ai-setter` | 15 / 29 | La sorgente ufficiale contiene un riferimento a `nextway_lead_public_evidence` assente nella sorgente TEST. | Non sovrascrivere l'ufficiale: verificare la dipendenza dalla struttura evidenze prima di qualsiasi porting. |
+| `nextway-workspace-admin` | 17 / 24 | Sorgenti diverse; nessuna equivalenza dimostrata. | Preservare la versione ufficiale fino al confronto completo di autorizzazioni e operazioni workspace. |
+| `nextway-conversion-provisioning` | 21 / 16 | Sorgenti diverse e versioni non allineate. | Non distribuire la versione TEST sull'ufficiale senza confronto di provisioning, policy e dipendenze DB. |
+| `nextway-gmail-read` | 22 / 12 | La versione TEST fa riferimento anche a `NEXTWAY_GMAIL_REDIRECT_URI`; il riferimento non compare nella versione ufficiale. | Mantenere separati OAuth e secrets; verificare la configurazione prima di allineare. |
+| `nextway-linkedin-schedule` | 8 / 1 | Sorgenti diverse; il worker di pubblicazione è solo TEST. | Non attivare scheduler/worker e non trasferire la pianificazione automatica senza autorizzazione. |
+
+Queste osservazioni sono indicatori di dipendenza, non un'approvazione del porting. La versione ufficiale di AI Setter e Workspace Admin può includere logiche non ancora presenti in TEST; la versione TEST può invece contenere correzioni successive. Prima di scegliere quale sorgente mantenere serve un confronto funzionale riga-per-riga e delle relative migrazioni/RLS. Nessuna funzione è stata aggiornata.
+
 ### Classificazione funzionale delle funzioni esclusive
 
 | Funzione | Ambiente | Classificazione / decisione |
