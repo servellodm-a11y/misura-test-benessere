@@ -5,13 +5,20 @@ const headers = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const allowed = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "https://misura-test-benessere.netlify.app")
-  .split(",").map((value) => value.trim()).filter(Boolean);
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(value => value.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => !productionMode && /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const originAllowed = (origin: string) => productionMode
+  ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+  : (!origin || allowedOrigins.includes(origin) || previewOriginAllowed(origin));
+const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || allowedOrigins[0] || "") : (canonicalOrigin && allowedOrigins.includes(canonicalOrigin) ? canonicalOrigin : allowedOrigins[0] || "");
 const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), {
   status,
   headers: {
     ...headers,
-    "Access-Control-Allow-Origin": origin || allowed[0] || "",
+    "Access-Control-Allow-Origin": responseOrigin(origin),
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
   },
@@ -21,9 +28,9 @@ const uuid = (value: unknown) => typeof value === "string"
 
 Deno.serve(async (req) => {
   const origin = req.headers.get("origin") ?? "";
-  if (origin && !allowed.includes(origin)) return json({ error: "Origine non autorizzata." }, 403, allowed[0]);
+  if (!originAllowed(origin)) return json({ error: "Origine non autorizzata." }, 403, origin);
   if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
+    return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin) } });
   }
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
