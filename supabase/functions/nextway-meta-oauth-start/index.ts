@@ -43,7 +43,8 @@ Deno.serve(async req => {
   const { error: insertError } = await admin.from("nextway_meta_oauth_states").insert({ state_hash: await sha256(state), owner_profile_id: auth.user.id, expires_at: expiresAt });
   if (insertError) return json({ error: "Impossibile inizializzare l'autorizzazione Meta." }, 503, origin);
 
-  const scopes = ["pages_show_list", "pages_read_engagement", "instagram_basic"];
-  const params = new URLSearchParams({ client_id: appId, redirect_uri: redirectUri, state, response_type: "code", scope: scopes.join(","), auth_type: "rerequest" });
-  return json({ authorization_url: "https://www.facebook.com/" + version + "/dialog/oauth?" + params.toString(), expires_in_seconds: 600, scopes }, 200, origin);
+  const configId = (Deno.env.get("NEXTWAY_META_LOGIN_CONFIG_ID") ?? "").trim();
+  if (!/^\d{10,30}$/.test(configId)) return json({ error: "Configurazione Facebook Login for Business non completata sul server." }, 503, origin);
+  const params = new URLSearchParams({ client_id: appId, redirect_uri: redirectUri, state, response_type: "code", override_default_response_type: "true", config_id: configId });
+  return json({ authorization_url: "https://www.facebook.com/" + version + "/dialog/oauth?" + params.toString(), expires_in_seconds: 600, configuration: "Facebook Login for Business" }, 200, origin);
 });
