@@ -123,3 +123,19 @@ Prima del deploy TEST, impostare esplicitamente `NEXTWAY_ENVIRONMENT=test`, `NEX
 
 
 **CI hardening origin funzioni core:** COMPLETATA — SUCCESS, 140 step, 0 fallimenti. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51331540985
+
+
+## Origin hardening funzioni residue — 23 dicembre 2026
+
+Sono state completate nel solo branch di integrazione le policy origin production fail-closed per:
+- `nextway-meta-content-preview` (lettura contenuti Meta in sola anteprima, senza salvataggio);
+- `nextway-knowledge-source-import` (importazione documenti ufficiali, riservata a platform_admin attivo);
+- `nextway-gmail-send-oauth-start` e `nextway-gmail-send-preflight` (flusso Gmail Send mantenuto disabilitato, nessun invio o dispatch).
+
+Le quattro funzioni richiedono `NEXTWAY_CANONICAL_APP_ORIGIN` e `NEXTWAY_ALLOWED_ORIGINS` con corrispondenza esatta in production. Gli host Pages preview sono ammessi solo se `NEXTWAY_ENVIRONMENT=test` o `development`. L'ambiente senza selettore esplicito resta fail-closed.
+
+Il contratto automatico `test-nextway-official-origin-hardening.mjs` ora include queste quattro funzioni; la workflow esegue anche i type-check Deno di Meta Content Preview e Gmail Send OAuth Start. Gmail Send resta escluso dall'attivazione: l'OAuth start dichiara `dispatch_enabled: false`, il preflight non chiama l'API Gmail.
+
+**Esclusioni deliberate:** `nextway-feed-preview` resta facoltativa e non viene inclusa nel primo porting; `nextway-linkedin-schedule-worker` resta disabilitata. Le funzioni Gmail Send official-only sono state preservate, non sostituite con versioni TEST.
+
+Nessun deploy, nessuna migrazione, nessun OAuth, nessun import PDF, nessun invio Gmail, nessuna pubblicazione e nessuna chiamata AI sono stati eseguiti. Le modifiche sono sorgente-only, nel branch di integrazione.
