@@ -108,6 +108,14 @@ Eseguire una sola verifica mirata per ciascun blocco dopo il relativo rilascio:
 
 Registrare per ciascuna prova: ambiente, account, data, esito e riferimento tecnico. Non ripetere test già superati in assenza di una modifica che ne cambi il comportamento.
 
+### Aggiornamento triage RPC TEST — 23 dicembre 2026
+
+Oltre alla chiusura delle due funzioni trigger-only, sono state rafforzate quattro RPC autenticate:
+- le due funzioni di pulizia richieste Setter ora richiedono `platform_admin` attivo;
+- `nextway_save_ai_analysis()` e `nextway_confirm_lead_manual_review()` richiedono un profilo attivo prima delle scritture CRM.
+
+Migrazione `20261223123000_require_active_profiles_for_admin_maintenance_and_crm_writes` applicata e verificata in TEST. Gli EXECUTE esistenti sono rimasti invariati; nessuna RPC è stata invocata e nessun record è stato modificato. La revisione delle restanti RPC autenticate continua in modo selettivo, senza revoche in blocco.
+ 
 ## 4. Rollback
 
 - **Database:** ripristinare il backup o applicare una migrazione compensativa revisionata. Non improvvisare `DROP` o cancellazioni di dati.
