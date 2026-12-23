@@ -214,6 +214,8 @@ assert.match(uiSource, /Prossimo follow-up: /);
 assert.match(uiSource, /activity\.next_action_status==="done"\?"Completato":"Aperto"/);
 assert.match(uiSource, /Prossimo follow-up:/);
 assert.match(uiSource, /nwm-followups/);
+assert.match(uiSource, /Apri agenda completa/);
+assert.match(uiSource, /agendaLink\.href="\/nextway-dashboard\.html"/);
 assert.match(uiSource, /cloud\.setLeadActivityStatus\(item\.id,status\)/);
 assert.match(cloudSource, /async function setLeadActivityStatus\(activityId,status\)/);
 assert.match(cloudSource, /setLeadActivityStatus,getVerifiedLeadPublicEvidence/);

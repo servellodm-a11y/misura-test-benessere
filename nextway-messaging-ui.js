@@ -795,6 +795,8 @@
       const overdue=items.filter(item=>item.follow_up_state==="overdue").length;
       heading.textContent=items.length+" follow-up aperti · "+overdue+" scaduti";
       target.append(heading);
+      const agendaLink=document.createElement("a");agendaLink.href="/nextway-dashboard.html";agendaLink.textContent="Apri agenda completa";agendaLink.style.cssText="display:inline-block;margin:8px 0;padding:7px 10px;text-decoration:underline";
+      target.append(agendaLink);
       items.forEach(item=>{
         const row=document.createElement("p");row.className="nwm-muted";
         const when=new Date(item.next_action_timestamp).toLocaleString("it-IT");
