@@ -135,6 +135,7 @@ on:
       - "nextway-messaging-ui.js"
       - "supabase/functions/nextway-linkedin-oauth-*/**"
       - "supabase/functions/nextway-linkedin-publish/**"
+      - "supabase/functions/nextway-linkedin-schedule/**"
       - "scripts/test-nextway-linkedin-oauth-ui.mjs"
       - "scripts/test-nextway-messaging-gmail-ui.mjs"
       - "docs/NEXTWAY_GMAIL_OAUTH_READONLY.md"
@@ -550,6 +551,8 @@ jobs:
         run: deno check supabase/functions/nextway-partner-registration/index.ts
       - name: Type-check LinkedIn publish Edge Function
         run: deno check supabase/functions/nextway-linkedin-publish/index.ts
+      - name: Type-check LinkedIn schedule Edge Function
+        run: deno check supabase/functions/nextway-linkedin-schedule/index.ts
       - name: Type-check Gmail OAuth start Edge Function
         run: deno check supabase/functions/nextway-gmail-oauth-start/index.ts
       - name: Type-check Gmail OAuth callback Edge Function
