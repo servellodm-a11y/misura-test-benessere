@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const governance = fs.readFileSync("supabase/migrations/20261223165448_nextway_partner_lead_assignment_and_member_permissions.sql", "utf8");
+const aiGuard = fs.readFileSync("supabase/migrations/20261223165513_nextway_ai_member_budget_guard.sql", "utf8");
+const search = fs.readFileSync("supabase/functions/nextway-search/index.ts", "utf8");
+
+for (const table of [
+  "nextway_workspace_member_permissions",
+  "nextway_workspace_search_usage_events",
+  "nextway_lead_assignments",
+]) assert.match(governance, new RegExp("create table if not exists public\\." + table));
+
+assert.match(governance, /can_search_leads boolean not null default false/);
+assert.match(governance, /can_use_ai_budget boolean not null default false/);
+assert.match(governance, /monthly_search_limit integer not null default 0/);
+assert.match(governance, /monthly_ai_budget_usd numeric\\(12,2\\) not null default 0/);
+assert.match(governance, /nextway_leads_assignment_scope[\\s\\S]*?as restrictive for select to authenticated/i);
+assert.match(governance, /assigned_to=auth\\.uid\\(\\)/i);
+assert.match(governance, /nextway_assign_lead/);
+assert.match(governance, /nextway_revoke_lead_assignment/);
+assert.match(governance, /nextway_set_workspace_member_permissions/);
+assert.match(governance, /nextway_reserve_workspace_search/);
+assert.doesNotMatch(governance, /update\\s+public\\.nextway_leads/i, "existing Lead records must not be rewritten");
+
+assert.match(aiGuard, /before insert on public\\.nextway_ai_usage_events/i);
+assert.match(aiGuard, /can_use_ai_budget/);
+assert.match(aiGuard, /monthly_ai_budget_usd/);
+assert.match(aiGuard, /auth\\.uid\\(\\)<>new\\.owner_profile_id/);
+
+const quotaIndex = search.indexOf('"nextway_reserve_workspace_search"');
+const rateIndex = search.indexOf('if (!rateLimit.allowed)');
+const providerIndex = search.indexOf('fetch("https://api.tavily.com/search"');
+assert.ok(rateIndex >= 0 && quotaIndex > rateIndex && providerIndex > quotaIndex,
+  "partner quota must be reserved after provider rate-limit approval and before Tavily fetch");
+assert.match(search, /workspace_search_permission_required/);
+
+console.log("NEXTWAY partner governance static contract: PASS");
+console.log("Lead assignments are explicit; search and AI permissions default off; per-member monthly limits are enforced before paid operations.");
