@@ -17,7 +17,7 @@ function init(){
  const operationalPath=String(location.pathname||'/').replace(/\/+$/,'')||'/';
  const leadWorkspace=operationalPath==='/nextway-ai'||operationalPath==='/nextway-ai.html';
  const centralProfile=location.pathname==='/area-profilo/'||location.pathname==='/nextway-profile.html';
- const accessPage=location.pathname==='/nextway-accesso.html';
+ const accessPage=operationalPath==='/nextway-accesso.html';
  const personalBranding=location.pathname==='/area-personal-branding/'||location.pathname==='/nextway-personal-branding.html';
  if(document.getElementById('nw-cloud'))return;
  const header=document.querySelector('header');if(!header)return;
