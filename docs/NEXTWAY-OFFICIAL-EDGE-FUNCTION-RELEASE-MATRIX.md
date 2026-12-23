@@ -91,3 +91,34 @@ Il pacchetto tecnico è pronto per la revisione finale, ma non può essere dichi
 5. approvazione esplicita per l'esecuzione delle migrazioni e per ciascun deploy ufficiale.
 
 Fino ad allora lo stato è **PREPARATO — BLOCCATO DAI GATE DI CONFIGURAZIONE/AUTORIZZAZIONE**, non pubblicato e non eseguito.
+
+
+## Snapshot funzioni live e flag gateway — 23 dicembre 2026
+
+Inventario read-only dei due progetti (24 funzioni TEST, 19 ufficiali). Le versioni sono numeri live al momento del controllo; non sono un'indicazione di compatibilità binaria.
+
+| Funzione | TEST v. / verify_jwt | Ufficiale v. / verify_jwt |
+|---|---:|---:|
+| `nextway-gmail-oauth-start` | 21 / true | 10 / true |
+| `nextway-gmail-read` | 22 / true | 12 / true |
+| `nextway-gmail-oauth-callback` | 8 / false | 10 / false |
+| `nextway-linkedin-oauth-start` | 26 / true | 8 / true |
+| `nextway-linkedin-oauth-status` | 11 / true | 8 / true |
+| `nextway-linkedin-oauth-callback` | 31 / false | 8 / false |
+| `nextway-linkedin-publish` | 9 / true | 2 / true |
+| `nextway-ai-setter` | 16 / true | 29 / true |
+| `nextway-conversion-provisioning` | 21 / false | 16 / true |
+| `nextway-workspace-admin` | 18 / true | 24 / true |
+| `nextway-knowledge-ingest` | 18 / true | 17 / true |
+| `nextway-knowledge-upload` | 17 / true | 15 / true |
+| `nextway-gmail-contacts` | 20 / true | 10 / true |
+| `nextway-search` | 18 / true | 22 / true |
+| `nextway-gmail-send-oauth-start` | assente | 9 / true |
+| `nextway-gmail-send-oauth-callback` | assente | 9 / false |
+| `nextway-knowledge-source-import` | assente | 15 / true |
+
+**Gate di sicurezza:** la differenza `nextway-conversion-provisioning` (TEST `verify_jwt=false`, ufficiale `verify_jwt=true`) è intenzionale da investigare, non da uniformare automaticamente. La funzione ufficiale live è già attiva con gateway JWT obbligatorio; il sorgente TEST usa un flusso self-authenticating. Non sovrascrivere l'ufficiale con il sorgente TEST senza una revisione end-to-end del contratto di autenticazione.
+
+Anche le versioni ufficiali di AI Setter, Workspace Admin, Knowledge Ingest/Upload, Gmail Read/OAuth e Search sono già attive e differiscono dai numeri TEST: non effettuare deploy sostitutivi per il solo fatto che il sorgente TEST è più recente. Il confronto deve restare basato su bundle, schema, secrets e comportamento, non sul numero versione.
+
+Le tre funzioni official-only Gmail Send e Knowledge Source Import sono confermate attive e preservate.
