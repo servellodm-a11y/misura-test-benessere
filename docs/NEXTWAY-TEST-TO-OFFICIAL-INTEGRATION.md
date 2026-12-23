@@ -519,3 +519,16 @@ La sequenza esecutiva controllata, i gate di autorizzazione, le verifiche finali
 - [Apri il Runbook di rilascio ufficiale](NEXTWAY-OFFICIAL-RELEASE-RUNBOOK.md)
 
 Il runbook è documentazione preparatoria: non autorizza deploy, migrazioni ufficiali, configurazioni OAuth o trasferimenti dati.
+
+
+## Triage conclusivo RPC supporto e chiusura controlli TEST — 23 dicembre 2026
+
+La classificazione delle RPC di supporto è registrata nel runbook e nella matrice Edge Functions. Esito sintetico:
+- rate limit: profilo attivo richiesto prima di consumare quote; migration TEST `20261223140000_require_active_profiles_for_api_rate_limit` applicata e riletta;
+- registrazione consumi AI: resta consentita per finalizzare soltanto il tentativo già prenotato e appartenente all'utente autenticato, così da contabilizzare l'uso già autorizzato; non avvia AI e non prenota budget;
+- helper workspace: controllano profilo attivo, membership/workspace attivi e ruolo; helper di gestione delega all'helper di accesso con ruoli più restrittivi;
+- wrapper commerciale v3: nessun EXECUTE diretto per authenticated/anon, delega alla v2 con guard profilo attivo.
+
+La verifica finale in TEST ha confermato grants authenticated/anon e search_path della funzione rate-limit, presenza della nuova migrazione nel registro, nessuna invocazione RPC e nessuna modifica a record, budget, token o provider. I 27 warning Security Advisor per funzioni SECURITY DEFINER accessibili ad authenticated non sono stati dichiarati risolti: richiedono triage puntuale ulteriore, senza revoche in blocco.
+
+Il pacchetto di integrazione resta **PREPARATO IN TEST — NON RILASCIATO**. Nessuna migrazione, funzione, configurazione, dato o account dell'ambiente ufficiale è stato modificato. Merge in main, deploy, OAuth, pubblicazione e trasferimento dati restano bloccati fino ad autorizzazione specifica.
