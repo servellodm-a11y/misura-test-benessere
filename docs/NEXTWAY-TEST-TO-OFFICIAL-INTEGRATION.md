@@ -110,8 +110,8 @@ Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
 **Confronto delle sorgenti recuperabili:**
 
 - Contenuto `index.ts` identico nei due progetti, nonostante hash/versioni di deployment differenti: `nextway-linkedin-oauth-status`, `nextway-linkedin-oauth-callback`, `nextway-search`, `nextway-linkedin-publish`, `nextway-linkedin-oauth-start` (**5 funzioni**).
-- Contenuto diverso: `nextway-gmail-oauth-start`, `nextway-linkedin-schedule`, `nextway-gmail-contacts`, `nextway-conversion-provisioning`, `nextway-ai-setter`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-knowledge-ingest`, `nextway-workspace-admin` (**9 funzioni**).
-- `nextway-knowledge-upload`: il recupero del bundle ufficiale ha restituito un errore interno del servizio; contenuto non confrontato, quindi da mantenere in stato **NON VERIFICATO**.
+- Contenuto diverso: `nextway-gmail-oauth-start`, `nextway-linkedin-schedule`, `nextway-gmail-contacts`, `nextway-conversion-provisioning`, `nextway-ai-setter`, `nextway-gmail-read`, `nextway-gmail-oauth-callback`, `nextway-knowledge-ingest`, `nextway-workspace-admin`, `nextway-knowledge-upload` (**10 funzioni**).
+- `nextway-knowledge-upload`: al primo tentativo il recupero ufficiale era fallito; un secondo tentativo ha restituito entrambe le sorgenti e ha confermato che sono differenti. Stato ora **CONFRONTATO**.
 
 Sono state inoltre aperte le sorgenti delle funzioni Meta/Instagram in TEST e delle due funzioni Gmail send e knowledge-source-import nell'ufficiale. Le funzioni Gmail send ufficiali sono effettivamente presenti e configurate come OAuth di autorizzazione Gmail; non vanno sovrascritte né attivate nel TEST senza una decisione separata. Il codice Meta/Instagram TEST include allowlist per preview e fallback all'origine pubblica: in un futuro ambiente ufficiale andranno controllati e adattati gli origin e i redirect, non copiati alla cieca.
 
@@ -129,6 +129,25 @@ Un controllo mirato delle funzioni più sensibili ha rilevato:
 
 Queste osservazioni sono indicatori di dipendenza, non un'approvazione del porting. La versione ufficiale di AI Setter e Workspace Admin può includere logiche non ancora presenti in TEST; la versione TEST può invece contenere correzioni successive. Prima di scegliere quale sorgente mantenere serve un confronto funzionale riga-per-riga e delle relative migrazioni/RLS. Nessuna funzione è stata aggiornata.
 
+### Esito del confronto funzionale mirato delle 10 sorgenti differenti
+
+Il confronto delle sorgenti è stato completato anche per `nextway-knowledge-upload`. Sono emerse differenze operative importanti:
+
+| Funzione | Differenza concreta osservata | Decisione |
+|---|---|---|
+| `nextway-gmail-contacts` | TEST limita lettura e modifica ai Lead `is_test=true` di un workspace TEST specifico. L'ufficiale opera sui Lead non archiviati dell'utente senza quel filtro di workspace. | **Non sostituire**: le due versioni sono deliberatamente legate ad ambienti e insiemi di dati diversi. |
+| `nextway-ai-setter` | La versione ufficiale contiene un controllo account attivo aggiuntivo e recupera evidenze pubbliche associate al Lead; la versione TEST non include questo recupero. | Portare la logica di evidenze in TEST solo dopo verifica di compatibilità con il flusso di revisione e le policy; preservare il controllo account attivo. |
+| `nextway-workspace-admin` | L'ufficiale include operazioni amministrative per attivare/disattivare profili e listare account in attesa; la versione TEST non mostra tali azioni. L'ufficiale include inoltre più campi del catalogo materiali. | **Preservare le azioni amministrative ufficiali**; portare in TEST solo le aggiunte compatibili, senza rimuovere azioni esistenti. |
+| `nextway-knowledge-ingest` | La versione ufficiale include l'inserimento dei chunk nella tabella knowledge chunks; la versione TEST non mostra la stessa operazione nel punto confrontato. | Verificare che il flusso TEST non perda la generazione/indicizzazione dei chunk; non sostituire la versione ufficiale. |
+| `nextway-knowledge-upload` | Entrambe caricano nel bucket e invocano ingest, ma differiscono nel supporto delle chiavi server gestite e nella configurazione di servizio. | Confrontare secrets e compatibilità Storage/ingest; non copiare il bundle TEST in produzione. |
+| `nextway-gmail-oauth-start` | TEST accetta anche il fallback `SUPABASE_SERVICE_ROLE_KEY` e segnala in modo dettagliato le configurazioni mancanti; ufficiale richiede `NEXTWAY_SERVICE_ROLE_KEY`. | Mantenere i secrets specifici dell'ambiente; nessuna modifica automatica. |
+| `nextway-gmail-read` | TEST ha fallback per la chiave service e messaggi diagnostici più dettagliati; entrambi usano la chiave di cifratura Gmail. | Preservare configurazione ufficiale e confrontare solo le correzioni di robustezza, senza esporre secrets. |
+| `nextway-gmail-oauth-callback` | TEST accetta fallback server key; ufficiale usa `NEXTWAY_SERVICE_ROLE_KEY` e un redirect di ritorno configurato con default pubblico. | Non modificare callback/redirect senza verifica dell'URL ufficiale e dei secrets OAuth. |
+| `nextway-conversion-provisioning` | TEST supporta il recupero della chiave service da `SUPABASE_SECRET_KEYS`; ufficiale usa `NEXTWAY_SERVICE_ROLE_KEY`. | Differenza di configurazione runtime; non trasferire secrets o cambiare il codice ufficiale in questa fase. |
+| `nextway-linkedin-schedule` | TEST usa upsert con chiave di idempotenza; ufficiale usa insert. Il worker di invio programmato è presente soltanto in TEST. | Mantenere il dispatcher disattivato; prima di un futuro allineamento verificare schema idempotenza e prevenzione duplicati. |
+
+**Sintesi:** alcune differenze sono specifiche dell'ambiente (Gmail Contacts e secrets); altre sono funzionalità amministrative o di knowledge presenti solo nell'ufficiale e non devono andare perse. Non è corretto scegliere globalmente TEST o ufficiale come sorgente per tutte le funzioni. L'integrazione dovrà essere selettiva, funzione per funzione.
+
 ### Classificazione funzionale delle funzioni esclusive
 
 | Funzione | Ambiente | Classificazione / decisione |
@@ -142,7 +161,7 @@ Queste osservazioni sono indicatori di dipendenza, non un'approvazione del porti
 | `nextway-knowledge-source-import` | Solo ufficiale | Importazione di fonti nella knowledge base, con estrazione PDF. Preservare e confrontare con l'attuale flusso di knowledge upload/ingest prima di eventuali modifiche. |
 | `hyper-api` | Solo ufficiale | Funzione template di esempio Supabase (risposta “Hello … admin”), non risulta parte delle funzioni NEXTWAY. Non includere nel pacchetto NEXTWAY. |
 
-**Esito:** inventario e confronto dei contenuti recuperabili completati. Restano da confrontare semanticamente le 9 funzioni con sorgente diversa e da recuperare `nextway-knowledge-upload`. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
+**Esito:** inventario e confronto dei contenuti recuperabili completati. Il confronto delle sorgenti è stato completato per tutti i 15 slug condivisi; resta da completare la valutazione funzionale e di dipendenze per le 10 sorgenti differenti. Nessuna funzione distribuita o modificata nell'ufficiale. Non distribuire in blocco le funzioni TEST e preservare le funzioni ufficiali esclusive.
 
 ## 3. Sequenza obbligatoria prima dell'ambiente ufficiale
 
