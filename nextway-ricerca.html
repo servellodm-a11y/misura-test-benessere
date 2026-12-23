@@ -22,7 +22,7 @@ async function archiveVerifiedProspectCentral(client, workspaceId, x) {
   url:x.url,
   title:x.name,
   profile:{name:x.name,profession:x.profession||'',organization:x.company_brand||'',location:x.location||''},
-  source_evidence:[{url:x.url,title:x.name,snippet:x.evidence,evidence:String(x.evidence||'')+'\nVerifica manuale registrata: '+String(x.verified_at||''),collected_at:new Date().toISOString()}],
+  source_evidence:[{url:x.url,title:x.name,snippet:x.evidence,evidence:x.evidence,collected_at:new Date().toISOString()},{url:x.url,title:'Dettagli della verifica manuale',snippet:'Dati dichiarati nella scheda verificata.',evidence:['Current role: '+String(x.profession||''),'Current company: '+String(x.company_brand||''),'Location: '+String(x.location||''),'Fonte dichiarata: '+String(x.source||''),'Segnale pubblico: '+String(x.signal_type||''),'Verifica manuale: '+String(x.verified_at||'')].filter(v=>!v.endsWith(': ')).join('\n'),collected_at:new Date().toISOString()}],
   public_contacts:{emails:[],phones:[],whatsapp:[],socials:[]},
   target_type:targetType,
   segment:segmentMap[x.partner_type]||''
