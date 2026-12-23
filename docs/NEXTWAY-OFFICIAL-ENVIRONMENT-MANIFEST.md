@@ -89,6 +89,7 @@ Le funzioni Meta/Instagram/Partner hanno già una modalità production fail-clos
 - Origin web ufficiale: **COMPLETATO E VERIFICATO**.
 - Inventario dei nomi variabili e callback Google/LinkedIn: **COMPLETATO**.
 - Hardening origin Gmail/LinkedIn e return URL Gmail/LinkedIn: **COMPLETATO E VERIFICATO NEL SORGENTE E IN CI**.
+- Hardening origin AI Setter, Provisioning, Workspace Admin, Knowledge Upload/Ingest e Search: **COMPLETATO NEL SORGENTE; CI IN CORSO**.
 - Gmail Contacts workspace isolation: **COMPLETATO NEL SORGENTE; CI AGGIORNATA IN CORSO**.
 - Secrets ufficiali: presenza non verificata; valori non letti.
 - OAuth official, migrazioni official, deploy official, trasferimento dati: **NON ESEGUITI**.
@@ -110,3 +111,12 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 
 **CI aggiornata Gmail Contacts + SQL Partner:** COMPLETATA — SUCCESS. Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329290070
+
+
+## Origin hardening funzioni core — 23 dicembre 2026
+
+Nel branch sono state aggiornate le funzioni `nextway-ai-setter`, `nextway-conversion-provisioning`, `nextway-workspace-admin`, `nextway-knowledge-ingest`, `nextway-knowledge-upload` e `nextway-search`.
+
+Tutte adottano una policy production fail-closed: in official accettano solo l'origin HTTPS canonica esattamente presente nella allowlist. Gli host Pages preview sono consentiti solo con `NEXTWAY_ENVIRONMENT=test` o `development`. I fallback statici preview/local sono stati rimossi. Le richieste server-to-server senza header Origin restano ammesse.
+
+Prima del deploy TEST, impostare esplicitamente `NEXTWAY_ENVIRONMENT=test`, `NEXTWAY_CANONICAL_APP_ORIGIN`, `NEXTWAY_ALLOWED_ORIGINS` e i workspace ID specifici per funzione. Official deve usare `NEXTWAY_ENVIRONMENT=production` e la sola origin `https://misura-test-benessere.netlify.app`. Nessun deploy o cambio di configurazione è stato eseguito.
