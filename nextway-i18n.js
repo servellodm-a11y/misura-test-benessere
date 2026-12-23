@@ -39,6 +39,10 @@
     "Aggiorna dati": "Refresh data",
     "AI Setter": "AI Setter",
     "Amministrazione NEXTWAY": "NEXTWAY administration",
+    "Revocare l'accesso di questo partner al Lead assegnato?": "Revoke this partner's access to the assigned Lead?",
+    "Assegnazione revocata. Il partner non visualizza più il Lead.": "Assignment revoked. The partner can no longer view the Lead.",
+    "Revoca non completata: ": "Revocation failed: ",
+    "Assegnazione non completata: ": "Assignment failed: ",
 
     "Importa documenti dal sito ufficiale Zinzino": "Import documents from the official Zinzino website",
     "Pagina prodotto ufficiale HTTPS": "Official HTTPS product page",
