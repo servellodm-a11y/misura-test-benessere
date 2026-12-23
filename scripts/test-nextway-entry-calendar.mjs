@@ -14,7 +14,7 @@ assert.match(access, /NEXTWAY AI \| Accesso/);
 assert.match(access, /nextway-public-config\.js/);
 assert.match(access, /nextway-cloud\.js/);
 assert.doesNotMatch(access, /nextway-navigation\.js/);
-assert.match(cloud, /const accessPage=location\.pathname===['"]\/nextway-accesso\.html['"]/);
+assert.match(cloud, /const operationalPath=String\(location\.pathname\|\|['"]\/['"]\)\.replace\(\/\\\/+\$\/,' '\)\|\|['"]\/['"]/);
 assert.match(cloud, /personalBranding\|\|centralProfile\|\|accessPage/);
 assert.match(cloud, /if\(accessPage\)\{location\.assign\(['"]\/nextway-home\.html['"]\);return;\}/);
 assert.match(cloud, /if\(accessPage\)\{location\.replace\(['"]\/nextway-home\.html['"]\);return;\}/);
