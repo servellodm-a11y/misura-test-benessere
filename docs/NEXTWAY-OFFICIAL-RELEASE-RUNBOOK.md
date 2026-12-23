@@ -280,6 +280,8 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 **Gmail Contacts:** il sorgente nel branch richiede `NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID`, non contiene più un UUID workspace hardcoded, limita TEST a `is_test=true` e official a `is_test=false/null`, sempre per owner/workspace e Lead non archiviati. Il workspace ufficiale Zinzino Italia è verificato; la variabile non è stata impostata e il deploy non è stato eseguito.
 
-**Correzione SQL:** il pacchetto Social/Partner è stato ricostruito dopo il rilevamento di regex SHA-256 incomplete e frammenti duplicati oltre il primo COMMIT. Ora contiene 7 CREATE TABLE, un solo BEGIN/COMMIT, regex completa e RPC rate-limit service_role-only. La correzione è stata verificata dalla CI `51329290070`; il test aggiuntivo sul pacchetto base è in corso nella run `51329928145`. Nessuna esecuzione DB.
+**Correzione SQL:** il pacchetto Social/Partner è stato ricostruito dopo il rilevamento di regex SHA-256 incomplete e frammenti duplicati oltre il primo COMMIT. Ora contiene 7 CREATE TABLE, un solo BEGIN/COMMIT, regex completa e RPC rate-limit service_role-only. La correzione SQL Social/Partner e i controlli aggiuntivi del pacchetto base sono **COMPLETATI E VERIFICATI** dalla CI `51329928145` (SUCCESS). Nessuna esecuzione DB.
+
+Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51329928145
 
 **Gate residui indispensabili:** confermare la presenza dei secrets official senza leggerne i valori; registrare/verificare i callback Google/LinkedIn; configurare le variabili ufficiali; ottenere autorizzazione esplicita per ogni migrazione e deploy. La CI precedente è superata; il controllo aggiuntivo sul pacchetto base è ancora in corso. Nessuna di queste attività è stata eseguita sull'official.
