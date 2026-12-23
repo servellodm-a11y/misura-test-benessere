@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
         return reply({ error: "Inserisci nome, email e codice identificativo Zinzino validi." }, 400, origin);
       }
       const { data: link, error: linkError } = await admin.from("nextway_partner_registration_links")
-        .select("id,owner_profile_id,sponsor_profile_id,workspace_id,sponsor_company_key,sponsor_company_partner_id,expires_at,revoked_at")
+        .select("id,owner_profile_id,sponsor_profile_id,workspace_id,sponsor_company_key,sponsor_company_partner_id,expires_at,revoked_at,token_hash")
         .eq("token_hash", await digest(rawToken)).maybeSingle();
       if (linkError) throw linkError;
       if (!link || link.revoked_at || (link.expires_at && new Date(link.expires_at).getTime() <= Date.now())) {
@@ -142,6 +142,13 @@ Deno.serve(async (req) => {
       if (link.sponsor_company_key !== "zinzino") {
         return reply({ error: "Questo link non è configurato per la registrazione Zinzino." }, 409, origin);
       }
+      const { data: rateAllowed, error: rateError } = await admin.rpc("nextway_consume_partner_registration_rate_limit", {
+        p_token_hash: link.token_hash,
+        p_limit: 5,
+        p_window_seconds: 900
+      });
+      if (rateError) throw rateError;
+      if (rateAllowed !== true) return reply({ error: "Hai raggiunto il limite di richieste per questo link. Riprova tra 15 minuti." }, 429, origin);
       const { data: duplicate, error: duplicateError } = await admin.from("nextway_partner_registration_requests")
         .select("id").eq("email", email).in("status", ["pending","approved","provisioning"]).limit(1);
       if (duplicateError) throw duplicateError;
