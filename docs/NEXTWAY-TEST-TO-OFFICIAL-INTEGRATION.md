@@ -64,6 +64,31 @@ I 9 file SQL aggiuntivi in TEST sono:
 
 **Interpretazione:** questi 9 file costituiscono la differenza SQL effettiva tra i due branch Git. Non dimostrano, da soli, che tutte le strutture siano assenti dal database ufficiale: il registro ufficiale contiene migrazioni con timestamp e nomi differenti. Prima di un eventuale passaggio occorre controllare le strutture e le policy già presenti nell'ufficiale e preparare migrazioni di riconciliazione solo per le differenze reali. Nessuno di questi 9 file è stato applicato all'ufficiale.
 
+### Riconciliazione SQL basata sullo schema reale dei due database
+
+Controllo read-only eseguito direttamente su TEST e ufficiale il 23/12/2026, limitato alle tabelle e alle colonne coinvolte nelle 9 migrazioni TEST-only.
+
+| Ambito | TEST | Ufficiale | Decisione tecnica |
+|---|---|---|---|
+| Evidenze pubbliche: tabella, colonne e policy workspace | Presenti | Presenti | La base esiste già in entrambi. |
+| Evidenze pubbliche: `lead_id` nullable | Sì | No | Nell'ufficiale serve la modifica mirata `ALTER COLUMN lead_id DROP NOT NULL`, con indice parziale per evidenze non assegnate. |
+| Meta OAuth: `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets` | Presenti | Assenti | Le tre tabelle protette server-only sono mancanti nell'ufficiale; porting subordinato a revisione app Meta, secrets, redirect e origin. |
+| Personal Branding: 8 colonne professionali | Presenti | Assenti | Aggiungere le colonne con default non nullo, senza riscrivere le righe già presenti. |
+| Profilo centrale: città, telefono, WhatsApp | Presenti | Assenti | Aggiungere le 3 colonne con default vuoto; non copiare valori personali dal TEST in questa fase. |
+| Notifiche centrali | Tabella presente | Tabella assente | Infrastruttura notifiche mancante nell'ufficiale. |
+| Dipendenze notifiche | Setter messages, conversion requests, lead activities, branding posts presenti | Tutte presenti | Le tabelle sorgenti richieste dai trigger sono disponibili nell'ufficiale. |
+| Trigger attività CRM e calendario editoriale | Presenti | Assenti | Da introdurre insieme al sistema notifiche. |
+| Trigger evidenza in revisione | Presente | Assente | Da introdurre una sola volta; evitare il vecchio trigger duplicato `nextway_public_evidence_notification`. |
+
+**Conclusione per le migrazioni:**
+
+1. `20261221100000_nextway_workspace_public_evidence_inbox.sql`: differenza reale e isolata; tabella/policy già esistono nell'ufficiale, ma `lead_id` è ancora NOT NULL. Porting SQL limitato all'alter e all'indice.
+2. `20261221150000_nextway_meta_page_instagram_oauth.sql`: le tre tabelle non esistono nell'ufficiale. La migrazione è candidata al porting, ma solo dopo la revisione dei callback, secrets e origin ufficiali.
+3. `20261222120000_nextway_personal_branding_professional_profile_contacts.sql` e `20261222153000_nextway_central_professional_profile_contacts.sql`: colonne mancanti nell'ufficiale; aggiunte additive, non richiedono trasferimento dei dati TEST.
+4. `20261222160000_nextway_central_notifications.sql`, `20261222170000_nextway_notification_operational_events.sql`, `20261222173000_nextway_refresh_operational_notifications.sql`, `20261222180000_nextway_evidence_review_notification.sql`, `20261223090000_deduplicate_evidence_notifications.sql`: il sistema notifiche non esiste nell'ufficiale. Il porting dovrà usare una sequenza consolidata: tabella con vincolo finale `source_table`, policy owner-only, funzione emitter aggiornata con upsert, trigger per setter/conversione/attività/editoriale/evidenze e un solo trigger per evidenza pending. Non copiare il trigger duplicato poi eliminato dalla migrazione di deduplicazione.
+
+**Importante:** queste sono differenze strutturali confermate, non un'autorizzazione a modificare il database ufficiale. Nessuna migrazione è stata applicata all'ufficiale. Prima del passaggio sarà necessaria una migrazione di integrazione consolidata, idempotente e separata dal registro TEST, seguita da test su un ambiente di prova dedicato. Il profilo e le impostazioni personali resteranno fuori dal trasferimento automatico.
+
 ### Supabase Edge Functions
 
 Snapshot aggiornato 23/12/2026, letto direttamente dai due progetti:
