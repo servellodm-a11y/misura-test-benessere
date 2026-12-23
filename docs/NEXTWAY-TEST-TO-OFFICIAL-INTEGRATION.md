@@ -613,7 +613,7 @@ Run: https://github.com/servellodm-a11y/misura-test-benessere/actions/runs/51326
 
 L'ultimo inventario read-only rileva:
 - Tabelle public: TEST 56, official 45.
-- Dieci tabelle necessarie al porting preparato ma assenti nell'official: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
+- Undici tabelle necessarie al porting preparato: dieci assenti in official rispetto a TEST e `nextway_partner_registration_rate_limits`, assente in entrambi i progetti: `nextway_notifications`; `nextway_meta_oauth_states`, `nextway_meta_connections`, `nextway_meta_assets`; `nextway_instagram_unified_oauth_states`, `nextway_instagram_unified_connections`, `nextway_instagram_unified_assets`; `nextway_workspace_company_requirements`, `nextway_partner_registration_links`, `nextway_partner_registration_requests`.
 - Undicesima differenza: `nextway_linkedin_dispatch_settings`, presente solo in TEST e legata al dispatcher/worker LinkedIn. È esclusa dal primo rilascio, perché worker e dispatcher restano disabilitati.
 - `nextway_partner_registration_rate_limits` è già presente nell'official; la definizione nel pacchetto Social/Partner resta idempotente.
 - Migration registry: TEST 108, official 45; **zero versioni numeriche condivise**. Le due cronologie sono registrate con baseline, timestamp e nomi differenti. Non è corretto trattare il delta 63 come migrazioni da applicare: la riconciliazione deve essere oggetto-per-oggetto, non replay della storia TEST.
