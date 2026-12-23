@@ -199,3 +199,34 @@ La protezione contro password compromesse è una configurazione Auth di progetto
 ### Limiti di verifica delle credenziali
 
 Gli strumenti collegati consentono di leggere progetti, funzioni e advisory, ma non espongono un'operazione autorizzata per elencare o leggere i valori dei Supabase Edge Function Secrets. I valori dei segreti non sono stati richiesti, letti, copiati o modificati. La verifica di presenza/rotazione di ciascuna variabile resta un passaggio da svolgere nella sezione Edge Function Secrets del progetto ufficiale, senza condividere i valori in chat o nel repository.
+
+
+### Inventario consolidato delle variabili da verificare nell'ambiente ufficiale
+
+Nomi individuati nei sorgenti della matrice (la necessità effettiva dipende dalla funzione e dal percorso attivato; i fallback non vanno configurati come duplicati senza motivo):
+
+**Supabase e autorizzazione**
+- `SUPABASE_URL`
+- una chiave pubblica compatibile: `SUPABASE_PUBLISHABLE_KEY` oppure fallback legacy `SUPABASE_ANON_KEY`
+- chiave server secondo il contratto della funzione: `SUPABASE_SECRET_KEYS` oppure `NEXTWAY_SERVICE_ROLE_KEY` / fallback legacy `SUPABASE_SERVICE_ROLE_KEY`
+
+**Google / Gmail**
+- `GOOGLE_OAUTH_CLIENT_ID`
+- `GOOGLE_OAUTH_CLIENT_SECRET`
+- `NEXTWAY_GMAIL_REDIRECT_URI`
+- `NEXTWAY_GMAIL_TOKEN_ENCRYPTION_KEY`
+
+**LinkedIn**
+- `NEXTWAY_LINKEDIN_CLIENT_ID`
+- `NEXTWAY_LINKEDIN_CLIENT_SECRET`
+- `NEXTWAY_LINKEDIN_REDIRECT_URI`
+- `NEXTWAY_LINKEDIN_RETURN_URL`
+- `NEXTWAY_LINKEDIN_TOKEN_ENCRYPTION_KEY)
+
+**Origini e servizi di ricerca / AI**
+- `NEXTWAY_ALLOWED_ORIGINS`
+- `TAVILY_API_KEY`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+
+Non inserire i valori nel repository o in chat. Le chiavi di cifratura e i client secret devono essere specifici dell'ambiente ufficiale. La presenza di `OPENAI_API_KEY` non autorizza chiamate AI o spesa: il Setter resta senza generazione finché non viene autorizzato esplicitamente e il budget è approvato. Analogamente, `TAVILY_API_KEY` non autorizza ricerche esterne automatiche.
