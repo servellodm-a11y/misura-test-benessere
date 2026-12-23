@@ -18,7 +18,8 @@ async function appSecretProof(token: string, secret: string) {
 }
 function resultPage(result: string) {
   const target = (Deno.env.get("NEXTWAY_META_RETURN_URL") ?? "").trim();
-  const productionMode = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase() === "production";
+  const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
   const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim();
   const allowedOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim()).filter(Boolean);
   if (target) {
