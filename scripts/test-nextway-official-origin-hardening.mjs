@@ -79,10 +79,8 @@ assert.match(sources.linkedinCallback, /previewOriginAllowed\(url\.origin\)/, "L
 assert.match(sources.gmailContacts, /NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID/, "Gmail Contacts must require an environment-specific workspace id");
 assert.doesNotMatch(sources.gmailContacts, /d110b4c4-8bb9-4283-8539-3167b60ac925/, "Gmail Contacts must not hardcode the TEST workspace id");
 assert.match(sources.gmailContacts, /testMode \? leadsQuery\.eq\("is_test", true\) : leadsQuery\.or\("is_test\.is\.null,is_test\.eq\.false"\)/, "Gmail Contacts must isolate TEST and official Lead records");
-assert.match(sources.partnerSql, /token_hash text primary key check \(token_hash ~ '\^\[a-f0-9\]\{64\}\
-\)/, "Partner rate-limit table hash check must be a complete 64-char SHA-256 regex");
-assert.match(sources.partnerSql, /if p_token_hash !~ '\^\[a-f0-9\]\{64\}\
- or p_limit/, "Partner rate-limit RPC hash check must be syntactically complete");
+assert.ok(sources.partnerSql.includes("token_hash text primary key check (token_hash ~ '^[a-f0-9]{64}$')"), "Partner rate-limit table hash check must be a complete 64-char SHA-256 regex");
+assert.ok(sources.partnerSql.includes("if p_token_hash !~ '^[a-f0-9]{64}$' or p_limit"), "Partner rate-limit RPC hash check must be syntactically complete");
 assert.equal((sources.partnerSql.match(/create table if not exists/gi) || []).length, 7, "Partner/Instagram schema package must contain exactly seven tables");
 assert.equal((sources.partnerSql.match(/^commit;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction commit");
 assert.equal((sources.partnerSql.match(/^begin;$/gm) || []).length, 1, "Partner/Instagram schema package must contain one transaction begin");
