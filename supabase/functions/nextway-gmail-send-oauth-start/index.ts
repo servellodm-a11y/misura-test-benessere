@@ -5,8 +5,15 @@ const scopes = [
   "https://www.googleapis.com/auth/userinfo.email",
   "https://www.googleapis.com/auth/gmail.send",
 ];
-const allowed = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "https://misura-test-benessere.netlify.app")
-  .split(",").map(value => value.trim()).filter(Boolean);
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
+const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const allowedOrigins = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(value => value.trim().replace(/\/$/, "")).filter(Boolean))];
+const previewOriginAllowed = (origin: string) => !productionMode && /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const originAllowed = (origin: string) => productionMode
+  ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
+  : (!origin || allowedOrigins.includes(origin) || previewOriginAllowed(origin));
+const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || allowedOrigins[0] || "") : (canonicalOrigin && allowedOrigins.includes(canonicalOrigin) ? canonicalOrigin : allowedOrigins[0] || "");
 const headers = {
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
@@ -14,7 +21,7 @@ const headers = {
 };
 const json = (body: unknown, status: number, origin: string) => new Response(JSON.stringify(body), {
   status,
-  headers: { ...headers, "Access-Control-Allow-Origin": origin, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin), "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 const base64url = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes))
   .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
@@ -25,9 +32,9 @@ async function sha256(value: string) {
 
 Deno.serve(async req => {
   const origin = req.headers.get("origin") ?? "";
-  if (origin && !allowed.includes(origin)) return json({ error: "Origin non autorizzata." }, 403, allowed[0] ?? "");
-  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || "" } });
-  if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin || allowed[0] || "");
+  if (!originAllowed(origin)) return json({ error: "Origin non autorizzata." }, 403, origin);
+  if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": responseOrigin(origin) } });
+  if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, responseOrigin(origin));
 
   const bearer = req.headers.get("Authorization") ?? "";
   const accessToken = bearer.replace(/^Bearer\s+/i, "");
@@ -36,7 +43,7 @@ Deno.serve(async req => {
   const clientId = Deno.env.get("GOOGLE_OAUTH_CLIENT_ID");
   const redirectUri = Deno.env.get("NEXTWAY_GMAIL_SEND_REDIRECT_URI");
   if (!accessToken || !supabaseUrl || !publishableKey || !clientId || !redirectUri) {
-    return json({ error: "Collegamento Gmail non configurato. Nessuna autorizzazione è stata avviata." }, 503, origin || allowed[0] || "");
+    return json({ error: "Collegamento Gmail non configurato. Nessuna autorizzazione è stata avviata." }, 503, responseOrigin(origin) || "");
   }
 
   let payload: { workspace_id?: string };
