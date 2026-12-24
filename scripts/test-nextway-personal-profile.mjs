@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 const migration = readFileSync("supabase/migrations/20261214100000_nextway_personal_profile.sql", "utf8");
 const extensionMigration = readFileSync("supabase/migrations/20261218100000_nextway_public_website_profile.sql", "utf8");
+const contactsMigration = readFileSync("supabase/migrations/20261224100000_nextway_personal_profile_professional_contacts.sql", "utf8");
 const cloud = readFileSync("nextway-cloud.js", "utf8");
 const ui = readFileSync("nextway-profile.js", "utf8");
 const page = readFileSync("area-profilo/index.html", "utf8");
@@ -17,6 +18,12 @@ has(migration, "public.nextway_is_profile_active()");
 has(migration, "grant select, insert, update on public.nextway_personal_profile to authenticated");
 has(extensionMigration, "add column if not exists website_url text not null");
 has(extensionMigration, "https://misura-test-benessere.netlify.app/");
+for (const field of ["professional_role", "professional_city", "professional_phone", "professional_whatsapp", "professional_bio"]) {
+  has(contactsMigration, "add column if not exists " + field, "Missing database column migration for central profile field: " + field);
+}
+has(contactsMigration, "char_length(professional_phone) <= 40");
+has(contactsMigration, "char_length(professional_whatsapp) <= 40");
+has(contactsMigration, "non abilita invii automatici");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
 has(cloud, "async function getPersonalProfile()");
