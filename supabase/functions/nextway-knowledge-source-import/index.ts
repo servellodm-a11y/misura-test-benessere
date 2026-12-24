@@ -27,6 +27,19 @@ function respond(body: unknown, status: number, origin: string) {
     ...(originAllowed(origin) ? { "Access-Control-Allow-Origin": responseOrigin(origin) } : {}),
   }});
 }
+function normalizeError(error: unknown) {
+  if (error instanceof Error) return { name: error.name, code: "", message: error.message.slice(0, 400) };
+  if (error && typeof error === "object") {
+    const value = error as Record<string, unknown>;
+    return {
+      name: typeof value.name === "string" ? value.name.slice(0, 80) : "SupabaseError",
+      code: typeof value.code === "string" ? value.code.slice(0, 40) : "",
+      message: typeof value.message === "string" ? value.message.slice(0, 400) : "Errore senza messaggio",
+    };
+  }
+  return { name: "UnknownError", code: "", message: String(error).slice(0, 400) };
+}
+
 function safeFilename(value: string) {
   return value.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "document.pdf";
 }
@@ -97,13 +110,17 @@ Deno.serve(async (req) => {
 
   const caller = createClient(supabaseUrl, publicKey, { auth: { persistSession: false }, global: { headers: { Authorization: `Bearer ${token}` } } });
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  let stage = "session_validation";
   try {
+    stage = "session_validation";
     const { data: authData, error: authError } = await caller.auth.getUser(token);
     if (authError || !authData.user) return respond({ error: "Sessione non valida." }, 401, origin);
+    stage = "profile_lookup";
     const { data: profile, error: profileError } = await admin.from("profiles").select("role,active").eq("id", authData.user.id).maybeSingle();
-    if (profileError) throw profileError;
+    if (profileError) throw new Error(`Profile lookup failed [${profileError.code || "SUPABASE_ERROR"}]: ${profileError.message || "unknown error"}`);
     if (profile?.role !== "platform_admin" || profile.active !== true) return respond({ error: "Operazione riservata a platform_admin attivo." }, 403, origin);
 
+    stage = "request_validation";
     const body = await req.json();
     const workspaceId = String(body.workspace_id ?? "");
     const moduleKey = String(body.module_key ?? "zinzino-italia");
@@ -116,14 +133,17 @@ Deno.serve(async (req) => {
     if (!productName || !["it", "en"].includes(languageCode) || !/^[A-Z0-9_-]{2,16}$/.test(marketCode) || !["both", "customer", "partner"].includes(audienceType)) return respond({ error: "Metadati prodotto, lingua, mercato o destinatario non validi." }, 400, origin);
     const pageUrl = new URL(pageRaw);
     if (pageUrl.protocol !== "https:" || !["www.zinzino.com", "zinzino.com"].includes(pageUrl.hostname.toLowerCase()) || !pageUrl.pathname.includes("/products/")) return respond({ error: "Inserisci una pagina prodotto HTTPS del sito ufficiale Zinzino." }, 400, origin);
+    stage = "workspace_lookup";
     const { data: workspace, error: workspaceError } = await admin.from("nextway_workspaces").select("id,status,workspace_key").eq("id", workspaceId).maybeSingle();
-    if (workspaceError) throw workspaceError;
+    if (workspaceError) throw new Error(`Workspace lookup failed [${workspaceError.code || "SUPABASE_ERROR"}]: ${workspaceError.message || "unknown error"}`);
     if (!workspace || workspace.status !== "active" || workspace.workspace_key !== "zinzino-italia") return respond({ error: "È consentito importare soltanto nel workspace Zinzino Italia attivo." }, 409, origin);
 
+    stage = "product_page_fetch";
     const pageResponse = await fetch(pageUrl.toString(), { headers: { "User-Agent": "NEXTWAY official-document importer/1.0", "Accept": "text/html" }, redirect: "follow" });
     if (!pageResponse.ok) return respond({ error: `Pagina prodotto non disponibile (HTTP ${pageResponse.status}).` }, 502, origin);
     const finalPageUrl = new URL(pageResponse.url);
     if (!["www.zinzino.com", "zinzino.com"].includes(finalPageUrl.hostname.toLowerCase())) return respond({ error: "La pagina ha reindirizzato fuori dal dominio ufficiale." }, 502, origin);
+    stage = "product_page_read";
     const html = await pageResponse.text();
     if (html.length > 5_000_000) return respond({ error: "Pagina prodotto oltre il limite di 5 MB." }, 413, origin);
 
@@ -137,22 +157,26 @@ Deno.serve(async (req) => {
     }
     if (!candidates.size) return respond({ success: true, found: 0, imported: 0, duplicates: 0, documents: [], message: "Nessun PDF ufficiale collegato trovato nella pagina." }, 200, origin);
 
+    stage = "pdf_discovery";
     const discovered = [...candidates.entries()].slice(0, MAX_PDFS_PER_RUN);
     const results: Array<Record<string, unknown>> = [];
     let imported = 0, duplicates = 0;
     for (const [pdfUrl, label] of discovered) {
       let storagePath: string | null = null;
       try {
+        stage = "pdf_download";
         const fileResponse = await fetch(pdfUrl, { headers: { "User-Agent": "NEXTWAY official-document importer/1.0", "Accept": "application/pdf" }, redirect: "follow" });
         if (!fileResponse.ok) throw new Error(`Download non riuscito (HTTP ${fileResponse.status}).`);
         const finalFileUrl = new URL(fileResponse.url);
         if (!["zinzinowebstorage.blob.core.windows.net", "www.zinzino.com", "zinzino.com"].includes(finalFileUrl.hostname.toLowerCase())) throw new Error("Il PDF ha reindirizzato fuori dai domini autorizzati.");
         const declared = Number(fileResponse.headers.get("content-length") || 0);
         if (declared > MAX_PDF_BYTES) throw new Error("PDF oltre 12 MB.");
+        stage = "pdf_read";
         const bytes = new Uint8Array(await fileResponse.arrayBuffer());
         if (!bytes.length || bytes.length > MAX_PDF_BYTES) throw new Error("Dimensione PDF non valida.");
         let extracted: string | null = null;
         try {
+          stage = "pdf_extraction";
           extracted = await extractPdf(bytes);
         } catch (error) {
           const message = error instanceof Error ? error.message : "";
@@ -164,12 +188,14 @@ Deno.serve(async (req) => {
         const isCertification = /certificat|certificate|ce-ivd|gmp|halal|friend.of.the.sea|non.gmo|informed.sport|cologne.list|totox/i.test(lower);
         const title = (label && label.length > 3 ? label : fileName).slice(0, 240);
         const objectName = `source-files/${workspaceId}/${moduleKey}/${crypto.randomUUID()}-${safeFilename(fileName)}`;
+        stage = "storage_upload";
         const { error: uploadError } = await admin.storage.from(BUCKET).upload(objectName, bytes, { contentType: "application/pdf", upsert: false });
         if (uploadError) throw uploadError;
         storagePath = objectName;
 
         if (extracted === null) {
           const contentHash = await sha256Bytes(bytes);
+          stage = "duplicate_lookup";
           const { data: existing, error: existingError } = await admin.from("nextway_knowledge_documents")
             .select("id,title,approval_status")
             .eq("workspace_id", workspaceId)
@@ -186,6 +212,7 @@ Deno.serve(async (req) => {
             continue;
           }
 
+          stage = "document_insert";
           const { data: document, error: insertError } = await admin.from("nextway_knowledge_documents").insert({
             workspace_id: workspaceId,
             module_key: moduleKey,
@@ -235,6 +262,7 @@ Deno.serve(async (req) => {
           continue;
         }
 
+        stage = "knowledge_ingest";
         const ingestResponse = await fetch(`${supabaseUrl}/functions/v1/nextway-knowledge-ingest`, {
           method: "POST",
           headers: { Authorization: `Bearer ${token}`, apikey: publicKey, "Content-Type": "application/json" },
@@ -262,11 +290,17 @@ Deno.serve(async (req) => {
         }
       } catch (error) {
         if (storagePath) await admin.storage.from(BUCKET).remove([storagePath]);
-        results.push({ title: label, status: "error", error: error instanceof Error ? error.message : "Errore importazione", source_url: pdfUrl });
+        const diagnostic = normalizeError(error);
+        const diagnosticId = crypto.randomUUID();
+        console.error("[nextway-knowledge-source-import] document_failed", JSON.stringify({ diagnosticId, stage, code: diagnostic.code, name: diagnostic.name, message: diagnostic.message }));
+        results.push({ title: label, status: "error", error: diagnostic.message || "Errore importazione", diagnostic_id: diagnosticId, stage, source_url: pdfUrl });
       }
     }
     return respond({ success: true, found: candidates.size, processed: discovered.length, imported, duplicates, documents: results, truncated: candidates.size > MAX_PDFS_PER_RUN }, 200, origin);
   } catch (error) {
-    return respond({ error: error instanceof Error ? error.message.slice(0, 500) : "Importazione non completata." }, 500, origin);
+    const diagnostic = normalizeError(error);
+    const diagnosticId = crypto.randomUUID();
+    console.error("[nextway-knowledge-source-import] request_failed", JSON.stringify({ diagnosticId, stage, code: diagnostic.code, name: diagnostic.name, message: diagnostic.message }));
+    return respond({ error: "Importazione non completata.", stage, diagnostic_id: diagnosticId }, 500, origin);
   }
 });
