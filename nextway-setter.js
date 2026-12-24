@@ -415,6 +415,12 @@
         window.location.href = '/nextway-ai.html?openLead=' + encodeURIComponent(selected.lead_id);
       };
       updateLeadLink();
+      const excludedCount = (data || []).length - available.length;
+      say(available.length
+        ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
+        : excludedCount
+          ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
+          : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
       const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId');
       if (requestedConversationId) {
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedConversationId);
@@ -428,12 +434,6 @@
           say('La conversazione indicata non è disponibile o non è accessibile con questo account.');
         }
       }
-      const excludedCount = (data || []).length - available.length;
-      say(available.length
-        ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
-        : excludedCount
-          ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
-          : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
     }
 
     function clearDraftEditor(message) {
