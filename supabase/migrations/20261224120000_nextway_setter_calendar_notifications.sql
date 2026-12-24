@@ -33,7 +33,7 @@ begin
   end;
 
   notification_body := 'Data: '
-    || to_char(new.scheduled_at at time zone coalesce(nullif(new.timezone, ''), 'Europe/Rome'), 'DD/MM/YYYY HH24:MI')
+    || to_char(new.scheduled_at at time zone 'Europe/Rome', 'DD/MM/YYYY HH24:MI')
     || '. Stato: ' || new.status || '. Apri la conversazione per consultare i dettagli.';
 
   perform public.nextway_emit_notification(
@@ -55,7 +55,7 @@ drop trigger if exists nextway_setter_appointment_notification
   on public.nextway_setter_appointments;
 
 create trigger nextway_setter_appointment_notification
-after insert or update of scheduled_at, status
+after insert or update
 on public.nextway_setter_appointments
 for each row
 execute function public.nextway_notify_setter_appointment();
@@ -119,7 +119,7 @@ drop trigger if exists nextway_setter_followup_notification
   on public.nextway_setter_followups;
 
 create trigger nextway_setter_followup_notification
-after insert or update of due_at, status, instructions
+after insert or update
 on public.nextway_setter_followups
 for each row
 execute function public.nextway_notify_setter_followup();
