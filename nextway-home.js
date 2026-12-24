@@ -70,8 +70,16 @@ function init(){
       params.set('conversionRequestId',item.source_id);destination='/nextway-ai.html';
      }else if(item.source_table==='nextway_personal_branding_posts'&&item.source_id){
       params.set('postId',item.source_id);destination='/area-personal-branding/';
+     }else if(item.source_table==='nextway_setter_messages'&&item.source_id){
+      const message=await client.from('nextway_setter_messages').select('conversation_id').eq('id',item.source_id).eq('owner_profile_id',session.user.id).maybeSingle();
+      if(message.error){setMessage('Notifica letta, ma non è stato possibile recuperare la conversazione AI Setter: '+message.error.message);return;}
+      if(message.data?.conversation_id)params.set('setterConversationId',message.data.conversation_id);
+      destination='/nextway-ai.html';
      }
-     const query=params.toString();location.href=destination+(query?(destination.includes('?')?'&':'?')+query:'');
+     const hashIndex=destination.indexOf('#');
+     const hash=hashIndex>=0?destination.slice(hashIndex):'';
+     if(hashIndex>=0)destination=destination.slice(0,hashIndex);
+     const query=params.toString();location.href=destination+(query?'?'+query:'')+(item.source_table==='nextway_setter_messages'?'#nw-setter':hash);
     });
     row.append(open);content.append(row);
    });
