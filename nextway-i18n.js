@@ -42,6 +42,8 @@
     "Personalizza il messaggio proposto": "Customize the proposed message",
     "Salva versione personalizzata": "Save customized version",
     "Il partner può personalizzare la bozza. Ogni versione viene registrata nello storico. La revisione e l'invio restano manuali: NEXTWAY non invia il messaggio.": "The partner can customize the draft. Every version is recorded in the history. Review and sending remain manual: NEXTWAY does not send the message.",
+    "Conversazione aperta dal Calendario NEXTWAY. La bozza resta non approvata e non inviata.": "Conversation opened from the NEXTWAY Calendar. The draft remains unapproved and unsent.",
+    "La conversazione indicata non è disponibile o non è accessibile con questo account.": "The selected conversation is unavailable or cannot be accessed with this account.",
     "Nessuna bozza AI non inviata disponibile per questa conversazione.": "No unsent AI draft is available for this conversation.",
     "Seleziona una conversazione per visualizzare la bozza.": "Select a conversation to view its draft.",
     "Bozza AI originale · Non approvata · Non inviata": "Original AI draft · Not approved · Not sent",
