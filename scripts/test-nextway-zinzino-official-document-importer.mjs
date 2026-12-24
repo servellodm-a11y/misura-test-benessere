@@ -46,3 +46,17 @@ assert.match(migration, /extraction_note/);
 assert.match(migration, /unavailable/);
 
 console.log("NEXTWAY official Zinzino document importer contract: source allowlist, admin gate, extraction, deduplication and pending review passed.");
+
+
+assert.ok(importer.includes("function normalizeError(error: unknown)"), "Importer must normalize Error and Supabase plain objects");
+assert.ok(importer.includes("error instanceof Error"));
+assert.ok(importer.includes('typeof value.code === "string"'));
+assert.ok(importer.includes('typeof value.message === "string"'));
+for (const stage of ["profile_lookup", "workspace_lookup", "product_page_fetch", "pdf_download", "storage_upload", "knowledge_ingest"]) {
+  assert.ok(importer.includes(`stage = "${stage}"`), `Missing diagnostic stage: ${stage}`);
+}
+assert.ok(importer.includes("request_failed"));
+assert.ok(importer.includes("diagnostic_id: diagnosticId"));
+assert.ok(!importer.includes("if (profileError) throw profileError"));
+assert.ok(!importer.includes("if (workspaceError) throw workspaceError"));
+console.log("NEXTWAY importer diagnostics contract: plain-object errors, phase tracking and correlation IDs passed.");
