@@ -68,7 +68,7 @@ async function load(){
   ]);
   const setterIds=[...new Set([...(appointments.data||[]),...(followups.data||[])].map(x=>x.conversation_id).filter(Boolean))];
   const conversations=setterIds.length
-   ? await client.from('nextway_setter_conversations').select('id,lead_id,objective,lead:nextway_leads(display_name,archived_at,is_test)').eq('owner_profile_id',session.user.id).in('id',setterIds)
+   ? await client.from('nextway_setter_conversations').select('id,lead_id,objective,status,lead:nextway_leads(display_name,archived_at,is_test)').eq('owner_profile_id',session.user.id).in('id',setterIds)
    : {data:[],error:null};
   const errors=[crm.error,posts.error,campaigns.error,appointments.error,followups.error,conversations.error].filter(Boolean);
   if(errors.length)throw new Error(errors.map(e=>e.message).join(' · '));
