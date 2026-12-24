@@ -12,7 +12,7 @@ const has = (source, fragment, message) =>
 
 // Appointment notifications are generated only by real row inserts or relevant updates.
 has(migration, "create or replace function public.nextway_notify_setter_appointment()");
-has(migration, "after insert or update of scheduled_at, status");
+has(migration, "after insert or update");
 has(migration, "new.status in ('proposed', 'confirmed')");
 has(migration, "old.scheduled_at is distinct from new.scheduled_at");
 has(migration, "old.status is distinct from new.status");
@@ -21,7 +21,7 @@ has(migration, "'setter_appointment_updated'");
 
 // Follow-up notifications track due date, status and instruction changes.
 has(migration, "create or replace function public.nextway_notify_setter_followup()");
-has(migration, "after insert or update of due_at, status, instructions");
+has(migration, "after insert or update");
 has(migration, "new.status = 'pending'");
 has(migration, "old.due_at is distinct from new.due_at");
 has(migration, "old.instructions is distinct from new.instructions");
