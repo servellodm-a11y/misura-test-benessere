@@ -177,7 +177,7 @@ async function initializeSearchHistory(attempt=0){
   data.forEach(item=>{const option=document.createElement('option');option.value=item.workspace_id;option.textContent=String(item.workspace_name||'Workspace')+' · '+String(item.workspace_role||'membro');select.append(option);});
   select.disabled=data.length===0;
   select.onchange=()=>{generated=[];render();applySelectedWorkspace(c,select.value);};
-  $('segment').onchange=()=>{refreshWorkspaceSearchControls();if(!$('segment').value==='integrated'&&!activeCompany){$('searchstatus').textContent='Ricerca sospesa: il profilo selezionato richiede criteri commerciali configurati nel workspace.';}};
+  $('segment').onchange=()=>{refreshWorkspaceSearchControls();if($('segment').value!=='integrated'&&!activeCompany){$('searchstatus').textContent='Ricerca sospesa: il profilo selezionato richiede criteri commerciali configurati nel workspace.';}};
   if(data.length===1){select.value=data[0].workspace_id;await applySelectedWorkspace(c,select.value);}
   else{
    searchWorkspaceId='';activeCompany=null;
