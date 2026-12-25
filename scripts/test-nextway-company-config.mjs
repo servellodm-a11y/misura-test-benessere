@@ -49,7 +49,8 @@ assert.ok(searchHtml.includes("async function loadWorkspaceCommercialConfig(supa
 assert.ok(searchHtml.includes("supabaseClient.rpc('nextway_get_workspace_commercial_config'"));
 assert.ok(searchHtml.includes("const {c,s}=await window.NEXTWAY_CLOUD.active()"));
 assert.ok(searchHtml.includes("c.rpc('nextway_list_accessible_workspaces')"));
-assert.ok(searchHtml.includes('loadWorkspaceCommercialConfig(c,searchWorkspaceId)'));
+assert.ok(searchHtml.includes('await applySelectedWorkspace(c,select.value)'));
+assert.ok(searchHtml.includes('await loadWorkspaceCommercialConfig(c,workspaceId)'));
 assert.ok(!searchHtml.includes("s.rpc('nextway_list_accessible_workspaces')"));
 assert.ok(!searchHtml.includes('loadWorkspaceCommercialConfig(s,searchWorkspaceId)'));
 assert.ok(searchHtml.includes('setWorkspaceCommercialStatus'));
