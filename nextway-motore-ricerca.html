@@ -70,7 +70,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <script>
 const $=id=>document.getElementById(id);let generated=[],dailyProspects=[],searchHistoryOwnerId='',searchWorkspaceId='';
 let activeCompany=null;
-function refreshWorkspaceSearchControls(){const hasWorkspace=!!searchWorkspaceId,hasCommercialConfig=!!activeCompany,integrated=$('segment')?.value==='integrated';const generate=$('generate'),single=$('runsearch'),all=$('runallsearch');if(generate)generate.disabled=!(hasWorkspace&&(integrated||hasCommercialConfig));if(single)single.disabled=!(hasWorkspace&&hasCommercialConfig);if(all)all.disabled=!(hasWorkspace&&hasCommercialConfig);}
+function refreshWorkspaceSearchControls(){const hasWorkspace=!!searchWorkspaceId,hasCommercialConfig=!!activeCompany,hasQueries=Array.isArray(generated)&&generated.length>0,integrated=$('segment')?.value==='integrated';const generate=$('generate'),single=$('runsearch'),all=$('runallsearch');if(generate)generate.disabled=!(hasWorkspace&&(integrated||hasCommercialConfig));if(single)single.disabled=!(hasWorkspace&&hasCommercialConfig&&hasQueries);if(all)all.disabled=!(hasWorkspace&&hasCommercialConfig&&hasQueries);}
 function setWorkspaceCommercialStatus(message,ready=false){const context=$('company-context');if(context)context.textContent=message;refreshWorkspaceSearchControls();}
 const SEARCH_HISTORY_LIMIT=10;
 const SEARCH_IDENTITY_ARCHIVE_LIMIT=500;
@@ -556,6 +556,7 @@ function render(){
  const selector=$('selected-query');if(selector){selector.replaceChildren();generated.forEach((entry,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=(index+1)+'. '+entry.label;selector.append(option);});selector.disabled=generated.length===0;}
  const root=$('results');root.replaceChildren();
  generated.forEach((x,i)=>{const card=document.createElement('article');card.className='query';const head=document.createElement('div');head.className='queryhead';const title=document.createElement('strong');title.textContent=(i+1)+'. '+x.label;const tag=document.createElement('span');tag.className='tag';tag.textContent='Query '+(i+1)+' · '+(x.company_context?'focus aziendale':'ricerca prospect');head.append(title,tag);const pre=document.createElement('pre');pre.textContent=x.query;const actions=document.createElement('div');actions.className='actions';const open=document.createElement('a');open.className='btn';open.href=x.url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Apri ricerca';const copy=document.createElement('button');copy.className='btn alt';copy.textContent='Copia';copy.addEventListener('click',()=>navigator.clipboard?.writeText(x.query));actions.append(open,copy);card.append(head,pre,actions);root.append(card)});
+ refreshWorkspaceSearchControls();
 }
 $('generate').addEventListener('click',()=>build(true));
 $('runsearch').addEventListener('click',()=>runSearch(false));
