@@ -70,7 +70,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <script>
 const $=id=>document.getElementById(id);let generated=[],dailyProspects=[],searchHistoryOwnerId='',searchWorkspaceId='';
 let activeCompany=null;
-function refreshWorkspaceSearchControls(){const hasWorkspace=!!searchWorkspaceId,hasCommercialConfig=!!activeCompany,hasQueries=Array.isArray(generated)&&generated.length>0,integrated=$('segment')?.value==='integrated';const generate=$('generate'),single=$('runsearch'),all=$('runallsearch');if(generate)generate.disabled=!(hasWorkspace&&(integrated||hasCommercialConfig));if(single)single.disabled=!(hasWorkspace&&hasCommercialConfig&&hasQueries);if(all)all.disabled=!(hasWorkspace&&hasCommercialConfig&&hasQueries);}
+function refreshWorkspaceSearchControls(){const hasWorkspace=!!searchWorkspaceId,hasCommercialConfig=!!activeCompany,hasQueries=Array.isArray(generated)&&generated.length>0,integrated=$('segment')?.value==='integrated',canSearch=hasWorkspace&&hasQueries&&(integrated||hasCommercialConfig);const generate=$('generate'),single=$('runsearch'),all=$('runallsearch');if(generate)generate.disabled=!(hasWorkspace&&(integrated||hasCommercialConfig));if(single)single.disabled=!canSearch;if(all)all.disabled=!canSearch;}
 function setWorkspaceCommercialStatus(message,ready=false){const context=$('company-context');if(context)context.textContent=message;refreshWorkspaceSearchControls();}
 const SEARCH_HISTORY_LIMIT=10;
 const SEARCH_IDENTITY_ARCHIVE_LIMIT=500;
@@ -147,8 +147,8 @@ async function applySelectedWorkspace(c,workspaceId){
   activeCompany=null;
   const detail=String(error?.message||error);
   if($('segment').value==='integrated'&&detail.startsWith('Criteri commerciali mancanti per:')){
-   setWorkspaceCommercialStatus('Workspace TEST selezionato. La configurazione commerciale non è ancora presente: puoi generare le 5 query integrate generiche. Le ricerche web restano sospese finché i criteri del workspace non saranno configurati.',false);
-   $('searchstatus').textContent='Workspace TEST caricato. Generazione query disponibile; esecuzione esterna sospesa perché mancano i criteri commerciali del workspace.';
+   setWorkspaceCommercialStatus('Workspace TEST selezionato. La configurazione commerciale aziendale non è necessaria per la ricerca integrata generica. I profili aziendali singoli restano subordinati alla configurazione del workspace.',false);
+   $('searchstatus').textContent='Workspace TEST caricato. Puoi generare ed eseguire le query integrate; restano obbligatori i controlli centrali e l’autorizzazione di ricerca del workspace.';
   }else{
    setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+detail,false);
    $('searchstatus').textContent='Ricerca sospesa: '+detail;
@@ -566,7 +566,7 @@ async function runSearch(runAll=false){
  const status=$('searchstatus'),button=$('runsearch'),allButton=$('runallsearch'),list=$('live-list');
  try{
   if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');
-  if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');
+  if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');if($('segment').value!=='integrated'&&!activeCompany)throw new Error('La ricerca di questo profilo richiede criteri commerciali configurati nel workspace.');
   button.disabled=true;if(allButton)allButton.disabled=true;dailyProspects=[];$('daily-summary').textContent='Ricerca in corso: la lista giornaliera verrà composta con fonte, recapiti, motivazione e bozza di primo contatto.';$('exportDaily').disabled=true;const selectedIndex=Math.max(0,Math.min(generated.length-1,Number($('selected-query')?.value||0)));const selectedQuery=generated[selectedIndex];if(!selectedQuery)throw new Error('Genera e seleziona una query prima di avviare la ricerca.');const queriesToRun=runAll?generated.slice(0,5):[selectedQuery];if(!queriesToRun.length||queriesToRun.length>5)throw new Error('Il numero di query selezionate non è valido.');status.textContent='Connessione a NEXTWAY e avvio di '+queriesToRun.length+' '+(queriesToRun.length===1?'ricerca':'ricerche')+' (massimo '+(queriesToRun.length*SEARCH_MAX_RESULTS)+' risultati complessivi)…';list.replaceChildren();
   const {s}=await window.NEXTWAY_CLOUD.active(),cfg=window.NEXTWAY_CLOUD.getConfig();setSearchHistoryOwner(s.user.id);
   const archiveIndex=window.NEXTWAY_CLOUD.getLocalSearchArchiveIndex(s.user.id,searchWorkspaceId);
