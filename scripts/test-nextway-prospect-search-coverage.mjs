@@ -26,4 +26,20 @@ for(const segment of ['side_income','business_seeking']){
 }
 assert.ok(html.includes('Seleziona la query per la ricerca singola'),'The UI must label the selector as single-query mode');
 assert.ok(html.includes('Esegui tutte le 5 ricerche'),'The UI must also expose the explicit five-query batch mode');
-console.log('NEXTWAY prospect search coverage contract: 28 checks passed.');
+
+const planStart=html.indexOf('const integratedSearchPlan=');
+const planEnd=html.indexOf('function build()',planStart);
+assert.ok(planStart>=0&&planEnd>planStart,'Integrated search plan must be extractable');
+const integratedSandbox={};
+vm.runInNewContext(html.slice(planStart,planEnd)+';this.plan=integratedSearchPlan;',integratedSandbox);
+const plan=integratedSandbox.plan;
+assert.equal(plan.length,5,'Integrated mode must create five search lanes');
+assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_networkers','entrepreneurs','health_wellness','customers']);
+assert.ok(plan.every(item=>item.it&&item.en&&item.label),'Every integrated lane needs Italian and English query text and a label');
+assert.equal(plan.filter(item=>item.segment_key==='customers').length,1,'Customer research must remain a distinct lane');
+assert.ok(html.includes('value="integrated"'),'Integrated mode must be selectable in the search UI');
+assert.ok(html.includes('cache_segment_key:«integrated»'.replace('«',"'").replace('»',"'")),'Integrated searches must use a separate shared cache segment');
+assert.ok(html.includes('const resultSegment=matchingQuery?.segment_key'),'Each result must retain its own segment classification');
+assert.ok(html.includes('assessCommercialFit(item.title,item.snippet,pageContent,resultSegment'),'Commercial qualification must use the result-specific segment');
+
+console.log('NEXTWAY prospect search coverage contract: integrated customer/partner lanes verified.');
