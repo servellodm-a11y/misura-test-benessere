@@ -873,7 +873,7 @@ const historyStart=searchHtml.indexOf('const SEARCH_HISTORY_LIMIT=10;');
 const historyEnd=searchHtml.indexOf('function classifyNextBestAction(',historyStart);
 assert.ok(historyStart>=0&&historyEnd>historyStart,'Search history implementation block must be extractable for regression tests');
 const historySandbox={
- window:{},
+ window:{addEventListener(){}},
  localStorage:{data:new Map(),getItem(key){return this.data.has(key)?this.data.get(key):null;},setItem(key,value){this.data.set(key,String(value));}},
  document:{getElementById(){return null;}},
  $:(id)=>id==='segment'?{value:'wellness_pro'}:id==='area'?{value:'Italia'}:['run-bridge-test','clean-bridge-test'].includes(id)?{addEventListener(){}}:null,
