@@ -15,8 +15,10 @@ const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/$/, ""))
   .filter(Boolean);
-const previewOriginAllowed = (origin: string) => !productionMode &&
-  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
+const previewOriginAllowed = (origin: string) => !productionMode && (
+  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin) ||
+  /^https:\/\/deploy-preview-\d+--misura-test-benessere\.netlify\.app$/i.test(origin)
+);
 const allowedOrigins = productionMode
   ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
     ? [canonicalOrigin]
