@@ -526,7 +526,7 @@ function build(userInitiated=false){
   });
   $('summary').textContent='Ricerca integrata · 5 query: 4 filoni collaboratori e 1 filone clienti · classificazione separata per ogni risultato · massimo 50 risultati · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+'. Le query non deducono interesse o disponibilità: verificare sempre le dichiarazioni e le fonti originali.';
   render();
-  if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata: 5 query generate. Nessuna ricerca web è stata avviata.';}
+  if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata. Le query sono state aggiornate; nessuna ricerca web è stata avviata.';}
   return true;
  }
  const seg=segmentAliases[selectedSegment]||selectedSegment;
@@ -549,7 +549,7 @@ function build(userInitiated=false){
  });
  $('summary').textContent=generated.length+' query differenziate per fonte · 4 ricerche prospect senza vincolo aziendale e '+(generated.some(entry=>entry.company_context)?'1 ricerca complementare con contesto '+(activeCompany?.name||'azienda'):'5 ricerche senza filtro aziendale')+' · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+' · '+(segmentGuidance[seg]||'Verifica sempre identità, ruolo e attualità della fonte.');
  render();
- if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata: '+generated.length+' query generate. Nessuna ricerca web è stata avviata.';}
+ if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata. Le query sono state aggiornate; nessuna ricerca web è stata avviata.';}
  return true;
 }
 function render(){
