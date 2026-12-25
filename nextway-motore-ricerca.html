@@ -163,7 +163,6 @@ async function initializeSearchHistory(attempt=0){
  if(select){select.disabled=true;select.replaceChildren(new Option('Caricamento workspace autorizzati…',''));}
  if(loadStatus)loadStatus.textContent=attempt?'Nuovo tentativo di caricamento…':'';
  try{
-  if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');
   if(!window.NEXTWAY_CLOUD?.active)throw new Error('Connessione NEXTWAY non ancora pronta.');
   const {c,s}=await window.NEXTWAY_CLOUD.active();
   if(!s?.user?.id)throw new Error('Sessione NEXTWAY non disponibile. Accedi e riprova.');
@@ -565,6 +564,7 @@ $('exportDaily').addEventListener('click',()=>{if(!dailyProspects.length)return;
 async function runSearch(runAll=false){
  const status=$('searchstatus'),button=$('runsearch'),allButton=$('runallsearch'),list=$('live-list');
  try{
+  if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');
   if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');
   button.disabled=true;if(allButton)allButton.disabled=true;dailyProspects=[];$('daily-summary').textContent='Ricerca in corso: la lista giornaliera verrà composta con fonte, recapiti, motivazione e bozza di primo contatto.';$('exportDaily').disabled=true;const selectedIndex=Math.max(0,Math.min(generated.length-1,Number($('selected-query')?.value||0)));const selectedQuery=generated[selectedIndex];if(!selectedQuery)throw new Error('Genera e seleziona una query prima di avviare la ricerca.');const queriesToRun=runAll?generated.slice(0,5):[selectedQuery];if(!queriesToRun.length||queriesToRun.length>5)throw new Error('Il numero di query selezionate non è valido.');status.textContent='Connessione a NEXTWAY e avvio di '+queriesToRun.length+' '+(queriesToRun.length===1?'ricerca':'ricerche')+' (massimo '+(queriesToRun.length*SEARCH_MAX_RESULTS)+' risultati complessivi)…';list.replaceChildren();
   const {s}=await window.NEXTWAY_CLOUD.active(),cfg=window.NEXTWAY_CLOUD.getConfig();setSearchHistoryOwner(s.user.id);
