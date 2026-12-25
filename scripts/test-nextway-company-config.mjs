@@ -802,7 +802,7 @@ assert.ok(searchHtml.includes('function buildProspectSearchQuery('));
 assert.ok(searchHtml.includes('function getProspectSearchLane('));
 assert.ok(searchHtml.includes('4 ricerche prospect senza vincolo aziendale'));
 const queryBuilderStart=searchHtml.indexOf('function buildProspectSearchQuery(');
-const queryBuilderEnd=searchHtml.indexOf('function build(){',queryBuilderStart);
+const queryBuilderEnd=searchHtml.indexOf('function build(',queryBuilderStart);
 assert.ok(queryBuilderStart>=0&&queryBuilderEnd>queryBuilderStart,'Prospect query builder and source-lane selector must exist');
 const queryBuilderContext={segmentExclusions:{wellness_pro:' -directory -annunci'}};
 vm.runInNewContext(searchHtml.slice(queryBuilderStart,queryBuilderEnd)+';this.buildProspectSearchQuery=buildProspectSearchQuery;this.getProspectSearchLane=getProspectSearchLane;',queryBuilderContext);
