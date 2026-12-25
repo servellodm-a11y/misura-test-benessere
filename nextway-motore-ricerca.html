@@ -48,7 +48,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <div class="field"><label for="selected-query">Seleziona la query per la ricerca singola</label><select id="selected-query" disabled><option value="0">Genera prima le query</option></select></div>
 <div class="actions"><button class="btn" id="generate">Genera 5 ricerche</button><button class="btn" id="runsearch">Esegui 1 ricerca · fino a 10 risultati</button><button class="btn" id="runallsearch">Esegui tutte le 5 ricerche · fino a 50 risultati</button><span class="muted">La ricerca completa può consumare fino a 5 unità Tavily. Le query già presenti nella cache centrale non vengono inviate al servizio esterno e non consumano unità. Nessuna ricerca parte finché non premi il pulsante.</span><button class="btn alt" id="copyall">Copia tutte le query</button><button class="btn alt" id="download">Esporta query CSV</button></div><p id="searchstatus" class="muted" aria-live="polite">Per eseguire le ricerche devi aver effettuato l’accesso a NEXTWAY nell’archivio Lead.</p>
 </section>
-<section class="panel"><h2>Ricerche generate</h2><p class="muted" id="summary">Imposta i criteri e genera la batteria di ricerca.</p><div id="results"></div></section>
+<section class="panel"><h2>Ricerche generate</h2><p class="muted" id="summary">Imposta i criteri e genera la batteria di ricerca.</p><p class="notice" id="query-generation-status" role="status" aria-live="polite">Query non ancora generate. Premi «Genera 5 ricerche» per prepararle.</p><div id="results"></div></section>
 <section class="panel" id="bridge-test-panel">
 <h2>Test tecnico acquisizione locale</h2>
 <p class="muted">Prova controllata del collegamento con l’Archivio Lead. Inserisce un solo record sintetico contrassegnato TEST TECNICO, escluso dai conteggi. Non esegue ricerche web e non scrive su Supabase. Dopo averlo visualizzato nell’altra scheda, torna qui e rimuovilo con il pulsante dedicato.</p>
@@ -163,6 +163,7 @@ async function initializeSearchHistory(attempt=0){
  if(select){select.disabled=true;select.replaceChildren(new Option('Caricamento workspace autorizzati…',''));}
  if(loadStatus)loadStatus.textContent=attempt?'Nuovo tentativo di caricamento…':'';
  try{
+  if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');
   if(!window.NEXTWAY_CLOUD?.active)throw new Error('Connessione NEXTWAY non ancora pronta.');
   const {c,s}=await window.NEXTWAY_CLOUD.active();
   if(!s?.user?.id)throw new Error('Sessione NEXTWAY non disponibile. Accedi e riprova.');
@@ -515,7 +516,7 @@ const integratedSearchPlan=[
  {segment_key:'health_wellness',label:'Collaboratori · professionisti e operatori',it:'(nutrizionista OR dietista OR naturopata OR biologo OR "personal trainer" OR fisioterapista OR osteopata OR "istruttore fitness") (collaborazioni OR formazione OR "studio professionale" OR professionista)',en:'(nutritionist OR dietitian OR naturopath OR biologist OR "personal trainer" OR physiotherapist OR osteopath OR "fitness instructor") (collaboration OR training OR "professional practice" OR professional)'},
  {segment_key:'customers',label:'Clienti · richieste pubbliche di informazioni',it:'("cerco informazioni" OR "chiedo consigli" OR "vorrei conoscere" OR "richiedo informazioni") (benessere OR nutrizione OR alimentazione OR integrazione)',en:'("looking for information" OR "asking for advice" OR "would like to know" OR "requesting information") (wellness OR nutrition OR food OR supplementation)'}
 ];
-function build(){
+function build(userInitiated=false){
  const selectedSegment=$('segment').value,area=$('area').value.trim()||'Italia',platform=$('platform').value,extra=$('extra').value.trim(),lang=$('language').value,engine=$('engine').value;
  if(selectedSegment==='integrated'){
   generated=integratedSearchPlan.map(entry=>{
@@ -526,7 +527,8 @@ function build(){
   });
   $('summary').textContent='Ricerca integrata · 5 query: 4 filoni collaboratori e 1 filone clienti · classificazione separata per ogni risultato · massimo 50 risultati · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+'. Le query non deducono interesse o disponibilità: verificare sempre le dichiarazioni e le fonti originali.';
   render();
-  return;
+  if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata: 5 query generate. Nessuna ricerca web è stata avviata.';}
+  return true;
  }
  const seg=segmentAliases[selectedSegment]||selectedSegment;
  const base=templates[seg],configuredItalian=activeCompany?.searchQueries?.it?.[seg],configuredEnglish=activeCompany?.searchQueries?.en?.[seg];
@@ -548,18 +550,19 @@ function build(){
  });
  $('summary').textContent=generated.length+' query differenziate per fonte · 4 ricerche prospect senza vincolo aziendale e '+(generated.some(entry=>entry.company_context)?'1 ricerca complementare con contesto '+(activeCompany?.name||'azienda'):'5 ricerche senza filtro aziendale')+' · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+' · '+(segmentGuidance[seg]||'Verifica sempre identità, ruolo e attualità della fonte.');
  render();
+ if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata: '+generated.length+' query generate. Nessuna ricerca web è stata avviata.';}
+ return true;
 }
 function render(){
  const selector=$('selected-query');if(selector){selector.replaceChildren();generated.forEach((entry,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=(index+1)+'. '+entry.label;selector.append(option);});selector.disabled=generated.length===0;}
  const root=$('results');root.replaceChildren();
  generated.forEach((x,i)=>{const card=document.createElement('article');card.className='query';const head=document.createElement('div');head.className='queryhead';const title=document.createElement('strong');title.textContent=(i+1)+'. '+x.label;const tag=document.createElement('span');tag.className='tag';tag.textContent='Query '+(i+1)+' · '+(x.company_context?'focus aziendale':'ricerca prospect');head.append(title,tag);const pre=document.createElement('pre');pre.textContent=x.query;const actions=document.createElement('div');actions.className='actions';const open=document.createElement('a');open.className='btn';open.href=x.url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Apri ricerca';const copy=document.createElement('button');copy.className='btn alt';copy.textContent='Copia';copy.addEventListener('click',()=>navigator.clipboard?.writeText(x.query));actions.append(open,copy);card.append(head,pre,actions);root.append(card)});
 }
-$('generate').addEventListener('click',build);
+$('generate').addEventListener('click',()=>build(true));
 $('runsearch').addEventListener('click',()=>runSearch(false));
 $('runallsearch').addEventListener('click',()=>runSearch(true));
 $('exportDaily').addEventListener('click',()=>{if(!dailyProspects.length)return;const headers=['data_ricerca','nome','titolo_fonte','professione','azienda','localita','classificazione','segmento','filone_ricerca','affidabilita','priorita_verifica','motivazione_priorita','qualificazione_commerciale','azione_suggerita','motivazione_qualificazione','tipo_prospect','punteggio_pertinenza_commerciale','intensita_segnale','intenzione_dichiarata','coerenza_segmento','priorita_segmento','fascia_pertinenza','tipo_fonte','affidabilita_fonte','attualita_fonte','qualita_fonte','prossima_azione','motivazioni_pertinenza','ruolo_rilevato','motivazione_classificazione','fonti_correlate','dominio_fonte','recapiti_rilevati','punteggio_evidenze','identita','pertinenza','stato_identita','origine_nominativo','stato_contattabilita','recapiti_associati_persona','esito_commerciale','email_pubbliche','telefoni_pubblici','whatsapp_pubblici','profili_social','messaggio_primo_contatto'];const quote=v=>'\"'+String(v??'').replace(/\"/g,'\"\"')+'\"';const rows=[headers,...dailyProspects.map(p=>[p.date,p.profile?.name,p.title,p.profile?.profession,p.profile?.organization,p.profile?.location,p.classification,p.segment,p.search_segment,p.confidence,p.profile?.priority,p.profile?.priority_reason,p.qualification_status,p.qualification_action,(p.qualification_reasons||[]).join(' | '),p.prospect_type,p.commercial_fit_score,p.commercial_signal_strength,p.commercial_fit?.explicit_intent,p.commercial_fit?.segment_status,p.commercial_fit?.priority_score,p.commercial_fit?.priority_tier,p.source_quality?.source_type,p.source_quality?.reliability_score,p.source_quality?.freshness_label,p.source_quality?.quality_score,p.suggested_next_step,(p.commercial_fit_reasons||[]).join(' | '),p.role,p.reason,(p.sources||[p.url]).join(' | '),p.profile?.source_domain,p.profile?.public_contact_count,p.evidence_score,p.identity_score,p.relevance_score,p.profile?.identity_status,p.profile?.name_source,p.contactability?.status,(p.contactability?.emails||[]).filter(item=>item.status==='associato_persona').map(item=>item.value).concat((p.contactability?.phones||[]).filter(item=>item.status==='associato_persona').map(item=>item.value),(p.contactability?.whatsapp||[]).filter(item=>item.status==='associato_persona').map(item=>item.value)).join(' | '),p.commercial_fit?.commercial_outcome_label,p.emails.join(' | '),p.phones.join(' | '),p.whatsapp.join(' | '),p.socials.join(' | '),p.message])];const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-lista-prospect-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);});
 async function runSearch(runAll=false){
- if(!generated.length)build();
  const status=$('searchstatus'),button=$('runsearch'),allButton=$('runallsearch'),list=$('live-list');
  try{
   if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');
@@ -1715,9 +1718,9 @@ function assessProspectContactability(contacts,profile,sourceUrl,pageContent){
  return {status,label:status==='canale_individuale_da_confermare'?'Possibile canale individuale · titolarità da confermare':status==='solo_recapiti_pubblici_non_associati'?'Solo recapiti pubblici generici · associazione non dimostrata':'Nessun recapito o profilo rilevato',counts,emails,phones,whatsapp,socials,missing_evidence:missing,source_url:sourceUrl||'',disclaimer:'La presenza pubblica di un recapito non prova titolarità, disponibilità o consenso al contatto. Verificare manualmente la fonte e le regole applicabili prima di qualsiasi utilizzo.'};
 }
 function safeUrl(value){try{const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
-$('copyall').addEventListener('click',()=>{if(!generated.length)build();navigator.clipboard?.writeText(generated.map((x,i)=>(i+1)+'. '+x.label+'\n'+x.query).join('\n\n'))});
-$('download').addEventListener('click',()=>{if(!generated.length)build();const rows=[['numero','categoria','query','url'],...generated.map((x,i)=>[i+1,x.label,x.query,x.url])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-batteria-ricerche.csv';a.click();URL.revokeObjectURL(a.href)});
-build();
+$('copyall').addEventListener('click',()=>{if(!generated.length){$('query-generation-status').textContent='Genera prima le 5 query; copia ed esportazione saranno disponibili dopo la generazione.';return;}navigator.clipboard?.writeText(generated.map((x,i)=>(i+1)+'. '+x.label+'\n'+x.query).join('\n\n'))});
+$('download').addEventListener('click',()=>{if(!generated.length){$('query-generation-status').textContent='Genera prima le 5 query; copia ed esportazione saranno disponibili dopo la generazione.';return;}const rows=[['numero','categoria','query','url'],...generated.map((x,i)=>[i+1,x.label,x.query,x.url])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-batteria-ricerche.csv';a.click();URL.revokeObjectURL(a.href)});
+const initialStatus=$('query-generation-status');if(initialStatus)initialStatus.textContent='Query non ancora generate. Premi «Genera 5 ricerche» per prepararle.';
 </script>
 <script src="/nextway-public-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/nextway-cloud.js"></script><script>if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();refreshBridgeTestControls();},{once:true});else initializeSearchHistory().then(refreshBridgeTestControls);</script>
 <script src="/nextway-i18n.js"></script>
