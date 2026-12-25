@@ -378,6 +378,7 @@
     "Vai all'archivio Lead": "Go to Lead archive",
     "Motore di ricerca · generatore multi-query": "Search engine · multi-query generator",
     "Ricerca mirata dei profili": "Targeted profile search",
+    "Ricerca integrata · clienti e collaboratori": "Integrated search · customers and partners",
     "Stato del modulo:": "Module status:",
     "Caricamento configurazione aziendale…": "Loading company configuration…",
     "Configura la ricerca": "Configure search",
