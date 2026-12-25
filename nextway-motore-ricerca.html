@@ -36,7 +36,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <option value="customers">Potenziali clienti interessati al benessere</option>
 </select></div>
 <div class="field"><label for="area">Area geografica</label><input id="area" value="Italia" placeholder="Italia, regione, città o provincia"></div>
-<div class="field"><label for="workspace-select">Archivio centrale · workspace</label><select id="workspace-select" disabled><option value="">Caricamento workspace autorizzati…</option></select></div>
+<div class="field"><label for="workspace-select">Archivio centrale · workspace</label><select id="workspace-select" disabled><option value="">Caricamento workspace autorizzati…</option></select><button class="btn alt" id="reload-workspaces" type="button" style="margin-top:7px">Ricarica workspace</button><span id="workspace-load-status" class="muted" role="status" aria-live="polite"></span></div>
 <p class="muted">Prima dell’acquisizione NEXTWAY confronta i risultati con la memoria condivisa e con i Lead già presenti nel CRM. Se una verifica centrale non è disponibile, l’acquisizione resta bloccata. Le ricerche già in cache non consumano nuove unità Tavily.</p>
 <div class="field"><label for="platform">Fonte</label><select id="platform">
 <option value="">Tutto il web</option><option value="linkedin.com">LinkedIn</option><option value="facebook.com">Facebook</option><option value="instagram.com">Instagram</option><option value="youtube.com">YouTube</option>
@@ -134,33 +134,52 @@ async function loadWorkspaceCommercialConfig(supabaseClient,workspaceId){
  setWorkspaceCommercialStatus('Azienda attiva: '+activeCompany.name+' · configurazione caricata dal workspace '+(data.workspace_name||''),true);
  return activeCompany;
 }
-async function initializeSearchHistory(){
+let workspaceLoadInFlight=false,workspaceLoadGeneration=0;
+async function initializeSearchHistory(attempt=0){
+ const generation=++workspaceLoadGeneration;
+ const select=$('workspace-select'),loadStatus=$('workspace-load-status');
+ if(workspaceLoadInFlight){workspaceLoadGeneration--;return false;}
+ workspaceLoadInFlight=true;
+ if(select){select.disabled=true;select.replaceChildren(new Option('Caricamento workspace autorizzati…',''));}
+ if(loadStatus)loadStatus.textContent=attempt?'Nuovo tentativo di caricamento…':'';
  try{
-  if(!window.NEXTWAY_CLOUD?.active)return false;
+  if(!window.NEXTWAY_CLOUD?.active)throw new Error('Connessione NEXTWAY non ancora pronta.');
   const {c,s}=await window.NEXTWAY_CLOUD.active();
-  if(!s?.user?.id)return false;
+  if(!s?.user?.id)throw new Error('Sessione NEXTWAY non disponibile. Accedi e riprova.');
+  if(generation!==workspaceLoadGeneration)return false;
   setSearchHistoryOwner(s.user.id);
-  const select=$('workspace-select');
   const {data,error}=await c.rpc('nextway_list_accessible_workspaces');
-  if(error||!Array.isArray(data))throw new Error(error?.message||'Elenco workspace non disponibile.');
+  if(error)throw new Error('Lettura workspace non riuscita: '+error.message);
+  if(!Array.isArray(data))throw new Error('La risposta del servizio workspace non è valida.');
+  if(generation!==workspaceLoadGeneration)return false;
   select.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=data.length?'Seleziona il workspace di lavoro':'Nessun workspace attivo autorizzato';select.append(placeholder);
   data.forEach(item=>{const option=document.createElement('option');option.value=item.workspace_id;option.textContent=String(item.workspace_name||'Workspace')+' · '+String(item.workspace_role||'membro');select.append(option);});
   select.disabled=data.length===0;
+  select.onchange=async()=>{searchWorkspaceId=select.value;generated=[];render();if(!searchWorkspaceId){activeCompany=null;setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return;}try{await loadWorkspaceCommercialConfig(c,searchWorkspaceId);$('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';}catch(error){activeCompany=null;setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+error.message,false);$('searchstatus').textContent='Ricerca sospesa: '+error.message;}};
   if(data.length===1){select.value=data[0].workspace_id;searchWorkspaceId=data[0].workspace_id;await loadWorkspaceCommercialConfig(c,searchWorkspaceId);}
-  else{searchWorkspaceId='';setWorkspaceCommercialStatus('Seleziona un workspace: la configurazione commerciale verrà letta da quello spazio di lavoro.',false);}
-  select.addEventListener('change',async()=>{searchWorkspaceId=select.value;generated=[];render();if(!searchWorkspaceId){activeCompany=null;setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return;}try{await loadWorkspaceCommercialConfig(c,searchWorkspaceId);$('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';}catch(error){activeCompany=null;setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+error.message,false);$('searchstatus').textContent='Ricerca sospesa: '+error.message;}});
+  else{searchWorkspaceId='';setWorkspaceCommercialStatus(data.length?'Seleziona un workspace: la configurazione commerciale verrà letta da quello spazio di lavoro.':'Nessun workspace disponibile per questo account TEST.',false);}
+  if(loadStatus)loadStatus.textContent=data.length?data.length+' workspace autorizzato/i caricato/i.':'Nessun workspace restituito dal servizio.';
   if(data.length===0)$('searchstatus').textContent='Ricerca sospesa: prima occorre attivare o assegnare un workspace. Nessuna chiamata esterna verrà eseguita.';
   else if(data.length>1)$('searchstatus').textContent='Seleziona il workspace corretto prima di eseguire una ricerca.';
   else $('searchstatus').textContent='Workspace centrale pronto. Le query già presenti in cache non consumeranno unità Tavily.';
+  refreshBridgeTestControls();
   return true;
  }catch(error){
-  $('workspace-select').disabled=true;
-  $('workspace-select').replaceChildren(new Option('Workspace non disponibile',''));
+  if(generation!==workspaceLoadGeneration)return false;
+  select.disabled=true;
+  select.replaceChildren(new Option('Workspace non disponibile — premi Ricarica workspace',''));
+  if(loadStatus)loadStatus.textContent=error.message;
   $('searchstatus').textContent='Archivio centrale non pronto: '+error.message+'. La ricerca esterna resta bloccata per proteggere i crediti.';
-  console.warn('NEXTWAY: workspace non disponibile.',error);return false;
- }
+  console.warn('NEXTWAY: workspace non disponibile.',error);
+  if(attempt<2){const delay=350*(attempt+1);if(loadStatus)loadStatus.textContent+=' · nuovo tentativo automatico…';setTimeout(()=>initializeSearchHistory(attempt+1),delay);}
+  return false;
+ }finally{workspaceLoadInFlight=false;}
 }
+$('reload-workspaces')?.addEventListener('click',()=>initializeSearchHistory());
+window.addEventListener('nextway:supabase-ready',()=>initializeSearchHistory(),{once:true});
+window.addEventListener('load',()=>{if(!$('workspace-select')?.options?.length||$('workspace-select').disabled&&$('workspace-select').options[0]?.textContent.startsWith('Workspace non disponibile'))initializeSearchHistory();},{once:true});
+renderSearchHistory();
 const BRIDGE_TEST_ID_KEY='nextway_search_bridge_test_v1:';
 function bridgeTestArchiveKey(){return searchHistoryKey()?.replace('nextway_search_history_v1:','nextway_ai_records_v1:')||null;}
 function bridgeTestMarkerKey(){return searchHistoryOwnerId?BRIDGE_TEST_ID_KEY+searchHistoryOwnerId:null;}
