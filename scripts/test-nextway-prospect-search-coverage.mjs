@@ -34,7 +34,7 @@ assert.ok(html.includes('canSearch=hasWorkspace&&hasQueries&&(integrated||hasCom
 assert.ok(html.includes("if($('segment').value!=='integrated'&&!activeCompany)throw new Error('La ricerca di questo profilo richiede criteri commerciali configurati nel workspace.');"),'Non-integrated company profiles must continue to require workspace commercial configuration');
 
 const planStart=html.indexOf('const integratedSearchPlan=');
-const planEnd=html.indexOf('function build()',planStart);
+const planEnd=html.indexOf('function build(',planStart);
 assert.ok(planStart>=0&&planEnd>planStart,'Integrated search plan must be extractable');
 const integratedSandbox={};
 vm.runInNewContext(html.slice(planStart,planEnd)+';this.plan=integratedSearchPlan;',integratedSandbox);
