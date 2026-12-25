@@ -26,6 +26,10 @@ for(const segment of ['side_income','business_seeking']){
 }
 assert.ok(html.includes('Seleziona la query per la ricerca singola'),'The UI must label the selector as single-query mode');
 assert.ok(html.includes('Esegui tutte le 5 ricerche'),'The UI must also expose the explicit five-query batch mode');
+assert.ok(html.includes('id="query-generation-status"'),'The UI must expose visible feedback for query generation');
+assert.ok(html.includes("$('generate').addEventListener('click',()=>build(true));"),'The generate button must explicitly trigger query generation');
+assert.ok(!html.includes("build();\\n</script>"),'Queries must not be pre-generated automatically on page load');
+assert.ok(html.includes("if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');"),'External search must not silently generate queries and proceed');
 
 const planStart=html.indexOf('const integratedSearchPlan=');
 const planEnd=html.indexOf('function build()',planStart);
