@@ -49,12 +49,15 @@ create table if not exists public.nextway_interaction_opportunity_signals (
     (review_status = 'pending' and reviewed_by is null and reviewed_at is null)
     or (review_status in ('approved','rejected') and reviewed_by is not null and reviewed_at is not null)
   ),
-  constraint nextway_interaction_crm_gate check (crm_lead_id is null or review_status = 'approved')
+  constraint nextway_interaction_crm_gate check (crm_lead_id is null or (review_status = 'approved' and identity_verification_status = 'verified'))
 );
 
 create unique index if not exists nextway_interaction_external_comment_uidx
   on public.nextway_interaction_opportunity_signals(workspace_id, platform, comment_external_id)
   where comment_external_id is not null;
+create unique index if not exists nextway_interaction_comment_url_uidx
+  on public.nextway_interaction_opportunity_signals(workspace_id, comment_url)
+  where comment_url is not null;
 create index if not exists nextway_interaction_review_queue_idx
   on public.nextway_interaction_opportunity_signals(workspace_id, review_status, observed_at desc);
 create index if not exists nextway_interaction_source_prospect_idx
