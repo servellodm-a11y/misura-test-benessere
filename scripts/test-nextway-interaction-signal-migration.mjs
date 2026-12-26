@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const sql = readFileSync('supabase/migrations/20261226130000_nextway_interaction_opportunity_signals.sql', 'utf8');
+const required = [
+  'nextway_interaction_opportunity_signals',
+  'source_prospect_identity_id',
+  'source_post_url',
+  'comment_excerpt',
+  'commenter_profile_url',
+  'collaboration_interest',
+  'customer_information_request',
+  'manual_public_review',
+  'official_api',
+  'review_status',
+  'crm_lead_id',
+  'enable row level security',
+  'revoke insert, update, delete on public.nextway_interaction_opportunity_signals from authenticated',
+  'grant all on public.nextway_interaction_opportunity_signals to service_role'
+];
+for (const term of required) assert.ok(sql.toLowerCase().includes(term.toLowerCase()), `Missing SQL safeguard: ${term}`);
+assert.match(sql, /crm_lead_id is null or review_status = 'approved'/i, 'A CRM link must require an approved signal');
+assert.match(sql, /comment_excerpt text not null check \(length\(btrim\(comment_excerpt\)\) between 1 and 1200\)/i, 'Comment excerpts must be bounded');
+assert.match(sql, /commenter_profile_url text check[\s\S]*?\^https\?:\/\//i, 'Profile URL must be HTTP(S) only');
+console.log('NEXTWAY interaction signal migration guard: all static assertions passed.');
