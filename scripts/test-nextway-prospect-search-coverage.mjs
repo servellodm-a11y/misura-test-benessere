@@ -54,9 +54,9 @@ assert.ok(communityStart>=0&&communityEnd>communityStart,'Community source strat
 const communitySandbox={};
 vm.runInNewContext(html.slice(communityStart,communityEnd)+';this.getLane=getIntegratedCommunityLane;',communitySandbox);
 const communityLane=communitySandbox.getLane(0);
-assert.match(communityLane.scope,/site:facebook\\.com\\/groups/,'Community search must include public Facebook groups');
-assert.match(communityLane.scope,/site:linkedin\\.com\\/groups/,'Community search must include public LinkedIn groups');
-assert.match(communityLane.scope,/site:reddit\\.com/,'Community search must include Reddit');
+assert.match(communityLane.scope,/site:facebook\.com\/groups/,'Community search must include public Facebook groups');
+assert.match(communityLane.scope,/site:linkedin\.com\/groups/,'Community search must include public LinkedIn groups');
+assert.match(communityLane.scope,/site:reddit\.com/,'Community search must include Reddit');
 assert.match(communityLane.scope,/"forum".*"community".*"gruppo".*"blog"/,'Community search must include forums, communities, groups and blogs');
 assert.ok(html.includes('Gruppi, community, forum e blog pubblici'),'The source filter must be visible to users');
 assert.ok(html.includes('value="integrated"'),'Integrated mode must be selectable in the search UI');
