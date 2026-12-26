@@ -25,7 +25,7 @@ La ricerca integrata deve includere anche contenuti pubblici indicizzati proveni
 - gruppi, blog e forum pubblici su salute, benessere, nutrizione, fitness e stile di vita;
 - discussioni pubbliche e commenti in cui una persona formula una richiesta esplicita di informazioni o collaborazione.
 
-Le query possono usare motori di ricerca e fonti pubblicamente indicizzate (ad esempio pagine pubbliche Facebook/LinkedIn, Reddit, blog e forum). L'indicizzazione non garantisce che l'intero contenuto sia consultabile: l'operatore deve aprire la fonte originale e verificare accessibilità, data, contesto e autore. La ricerca non deve tentare di entrare in gruppi chiusi, recuperare contenuti dietro login non autorizzato o estrarre in massa membri/commenti.
+Le query possono usare motori di ricerca e fonti pubblicamente indicizzate (ad esempio pagine pubbliche Facebook/LinkedIn, Reddit, forum e piattaforme blog come Medium, WordPress, Blogspot e Substack, oltre a community pubbliche come Quora). L'indicizzazione non garantisce che l'intero contenuto sia consultabile: l'operatore deve aprire la fonte originale e verificare accessibilità, data, contesto e autore. La ricerca non deve tentare di entrare in gruppi chiusi, recuperare contenuti dietro login non autorizzato o estrarre in massa membri/commenti.
 
 Per ogni risultato conservare la provenienza (piattaforma, nome gruppo/community quando visibile, URL della discussione o articolo, autore quando pubblicamente identificabile, data e breve estratto pertinente). Distinguere:
 - autore di un post/articolo;
