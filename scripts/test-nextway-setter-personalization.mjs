@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const edge = readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
+const ui = readFileSync("nextway-ai.html", "utf8");
+const cloud = readFileSync("nextway-cloud.js", "utf8");
 
 // The model must receive verified individual evidence and conversation history.
 assert.match(edge, /\.from\("nextway_lead_public_evidence"\)/);
@@ -35,5 +37,18 @@ for (const phrase of [
 // Keep the generation limited to a draft; no additional provider calls are part of this test.
 assert.match(edge, /Genera una sola proposta di messaggio\.[\s\S]*?Non inviarla: deve rimanere una bozza/);
 assert.match(edge, /nextway_begin_setter_generation/);
+// First contact is a distinct strategy, recipient/channel selections reach the AI,
+// and the generated draft is saved/reused through the existing Setter conversation.
+assert.match(edge, /const approaches = \["first_contact", "compare", "client_value", "collaboration", "curiosity"\]/);
+assert.match(edge, /requested_approach:/);
+assert.match(edge, /requested_audience:/);
+assert.ok(edge.includes("Primo contatto") || edge.includes("first_contact = apri una relazione"));
+assert.match(ui, /\['first_contact','Primo contatto'\]/);
+assert.match(ui, /Genera bozza AI personalizzata/);
+assert.match(ui, /prepareSetterDraft\(lead\.cloud_id\|\|lead\.id,channel\.value,approach\.value,professionalAngle\.value/);
+assert.match(cloud, /async function prepareSetterDraft\(leadId,channel,audience='professional',approach='first_contact',force=false\)/);
+assert.match(cloud, /\.eq\('direction','outgoing'\).*\.eq\('ai_generated',true\)/);
+assert.match(cloud, /functions\.invoke\('nextway-ai-setter'/);
+assert.match(cloud, /reused:true/);
 console.log("NEXTWAY AI Setter individual prospect personalization contract: PASS");
 console.log("Static only: no prospect data was read and no paid AI generation was executed.");
