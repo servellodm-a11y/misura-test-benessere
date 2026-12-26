@@ -598,7 +598,7 @@ function renderLeadProspectAssessment(lead){
     if(!api?.getVerifiedLeadPublicEvidence)throw new Error('Registro evidenze non disponibile');
     const evidence=await api.getVerifiedLeadPublicEvidence(lead.workspace_id,lead.cloud_id);
     const rows=Array.isArray(evidence)?evidence:[];
-    const sources=[...new Set(rows.map(item=>{try{return new URL(item.url).hostname.replace(/^www\\./,'')}catch{return String(item.title||'Fonte pubblica')}}))];
+    const sources=[...new Set(rows.map(item=>{try{return new URL(item.url).hostname.replace(/^www\./,'')}catch{return String(item.title||'Fonte pubblica')}}))];
     evidenceLine.textContent=rows.length
      ? 'Evidenze pubbliche verificate: '+rows.length+' · fonti: '+(sources.join(', ')||'non specificate')+'. Punteggio numerico documentale non calcolato.'
      : 'Nessuna evidenza pubblica verificata presente nel registro centrale. Il punteggio documentale resta non calcolato.';
