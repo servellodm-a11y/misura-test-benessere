@@ -22,9 +22,9 @@ const ORGANIZATION_NAME_TOKENS = new Set([
 const PROFESSIONAL_CONTEXT = /\b(nutrizionista|dietista|naturopata|biologo|personal trainer|fisioterapista|osteopata|network marketing|networker|vendita diretta|direct selling|team leader|imprenditor[ea]|entrepreneur|founder|titolare|consulente|coach|trainer|professionista|libero professionista)\b/i;
 
 function candidateFromTitle(value) {
-  let title = cleanString(value, 240).replace(/\\s+/g, " ");
-  title = title.replace(/^(?:(?:dott(?:\\.ssa|\\.sse|\\.|ore|oressa)?|dr\\.?|prof\\.?|ssa|sig(?:\\.ra)?|mr|mrs)\\s+)/i, "");
-  const separator = title.search(/\\s+(?:[-–—|·:•]|\\u2013)\\s+/);
+  let title = cleanString(value, 240).replace(/\s+/g, " ");
+  title = title.replace(/^(?:(?:dott(?:\.ssa|\.sse|\.|ore|oressa)?|dr\.?|prof\.?|ssa|sig(?:\.ra)?|mr|mrs)\s+)/i, "");
+  const separator = title.search(/\s+(?:[-–—|·:•]|\u2013)\s+/);
   if (separator >= 0) title = title.slice(0, separator);
   return title.trim();
 }
@@ -41,14 +41,14 @@ export function extractPersonName(value) {
     const context = [title, snippet, evidence].join(" ");
     for (const field of ["snippet", "evidence", "title"]) {
       const text = cleanString(source[field], 1200);
-      const heading = text.match(/^\\s*#\\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þa-zà-öø-ÿ'’-]+){1,3})(?=\\s*(?:\\*\\*|(?:Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description)\\s*:|$))/im);
+      const heading = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þa-zà-öø-ÿ'’-]+){1,3})(?=\s*(?:\*\*|(?:Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description)\s*:|$))/im);
       if (heading && isLikelyPersonName(heading[1])) return heading[1];
     }
     const candidate = candidateFromTitle(title);
     if (!isLikelyPersonName(candidate)) continue;
-    const tokens = candidate.toLocaleLowerCase("it").normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").split(/\\s+/);
+    const tokens = candidate.toLocaleLowerCase("it").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/);
     if (tokens.some((token) => ORGANIZATION_NAME_TOKENS.has(token))) continue;
-    const hasPersonalProfileUrl = /(?:^|\\.)linkedin\\.com\\/in\\//i.test(url);
+    const hasPersonalProfileUrl = /(?:^|\.)linkedin\.com\/in\//i.test(url);
     if (hasPersonalProfileUrl || PROFESSIONAL_CONTEXT.test(context)) return candidate;
   }
   return "";
