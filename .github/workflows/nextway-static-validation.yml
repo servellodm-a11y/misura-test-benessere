@@ -168,6 +168,7 @@ on:
       - "scripts/test-nextway-test-record-isolation.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
+      - "scripts/test-nextway-setter-personalization.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
       - "scripts/test-nextway-partner-governance.mjs"
       - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
@@ -427,6 +428,8 @@ jobs:
         run: node scripts/test-nextway-setter-governance.mjs
       - name: Validate NEXTWAY AI Setter workspace Knowledge Base retrieval
         run: node scripts/test-nextway-setter-knowledge-context.mjs
+      - name: Validate NEXTWAY AI Setter individual prospect personalization
+        run: node scripts/test-nextway-setter-personalization.mjs
       - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
