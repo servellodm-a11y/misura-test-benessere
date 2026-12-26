@@ -17,6 +17,24 @@ Il prospect è l'autore del contenuto; il commentatore è una possibile nuova id
 7. Richiedere verifica umana della fonte originale, identità, contesto e pertinenza.
 8. Consentire l'acquisizione nel CRM solo con azione manuale esplicita, controllo duplicati e autorizzazione workspace. Nessun contatto automatico.
 
+## Ricerca in gruppi, community, blog e forum pubblici
+
+La ricerca integrata deve includere anche contenuti pubblici indicizzati provenienti da:
+- gruppi e community pubbliche di network marketing, vendita diretta e team building;
+- community di professionisti, imprenditori e lavoro autonomo;
+- gruppi, blog e forum pubblici su salute, benessere, nutrizione, fitness e stile di vita;
+- discussioni pubbliche e commenti in cui una persona formula una richiesta esplicita di informazioni o collaborazione.
+
+Le query possono usare motori di ricerca e fonti pubblicamente indicizzate (ad esempio pagine pubbliche Facebook/LinkedIn, Reddit, blog e forum). L'indicizzazione non garantisce che l'intero contenuto sia consultabile: l'operatore deve aprire la fonte originale e verificare accessibilità, data, contesto e autore. La ricerca non deve tentare di entrare in gruppi chiusi, recuperare contenuti dietro login non autorizzato o estrarre in massa membri/commenti.
+
+Per ogni risultato conservare la provenienza (piattaforma, nome gruppo/community quando visibile, URL della discussione o articolo, autore quando pubblicamente identificabile, data e breve estratto pertinente). Distinguere:
+- autore di un post/articolo;
+- persona che commenta o pone una domanda;
+- organizzazione, pagina o amministratore del gruppo;
+- semplice partecipante senza segnale pertinente.
+
+Non considerare l'appartenenza a un gruppo come prova di interesse commerciale. Non trasformare una domanda generale o una discussione sanitaria in un profilo cliente. Sono utilizzabili soltanto richieste volontarie e pertinenti; non raccogliere diagnosi, patologie, terapie, referti, condizioni o altri dati sanitari. Per i contenuti wellness dare priorità a professionisti, collaborazioni e richieste non sensibili. Nessuna risposta, messaggio o contatto automatico.
+
 ## Modello dati proposto (non ancora implementato)
 
 - source_prospect_id: prospect autore del post.
@@ -73,4 +91,4 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 
 ## Stato
 
-Documento di progettazione. Nessuna migration, modifica database, OAuth, lettura di commenti, acquisizione CRM o deploy è stato eseguito. L'implementazione tecnica deve essere suddivisa in una fase API autorizzate e una fase di revisione pubblica assistita, senza promettere copertura universale delle piattaforme.
+Documento di progettazione. La ricerca community è limitata a fonti pubbliche indicizzate e consultabili; la revisione dei commenti resta assistita/manuale o tramite API ufficiali autorizzate. Nessuna migration, modifica database, OAuth, lettura automatica di commenti, acquisizione CRM o deploy è stato eseguito. L'implementazione tecnica deve essere suddivisa in una fase API autorizzate e una fase di revisione pubblica assistita, senza promettere copertura universale delle piattaforme.
