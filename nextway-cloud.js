@@ -492,7 +492,43 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
- window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
+ async function prepareSetterDraft(leadId,channel,approach='first_contact',force=false){
+  if(typeof leadId!=='string'||!leadId.trim())throw new Error('Lead non valido.');
+  const allowedChannels=['whatsapp','facebook','linkedin','instagram','email','sms'];
+  const allowedApproaches=['first_contact','compare','client_value','collaboration','curiosity'];
+  if(!allowedChannels.includes(channel))throw new Error('Canale non supportato.');
+  if(!allowedApproaches.includes(approach))throw new Error('Approccio non supportato.');
+  const {c}=await active();
+  const {data:conversations,error:conversationError}=await c.from('nextway_setter_conversations')
+   .select('id,channel,status,created_at')
+   .eq('lead_id',leadId).in('status',['open','active'])
+   .order('created_at',{ascending:false}).limit(1);
+  if(conversationError)throw conversationError;
+  const conversation=Array.isArray(conversations)?conversations[0]:null;
+  if(!conversation)throw new Error('Per questo Lead non esiste una conversazione Setter aperta. Crea prima la conversazione dalla scheda Lead.');
+  if(conversation.channel!==channel){
+   const {error:updateError}=await c.from('nextway_setter_conversations').update({channel}).eq('id',conversation.id);
+   if(updateError)throw new Error('Non è stato possibile impostare il canale della conversazione: '+updateError.message);
+  }
+  if(!force){
+   const {data:existing,error:existingError}=await c.from('nextway_setter_messages')
+    .select('id,content,created_at')
+    .eq('conversation_id',conversation.id).eq('direction','outgoing').eq('ai_generated',true)
+    .order('created_at',{ascending:false}).limit(1).maybeSingle();
+   if(existingError)throw existingError;
+   if(existing?.content)return {message:existing.content,reused:true,conversation_id:conversation.id};
+  }
+  if(typeof crypto.randomUUID!=='function')throw new Error('Chiave di richiesta sicura non disponibile.');
+  const {data,error}=await c.functions.invoke('nextway-ai-setter',{body:{
+   conversation_id:conversation.id,goal:'first_contact',approach,request_id:crypto.randomUUID(),response_language_code:'it'
+  }});
+  if(error)throw error;
+  const message=typeof data?.message==='string'?data.message:
+   typeof data?.draft?.message==='string'?data.draft.message:'';
+  if(!message.trim())throw new Error(data?.error||'Il generatore non ha restituito una bozza valida.');
+  return {message,reused:false,conversation_id:conversation.id,strategy:data.strategy||data.draft?.strategy||'',objective:data.objective||data.draft?.objective||'',next_step:data.next_step||data.draft?.next_step||''};
+ }
+ window.NEXTWAY_CLOUD={active,prepareSetterDraft,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
  function fromCloud(r){return {id:r.id,cloud_id:r.id,owner_profile_id:r.owner_profile_id,workspace_id:r.workspace_id||null,is_test:isTechnicalTestLead(r),name:r.display_name,profession:r.profession||'',company_brand:r.company_brand||'',location:r.location||'',category:r.category,category_manual_confirmed:CRM_LEAD_CATEGORIES.includes(r.category)&&r.identity_check==='confirmed'&&hasValidVerificationDate(r.verified_at),commercial_audience:r.commercial_audience||'',partner_type:r.partner_type||'',mode:r.discovery_mode||'',signal_type:r.public_signal||'',source:r.source_name,url:r.source_url,evidence:r.public_evidence,verified_at:r.verified_at||'',identity_check:r.identity_check,qualification:r.qualification,manual_reviewed_at:r.manual_reviewed_at||null,manual_reviewed_by:r.manual_reviewed_by||null,fit:r.score_fit,activity:r.score_activity,presence:r.score_presence,interest:r.score_interest,approach:r.score_approach,status:r.status,notes:r.notes||'',created:r.created_at,archived_at:r.archived_at||null,archive_reason:r.archive_reason||'',cloud_updated_at:r.updated_at,local_dirty:false};}
  function canonicalMemoryUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function updateLocalAcquisitionHistory(userId,sourceUrl,acquiredAt){
