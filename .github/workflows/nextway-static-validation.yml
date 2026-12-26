@@ -473,6 +473,10 @@ jobs:
         run: node scripts/test-nextway-prospect-identity-memory.mjs
       - name: Validate NEXTWAY central prospect identity memory SQL and RLS
         run: node scripts/test-nextway-prospect-identity-memory-sql.mjs
+      - name: Validate NEXTWAY interaction signal migration and workspace provenance
+        run: node scripts/test-nextway-interaction-signal-migration.mjs
+      - name: Validate NEXTWAY interaction opportunity monitoring scope
+        run: node scripts/test-nextway-interaction-opportunity-monitoring.mjs
       - name: Validate NEXTWAY central prospect memory integration and CRM duplicate checks
         run: node scripts/test-nextway-prospect-central-memory-integration.mjs
       - name: Validate manual CRM intake from central prospects
