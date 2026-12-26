@@ -39,7 +39,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <div class="field"><label for="workspace-select">Archivio centrale · workspace</label><select id="workspace-select" disabled><option value="">Caricamento workspace autorizzati…</option></select><button class="btn alt" id="reload-workspaces" type="button" style="margin-top:7px">Ricarica workspace</button><span id="workspace-load-status" class="muted" role="status" aria-live="polite"></span></div>
 <p class="muted">Prima dell’acquisizione NEXTWAY confronta i risultati con la memoria condivisa e con i Lead già presenti nel CRM. Se una verifica centrale non è disponibile, l’acquisizione resta bloccata. Le ricerche già in cache non consumano nuove unità Tavily.</p>
 <div class="field"><label for="platform">Fonte</label><select id="platform">
-<option value="">Tutto il web</option><option value="linkedin.com">LinkedIn</option><option value="facebook.com">Facebook</option><option value="instagram.com">Instagram</option><option value="youtube.com">YouTube</option>
+<option value="">Tutto il web · profili, community e blog pubblici</option><option value="communities">Gruppi, community, forum e blog pubblici</option><option value="linkedin.com">LinkedIn</option><option value="facebook.com">Facebook</option><option value="instagram.com">Instagram</option><option value="youtube.com">YouTube</option>
 </select></div>
 <div class="field"><label for="engine">Motore di ricerca</label><select id="engine"><option value="google">Google</option><option value="bing">Bing</option></select></div>
 <div class="field"><label for="extra">Parole chiave aggiuntive</label><input id="extra" placeholder="es. MONAT, team leader, consulente"></div>
@@ -509,14 +509,22 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
  return lane;
 }
 function getIntegratedSearchLane(index){
+ const communityScope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
+ const profileScope='(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)';
+ const allSources='('+profileScope+' OR '+communityScope+')';
  const lanes=[
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · profili pubblici'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · esperienze pregresse'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · imprenditori e transizioni'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · professionisti'},
-  {scope:'(site:facebook.com OR site:instagram.com OR site:reddit.com)',label:'Facebook · Instagram · community pubbliche · richieste esplicite'}
+  {scope:allSources,label:'Profili · gruppi pubblici · forum · blog'},
+  {scope:allSources,label:'Profili · community pubbliche · esperienze pregresse'},
+  {scope:allSources,label:'Profili · gruppi imprenditoriali · blog e forum'},
+  {scope:allSources,label:'Profili professionali · community wellness · blog'},
+  {scope:'(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione" OR site:instagram.com)',label:'Gruppi · community · forum · blog · richieste esplicite'}
  ];
  return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
+}
+function getIntegratedCommunityLane(index){
+ const scope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
+ const labels=['Gruppi network marketing e vendita diretta','Community e forum di esperienze professionali','Gruppi imprenditoriali e seconda attività','Community, blog e forum salute/wellness','Discussioni pubbliche e richieste esplicite'];
+ return {scope,label:labels[Math.max(0,Math.min(labels.length-1,Number(index)||0))]};
 }
 const integratedSearchPlan=[
  {segment_key:'networkers',label:'Collaboratori · networker attivi e vendita diretta',it:'("network marketing" OR "vendita diretta" OR networker OR "distributore indipendente") ("team leader" OR "gestione team" OR formazione OR "vendita diretta")',en:'("network marketing" OR "direct selling" OR networker OR "independent distributor") ("team leader" OR "team management" OR training OR "direct sales")'},
@@ -530,11 +538,11 @@ function build(userInitiated=false){
  if(selectedSegment==='integrated'){
   generated=integratedSearchPlan.map((entry,index)=>{
    const baseQuery=lang==='en'?entry.en:lang==='both'?'('+entry.it+') OR ('+entry.en+')':entry.it;
-   const lane=platform?getProspectSearchLane(0,platform,false):getIntegratedSearchLane(index);
+   const lane=platform==='communities'?getIntegratedCommunityLane(index):platform?getProspectSearchLane(0,platform,false):getIntegratedSearchLane(index);
    const full=buildProspectSearchQuery(baseQuery,area,'',extra,entry.segment_key,[],false,lane.scope);
    return {label:entry.label+' · '+lane.label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:false,segment_key:entry.segment_key,cache_segment_key:'integrated'};
   });
-  $('summary').textContent='Ricerca integrata · 5 query: 4 filoni collaboratori e 1 filone clienti · classificazione separata per ogni risultato · LinkedIn, Facebook e Instagram nei filoni collaboratori; Facebook, Instagram e community pubbliche nel filone clienti · massimo 50 risultati · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+'. La ricerca integrata usa tutte le fonti social previste indipendentemente dal filtro della ricerca singola. Le query non deducono interesse o disponibilità: verificare sempre le dichiarazioni e le fonti originali.';
+  $('summary').textContent='Ricerca integrata · 5 query: 4 filoni collaboratori e 1 filone clienti · classificazione separata per ogni risultato · LinkedIn, Facebook e Instagram; gruppi pubblici Facebook/LinkedIn, Reddit, forum, community e blog in tutti i filoni · massimo 50 risultati · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+'. La ricerca integrata include profili, gruppi pubblici Facebook/LinkedIn, Reddit, forum, community e blog indicizzati; selezionando «Gruppi, community, forum e blog pubblici» limita le query a queste fonti. Le query non accedono a gruppi privati né deducono interesse o disponibilità: verificare sempre dichiarazioni e fonti originali.';
   render();
   if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata. Le query sono state aggiornate; nessuna ricerca web è stata avviata.';}
   return true;
