@@ -14,10 +14,17 @@ const required = [
   'acquisizione nel CRM',
   'Facebook',
   'Instagram',
-  'LinkedIn'
+  'LinkedIn',
+  'gruppi e community pubbliche',
+  'blog e forum pubblici',
+  'Non considerare l’appartenenza a un gruppo come prova di interesse commerciale',
+  'gruppi chiusi'
 ];
 for (const term of required) assert.ok(doc.includes(term), `Missing monitoring requirement: ${term}`);
 assert.match(doc, /prospect\s*→\s*post\s*→\s*commento\s*→\s*scheda provvisoria/i, 'The evidence chain must be explicit');
 assert.match(doc, /revisione e conferma umana|verifica umana/i, 'Human review must be mandatory');
 assert.match(doc, /senza promettere copertura universale/i, 'Platform limitations must remain explicit');
+assert.match(doc, /gruppi pubblici Facebook\/LinkedIn, Reddit, blog e forum/i, 'Community discovery sources must be explicit');
+assert.match(doc, /Non considerare l'appartenenza a un gruppo come prova di interesse commerciale/i, 'Group membership must not be treated as commercial intent');
+assert.match(doc, /Non raccogliere diagnosi, patologie, terapie, referti/i, 'Sensitive health information must be excluded');
 console.log('NEXTWAY interaction opportunity monitoring scope: all documentation guard assertions passed.');
