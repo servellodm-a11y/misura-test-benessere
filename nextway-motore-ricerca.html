@@ -509,7 +509,7 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
  return lane;
 }
 function getIntegratedSearchLane(index){
- const communityScope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
+ const communityScope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR site:medium.com OR site:wordpress.com OR site:blogspot.com OR site:substack.com OR site:quora.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
  const profileScope='(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)';
  const allSources='('+profileScope+' OR '+communityScope+')';
  const lanes=[
@@ -517,12 +517,12 @@ function getIntegratedSearchLane(index){
   {scope:allSources,label:'Profili · community pubbliche · esperienze pregresse'},
   {scope:allSources,label:'Profili · gruppi imprenditoriali · blog e forum'},
   {scope:allSources,label:'Profili professionali · community wellness · blog'},
-  {scope:'(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione" OR site:instagram.com)',label:'Gruppi · community · forum · blog · richieste esplicite'}
+  {scope:'(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR site:medium.com OR site:wordpress.com OR site:blogspot.com OR site:substack.com OR site:quora.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione" OR site:instagram.com)',label:'Gruppi · community · forum · blog · richieste esplicite'}
  ];
  return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
 }
 function getIntegratedCommunityLane(index){
- const scope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
+ const scope='(site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com OR site:medium.com OR site:wordpress.com OR site:blogspot.com OR site:substack.com OR site:quora.com OR "forum" OR "community" OR "gruppo" OR "blog" OR "discussione")';
  const labels=['Gruppi network marketing e vendita diretta','Community e forum di esperienze professionali','Gruppi imprenditoriali e seconda attività','Community, blog e forum salute/wellness','Discussioni pubbliche e richieste esplicite'];
  return {scope,label:labels[Math.max(0,Math.min(labels.length-1,Number(index)||0))]};
 }
