@@ -508,19 +508,29 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
  if(selected)return {scope:selected==='linkedin.com'?'site:linkedin.com/in':'site:'+selected,label:selected==='linkedin.com'?'LinkedIn · profili individuali':selected.replace(/\.com$/,'')+' · ricerca mirata'};
  return lane;
 }
+function getIntegratedSearchLane(index){
+ const lanes=[
+  {scope:'site:linkedin.com/in',label:'LinkedIn · profili individuali'},
+  {scope:'site:linkedin.com/in',label:'LinkedIn · esperienze professionali pregresse'},
+  {scope:'site:linkedin.com/in',label:'LinkedIn · imprenditori e titolari'},
+  {scope:'site:linkedin.com/in',label:'LinkedIn · professionisti'},
+  {scope:'site:facebook.com OR site:reddit.com',label:'Community pubbliche · richieste esplicite'}
+ ];
+ return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
+}
 const integratedSearchPlan=[
- {segment_key:'networkers',label:'Collaboratori · networker attivi e vendita diretta',it:'("network marketing" OR "vendita diretta" OR networker OR "distributore indipendente") (profilo OR esperienza OR team OR formazione OR vendita OR azienda)',en:'("network marketing" OR "direct selling" OR networker OR "independent distributor") (profile OR experience OR team OR training OR sales OR company)'},
- {segment_key:'ex_networkers',label:'Collaboratori · ex-networker e competenze trasferibili',it:'("ex networker" OR "ex incaricato" OR "ex distributore" OR "ho lavorato nel network marketing") (formazione OR "gestione team" OR "nuovo progetto" OR imprenditore)',en:'("former network marketer" OR "former direct seller" OR "worked in network marketing") (training OR "team management" OR "new project" OR entrepreneur)'},
- {segment_key:'entrepreneurs',label:'Collaboratori · imprenditori, seconda entrata e transizioni',it:'("seconda entrata" OR "seconda attività" OR "progetto imprenditoriale" OR "nuova attività" OR "nuova collaborazione" OR "nuova fase professionale" OR "cambio settore")',en:'("additional income" OR "second business" OR "entrepreneurial project" OR "new business" OR "new collaboration" OR "career transition" OR "career change")'},
- {segment_key:'health_wellness',label:'Collaboratori · professionisti e operatori',it:'(nutrizionista OR dietista OR naturopata OR biologo OR "personal trainer" OR fisioterapista OR osteopata OR "istruttore fitness") (collaborazioni OR formazione OR "studio professionale" OR professionista)',en:'(nutritionist OR dietitian OR naturopath OR biologist OR "personal trainer" OR physiotherapist OR osteopath OR "fitness instructor") (collaboration OR training OR "professional practice" OR professional)'},
- {segment_key:'customers',label:'Clienti · richieste pubbliche di informazioni',it:'("cerco informazioni" OR "chiedo consigli" OR "vorrei conoscere" OR "richiedo informazioni") (benessere OR nutrizione OR alimentazione OR integrazione)',en:'("looking for information" OR "asking for advice" OR "would like to know" OR "requesting information") (wellness OR nutrition OR food OR supplementation)'}
+ {segment_key:'networkers',label:'Collaboratori · networker attivi e vendita diretta',it:'("network marketing" OR "vendita diretta" OR networker OR "distributore indipendente") ("team leader" OR "gestione team" OR formazione OR "vendita diretta")',en:'("network marketing" OR "direct selling" OR networker OR "independent distributor") ("team leader" OR "team management" OR training OR "direct sales")'},
+ {segment_key:'ex_networkers',label:'Collaboratori · ex-networker e competenze trasferibili',it:'("ex networker" OR "ex incaricato" OR "ex distributore" OR "esperienza nel network marketing" OR "ho lavorato nella vendita diretta") (team OR formazione OR leadership OR "nuovo progetto")',en:'("former network marketer" OR "former distributor" OR "previous network marketing experience" OR "worked in direct sales") (team OR training OR leadership OR "new project")'},
+ {segment_key:'entrepreneurs',label:'Collaboratori · imprenditori, seconda entrata e transizioni',it:'("titolare" OR founder OR imprenditore OR "business owner" OR "cerco una seconda attività" OR "cerco lavoro extra" OR "valuto un progetto imprenditoriale" OR "nuova collaborazione")',en:'(founder OR entrepreneur OR "business owner" OR "looking for a side business" OR "seeking extra work" OR "considering a business project" OR "new collaboration")'},
+ {segment_key:'health_wellness',label:'Collaboratori · professionisti e operatori',it:'(nutrizionista OR dietista OR naturopata OR biologo OR "personal trainer" OR fisioterapista OR osteopata OR "istruttore fitness") ("studio professionale" OR "libero professionista" OR "collaborazioni professionali" OR "attività indipendente")',en:'(nutritionist OR dietitian OR naturopath OR biologist OR "personal trainer" OR physiotherapist OR osteopath OR "fitness instructor") ("private practice" OR "self-employed" OR "professional collaboration" OR "independent practice")'},
+ {segment_key:'customers',label:'Clienti · richieste pubbliche di informazioni',it:'("cerco consigli" OR "qualcuno può consigliarmi" OR "cerco un professionista" OR "vorrei una consulenza" OR "cerco informazioni") (benessere OR nutrizione OR alimentazione)',en:'("looking for advice" OR "can anyone recommend" OR "looking for a professional" OR "seeking a consultation" OR "looking for information") (wellness OR nutrition OR food)'}
 ];
 function build(userInitiated=false){
  const selectedSegment=$('segment').value,area=$('area').value.trim()||'Italia',platform=$('platform').value,extra=$('extra').value.trim(),lang=$('language').value,engine=$('engine').value;
  if(selectedSegment==='integrated'){
   generated=integratedSearchPlan.map(entry=>{
    const baseQuery=lang==='en'?entry.en:lang==='both'?'('+entry.it+') OR ('+entry.en+')':entry.it;
-   const lane=platform?getProspectSearchLane(0,platform,false):{scope:'',label:'Web aperto · fonti pubbliche'};
+   const lane=platform?getProspectSearchLane(0,platform,false):getIntegratedSearchLane(index);
    const full=buildProspectSearchQuery(baseQuery,area,platform,extra,entry.segment_key,[],false,lane.scope);
    return {label:entry.label+' · '+lane.label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:false,segment_key:entry.segment_key,cache_segment_key:'integrated'};
   });
