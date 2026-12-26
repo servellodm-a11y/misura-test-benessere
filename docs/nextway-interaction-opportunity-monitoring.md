@@ -24,7 +24,7 @@ Il prospect è l'autore del contenuto; il commentatore è una possibile nuova id
 - comment_url o identificatore nativo; comment_text_excerpt; commented_at; observed_at.
 - commenter_display_name e commenter_profile_url, solo se resi disponibili dalla fonte autorizzata.
 - signal_type: collaboration_interest, customer_information_request, not_relevant, uncertain.
-- evidence_excerpt, evidence_url, collection_method.
+- evidence_excerpt, evidence_url, collection_method: manual_public_review oppure official_api.
 - identity_verification_status: unverified, verified, rejected, not_identifiable.
 - review_status: pending, approved, rejected.
 - crm_lead_id: nullo fino all'acquisizione manuale.
