@@ -534,47 +534,33 @@ function renderLeadMessageDraft(lead){
   if(channel.value==='linkedin')message=style.opening+core+style.closing;
   return message.trim();
  }
- let refreshVersion=0;
  async function refresh(){
-  ++refreshVersion;
   professionalAngleWrap.hidden=false;professionalAngleWrap.style.display='block';
   output.value='';
   status.textContent='La bozza AI viene generata soltanto quando premi il pulsante. Le modifiche ai selettori non consumano token.';
-  let message='';
-  if(meetingInterest.checked||websiteInterest.checked){
-   const api=window.NEXTWAY_CLOUD;
-   if(!api?.getPersonalProfile){status.textContent='Profilo centrale non disponibile: collegamenti non aggiunti.';output.value=message;return;}
-   status.textContent='Lettura dei collegamenti dal profilo centrale…';
-   try{
-    const profile=await api.getPersonalProfile();
-
-    if(meetingInterest.checked){
-     const link=String(profile?.calendly_url||'').trim();
-     if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link)){
-      message+='\n\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
-      status.textContent='Link Calendly aggiunto alla bozza su richiesta. Nessun invio effettuato.';
-     }else status.textContent='Nel profilo centrale non è configurato un link Calendly valido.';
-    }
-    if(websiteInterest.checked){
-     const website=String(profile?.website_url||'').trim();
-     let parsed;try{parsed=new URL(website)}catch{}
-     if(parsed&&parsed.protocol==='https:'&&!parsed.username&&!parsed.password){
-      message+='\n\nPer approfondire, può consultare il mio sito web: '+parsed.href;
-      status.textContent='Sito web aggiunto alla bozza su richiesta. Nessun invio effettuato.';
-     }else status.textContent='Nel profilo centrale non è configurato un sito web pubblico valido.';
-    }
-   }catch(error){if(version!==refreshVersion)return;status.textContent='Collegamenti del profilo non disponibili: '+error.message;}
-  }
-  output.value=message;
  }
  generate.addEventListener('click',async()=>{
   const api=window.NEXTWAY_CLOUD;
   if(!api?.prepareSetterDraft){status.textContent='Collegamento AI Setter non disponibile. Nessuna generazione avviata.';return;}
   generate.disabled=true;status.textContent='Preparazione della bozza personalizzata…';
   try{
-   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,professionalAngle.value,professionalAngle.value!=='first_contact');
-   output.value=result.message;
-   status.textContent=result.reused?'Bozza personalizzata già salvata: recuperata senza consumare nuovi token.':'Bozza AI generata e salvata nella conversazione. Nessun invio effettuato.';
+   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value,professionalAngle.value!=='first_contact');
+   let message=result.message;
+   if(meetingInterest.checked||websiteInterest.checked){
+    const profile=await api.getPersonalProfile();
+    if(meetingInterest.checked){
+     const link=String(profile?.calendly_url||'').trim();
+     if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link))message+='\n\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
+     else status.textContent='Link Calendly non configurato nel profilo centrale.';
+    }
+    if(websiteInterest.checked){
+     const website=String(profile?.website_url||'').trim();let parsed;try{parsed=new URL(website)}catch{}
+     if(parsed&&parsed.protocol==='https:'&&!parsed.username&&!parsed.password)message+='\n\nPer approfondire, può consultare il mio sito web: '+parsed.href;
+     else status.textContent='Sito web pubblico non configurato nel profilo centrale.';
+    }
+   }
+   output.value=message;
+   status.textContent=(result.reused?'Bozza personalizzata già salvata: recuperata senza nuovi token.':'Bozza AI generata e salvata nella conversazione. Nessun invio effettuato.')+(meetingInterest.checked||websiteInterest.checked?' I collegamenti selezionati sono aggiunti solo a questa copia visualizzata.':'');
   }catch(error){status.textContent='Generazione non completata: '+(error?.message||'errore non specificato');}
   finally{generate.disabled=false;}
  });
