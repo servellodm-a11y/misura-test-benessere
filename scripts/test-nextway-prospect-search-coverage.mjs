@@ -78,6 +78,16 @@ const personCases = [
     sources: [{ url: 'https://example.it/articolo', title: 'Focus Finanza - Idee per una nuova attività', snippet: 'Guida e approfondimento imprenditoriale' }],
     expected: '',
   },
+  {
+    label: 'organization heading must not become a person',
+    sources: [{ url: 'https://example.it/percorso', title: '# Percorso Alimentare', snippet: 'Centro e servizi di nutrizione' }],
+    expected: '',
+  },
+  {
+    label: 'person heading with professional context',
+    sources: [{ url: 'https://example.it/profilo', title: '# Sonia Cucci', snippet: 'Nutrizionista e consulente professionale' }],
+    expected: 'Sonia Cucci',
+  },
 ];
 for (const testCase of personCases) {
   assert.equal(extractPersonName(testCase.sources), testCase.expected, testCase.label);
