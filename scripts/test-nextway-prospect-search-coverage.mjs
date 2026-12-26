@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { extractPersonName, isLikelyPersonName } from '../supabase/functions/_shared/prospect-data-quality.mjs';
 
 const html=fs.readFileSync('nextway-motore-ricerca.html','utf8');
 const start=html.indexOf('const refinedItalianQueries=');
@@ -49,3 +50,37 @@ assert.ok(html.includes('const resultSegment=matchingQuery?.segment_key'),'Each 
 assert.ok(html.includes('assessCommercialFit(item.title,item.snippet,pageContent,resultSegment'),'Commercial qualification must use the result-specific segment');
 
 console.log('NEXTWAY prospect search coverage contract: integrated customer/partner lanes verified.');
+
+
+const personCases = [
+  {
+    label: 'professional profile title',
+    sources: [{ url: 'https://example.it/profilo', title: 'Ssa Sonia Cucci · Nutrizionista', snippet: 'Nutrizionista e consulente professionale' }],
+    expected: 'Sonia Cucci',
+  },
+  {
+    label: 'network marketing professional title',
+    sources: [{ url: 'https://example.it/team', title: 'Alessandro Pennino - Network Marketing', snippet: 'Esperienza nella vendita diretta e formazione team' }],
+    expected: 'Alessandro Pennino',
+  },
+  {
+    label: 'LinkedIn public individual profile',
+    sources: [{ url: 'https://www.linkedin.com/in/mario-rossi-123', title: 'Mario Rossi | LinkedIn', snippet: 'Current role: Team Leader' }],
+    expected: 'Mario Rossi',
+  },
+  {
+    label: 'organization title must not become a person',
+    sources: [{ url: 'https://example.it/percorso', title: 'Percorso Alimentare · Nutrizione', snippet: 'Centro e servizi di nutrizione' }],
+    expected: '',
+  },
+  {
+    label: 'directory or article title must not become a person',
+    sources: [{ url: 'https://example.it/articolo', title: 'Focus Finanza - Idee per una nuova attività', snippet: 'Guida e approfondimento imprenditoriale' }],
+    expected: '',
+  },
+];
+for (const testCase of personCases) {
+  assert.equal(extractPersonName(testCase.sources), testCase.expected, testCase.label);
+}
+assert.equal(isLikelyPersonName('Sonia Cucci'), true, 'A two-part personal name must remain valid');
+assert.equal(isLikelyPersonName('Percorso Alimentare'), true, 'Name syntax alone is not proof of an individual; contextual extraction must reject organizations');
