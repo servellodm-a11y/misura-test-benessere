@@ -23,7 +23,8 @@ const required = [
   'La provenienza e il contenuto della segnalazione sono immutabili.'
 ];
 for (const term of required) assert.ok(sql.toLowerCase().includes(term.toLowerCase()), `Missing SQL safeguard: ${term}`);
-assert.match(sql, /crm_lead_id is null or review_status = 'approved'/i, 'A CRM link must require an approved signal');
+assert.match(sql, /crm_lead_id is null or \(review_status = 'approved' and identity_verification_status = 'verified'\)/i, 'A CRM link must require an approved signal and verified identity');
+assert.match(sql, /unique index if not exists nextway_interaction_comment_url_uidx/i, 'Comment URLs must be deduplicated within the workspace');
 assert.match(sql, /comment_excerpt text not null check \(length\(btrim\(comment_excerpt\)\) between 1 and 1200\)/i, 'Comment excerpts must be bounded');
 assert.match(sql, /commenter_profile_url text check[\s\S]*?\^https\?:\/\//i, 'Profile URL must be HTTP(S) only');
 console.log('NEXTWAY interaction signal migration guard: all static assertions passed.');
