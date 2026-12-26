@@ -114,6 +114,6 @@ assert.match(plan[4].it, /cerco consigli|qualcuno può consigliarmi|cerco un pro
 assert.ok(html.includes('integratedSearchPlan.map((entry,index)=>{'), 'Integrated query generation must provide the lane index');
 assert.ok(html.includes('getIntegratedSearchLane(index)'), 'The lane index must select the matching source strategy');
 assert.ok(html.includes('· '+"'+dailyProspects.length+' risultati unici · '"), 'Daily summary must call all collected rows results, not people');
-assert.ok(html.includes("organizationCount+' pagine aziendali/organizzazioni'"), 'Daily summary must report organizations separately');
-assert.ok(html.includes("directoryCount+' directory, articoli o annunci'"), 'Daily summary must report non-person source pages separately');
-assert.ok(html.includes("customerCount+' richieste clienti esplicite'"), 'Daily summary must count explicit customer requests separately');
+assert.ok(html.includes("organizationCount+' pagine aziendali/organizzazioni"), 'Daily summary must report organizations separately');
+assert.ok(html.includes("directoryCount+' directory, articoli o annunci"), 'Daily summary must report non-person source pages separately');
+assert.ok(html.includes("customerCount+' richieste clienti esplicite"), 'Daily summary must count explicit customer requests separately');
