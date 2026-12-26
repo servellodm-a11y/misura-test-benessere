@@ -18,6 +18,6 @@ const required = [
 ];
 for (const term of required) assert.ok(doc.includes(term), `Missing monitoring requirement: ${term}`);
 assert.match(doc, /prospect\s*→\s*post\s*→\s*commento\s*→\s*scheda provvisoria/i, 'The evidence chain must be explicit');
-assert.match(doc, /revisione umana/i, 'Human review must be mandatory');
+assert.match(doc, /revisione e conferma umana|verifica umana/i, 'Human review must be mandatory');
 assert.match(doc, /senza promettere copertura universale/i, 'Platform limitations must remain explicit');
 console.log('NEXTWAY interaction opportunity monitoring scope: all documentation guard assertions passed.');
