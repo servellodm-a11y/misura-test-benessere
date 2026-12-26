@@ -500,15 +500,16 @@ async function getLeadForConflict(cloudId){
   if(!allowedChannels.includes(channel))throw new Error('Canale non supportato.');
   if(!allowedApproaches.includes(approach))throw new Error('Approccio non supportato.');
   const {c}=await active();
+  const storedChannel=channel==='sms'?'phone':channel;
   const {data:conversations,error:conversationError}=await c.from('nextway_setter_conversations')
    .select('id,channel,status,created_at')
-   .eq('lead_id',leadId).in('status',['open','active'])
+   .eq('lead_id',leadId).in('status',['open','waiting_reply','follow_up','booked'])
    .order('created_at',{ascending:false}).limit(1);
   if(conversationError)throw conversationError;
   const conversation=Array.isArray(conversations)?conversations[0]:null;
   if(!conversation)throw new Error('Per questo Lead non esiste una conversazione Setter aperta. Crea prima la conversazione dalla scheda Lead.');
-  if(conversation.channel!==channel){
-   const {error:updateError}=await c.from('nextway_setter_conversations').update({channel}).eq('id',conversation.id);
+  if(conversation.channel!==storedChannel){
+   const {error:updateError}=await c.from('nextway_setter_conversations').update({channel:storedChannel}).eq('id',conversation.id);
    if(updateError)throw new Error('Non è stato possibile impostare il canale della conversazione: '+updateError.message);
   }
   if(!force){
