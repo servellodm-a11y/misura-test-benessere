@@ -369,7 +369,7 @@ function renderLeadMessageDraft(lead){
  const panel=document.createElement('section');panel.className='panel crm-message-draft';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid var(--border,#d8e0ea);border-radius:12px;background:#fff';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='btn alt';toggle.textContent='Prepara messaggio';
  const body=document.createElement('div');body.hidden=true;body.style.marginTop='12px';
- const note=document.createElement('p');note.className='small';note.textContent='Scegli destinatario, approccio e canale. Le bozze utilizzano soltanto i dati già presenti nella scheda: nessuna ricerca, funzione AI o invio automatico.';
+ const note=document.createElement('p');note.className='small';note.textContent='Scegli destinatario, approccio e canale. La bozza AI usa le evidenze pubbliche verificate e lo storico del Lead; resta salvata nella conversazione e non viene inviata.';
  const audienceNote=document.createElement('p');audienceNote.className='small';audienceNote.setAttribute('aria-live','polite');audienceNote.style.cssText='margin:4px 0 8px;color:#2457a6';
  const makeLabel=(value)=>{const label=document.createElement('label');label.textContent=value;label.style.cssText='display:block;font-weight:700;margin:10px 0 5px';return label};
  const makeSelect=(items)=>{const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';items.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)});return select};
@@ -378,6 +378,7 @@ function renderLeadMessageDraft(lead){
  const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':'professional';
  approach.value=initialAudience;
  const professionalAngle=makeSelect([
+  ['first_contact','Primo contatto'],
   ['compare','Confronto'],
   ['client_value','Valore della soluzione'],
   ['collaboration','Collaborazione'],
@@ -386,6 +387,7 @@ function renderLeadMessageDraft(lead){
  const professionalAngleWrap=document.createElement('div');professionalAngleWrap.className='crm-message-angle';professionalAngleWrap.style.cssText='display:block!important;visibility:visible!important;margin:10px 0';
  const channel=makeSelect([['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']]);
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
+ const generate=document.createElement('button');generate.type='button';generate.className='btn';generate.textContent='Genera bozza AI personalizzata';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
  const status=document.createElement('span');status.className='small';status.style.marginLeft='8px';status.setAttribute('aria-live','polite');
  const meetingGate=document.createElement('label');meetingGate.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600';
@@ -534,17 +536,18 @@ function renderLeadMessageDraft(lead){
  }
  let refreshVersion=0;
  async function refresh(){
-  const version=++refreshVersion;
+  ++refreshVersion;
   professionalAngleWrap.hidden=false;professionalAngleWrap.style.display='block';
-  let message=drafts(approach.value);
-  status.textContent='';
+  output.value='';
+  status.textContent='La bozza AI viene generata soltanto quando premi il pulsante. Le modifiche ai selettori non consumano token.';
+  let message='';
   if(meetingInterest.checked||websiteInterest.checked){
    const api=window.NEXTWAY_CLOUD;
    if(!api?.getPersonalProfile){status.textContent='Profilo centrale non disponibile: collegamenti non aggiunti.';output.value=message;return;}
    status.textContent='Lettura dei collegamenti dal profilo centrale…';
    try{
     const profile=await api.getPersonalProfile();
-    if(version!==refreshVersion)return;
+
     if(meetingInterest.checked){
      const link=String(profile?.calendly_url||'').trim();
      if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link)){
@@ -562,13 +565,24 @@ function renderLeadMessageDraft(lead){
     }
    }catch(error){if(version!==refreshVersion)return;status.textContent='Collegamenti del profilo non disponibili: '+error.message;}
   }
-  if(version===refreshVersion)output.value=message;
+  output.value=message;
  }
+ generate.addEventListener('click',async()=>{
+  const api=window.NEXTWAY_CLOUD;
+  if(!api?.prepareSetterDraft){status.textContent='Collegamento AI Setter non disponibile. Nessuna generazione avviata.';return;}
+  generate.disabled=true;status.textContent='Preparazione della bozza personalizzata…';
+  try{
+   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,professionalAngle.value,professionalAngle.value!=='first_contact');
+   output.value=result.message;
+   status.textContent=result.reused?'Bozza personalizzata già salvata: recuperata senza consumare nuovi token.':'Bozza AI generata e salvata nella conversazione. Nessun invio effettuato.';
+  }catch(error){status.textContent='Generazione non completata: '+(error?.message||'errore non specificato');}
+  finally{generate.disabled=false;}
+ });
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
  approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);
  professionalAngleWrap.append(makeLabel('Approccio del messaggio'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,generate,output,copy,status);panel.append(toggle,body);return panel;
 }
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);
