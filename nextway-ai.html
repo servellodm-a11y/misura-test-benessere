@@ -375,6 +375,7 @@ function renderLeadMessageDraft(lead){
  const professionalAngleWrap=document.createElement('div');professionalAngleWrap.className='crm-message-angle';professionalAngleWrap.style.cssText='display:block!important;visibility:visible!important;margin:10px 0';
  const channel=makeSelect([['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']]);
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
+ const diagnose=document.createElement('button');diagnose.type='button';diagnose.className='btn alt';diagnose.textContent='Verifica collegamento AI (senza generare)';
  const generate=document.createElement('button');generate.type='button';generate.className='btn';generate.textContent='Genera bozza AI personalizzata';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
  const status=document.createElement('span');status.className='small';status.style.marginLeft='8px';status.setAttribute('aria-live','polite');
@@ -403,6 +404,18 @@ function renderLeadMessageDraft(lead){
   output.value='';
   status.textContent='La bozza AI viene generata soltanto quando premi il pulsante. Le modifiche ai selettori non consumano token.';
  }
+ diagnose.addEventListener('click',async()=>{
+  const api=window.NEXTWAY_CLOUD;
+  if(!api?.checkSetterConnection){status.textContent='Controllo collegamento non disponibile.';return;}
+  diagnose.disabled=true;status.textContent='Verifica tecnica in corso: nessun testo verrà generato e nessun token verrà consumato…';
+  try{
+   const result=await api.checkSetterConnection();
+   status.textContent=result.ok
+    ? 'Collegamento OpenAI verificato: chiave accettata e modello accessibile. Nessun testo generato.'
+    : 'Verifica non superata ('+String(result.reason||'esito non disponibile')+'): '+String(result.message||'Controllare la configurazione TEST.');
+  }catch(error){status.textContent='Verifica tecnica non completata: '+(error?.message||'errore non specificato');}
+  finally{diagnose.disabled=false;}
+ });
  generate.addEventListener('click',async()=>{
   const api=window.NEXTWAY_CLOUD;
   if(!api?.prepareSetterDraft){status.textContent='Collegamento AI Setter non disponibile. Nessuna generazione avviata.';return;}
@@ -432,7 +445,7 @@ function renderLeadMessageDraft(lead){
  approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);
  professionalAngleWrap.append(makeLabel('Approccio del messaggio'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,generate,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,diagnose,generate,output,copy,status);panel.append(toggle,body);return panel;
 }
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);

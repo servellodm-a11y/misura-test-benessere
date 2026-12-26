@@ -492,6 +492,17 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
+ async function checkSetterConnection(){
+  const {c}=await active();
+  const {data,error}=await c.functions.invoke('nextway-ai-setter',{body:{diagnostics:true}});
+  if(error){
+   let detail='';
+   try{if(error.context&&typeof error.context.clone==='function'){const payload=await error.context.clone().json();detail=String(payload?.message||payload?.error||'');}}catch{}
+   throw new Error(detail||error.message||'Controllo del collegamento AI non riuscito.');
+  }
+  if(data?.diagnostics!==true)throw new Error(data?.error||'Risposta diagnostica non valida.');
+  return data;
+ }
  async function prepareSetterDraft(leadId,channel,audience='professional',approach='first_contact',force=false){
   if(typeof leadId!=='string'||!leadId.trim())throw new Error('Lead non valido.');
   const allowedChannels=['whatsapp','facebook','linkedin','instagram','email','sms'];
@@ -530,7 +541,7 @@ async function getLeadForConflict(cloudId){
   if(!message.trim())throw new Error(data?.error||'Il generatore non ha restituito una bozza valida.');
   return {message,reused:false,conversation_id:conversation.id,strategy:data.strategy||data.draft?.strategy||'',objective:data.objective||data.draft?.objective||'',next_step:data.next_step||data.draft?.next_step||''};
  }
- window.NEXTWAY_CLOUD={active,prepareSetterDraft,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
+ window.NEXTWAY_CLOUD={active,checkSetterConnection,prepareSetterDraft,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addAnalyzedLeadToLocalArchive,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
  function fromCloud(r){return {id:r.id,cloud_id:r.id,owner_profile_id:r.owner_profile_id,workspace_id:r.workspace_id||null,is_test:isTechnicalTestLead(r),name:r.display_name,profession:r.profession||'',company_brand:r.company_brand||'',location:r.location||'',category:r.category,category_manual_confirmed:CRM_LEAD_CATEGORIES.includes(r.category)&&r.identity_check==='confirmed'&&hasValidVerificationDate(r.verified_at),commercial_audience:r.commercial_audience||'',partner_type:r.partner_type||'',mode:r.discovery_mode||'',signal_type:r.public_signal||'',source:r.source_name,url:r.source_url,evidence:r.public_evidence,verified_at:r.verified_at||'',identity_check:r.identity_check,qualification:r.qualification,manual_reviewed_at:r.manual_reviewed_at||null,manual_reviewed_by:r.manual_reviewed_by||null,fit:r.score_fit,activity:r.score_activity,presence:r.score_presence,interest:r.score_interest,approach:r.score_approach,status:r.status,notes:r.notes||'',created:r.created_at,archived_at:r.archived_at||null,archive_reason:r.archive_reason||'',cloud_updated_at:r.updated_at,local_dirty:false};}
  function canonicalMemoryUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function updateLocalAcquisitionHistory(userId,sourceUrl,acquiredAt){
