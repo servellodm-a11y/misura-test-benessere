@@ -16,7 +16,7 @@ assert.ok(cloud.includes("website_url,calendly_url"), "the central profile API m
 assert.ok(messaging.includes("profile.website_url"), "the communications center must display the central website");
 assert.ok(setter.includes("websiteInterest.checked=false"), "website insertion must be opt-in per message draft");
 assert.ok(setter.includes("profile?.website_url"), "the Setter must read the website from the central profile");
-assert.ok(setter.includes("Sito web aggiunto alla bozza su richiesta"), "the Setter must confirm website insertion into the draft");
+assert.ok(setter.includes("I collegamenti selezionati sono aggiunti solo a questa copia visualizzata."), "the Setter must confirm website insertion into the draft");
 assert.ok(search.includes("Verifica altre fonti della stessa persona"), "prospects must expose a cross-source verification section");
 for (const domain of ["site:linkedin.com/in", "site:facebook.com", "site:instagram.com"]) assert.ok(search.includes(domain), "missing cross-source search domain: " + domain);
 for (const channel of ["email", "telefono", "WhatsApp", "wa.me"]) assert.ok(search.includes(channel), "missing public contact discovery channel: " + channel);
