@@ -44,6 +44,18 @@ assert.equal(plan.length,5,'Integrated mode must create five search lanes');
 assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_networkers','entrepreneurs','health_wellness','customers']);
 assert.ok(plan.every(item=>item.it&&item.en&&item.label),'Every integrated lane needs Italian and English query text and a label');
 assert.equal(plan.filter(item=>item.segment_key==='customers').length,1,'Customer research must remain a distinct lane');
+const laneStart=html.indexOf('function getIntegratedSearchLane(');
+const laneEnd=html.indexOf('const integratedSearchPlan=',laneStart);
+assert.ok(laneStart>=0&&laneEnd>laneStart,'Integrated source lanes must be independently testable');
+const laneSandbox={};
+vm.runInNewContext(html.slice(laneStart,laneEnd)+';this.getLane=getIntegratedSearchLane;',laneSandbox);
+for(let index=0;index<4;index++){
+  const lane=laneSandbox.getLane(index);
+  assert.ok(lane.scope.includes('site:linkedin.com/in')&&lane.scope.includes('site:facebook.com')&&lane.scope.includes('site:instagram.com'),`Collaborator lane ${index+1} must cover LinkedIn, Facebook and Instagram`);
+}
+const customerLane=laneSandbox.getLane(4);
+assert.ok(customerLane.scope.includes('site:facebook.com')&&customerLane.scope.includes('site:instagram.com')&&customerLane.scope.includes('site:reddit.com'),'Customer requests must include Facebook, Instagram and public communities');
+
 assert.ok(html.includes('value="integrated"'),'Integrated mode must be selectable in the search UI');
 assert.ok(html.includes('cache_segment_key:«integrated»'.replace('«',"'").replace('»',"'")),'Integrated searches must use a separate shared cache segment');
 assert.ok(html.includes('const resultSegment=matchingQuery?.segment_key'),'Each result must retain its own segment classification');
