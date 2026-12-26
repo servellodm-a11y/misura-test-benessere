@@ -16,7 +16,11 @@ const required = [
   'crm_lead_id',
   'enable row level security',
   'revoke insert, update, delete on public.nextway_interaction_opportunity_signals from authenticated',
-  'grant all on public.nextway_interaction_opportunity_signals to service_role'
+  'grant all on public.nextway_interaction_opportunity_signals to service_role',
+  'nextway_guard_interaction_signal_scope',
+  'v_identity_workspace is distinct from new.workspace_id',
+  'v_identity_status not in (\'reviewed\',\'acquired\')',
+  'La provenienza e il contenuto della segnalazione sono immutabili.'
 ];
 for (const term of required) assert.ok(sql.toLowerCase().includes(term.toLowerCase()), `Missing SQL safeguard: ${term}`);
 assert.match(sql, /crm_lead_id is null or review_status = 'approved'/i, 'A CRM link must require an approved signal');
