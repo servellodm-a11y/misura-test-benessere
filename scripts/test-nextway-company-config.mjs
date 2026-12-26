@@ -243,7 +243,7 @@ assert.ok(resultAssessment>=0&&resultPriority>resultAssessment,'Assessment must 
 assert.ok(searchHtml.includes('canonicalProspectUrl'));
 assert.ok(searchHtml.includes('duplicate_count'));
 assert.ok(searchHtml.includes('fonti_correlate'));
-assert.ok(searchHtml.includes('prospect unici'));
+assert.ok(searchHtml.includes('risultati unici'));
 assert.ok(searchHtml.includes('const refinedItalianQueries={'));
 assert.ok(searchHtml.includes('const refinedEnglishQueries={'));
 assert.ok(searchHtml.includes('const segmentGuidance={'));
