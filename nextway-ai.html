@@ -342,7 +342,7 @@ function getProspectReviewProfile(lead){
  const source=meta.prospect_profile&&typeof meta.prospect_profile==='object'?meta.prospect_profile:(lead?.evidence_quality?.prospect_profile&&typeof lead.evidence_quality.prospect_profile==='object'?lead.evidence_quality.prospect_profile:{});
  const target=meta.target_classification&&typeof meta.target_classification==='object'?meta.target_classification:(lead?.evidence_quality?.target_classification&&typeof lead.evidence_quality.target_classification==='object'?lead.evidence_quality.target_classification:{});
  const text=value=>String(value??'').trim().slice(0,500);
- const segment=text(source.segment||target.segment||target.primary||'unclassified');
+ const segment=text(source.segment||target.segment||target.primary||lead?.partner_type||lead?.category||'unclassified');
  const labels={health_wellness:'Professionisti salute e benessere',wellness_professionals:'Professionisti wellness',entrepreneurs:'Imprenditori',networkers:'Networker',ex_networkers:'Ex-networker',online_work:'Persone che cercano lavoro online',second_income:'Persone che cercano una seconda entrata',wellness_pro:'Professionista salute e benessere',wellness_networker:'Networker settore wellness',new_networker:'Networker alle prime armi',other_networker:'Networker altro settore',entrepreneur:'Imprenditore',side_income:'Interesse esplicito per lavoro extra',business_seeking:'Interesse esplicito per attività imprenditoriale',exnetworker:'Ex-networker',customers:'Potenziale cliente wellness',unclassified:'Segmento non classificato'};
  return {identity_status:text(source.identity_status||source.entity_type||'Identità da verificare'),entity_type:text(source.entity_type||''),name_candidate:text(source.name_candidate||''),name_source:text(source.name_source||''),segment,segment_label:labels[segment]||segment,confidence:text(source.confidence||'non disponibile'),priority:text(source.priority||'Da approfondire'),priority_reason:text(source.priority_reason||'Verificare la fonte originale.'),target_role:text(target.role||''),target_primary:text(target.primary||''),source_count:Array.isArray(meta.sources)?meta.sources.length:0};
 }
@@ -577,7 +577,7 @@ function renderLeadProspectAssessment(lead){
  const heading=document.createElement('strong');heading.textContent='Profilo prospect · revisione umana';
  const crmConfirmed=String(lead?.identity_check||'').toLowerCase()==='confirmed';
  const identity=document.createElement('p');
- identity.textContent=crmConfirmed?'Identità nel CRM: Confermata manualmente':'Identità nel CRM: '+String(lead?.identity_check||'Da verificare');
+ identity.textContent=crmConfirmed?'Identità nel CRM: Confermata (verifica dell’identità)':'Identità nel CRM: '+String(lead?.identity_check||'Da verificare');
  const automatic=document.createElement('p');automatic.className='small';
  automatic.textContent='Valutazione automatica originaria della ricerca: '+profile.identity_status+'.';
  const segment=document.createElement('p');segment.textContent='Categoria: '+profile.segment_label+(profile.target_role?' · Ruolo rilevato: '+profile.target_role:'');
@@ -587,7 +587,7 @@ function renderLeadProspectAssessment(lead){
  if(profile.name_candidate&&/non attribuito/i.test(profile.name_source)){
   const candidate=document.createElement('p');candidate.className='small';candidate.textContent='Nome citato nella fonte, non attribuito al prospect: '+profile.name_candidate;panel.append(candidate);
  }
- const note=document.createElement('p');note.className='small';note.textContent=crmConfirmed?'La conferma manuale registrata nel CRM prevale sulla valutazione automatica iniziale. Restano da verificare qualifica, attività attuale, interesse e recapiti.':'La classificazione automatica non conferma l’identità. Verificare la persona e la fonte prima di procedere.';
+ const note=document.createElement('p');note.className='small';note.textContent=crmConfirmed?'L’identità risulta confermata nel CRM. Questa conferma non equivale alla revisione manuale della prequalificazione: restano da verificare qualifica, attività attuale, interesse e recapiti.':'La classificazione automatica non conferma l’identità. Verificare la persona e la fonte prima di procedere.';
  panel.append(note);
  return panel;
 }
