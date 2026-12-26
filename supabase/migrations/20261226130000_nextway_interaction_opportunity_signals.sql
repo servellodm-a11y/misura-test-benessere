@@ -60,6 +60,74 @@ create index if not exists nextway_interaction_review_queue_idx
 create index if not exists nextway_interaction_source_prospect_idx
   on public.nextway_interaction_opportunity_signals(workspace_id, source_prospect_identity_id, observed_at desc);
 
+create or replace function public.nextway_guard_interaction_signal_scope()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $
+declare
+  v_identity_workspace uuid;
+  v_identity_status text;
+  v_identity_url text;
+  v_lead_workspace uuid;
+begin
+  select a.workspace_id, a.archive_status, a.canonical_url
+    into v_identity_workspace, v_identity_status, v_identity_url
+  from public.nextway_prospect_identity_archive a
+  where a.id = new.source_prospect_identity_id
+  for key share;
+
+  if not found
+     or v_identity_workspace is distinct from new.workspace_id
+     or v_identity_status not in ('reviewed','acquired')
+     or lower(btrim(v_identity_url)) is distinct from lower(btrim(new.source_prospect_url)) then
+    raise exception 'Il prospect sorgente deve essere verificato e appartenere allo stesso workspace.' using errcode = '42501';
+  end if;
+
+  if new.crm_lead_id is not null then
+    select l.workspace_id into v_lead_workspace
+    from public.nextway_leads l
+    where l.id = new.crm_lead_id
+    for key share;
+    if not found or v_lead_workspace is distinct from new.workspace_id then
+      raise exception 'Il Lead collegato deve appartenere allo stesso workspace.' using errcode = '42501';
+    end if;
+  end if;
+
+  if tg_op = 'UPDATE' and (
+    new.workspace_id is distinct from old.workspace_id
+    or new.created_by is distinct from old.created_by
+    or new.source_prospect_identity_id is distinct from old.source_prospect_identity_id
+    or new.source_prospect_url is distinct from old.source_prospect_url
+    or new.platform is distinct from old.platform
+    or new.source_post_url is distinct from old.source_post_url
+    or new.source_post_id is distinct from old.source_post_id
+    or new.comment_external_id is distinct from old.comment_external_id
+    or new.comment_url is distinct from old.comment_url
+    or new.comment_excerpt is distinct from old.comment_excerpt
+    or new.commenter_display_name is distinct from old.commenter_display_name
+    or new.commenter_profile_url is distinct from old.commenter_profile_url
+    or new.signal_type is distinct from old.signal_type
+    or new.evidence_excerpt is distinct from old.evidence_excerpt
+    or new.collection_method is distinct from old.collection_method
+    or new.observed_at is distinct from old.observed_at
+    or new.commented_at is distinct from old.commented_at
+  ) then
+    raise exception 'La provenienza e il contenuto della segnalazione sono immutabili.' using errcode = '42501';
+  end if;
+
+  return new;
+end;
+$;
+
+revoke all on function public.nextway_guard_interaction_signal_scope() from public, anon, authenticated;
+
+drop trigger if exists nextway_interaction_signal_scope_guard on public.nextway_interaction_opportunity_signals;
+create trigger nextway_interaction_signal_scope_guard
+  before insert or update on public.nextway_interaction_opportunity_signals
+  for each row execute function public.nextway_guard_interaction_signal_scope();
+
 alter table public.nextway_interaction_opportunity_signals enable row level security;
 revoke all on public.nextway_interaction_opportunity_signals from public, anon;
 revoke insert, update, delete on public.nextway_interaction_opportunity_signals from authenticated;
