@@ -1138,7 +1138,8 @@ Non inviarla: deve rimanere una bozza.
     return respond(completedResponse, 200, responseOrigin);
 
   } catch (error) {
-    logSafeFailure("NEXTWAY AI Setter request failed", error);
+    console.error("NEXTWAY AI Setter request failed");
+    logSafeFailure("NEXTWAY AI Setter request details", error);
 
     return respond({
       error: "Operazione non completata",
