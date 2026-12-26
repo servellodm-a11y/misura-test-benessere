@@ -1039,55 +1039,29 @@ vm.runInNewContext(
   audienceSandbox
 );
 const resolveAudience=audienceSandbox.resolveMessageAudience;
-const partnerSource=['network marketing','sviluppo delle relazioni e attività commerciale'];
 assert.equal(
-  resolveAudience('professional',{profession:'Professionista del network marketing',category:'wellness_professional'},'Professionista del network marketing',partnerSource),
-  'partner',
-  'A network marketing professional must receive the Partner path, not the wellness-professional path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Networker',category:'wellness_professional'},'Networker',[]),
-  'partner',
-  'An explicit networker profile must override a generic wellness-professional CRM category.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Ex-networker',category:'research_result'},'Ex-networker',[]),
-  'partner',
-  'An ex-networker must be classified on the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Imprenditore',category:'research_result'},'Imprenditore',[]),
-  'partner',
-  'An entrepreneur must be classified on the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'',category:'research_result',public_evidence:'Sta cercando una seconda entrata'},'seconda entrata',[]),
-  'partner',
-  'A documented interest in a second income must use the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Medico',category:'wellness_professional',public_evidence:'Interesse per il network marketing'},'Medico network marketing',[]),
+  resolveAudience('professional',{profession:'Professionista del network marketing',category:'wellness_professional'},'Professionista del network marketing',['network marketing']),
   'professional',
-  'A healthcare professional who also has network-marketing context must retain the option to use the professional path.'
+  'The explicitly selected Professional recipient must never be overwritten by profile evidence.'
 );
 assert.equal(
-  resolveAudience('partner',{profession:'Medico',category:'wellness_professional'},'Medico',[]),
+  resolveAudience('partner',{profession:'Dietista',category:'wellness_professional'},'Dietista',[]),
   'partner',
-  'A dual-profile healthcare professional must still be able to choose the Partner path.'
+  'A professional with a dual profile must be able to explicitly select Partner.'
 );
 assert.equal(
   resolveAudience('customer',{profession:'Networker',category:'potential_partner'},'Networker',[]),
   'customer',
-  'An explicit customer message choice must remain available.'
+  'An explicitly selected Customer recipient must remain selected even when profile data suggests Partner.'
 );
 assert.equal(
-  resolveAudience('professional',{profession:'Consulente commerciale',category:'research_result'},'Consulente commerciale',[]),
+  resolveAudience('invalid',{profession:'Networker',category:'potential_partner'},'Networker',[]),
   'professional',
-  'Generic commercial experience alone must not trigger automatic Partner classification.'
+  'Unknown recipient values must fall back safely to Professional.'
 );
-assert.ok(archiveHtml.includes("const audience=['customer','professional','partner'].includes(mode)?mode:'professional'"),'Generated drafts must respect the audience explicitly selected by the user.');
-assert.ok(archiveHtml.includes("approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});"),'Changing the recipient must not be overridden by automatic Partner classification.');
-assert.ok(archiveHtml.includes('Percorso Partner selezionato automaticamente'),'The UI must explain automatic Partner-path classification.');
+assert.ok(archiveHtml.includes("return ['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional'"),'The explicitly selected recipient must take precedence over profile classification.');
+assert.ok(archiveHtml.includes("approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});"),'Changing the recipient must preserve the manual choice.');
+
 assert.ok(archiveHtml.includes("const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner'"),'Explicit Partner profile types must take priority over a broad wellness-professional CRM category.');
 
 
