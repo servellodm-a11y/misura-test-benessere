@@ -528,7 +528,7 @@ const integratedSearchPlan=[
 function build(userInitiated=false){
  const selectedSegment=$('segment').value,area=$('area').value.trim()||'Italia',platform=$('platform').value,extra=$('extra').value.trim(),lang=$('language').value,engine=$('engine').value;
  if(selectedSegment==='integrated'){
-  generated=integratedSearchPlan.map(entry=>{
+  generated=integratedSearchPlan.map((entry,index)=>{
    const baseQuery=lang==='en'?entry.en:lang==='both'?'('+entry.it+') OR ('+entry.en+')':entry.it;
    const lane=platform?getProspectSearchLane(0,platform,false):getIntegratedSearchLane(index);
    const full=buildProspectSearchQuery(baseQuery,area,platform,extra,entry.segment_key,[],false,lane.scope);
