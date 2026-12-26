@@ -510,11 +510,11 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
 }
 function getIntegratedSearchLane(index){
  const lanes=[
-  {scope:'site:linkedin.com/in',label:'LinkedIn · profili individuali'},
-  {scope:'site:linkedin.com/in',label:'LinkedIn · esperienze professionali pregresse'},
-  {scope:'site:linkedin.com/in',label:'LinkedIn · imprenditori e titolari'},
-  {scope:'site:linkedin.com/in',label:'LinkedIn · professionisti'},
-  {scope:'site:facebook.com OR site:reddit.com',label:'Community pubbliche · richieste esplicite'}
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · profili pubblici'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · esperienze pregresse'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · imprenditori e transizioni'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · professionisti'},
+  {scope:'(site:facebook.com OR site:instagram.com OR site:reddit.com)',label:'Facebook · Instagram · community pubbliche · richieste esplicite'}
  ];
  return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
 }
