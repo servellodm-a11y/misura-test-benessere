@@ -29,6 +29,15 @@ function candidateFromTitle(value) {
   return title.trim();
 }
 
+function isContextualPersonName(candidate, context, url) {
+  if (!isLikelyPersonName(candidate)) return false;
+  const tokens = candidate.toLocaleLowerCase("it").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").split(/\s+/);
+  if (tokens.some((token) => ORGANIZATION_NAME_TOKENS.has(token))) return false;
+  const hasPersonalProfileUrl = /(?:^|\.)linkedin\.com\/in\//i.test(url);
+  return hasPersonalProfileUrl || PROFESSIONAL_CONTEXT.test(context);
+}
+
 export function extractPersonName(value) {
   if (!Array.isArray(value)) return "";
   for (const item of value.slice(0, 5)) {
@@ -42,14 +51,10 @@ export function extractPersonName(value) {
     for (const field of ["snippet", "evidence", "title"]) {
       const text = cleanString(source[field], 1200);
       const heading = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þa-zà-öø-ÿ'’-]+){1,3})(?=\s*(?:\*\*|(?:Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description)\s*:|$))/im);
-      if (heading && isLikelyPersonName(heading[1])) return heading[1];
+      if (heading && isContextualPersonName(heading[1], context, url)) return heading[1];
     }
     const candidate = candidateFromTitle(title);
-    if (!isLikelyPersonName(candidate)) continue;
-    const tokens = candidate.toLocaleLowerCase("it").normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/);
-    if (tokens.some((token) => ORGANIZATION_NAME_TOKENS.has(token))) continue;
-    const hasPersonalProfileUrl = /(?:^|\.)linkedin\.com\/in\//i.test(url);
-    if (hasPersonalProfileUrl || PROFESSIONAL_CONTEXT.test(context)) return candidate;
+    if (isContextualPersonName(candidate, context, url)) return candidate;
   }
   return "";
 }
