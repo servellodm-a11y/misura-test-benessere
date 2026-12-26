@@ -49,7 +49,8 @@ assert.ok(searchHtml.includes("async function loadWorkspaceCommercialConfig(supa
 assert.ok(searchHtml.includes("supabaseClient.rpc('nextway_get_workspace_commercial_config'"));
 assert.ok(searchHtml.includes("const {c,s}=await window.NEXTWAY_CLOUD.active()"));
 assert.ok(searchHtml.includes("c.rpc('nextway_list_accessible_workspaces')"));
-assert.ok(searchHtml.includes('loadWorkspaceCommercialConfig(c,searchWorkspaceId)'));
+assert.ok(searchHtml.includes('await applySelectedWorkspace(c,select.value)'));
+assert.ok(searchHtml.includes('await loadWorkspaceCommercialConfig(c,workspaceId)'));
 assert.ok(!searchHtml.includes("s.rpc('nextway_list_accessible_workspaces')"));
 assert.ok(!searchHtml.includes('loadWorkspaceCommercialConfig(s,searchWorkspaceId)'));
 assert.ok(searchHtml.includes('setWorkspaceCommercialStatus'));
@@ -242,7 +243,7 @@ assert.ok(resultAssessment>=0&&resultPriority>resultAssessment,'Assessment must 
 assert.ok(searchHtml.includes('canonicalProspectUrl'));
 assert.ok(searchHtml.includes('duplicate_count'));
 assert.ok(searchHtml.includes('fonti_correlate'));
-assert.ok(searchHtml.includes('prospect unici'));
+assert.ok(searchHtml.includes('risultati unici'));
 assert.ok(searchHtml.includes('const refinedItalianQueries={'));
 assert.ok(searchHtml.includes('const refinedEnglishQueries={'));
 assert.ok(searchHtml.includes('const segmentGuidance={'));
@@ -801,7 +802,7 @@ assert.ok(searchHtml.includes('function buildProspectSearchQuery('));
 assert.ok(searchHtml.includes('function getProspectSearchLane('));
 assert.ok(searchHtml.includes('4 ricerche prospect senza vincolo aziendale'));
 const queryBuilderStart=searchHtml.indexOf('function buildProspectSearchQuery(');
-const queryBuilderEnd=searchHtml.indexOf('function build(){',queryBuilderStart);
+const queryBuilderEnd=searchHtml.indexOf('function build(',queryBuilderStart);
 assert.ok(queryBuilderStart>=0&&queryBuilderEnd>queryBuilderStart,'Prospect query builder and source-lane selector must exist');
 const queryBuilderContext={segmentExclusions:{wellness_pro:' -directory -annunci'}};
 vm.runInNewContext(searchHtml.slice(queryBuilderStart,queryBuilderEnd)+';this.buildProspectSearchQuery=buildProspectSearchQuery;this.getProspectSearchLane=getProspectSearchLane;',queryBuilderContext);
@@ -860,7 +861,7 @@ assert.ok(searchHtml.includes("followupCount"));
 
 assert.ok(searchHtml.includes("function searchHistoryKey(ownerId=searchHistoryOwnerId)"), 'Search history must be scoped directly to the authenticated owner id');
 assert.ok(!searchHtml.includes("window.NEXTWAY_LOCAL_ARCHIVE?.getOwner?.()"), 'Search history must not depend on the archive page global');
-assert.ok(searchHtml.includes('async function initializeSearchHistory()'), 'Search history owner must be initialized after the cloud client loads');
+assert.ok(searchHtml.includes('async function initializeSearchHistory('), 'Search history owner must be initialized after the cloud client loads');
 assert.ok(searchHtml.includes("document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();refreshBridgeTestControls();},{once:true});"), 'Search history initialization must run after the cloud script DOMContentLoaded handler');
 assert.ok(searchHtml.indexOf('<script src="/nextway-cloud.js"></script>') < searchHtml.indexOf("document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();"), 'Search history initialization must be registered after the cloud client initialization handler');
 assert.ok(searchHtml.includes('setSearchHistoryOwner(s.user.id)'), 'A completed search must set the authenticated owner before saving history');
@@ -872,7 +873,7 @@ const historyStart=searchHtml.indexOf('const SEARCH_HISTORY_LIMIT=10;');
 const historyEnd=searchHtml.indexOf('function classifyNextBestAction(',historyStart);
 assert.ok(historyStart>=0&&historyEnd>historyStart,'Search history implementation block must be extractable for regression tests');
 const historySandbox={
- window:{},
+ window:{addEventListener(){}},
  localStorage:{data:new Map(),getItem(key){return this.data.has(key)?this.data.get(key):null;},setItem(key,value){this.data.set(key,String(value));}},
  document:{getElementById(){return null;}},
  $:(id)=>id==='segment'?{value:'wellness_pro'}:id==='area'?{value:'Italia'}:['run-bridge-test','clean-bridge-test'].includes(id)?{addEventListener(){}}:null,

@@ -25,6 +25,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <h2>Configura la ricerca</h2>
 <div class="grid">
 <div class="field"><label for="segment">Profilo da individuare</label><select id="segment">
+<option value="integrated">Ricerca integrata · clienti e collaboratori</option>
 <option value="health_wellness">Professionisti salute e benessere</option>
 <option value="wellness_professionals">Professionisti wellness</option>
 <option value="entrepreneurs">Imprenditori</option>
@@ -35,7 +36,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <option value="customers">Potenziali clienti interessati al benessere</option>
 </select></div>
 <div class="field"><label for="area">Area geografica</label><input id="area" value="Italia" placeholder="Italia, regione, città o provincia"></div>
-<div class="field"><label for="workspace-select">Archivio centrale · workspace</label><select id="workspace-select" disabled><option value="">Caricamento workspace autorizzati…</option></select></div>
+<div class="field"><label for="workspace-select">Archivio centrale · workspace</label><select id="workspace-select" disabled><option value="">Caricamento workspace autorizzati…</option></select><button class="btn alt" id="reload-workspaces" type="button" style="margin-top:7px">Ricarica workspace</button><span id="workspace-load-status" class="muted" role="status" aria-live="polite"></span></div>
 <p class="muted">Prima dell’acquisizione NEXTWAY confronta i risultati con la memoria condivisa e con i Lead già presenti nel CRM. Se una verifica centrale non è disponibile, l’acquisizione resta bloccata. Le ricerche già in cache non consumano nuove unità Tavily.</p>
 <div class="field"><label for="platform">Fonte</label><select id="platform">
 <option value="">Tutto il web</option><option value="linkedin.com">LinkedIn</option><option value="facebook.com">Facebook</option><option value="instagram.com">Instagram</option><option value="youtube.com">YouTube</option>
@@ -47,7 +48,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <div class="field"><label for="selected-query">Seleziona la query per la ricerca singola</label><select id="selected-query" disabled><option value="0">Genera prima le query</option></select></div>
 <div class="actions"><button class="btn" id="generate">Genera 5 ricerche</button><button class="btn" id="runsearch">Esegui 1 ricerca · fino a 10 risultati</button><button class="btn" id="runallsearch">Esegui tutte le 5 ricerche · fino a 50 risultati</button><span class="muted">La ricerca completa può consumare fino a 5 unità Tavily. Le query già presenti nella cache centrale non vengono inviate al servizio esterno e non consumano unità. Nessuna ricerca parte finché non premi il pulsante.</span><button class="btn alt" id="copyall">Copia tutte le query</button><button class="btn alt" id="download">Esporta query CSV</button></div><p id="searchstatus" class="muted" aria-live="polite">Per eseguire le ricerche devi aver effettuato l’accesso a NEXTWAY nell’archivio Lead.</p>
 </section>
-<section class="panel"><h2>Ricerche generate</h2><p class="muted" id="summary">Imposta i criteri e genera la batteria di ricerca.</p><div id="results"></div></section>
+<section class="panel"><h2>Ricerche generate</h2><p class="muted" id="summary">Imposta i criteri e genera la batteria di ricerca.</p><p class="notice" id="query-generation-status" role="status" aria-live="polite">Query non ancora generate. Premi «Genera 5 ricerche» per prepararle.</p><div id="results"></div></section>
 <section class="panel" id="bridge-test-panel">
 <h2>Test tecnico acquisizione locale</h2>
 <p class="muted">Prova controllata del collegamento con l’Archivio Lead. Inserisce un solo record sintetico contrassegnato TEST TECNICO, escluso dai conteggi. Non esegue ricerche web e non scrive su Supabase. Dopo averlo visualizzato nell’altra scheda, torna qui e rimuovilo con il pulsante dedicato.</p>
@@ -69,7 +70,8 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <script>
 const $=id=>document.getElementById(id);let generated=[],dailyProspects=[],searchHistoryOwnerId='',searchWorkspaceId='';
 let activeCompany=null;
-function setWorkspaceCommercialStatus(message,ready=false){const context=$('company-context');if(context)context.textContent=message;['generate','runsearch','runallsearch'].forEach(id=>{const button=$(id);if(button)button.disabled=!ready;});}
+function refreshWorkspaceSearchControls(){const hasWorkspace=!!searchWorkspaceId,hasCommercialConfig=!!activeCompany,hasQueries=Array.isArray(generated)&&generated.length>0,integrated=$('segment')?.value==='integrated',canSearch=hasWorkspace&&hasQueries&&(integrated||hasCommercialConfig);const generate=$('generate'),single=$('runsearch'),all=$('runallsearch');if(generate)generate.disabled=!(hasWorkspace&&(integrated||hasCommercialConfig));if(single)single.disabled=!canSearch;if(all)all.disabled=!canSearch;}
+function setWorkspaceCommercialStatus(message,ready=false){const context=$('company-context');if(context)context.textContent=message;refreshWorkspaceSearchControls();}
 const SEARCH_HISTORY_LIMIT=10;
 const SEARCH_IDENTITY_ARCHIVE_LIMIT=500;
 const SEARCH_QUERY_CACHE_LIMIT=20;
@@ -103,7 +105,7 @@ function rememberProspectIdentities(prospects){
  }catch(error){console.warn('NEXTWAY: archivio storico identità non salvato.',error);return false;}
 }
 function readSearchQueryCache(){const key=searchQueryCacheKey();if(!key)return {};try{const value=JSON.parse(localStorage.getItem(key)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{}}catch{return {}}}
-function normalizedSearchQueryKey(entry){return [activeCompany?.id||'default',$('segment').value,$('area').value.trim().toLocaleLowerCase('it'),String(entry.query||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('it').replace(/\s+/g,' ').trim()].join('|');}
+function normalizedSearchQueryKey(entry){return [activeCompany?.id||'default',entry?.cache_segment_key||entry?.segment_key||$('segment').value,$('area').value.trim().toLocaleLowerCase('it'),String(entry.query||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('it').replace(/\s+/g,' ').trim()].join('|');}
 function getFreshCachedQuery(cacheKey,now=Date.now()){const entry=readSearchQueryCache()[cacheKey];if(!entry||!Array.isArray(entry.results)||!Number.isFinite(Date.parse(entry.cached_at||'')))return null;const age=now-Date.parse(entry.cached_at);return age>=0&&age<=SEARCH_QUERY_CACHE_TTL_MS?entry.results:null;}
 function storeSearchQueryResults(groups){const key=searchQueryCacheKey();if(!key)return;try{const cache=readSearchQueryCache(),now=new Date().toISOString();for(const group of groups){const queryEntry=generated.find(entry=>entry.query===group.query);if(!queryEntry)continue;cache[normalizedSearchQueryKey(queryEntry)]={cached_at:now,results:(group.results||[]).slice(0,SEARCH_MAX_RESULTS).map(item=>({title:String(item.title||'').slice(0,300),url:safeUrl(item.url),snippet:String(item.snippet||'').slice(0,1200),page_content:String(item.page_content||'').slice(0,2500),score:Number(item.score)||0,published_date:item.published_date||null})).filter(item=>item.url)};}const entries=Object.entries(cache).sort((a,b)=>Date.parse(b[1]?.cached_at||0)-Date.parse(a[1]?.cached_at||0)).slice(0,SEARCH_QUERY_CACHE_LIMIT);localStorage.setItem(key,JSON.stringify(Object.fromEntries(entries)));}catch(error){console.warn('NEXTWAY: cache ricerche non salvata; la ricerca resta disponibile.',error);}}
 
@@ -113,7 +115,7 @@ function readSearchHistory(ownerId=searchHistoryOwnerId){const key=searchHistory
 function snapshotSearchHistoryProspect(p){
  const profile=p?.profile&&typeof p.profile==='object'?p.profile:{};
  const sourceEvidence=Array.isArray(p?.source_evidence)?p.source_evidence.slice(0,3).map(source=>({url:safeUrl(source?.url),title:String(source?.title||'').slice(0,180),snippet:String(source?.snippet||'').slice(0,1200),evidence:String(source?.evidence||'').slice(0,1800),collected_at:source?.collected_at||null,source_quality:source?.source_quality||null})):[];
- return {name:String(profile.name||p?.title||'Prospect senza nome').slice(0,120),title:String(p?.title||'').slice(0,180),url:safeUrl(p?.url),identity_keys:Array.isArray(p?.identity_keys)?p.identity_keys.filter(value=>typeof value==='string').slice(0,10):[],profile,qualification_status:String(p?.qualification_status||'Da approfondire'),qualification_action:String(p?.qualification_action||''),qualification_reasons:Array.isArray(p?.qualification_reasons)?p.qualification_reasons.slice(0,10):[],commercial_fit:p?.commercial_fit||null,source_quality:p?.source_quality||null,segment:String(p?.segment||''),confidence:String(p?.confidence||''),role:String(p?.role||profile.profession||''),reason:String(p?.reason||''),person_confirmed:!!p?.person_confirmed,archive_status:String(p?.archive_status||'new'),queue:p?.queue||null,evidence_review:p?.evidence_review||null,source_evidence:sourceEvidence,emails:Array.isArray(p?.emails)?p.emails.filter(value=>typeof value==='string').slice(0,5):[],phones:Array.isArray(p?.phones)?p.phones.filter(value=>typeof value==='string').slice(0,5):[],socials:Array.isArray(p?.socials)?p.socials.filter(value=>typeof value==='string').slice(0,5):[],priority_score:Number(p?.commercial_fit?.priority_score)||0};
+ return {name:String(profile.name||p?.title||'Prospect senza nome').slice(0,120),title:String(p?.title||'').slice(0,180),url:safeUrl(p?.url),identity_keys:Array.isArray(p?.identity_keys)?p.identity_keys.filter(value=>typeof value==='string').slice(0,10):[],profile,qualification_status:String(p?.qualification_status||'Da approfondire'),qualification_action:String(p?.qualification_action||''),qualification_reasons:Array.isArray(p?.qualification_reasons)?p.qualification_reasons.slice(0,10):[],commercial_fit:p?.commercial_fit||null,source_quality:p?.source_quality||null,segment:String(p?.segment||''),search_segment:String(p?.search_segment||''),confidence:String(p?.confidence||''),role:String(p?.role||profile.profession||''),reason:String(p?.reason||''),person_confirmed:!!p?.person_confirmed,archive_status:String(p?.archive_status||'new'),queue:p?.queue||null,evidence_review:p?.evidence_review||null,source_evidence:sourceEvidence,emails:Array.isArray(p?.emails)?p.emails.filter(value=>typeof value==='string').slice(0,5):[],phones:Array.isArray(p?.phones)?p.phones.filter(value=>typeof value==='string').slice(0,5):[],socials:Array.isArray(p?.socials)?p.socials.filter(value=>typeof value==='string').slice(0,5):[],priority_score:Number(p?.commercial_fit?.priority_score)||0};
 }
 function saveSearchHistory(prospects){
  const key=searchHistoryKey();if(!key)return false;
@@ -133,33 +135,73 @@ async function loadWorkspaceCommercialConfig(supabaseClient,workspaceId){
  setWorkspaceCommercialStatus('Azienda attiva: '+activeCompany.name+' · configurazione caricata dal workspace '+(data.workspace_name||''),true);
  return activeCompany;
 }
-async function initializeSearchHistory(){
+let workspaceLoadInFlight=false,workspaceLoadGeneration=0;
+async function applySelectedWorkspace(c,workspaceId){
+ searchWorkspaceId=workspaceId||'';activeCompany=null;refreshWorkspaceSearchControls();
+ if(!workspaceId){setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return false;}
  try{
-  if(!window.NEXTWAY_CLOUD?.active)return false;
+  await loadWorkspaceCommercialConfig(c,workspaceId);
+  $('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';
+  refreshWorkspaceSearchControls();return true;
+ }catch(error){
+  activeCompany=null;
+  const detail=String(error?.message||error);
+  if($('segment').value==='integrated'&&detail.startsWith('Criteri commerciali mancanti per:')){
+   setWorkspaceCommercialStatus('Workspace TEST selezionato. La configurazione commerciale aziendale non è necessaria per la ricerca integrata generica. I profili aziendali singoli restano subordinati alla configurazione del workspace.',false);
+   $('searchstatus').textContent='Workspace TEST caricato. Puoi generare ed eseguire le query integrate; restano obbligatori i controlli centrali e l’autorizzazione di ricerca del workspace.';
+  }else{
+   setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+detail,false);
+   $('searchstatus').textContent='Ricerca sospesa: '+detail;
+  }
+  refreshWorkspaceSearchControls();return false;
+ }
+}
+async function initializeSearchHistory(attempt=0){
+ if(workspaceLoadInFlight)return false;
+ workspaceLoadInFlight=true;const generation=++workspaceLoadGeneration;
+ const select=$('workspace-select'),loadStatus=$('workspace-load-status');
+ if(select){select.disabled=true;select.replaceChildren(new Option('Caricamento workspace autorizzati…',''));}
+ if(loadStatus)loadStatus.textContent=attempt?'Nuovo tentativo di caricamento…':'';
+ try{
+  if(!window.NEXTWAY_CLOUD?.active)throw new Error('Connessione NEXTWAY non ancora pronta.');
   const {c,s}=await window.NEXTWAY_CLOUD.active();
-  if(!s?.user?.id)return false;
+  if(!s?.user?.id)throw new Error('Sessione NEXTWAY non disponibile. Accedi e riprova.');
+  if(generation!==workspaceLoadGeneration)return false;
   setSearchHistoryOwner(s.user.id);
-  const select=$('workspace-select');
   const {data,error}=await c.rpc('nextway_list_accessible_workspaces');
-  if(error||!Array.isArray(data))throw new Error(error?.message||'Elenco workspace non disponibile.');
+  if(error)throw new Error('Lettura workspace non riuscita: '+error.message);
+  if(!Array.isArray(data))throw new Error('La risposta del servizio workspace non è valida.');
+  if(generation!==workspaceLoadGeneration)return false;
   select.replaceChildren();
   const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent=data.length?'Seleziona il workspace di lavoro':'Nessun workspace attivo autorizzato';select.append(placeholder);
   data.forEach(item=>{const option=document.createElement('option');option.value=item.workspace_id;option.textContent=String(item.workspace_name||'Workspace')+' · '+String(item.workspace_role||'membro');select.append(option);});
   select.disabled=data.length===0;
-  if(data.length===1){select.value=data[0].workspace_id;searchWorkspaceId=data[0].workspace_id;await loadWorkspaceCommercialConfig(c,searchWorkspaceId);}
-  else{searchWorkspaceId='';setWorkspaceCommercialStatus('Seleziona un workspace: la configurazione commerciale verrà letta da quello spazio di lavoro.',false);}
-  select.addEventListener('change',async()=>{searchWorkspaceId=select.value;generated=[];render();if(!searchWorkspaceId){activeCompany=null;setWorkspaceCommercialStatus('Seleziona un workspace per caricare la configurazione commerciale.',false);return;}try{await loadWorkspaceCommercialConfig(c,searchWorkspaceId);$('searchstatus').textContent='Configurazione commerciale caricata. Puoi preparare la ricerca.';}catch(error){activeCompany=null;setWorkspaceCommercialStatus('Configurazione commerciale non disponibile: '+error.message,false);$('searchstatus').textContent='Ricerca sospesa: '+error.message;}});
+  select.onchange=()=>{generated=[];render();applySelectedWorkspace(c,select.value);};
+  $('segment').onchange=()=>{refreshWorkspaceSearchControls();if($('segment').value!=='integrated'&&!activeCompany){$('searchstatus').textContent='Ricerca sospesa: il profilo selezionato richiede criteri commerciali configurati nel workspace.';}};
+  if(data.length===1){select.value=data[0].workspace_id;await applySelectedWorkspace(c,select.value);}
+  else{
+   searchWorkspaceId='';activeCompany=null;
+   setWorkspaceCommercialStatus(data.length?'Seleziona il workspace di lavoro.':'Nessun workspace disponibile per questo account TEST.',false);
+   $('searchstatus').textContent=data.length?'Seleziona il workspace corretto prima di generare le query.':'Ricerca sospesa: nessun workspace autorizzato restituito.';
+  }
+  if(loadStatus)loadStatus.textContent=data.length?data.length+' workspace autorizzato/i caricato/i.':'Nessun workspace restituito dal servizio.';
   if(data.length===0)$('searchstatus').textContent='Ricerca sospesa: prima occorre attivare o assegnare un workspace. Nessuna chiamata esterna verrà eseguita.';
-  else if(data.length>1)$('searchstatus').textContent='Seleziona il workspace corretto prima di eseguire una ricerca.';
-  else $('searchstatus').textContent='Workspace centrale pronto. Le query già presenti in cache non consumeranno unità Tavily.';
-  return true;
+  refreshBridgeTestControls();refreshWorkspaceSearchControls();return true;
  }catch(error){
-  $('workspace-select').disabled=true;
-  $('workspace-select').replaceChildren(new Option('Workspace non disponibile',''));
+  if(generation!==workspaceLoadGeneration)return false;
+  searchWorkspaceId='';activeCompany=null;select.disabled=true;
+  select.replaceChildren(new Option('Workspace non disponibile — premi Ricarica workspace',''));
+  if(loadStatus)loadStatus.textContent=error.message;
+  setWorkspaceCommercialStatus('Archivio centrale non pronto: '+error.message+'.',false);
   $('searchstatus').textContent='Archivio centrale non pronto: '+error.message+'. La ricerca esterna resta bloccata per proteggere i crediti.';
-  console.warn('NEXTWAY: workspace non disponibile.',error);return false;
- }
+  console.warn('NEXTWAY: workspace non disponibile.',error);
+  if(attempt<2){const delay=350*(attempt+1);if(loadStatus)loadStatus.textContent+=' · nuovo tentativo automatico…';setTimeout(()=>initializeSearchHistory(attempt+1),delay);}
+  return false;
+ }finally{workspaceLoadInFlight=false;}
 }
+$('reload-workspaces')?.addEventListener('click',()=>initializeSearchHistory());
+window.addEventListener('load',()=>{if(!$('workspace-select')?.options?.length||$('workspace-select').disabled&&$('workspace-select').options[0]?.textContent.startsWith('Workspace non disponibile'))initializeSearchHistory();},{once:true});
+renderSearchHistory();
 const BRIDGE_TEST_ID_KEY='nextway_search_bridge_test_v1:';
 function bridgeTestArchiveKey(){return searchHistoryKey()?.replace('nextway_search_history_v1:','nextway_ai_records_v1:')||null;}
 function bridgeTestMarkerKey(){return searchHistoryOwnerId?BRIDGE_TEST_ID_KEY+searchHistoryOwnerId:null;}
@@ -466,8 +508,38 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
  if(selected)return {scope:selected==='linkedin.com'?'site:linkedin.com/in':'site:'+selected,label:selected==='linkedin.com'?'LinkedIn · profili individuali':selected.replace(/\.com$/,'')+' · ricerca mirata'};
  return lane;
 }
-function build(){
- const selectedSegment=$('segment').value,seg=segmentAliases[selectedSegment]||selectedSegment,area=$('area').value.trim()||'Italia',platform=$('platform').value,extra=$('extra').value.trim(),lang=$('language').value,engine=$('engine').value;
+function getIntegratedSearchLane(index){
+ const lanes=[
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · profili pubblici'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · esperienze pregresse'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · imprenditori e transizioni'},
+  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · professionisti'},
+  {scope:'(site:facebook.com OR site:instagram.com OR site:reddit.com)',label:'Facebook · Instagram · community pubbliche · richieste esplicite'}
+ ];
+ return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
+}
+const integratedSearchPlan=[
+ {segment_key:'networkers',label:'Collaboratori · networker attivi e vendita diretta',it:'("network marketing" OR "vendita diretta" OR networker OR "distributore indipendente") ("team leader" OR "gestione team" OR formazione OR "vendita diretta")',en:'("network marketing" OR "direct selling" OR networker OR "independent distributor") ("team leader" OR "team management" OR training OR "direct sales")'},
+ {segment_key:'ex_networkers',label:'Collaboratori · ex-networker e competenze trasferibili',it:'("ex networker" OR "ex incaricato" OR "ex distributore" OR "esperienza nel network marketing" OR "ho lavorato nella vendita diretta") (team OR formazione OR leadership OR "nuovo progetto")',en:'("former network marketer" OR "former distributor" OR "previous network marketing experience" OR "worked in direct sales") (team OR training OR leadership OR "new project")'},
+ {segment_key:'entrepreneurs',label:'Collaboratori · imprenditori, seconda entrata e transizioni',it:'("titolare" OR founder OR imprenditore OR "business owner" OR "cerco una seconda attività" OR "cerco lavoro extra" OR "valuto un progetto imprenditoriale" OR "nuova collaborazione" OR "nuovo progetto" OR "cambio azienda" OR "valuto nuove opportunità" OR "riparto con un nuovo progetto")',en:'(founder OR entrepreneur OR "business owner" OR "looking for a side business" OR "seeking extra work" OR "considering a business project" OR "new collaboration" OR "new project" OR "changing company" OR "exploring new opportunities" OR "starting a new project")'},
+ {segment_key:'health_wellness',label:'Collaboratori · professionisti e operatori',it:'(nutrizionista OR dietista OR naturopata OR biologo OR "personal trainer" OR fisioterapista OR osteopata OR "istruttore fitness") ("studio professionale" OR "libero professionista" OR "collaborazioni professionali" OR "attività indipendente")',en:'(nutritionist OR dietitian OR naturopath OR biologist OR "personal trainer" OR physiotherapist OR osteopath OR "fitness instructor") ("private practice" OR "self-employed" OR "professional collaboration" OR "independent practice")'},
+ {segment_key:'customers',label:'Clienti · richieste pubbliche di informazioni',it:'("cerco consigli" OR "qualcuno può consigliarmi" OR "cerco un professionista" OR "vorrei una consulenza" OR "cerco informazioni") (benessere OR nutrizione OR alimentazione)',en:'("looking for advice" OR "can anyone recommend" OR "looking for a professional" OR "seeking a consultation" OR "looking for information") (wellness OR nutrition OR food)'}
+];
+function build(userInitiated=false){
+ const selectedSegment=$('segment').value,area=$('area').value.trim()||'Italia',platform=$('platform').value,extra=$('extra').value.trim(),lang=$('language').value,engine=$('engine').value;
+ if(selectedSegment==='integrated'){
+  generated=integratedSearchPlan.map((entry,index)=>{
+   const baseQuery=lang==='en'?entry.en:lang==='both'?'('+entry.it+') OR ('+entry.en+')':entry.it;
+   const lane=platform?getProspectSearchLane(0,platform,false):getIntegratedSearchLane(index);
+   const full=buildProspectSearchQuery(baseQuery,area,'',extra,entry.segment_key,[],false,lane.scope);
+   return {label:entry.label+' · '+lane.label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:false,segment_key:entry.segment_key,cache_segment_key:'integrated'};
+  });
+  $('summary').textContent='Ricerca integrata · 5 query: 4 filoni collaboratori e 1 filone clienti · classificazione separata per ogni risultato · LinkedIn, Facebook e Instagram nei filoni collaboratori; Facebook, Instagram e community pubbliche nel filone clienti · massimo 50 risultati · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+'. La ricerca integrata usa tutte le fonti social previste indipendentemente dal filtro della ricerca singola. Le query non deducono interesse o disponibilità: verificare sempre le dichiarazioni e le fonti originali.';
+  render();
+  if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata. Le query sono state aggiornate; nessuna ricerca web è stata avviata.';}
+  return true;
+ }
+ const seg=segmentAliases[selectedSegment]||selectedSegment;
  const base=templates[seg],configuredItalian=activeCompany?.searchQueries?.it?.[seg],configuredEnglish=activeCompany?.searchQueries?.en?.[seg];
  const refined=configuredItalian?.length?configuredItalian:(refinedItalianQueries[seg]||base);
  const englishQueries=configuredEnglish?.length?configuredEnglish:(refinedEnglishQueries[seg]||enTerms[seg]);
@@ -479,29 +551,32 @@ function build(){
    const lane=getProspectSearchLane(i,platform,companyTerms.length>0);
    const includeCompanyContext=i===4&&companyTerms.length>0;
    const modifier=includeCompanyContext?companyTerms[(i-4+companyTerms.length)%companyTerms.length]:[];
-   const laneQuery=i===4?q+' (\"email\" OR \"contatti\" OR \"telefono\" OR \"WhatsApp\" OR \"wa.me\")':q;
+   const laneQuery=i===4?q+' ("email" OR "contatti" OR "telefono" OR "WhatsApp" OR "wa.me")':q;
    const full=buildProspectSearchQuery(laneQuery,area,platform,extra,seg,modifier,includeCompanyContext,lane.scope);
    const baseLabel=lang==='en'?((Array.isArray(englishQueries[i])?englishQueries[i][0]:null)||'Ricerca in inglese '+(i+1)):lang==='both'&&i>=3?((Array.isArray(englishQueries[i-3])?englishQueries[i-3][0]:null)||('English search '+(i-2))):(refined[i]?.[0]||base[i]?.[0]||'Ricerca');
    const label=baseLabel+' · '+lane.label+(includeCompanyContext?' · focus '+(activeCompany?.name||'azienda'):'');
-   return {label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:includeCompanyContext};
+   return {label,query:full,url:(engine==='google'?'https://www.google.com/search?q=':'https://www.bing.com/search?q=')+encodeURIComponent(full),source_lane:lane.label,company_context:includeCompanyContext,segment_key:selectedSegment,cache_segment_key:selectedSegment};
  });
  $('summary').textContent=generated.length+' query differenziate per fonte · 4 ricerche prospect senza vincolo aziendale e '+(generated.some(entry=>entry.company_context)?'1 ricerca complementare con contesto '+(activeCompany?.name||'azienda'):'5 ricerche senza filtro aziendale')+' · '+(lang==='en'?'Inglese':lang==='both'?'Italiano e inglese':'Italiano')+' · Area: '+area+' · '+(segmentGuidance[seg]||'Verifica sempre identità, ruolo e attualità della fonte.');
  render();
+ if(userInitiated){const status=$('query-generation-status');if(status)status.textContent='Generazione completata. Le query sono state aggiornate; nessuna ricerca web è stata avviata.';}
+ return true;
 }
 function render(){
  const selector=$('selected-query');if(selector){selector.replaceChildren();generated.forEach((entry,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=(index+1)+'. '+entry.label;selector.append(option);});selector.disabled=generated.length===0;}
  const root=$('results');root.replaceChildren();
  generated.forEach((x,i)=>{const card=document.createElement('article');card.className='query';const head=document.createElement('div');head.className='queryhead';const title=document.createElement('strong');title.textContent=(i+1)+'. '+x.label;const tag=document.createElement('span');tag.className='tag';tag.textContent='Query '+(i+1)+' · '+(x.company_context?'focus aziendale':'ricerca prospect');head.append(title,tag);const pre=document.createElement('pre');pre.textContent=x.query;const actions=document.createElement('div');actions.className='actions';const open=document.createElement('a');open.className='btn';open.href=x.url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Apri ricerca';const copy=document.createElement('button');copy.className='btn alt';copy.textContent='Copia';copy.addEventListener('click',()=>navigator.clipboard?.writeText(x.query));actions.append(open,copy);card.append(head,pre,actions);root.append(card)});
+ refreshWorkspaceSearchControls();
 }
-$('generate').addEventListener('click',build);
+$('generate').addEventListener('click',()=>build(true));
 $('runsearch').addEventListener('click',()=>runSearch(false));
 $('runallsearch').addEventListener('click',()=>runSearch(true));
-$('exportDaily').addEventListener('click',()=>{if(!dailyProspects.length)return;const headers=['data_ricerca','nome','titolo_fonte','professione','azienda','localita','classificazione','segmento','affidabilita','priorita_verifica','motivazione_priorita','qualificazione_commerciale','azione_suggerita','motivazione_qualificazione','tipo_prospect','punteggio_pertinenza_commerciale','intensita_segnale','intenzione_dichiarata','coerenza_segmento','priorita_segmento','fascia_pertinenza','tipo_fonte','affidabilita_fonte','attualita_fonte','qualita_fonte','prossima_azione','motivazioni_pertinenza','ruolo_rilevato','motivazione_classificazione','fonti_correlate','dominio_fonte','recapiti_rilevati','punteggio_evidenze','identita','pertinenza','stato_identita','origine_nominativo','stato_contattabilita','recapiti_associati_persona','esito_commerciale','email_pubbliche','telefoni_pubblici','whatsapp_pubblici','profili_social','messaggio_primo_contatto'];const quote=v=>'\"'+String(v??'').replace(/\"/g,'\"\"')+'\"';const rows=[headers,...dailyProspects.map(p=>[p.date,p.profile?.name,p.title,p.profile?.profession,p.profile?.organization,p.profile?.location,p.classification,p.segment,p.confidence,p.profile?.priority,p.profile?.priority_reason,p.qualification_status,p.qualification_action,(p.qualification_reasons||[]).join(' | '),p.prospect_type,p.commercial_fit_score,p.commercial_signal_strength,p.commercial_fit?.explicit_intent,p.commercial_fit?.segment_status,p.commercial_fit?.priority_score,p.commercial_fit?.priority_tier,p.source_quality?.source_type,p.source_quality?.reliability_score,p.source_quality?.freshness_label,p.source_quality?.quality_score,p.suggested_next_step,(p.commercial_fit_reasons||[]).join(' | '),p.role,p.reason,(p.sources||[p.url]).join(' | '),p.profile?.source_domain,p.profile?.public_contact_count,p.evidence_score,p.identity_score,p.relevance_score,p.profile?.identity_status,p.profile?.name_source,p.contactability?.status,(p.contactability?.emails||[]).filter(item=>item.status==='associato_persona').map(item=>item.value).concat((p.contactability?.phones||[]).filter(item=>item.status==='associato_persona').map(item=>item.value),(p.contactability?.whatsapp||[]).filter(item=>item.status==='associato_persona').map(item=>item.value)).join(' | '),p.commercial_fit?.commercial_outcome_label,p.emails.join(' | '),p.phones.join(' | '),p.whatsapp.join(' | '),p.socials.join(' | '),p.message])];const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-lista-prospect-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);});
+$('exportDaily').addEventListener('click',()=>{if(!dailyProspects.length)return;const headers=['data_ricerca','nome','titolo_fonte','professione','azienda','localita','classificazione','segmento','filone_ricerca','affidabilita','priorita_verifica','motivazione_priorita','qualificazione_commerciale','azione_suggerita','motivazione_qualificazione','tipo_prospect','punteggio_pertinenza_commerciale','intensita_segnale','intenzione_dichiarata','coerenza_segmento','priorita_segmento','fascia_pertinenza','tipo_fonte','affidabilita_fonte','attualita_fonte','qualita_fonte','prossima_azione','motivazioni_pertinenza','ruolo_rilevato','motivazione_classificazione','fonti_correlate','dominio_fonte','recapiti_rilevati','punteggio_evidenze','identita','pertinenza','stato_identita','origine_nominativo','stato_contattabilita','recapiti_associati_persona','esito_commerciale','email_pubbliche','telefoni_pubblici','whatsapp_pubblici','profili_social','messaggio_primo_contatto'];const quote=v=>'\"'+String(v??'').replace(/\"/g,'\"\"')+'\"';const rows=[headers,...dailyProspects.map(p=>[p.date,p.profile?.name,p.title,p.profile?.profession,p.profile?.organization,p.profile?.location,p.classification,p.segment,p.search_segment,p.confidence,p.profile?.priority,p.profile?.priority_reason,p.qualification_status,p.qualification_action,(p.qualification_reasons||[]).join(' | '),p.prospect_type,p.commercial_fit_score,p.commercial_signal_strength,p.commercial_fit?.explicit_intent,p.commercial_fit?.segment_status,p.commercial_fit?.priority_score,p.commercial_fit?.priority_tier,p.source_quality?.source_type,p.source_quality?.reliability_score,p.source_quality?.freshness_label,p.source_quality?.quality_score,p.suggested_next_step,(p.commercial_fit_reasons||[]).join(' | '),p.role,p.reason,(p.sources||[p.url]).join(' | '),p.profile?.source_domain,p.profile?.public_contact_count,p.evidence_score,p.identity_score,p.relevance_score,p.profile?.identity_status,p.profile?.name_source,p.contactability?.status,(p.contactability?.emails||[]).filter(item=>item.status==='associato_persona').map(item=>item.value).concat((p.contactability?.phones||[]).filter(item=>item.status==='associato_persona').map(item=>item.value),(p.contactability?.whatsapp||[]).filter(item=>item.status==='associato_persona').map(item=>item.value)).join(' | '),p.commercial_fit?.commercial_outcome_label,p.emails.join(' | '),p.phones.join(' | '),p.whatsapp.join(' | '),p.socials.join(' | '),p.message])];const csv='\ufeff'+rows.map(row=>row.map(quote).join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-lista-prospect-'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(a.href);});
 async function runSearch(runAll=false){
- if(!generated.length)build();
  const status=$('searchstatus'),button=$('runsearch'),allButton=$('runallsearch'),list=$('live-list');
  try{
-  if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');
+  if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');
+  if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead, accedi e poi torna a questo modulo.');if(!searchWorkspaceId)throw new Error('Seleziona un workspace attivo prima della ricerca.');if($('segment').value!=='integrated'&&!activeCompany)throw new Error('La ricerca di questo profilo richiede criteri commerciali configurati nel workspace.');
   button.disabled=true;if(allButton)allButton.disabled=true;dailyProspects=[];$('daily-summary').textContent='Ricerca in corso: la lista giornaliera verrà composta con fonte, recapiti, motivazione e bozza di primo contatto.';$('exportDaily').disabled=true;const selectedIndex=Math.max(0,Math.min(generated.length-1,Number($('selected-query')?.value||0)));const selectedQuery=generated[selectedIndex];if(!selectedQuery)throw new Error('Genera e seleziona una query prima di avviare la ricerca.');const queriesToRun=runAll?generated.slice(0,5):[selectedQuery];if(!queriesToRun.length||queriesToRun.length>5)throw new Error('Il numero di query selezionate non è valido.');status.textContent='Connessione a NEXTWAY e avvio di '+queriesToRun.length+' '+(queriesToRun.length===1?'ricerca':'ricerche')+' (massimo '+(queriesToRun.length*SEARCH_MAX_RESULTS)+' risultati complessivi)…';list.replaceChildren();
   const {s}=await window.NEXTWAY_CLOUD.active(),cfg=window.NEXTWAY_CLOUD.getConfig();setSearchHistoryOwner(s.user.id);
   const archiveIndex=window.NEXTWAY_CLOUD.getLocalSearchArchiveIndex(s.user.id,searchWorkspaceId);
@@ -550,12 +625,13 @@ async function runSearch(runAll=false){
   groups.forEach((group,index)=>{
    const matchingQuery=generated.find(entry=>entry.query===group.query);
    const heading=document.createElement('h3');heading.textContent=matchingQuery?.label||('Ricerca '+(index+1));list.append(heading);
-   const rankedResults=(group.results||[]).map(item=>({...item,_assessment:assessSearchEvidence(item.title,item.snippet,String(item.page_content||'').slice(0,5000),safeUrl(item.url),extractPublicContacts(String(item.page_content||'').slice(0,5000)),$('segment').value)})).sort((a,b)=>b._assessment.score-a._assessment.score);
+   const resultSegment=matchingQuery?.segment_key||$('segment').value;
+  const rankedResults=(group.results||[]).map(item=>({...item,_assessment:assessSearchEvidence(item.title,item.snippet,String(item.page_content||'').slice(0,5000),safeUrl(item.url),extractPublicContacts(String(item.page_content||'').slice(0,5000)),resultSegment)})).sort((a,b)=>b._assessment.score-a._assessment.score);
    rankedResults.forEach(item=>{
     const url=safeUrl(item.url);if(!url)return;
     const pageContent=String(item.page_content||'').slice(0,5000);
     const publicContacts=extractPublicContacts(pageContent);
-    const assessment=item._assessment||assessSearchEvidence(item.title,item.snippet,pageContent,url,publicContacts,$('segment').value);
+    const assessment=item._assessment||assessSearchEvidence(item.title,item.snippet,pageContent,url,publicContacts,resultSegment);
     const card=document.createElement('article');card.className='query';card.dataset.canonicalUrl=canonicalProspectUrl(url);card.dataset.priorityScore=String(assessment.score||0);card.dataset.identityScore=String(assessment.identityScore||0);card.dataset.personPriority=assessment.individual?'1':'0';
     const title=document.createElement('strong');title.textContent=item.title||'Risultato senza titolo';
     const snippet=document.createElement('p');snippet.className='muted';snippet.textContent=item.snippet||'';
@@ -566,7 +642,7 @@ async function runSearch(runAll=false){
     if(publicContacts.phones.length)contactParts.push('Telefoni pubblicati: '+publicContacts.phones.join(', '));
     if(publicContacts.whatsapp.length)contactParts.push('Link WhatsApp: '+publicContacts.whatsapp.join(', '));
     if(publicContacts.socials.length)contactParts.push('Profili social: '+publicContacts.socials.join(', '));
-    const targetAssessment=classifyProspectTarget(item.title,item.snippet,pageContent,$('segment').value);
+    const targetAssessment=classifyProspectTarget(item.title,item.snippet,pageContent,resultSegment);
     const profile=buildProspectProfile(item.title,item.snippet,pageContent,url,publicContacts,assessment,targetAssessment);
     const contactability=assessProspectContactability(publicContacts,profile,url,pageContent);
     const identityKeys=buildProspectIdentityKeys(url,publicContacts,profile,assessment,targetAssessment);
@@ -596,9 +672,9 @@ async function runSearch(runAll=false){
     const quality=document.createElement('p');quality.className='tag';quality.style.display='inline-block';quality.textContent='Pertinenza documentale: '+assessment.score+'/100 · '+assessment.entityType+' · '+(assessment.individual?'PERSONA IDENTIFICABILE · verifica ruolo e attualità':'IDENTITÀ PERSONALE NON CONFERMATA · da approfondire')+' · non misura l’interesse commerciale';
     const sourceQuality=assessSourceQuality(item,url,pageContent);
     const sourceQualityCard=document.createElement('p');sourceQualityCard.className='muted';sourceQualityCard.textContent='Fonte: '+sourceQuality.source_type+' · '+sourceQuality.reliability_score+'/100. Attualità: '+sourceQuality.freshness_label+' · qualità complessiva fonte: '+sourceQuality.quality_score+'/100. '+sourceQuality.verification_note;
-    contactSummary.textContent=(['networkers','ex_networkers'].includes($('segment').value)?'Classificazione provvisoria: '+networkerStage+'. ':'')+(contactParts.length?'Recapiti e profili rilevati nella pagina (da verificare): '+contactParts.join(' · '):'Nessun recapito o profilo social rilevato nel testo estratto.');
+    contactSummary.textContent=(['networkers','ex_networkers'].includes(resultSegment)?'Classificazione provvisoria: '+networkerStage+'. ':'')+(contactParts.length?'Recapiti e profili rilevati nella pagina (da verificare): '+contactParts.join(' · '):'Nessun recapito o profilo social rilevato nel testo estratto.');
     const qualification=qualifyCommercialProspect(item.title,item.snippet,pageContent,url,publicContacts,assessment,targetAssessment,profile);
-    const commercialFit=assessCommercialFit(item.title,item.snippet,pageContent,$('segment').value,targetAssessment,assessment,publicContacts);
+    const commercialFit=assessCommercialFit(item.title,item.snippet,pageContent,resultSegment,targetAssessment,assessment,publicContacts);
     commercialFit.source_quality_score=sourceQuality.quality_score;
     commercialFit.source_quality=sourceQuality;
     const leadPriority=assessLeadPriority(commercialFit,assessment,targetAssessment,sourceQuality,publicContacts,profile);
@@ -748,12 +824,12 @@ async function runSearch(runAll=false){
     const fitNext=document.createElement('p');fitNext.textContent='Prossima azione: '+commercialFit.suggested_next_step;
     const fitReasons=document.createElement('ul');commercialFit.reasons.forEach(reason=>{const li=document.createElement('li');li.textContent=reason;fitReasons.append(li);});
     qualificationCard.append(qualificationTitle,qualificationAction,qualificationReasons,fitTitle,fitDetail,fitNext,fitReasons,sourceQualityCard);
-    const messageSegment=targetAssessment.segment==='unclassified'?$('segment').value:targetAssessment.segment;
+    const messageSegment=targetAssessment.segment==='unclassified'?resultSegment:targetAssessment.segment;
     const messagePanel=createMessageDraftPanel(item.title,item.snippet,pageContent,messageSegment,url,publicContacts);
     const crmMatch=crmProspects.find(lead=>(lead.url&&lead.url===canonicalProspectUrl(url))||(lead.identity_keys||[]).some(key=>identityKeys.includes(key)));
     const alreadyAcquired=!!crmMatch||acquiredUrls.has(canonicalProspectUrl(url))||identityKeys.some(key=>acquiredKeys.has(key));
     const archiveStatus=crmMatch?.status==='In follow-up'?'followup':alreadyAcquired?'acquired':'new';
-    const crmEvents=crmMatch?.cloud_id?crmActivityByLead.get(crmMatch.cloud_id)||[]:[];const contactEvents=crmEvents.filter(event=>['call','message','email','meeting'].includes(event.activity_type));const latestContact=contactEvents[0]||null;const nextFollowup=crmEvents.filter(event=>event.next_action_status==='open'&&event.next_action_at).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at))[0]||null;const outcomeMatch=String(latestContact?.details||'').match(/^Esito NEXTWAY: ([^\r\n]+)/m);const crmActivity={last_contact_at:latestContact?.occurred_at||null,last_contact_type:latestContact?.activity_type||'',last_contact_subject:latestContact?.subject||'',last_contact_details:latestContact?.details||'',last_contact_outcome:outcomeMatch?.[1]||'',next_followup_at:nextFollowup?.next_action_at||null,next_followup_subject:nextFollowup?.subject||'',open_followups:crmEvents.filter(event=>event.next_action_status==='open'&&event.next_action_at).length,activity_count:crmEvents.length};crmActivity.next_best_action=classifyNextBestAction(crmActivity,crmMatch?.status);const dailyEntry={date:new Date().toISOString().slice(0,10),title:item.title||'Risultato senza titolo',archive_status:archiveStatus,history_seen_before:!!historicalIdentity,history_first_seen:historicalIdentity?.first_seen||null,history_last_seen:historicalIdentity?.last_seen||null,crm_status:crmMatch?.status||'',crm_activity:crmMatch?.cloud_id?crmActivity:null,identity_keys:identityKeys,dedupe_review_required:ambiguousDuplicate,profile,contactability,qualification,qualification_status:qualification.status,qualification_action:qualification.action,qualification_reasons:qualification.reasons,commercial_fit:commercialFit,source_quality:sourceQuality,prospect_type:commercialFit.prospect_type,commercial_fit_score:commercialFit.commercial_fit_score,commercial_signal_strength:commercialFit.signal_strength,commercial_fit_reasons:commercialFit.reasons,suggested_next_step:commercialFit.suggested_next_step,classification:targetAssessment.primary,segment:targetAssessment.segment,confidence:targetAssessment.confidence,role:targetAssessment.role,reason:targetAssessment.reason,person_confirmed:assessment.individual,url,sources:[url],evidence_review:evidenceReview,source_evidence:[{url,title:item.title||'',snippet:String(item.snippet||'').slice(0,1200),evidence:pageContent.slice(0,4000),collected_at:new Date().toISOString(),public_contacts:publicContacts,contactability,source_quality:sourceQuality,field_provenance:profile.field_provenance,field_verification:profile.field_verification}],duplicate_count:0,emails:publicContacts.emails,phones:publicContacts.phones,whatsapp:publicContacts.whatsapp,socials:publicContacts.socials,message:messagePanel.querySelector('textarea')?.value||'',evidence_score:assessment.score,identity_score:assessment.identityScore,relevance_score:assessment.relevanceScore};dailyEntry.queue=classifyLeadQueue(dailyEntry);dailyProspects.push(dailyEntry);const prospectEntry={sources:[url],daily:dailyEntry,contactSummary};if(!ambiguousDuplicate)dedupeKeys.forEach(key=>seenProspects.set(key,prospectEntry));else seenProspects.set('url:'+canonicalProspectUrl(url),prospectEntry);
+    const crmEvents=crmMatch?.cloud_id?crmActivityByLead.get(crmMatch.cloud_id)||[]:[];const contactEvents=crmEvents.filter(event=>['call','message','email','meeting'].includes(event.activity_type));const latestContact=contactEvents[0]||null;const nextFollowup=crmEvents.filter(event=>event.next_action_status==='open'&&event.next_action_at).sort((a,b)=>new Date(a.next_action_at)-new Date(b.next_action_at))[0]||null;const outcomeMatch=String(latestContact?.details||'').match(/^Esito NEXTWAY: ([^\r\n]+)/m);const crmActivity={last_contact_at:latestContact?.occurred_at||null,last_contact_type:latestContact?.activity_type||'',last_contact_subject:latestContact?.subject||'',last_contact_details:latestContact?.details||'',last_contact_outcome:outcomeMatch?.[1]||'',next_followup_at:nextFollowup?.next_action_at||null,next_followup_subject:nextFollowup?.subject||'',open_followups:crmEvents.filter(event=>event.next_action_status==='open'&&event.next_action_at).length,activity_count:crmEvents.length};crmActivity.next_best_action=classifyNextBestAction(crmActivity,crmMatch?.status);const dailyEntry={date:new Date().toISOString().slice(0,10),title:item.title||'Risultato senza titolo',archive_status:archiveStatus,history_seen_before:!!historicalIdentity,history_first_seen:historicalIdentity?.first_seen||null,history_last_seen:historicalIdentity?.last_seen||null,crm_status:crmMatch?.status||'',crm_activity:crmMatch?.cloud_id?crmActivity:null,identity_keys:identityKeys,dedupe_review_required:ambiguousDuplicate,profile,contactability,qualification,qualification_status:qualification.status,qualification_action:qualification.action,qualification_reasons:qualification.reasons,commercial_fit:commercialFit,source_quality:sourceQuality,prospect_type:commercialFit.prospect_type,commercial_fit_score:commercialFit.commercial_fit_score,commercial_signal_strength:commercialFit.signal_strength,commercial_fit_reasons:commercialFit.reasons,suggested_next_step:commercialFit.suggested_next_step,classification:targetAssessment.primary,search_segment:resultSegment,segment:targetAssessment.segment,confidence:targetAssessment.confidence,role:targetAssessment.role,reason:targetAssessment.reason,person_confirmed:assessment.individual,url,sources:[url],evidence_review:evidenceReview,source_evidence:[{url,title:item.title||'',snippet:String(item.snippet||'').slice(0,1200),evidence:pageContent.slice(0,4000),collected_at:new Date().toISOString(),public_contacts:publicContacts,contactability,source_quality:sourceQuality,field_provenance:profile.field_provenance,field_verification:profile.field_verification}],duplicate_count:0,emails:publicContacts.emails,phones:publicContacts.phones,whatsapp:publicContacts.whatsapp,socials:publicContacts.socials,message:messagePanel.querySelector('textarea')?.value||'',evidence_score:assessment.score,identity_score:assessment.identityScore,relevance_score:assessment.relevanceScore};dailyEntry.queue=classifyLeadQueue(dailyEntry);dailyProspects.push(dailyEntry);const prospectEntry={sources:[url],daily:dailyEntry,contactSummary};if(!ambiguousDuplicate)dedupeKeys.forEach(key=>seenProspects.set(key,prospectEntry));else seenProspects.set('url:'+canonicalProspectUrl(url),prospectEntry);
 
     const link=document.createElement('a');link.className='btn';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte originale';
     const copy=document.createElement('button');copy.className='btn alt';copy.textContent='Copia scheda';copy.addEventListener('click',()=>navigator.clipboard?.writeText('Nome: '+profile.name+'\\nIdentità: '+profile.identity_status+'\\nOrigine nominativo: '+profile.name_source+'\\nProfessione: '+profile.profession+'\\nAzienda: '+profile.organization+'\\nLocalità: '+profile.location+'\\nCategoria: '+targetAssessment.primary+'\\nSegmento: '+targetAssessment.segment+'\\nPriorità verifica: '+profile.priority+'\\nMotivazione: '+targetAssessment.reason+'\\nFonte: '+url+'\\nDOCUMENTATO NELLA FONTE: '+evidenceReview.documented.map(e=>e.kind+' ['+e.field+']: '+e.excerpt).join(' | ')+'\\nINTERPRETAZIONE NEXTWAY (non accertata): '+evidenceReview.inference.map(e=>e.kind+': '+e.value+' — '+e.reason).join(' | ')+'\\nDA VERIFICARE: '+evidenceReview.verify.join('; ')));
@@ -763,7 +839,7 @@ async function runSearch(runAll=false){
      if(notSuitable){status.textContent='Acquisizione bloccata: il risultato è stato classificato come non adatto. Verifica la fonte e la classificazione prima di procedere.';return;}
      if(dailyEntry.crm_match===true||dailyEntry.central_identity_blocked===true||dailyEntry.central_identity_ambiguous===true||dailyEntry.central_archive_status==='acquired'){status.textContent='Acquisizione bloccata: questa identità risulta già acquisita nel CRM o richiede una verifica dei duplicati.';return;}
      try{
-      const segment=$('segment').value;
+      const segment=resultSegment;
       const outcome=commercialFit.commercial_outcome;
       const category=outcome==='customer_potential'?'final_customer':outcome==='partner_potential'?'potential_partner':'research_result';
       const partnerTypes={health_wellness:'Professionista salute e benessere',wellness_professionals:'Professionista wellness',networkers:'Networker',ex_networkers:'Ex-networker',entrepreneurs:'Imprenditore / titolare',online_work:'Ricerca lavoro online · da verificare',second_income:'Ricerca seconda entrata · da verificare'};
@@ -935,9 +1011,15 @@ async function runSearch(runAll=false){
   agenda.append(agendaTitle,agendaIntro,agendaCounts,agendaList);
   list.prepend(agenda);
   const duplicateTotal=dailyProspects.reduce((sum,p)=>sum+p.duplicate_count,0);
-  const partnerCount=dailyProspects.filter(p=>p.classification==='Potenziale partner').length,customerCount=dailyProspects.filter(p=>p.classification.includes('cliente')).length,reviewCount=dailyProspects.filter(p=>p.classification==='Da qualificare').length;
+  const personCount=dailyProspects.filter(p=>p.person_confirmed).length;
+  const organizationCount=dailyProspects.filter(p=>p.profile?.entity_type==='Azienda o organizzazione').length;
+  const directoryCount=dailyProspects.filter(p=>p.profile?.entity_type==='Directory / articolo / annuncio').length;
+  const unconfirmedCount=dailyProspects.length-personCount-organizationCount-directoryCount;
+  const partnerCount=dailyProspects.filter(p=>p.person_confirmed&&p.commercial_fit?.commercial_outcome==='partner_potential').length;
+  const customerCount=dailyProspects.filter(p=>p.commercial_fit?.commercial_outcome==='customer_potential').length;
+  const reviewCount=dailyProspects.filter(p=>p.qualification_status==='Da qualificare').length;
   const completedQueries=Number(payload.queries_completed??groups.length);
-  $('daily-summary').textContent='Lista del '+new Date().toLocaleDateString('it-IT')+' · '+dailyProspects.length+' prospect unici · '+dailyProspects.filter(p=>p.person_confirmed).length+' con identità personale identificabile · '+duplicateTotal+' duplicati consolidati · '+partnerCount+' potenziali partner · '+customerCount+' potenziali clienti / da verificare · '+reviewCount+' da qualificare · '+completedQueries+' query completate · '+failedQueries.length+' non completate. Ogni riga esportata include scheda prospect (nome, professione, azienda e località solo se rilevati), priorità di verifica, fonte, recapiti pubblici e bozza del primo messaggio.';
+  $('daily-summary').textContent='Lista del '+new Date().toLocaleDateString('it-IT')+' · '+dailyProspects.length+' risultati unici · '+personCount+' con possibile profilo individuale (da verificare) · '+organizationCount+' pagine aziendali/organizzazioni · '+directoryCount+' directory, articoli o annunci · '+unconfirmedCount+' identità non confermate · '+duplicateTotal+' duplicati consolidati · '+partnerCount+' potenziali collaboratori con identità individuale · '+customerCount+' richieste clienti esplicite · '+reviewCount+' da qualificare · '+completedQueries+' query completate · '+failedQueries.length+' non completate. I risultati non individuali restano fonti da valutare, non prospect personali. Ogni riga esportata include scheda, priorità di verifica, fonte, recapiti pubblici e bozza del primo messaggio.';
   $('exportDaily').disabled=!dailyProspects.length;
   if(failedQueries.length){const failureNotice=document.createElement('p');failureNotice.className='notice';failureNotice.textContent='Ricerche non completate: '+failedQueries.map(failure=>{const match=generated.find(entry=>entry.query===failure.query);return (match?.label||'Query')+' ('+String(failure.reason||'errore')+')';}).join(' · ')+'. I risultati mostrati provengono solo dalle query completate.';list.append(failureNotice);}
   status.textContent=failedQueries.length?'Ricerca parziale: '+completedQueries+' query completate e '+failedQueries.length+' non riuscite. '+total+' risultati con URL utilizzabili. Controlla l’elenco delle query non completate prima di considerare completa la lista.':'Ricerca completata: '+total+' risultati con URL utilizzabili, distribuiti su '+completedQueries+' query. La lista può essere esportata in CSV. Le identità e le fonti vengono registrate nella memoria centrale del workspace per prevenire duplicati. Dopo una ricerca completata e il confronto centrale, NEXTWAY acquisisce automaticamente nell’archivio locale i risultati idonei come ricerche da verificare. Nessun Lead viene inviato al CRM: identità, categoria e sincronizzazione restano soggette a conferma umana. Nessun contatto viene contattato automaticamente.';
@@ -1653,9 +1735,9 @@ function assessProspectContactability(contacts,profile,sourceUrl,pageContent){
  return {status,label:status==='canale_individuale_da_confermare'?'Possibile canale individuale · titolarità da confermare':status==='solo_recapiti_pubblici_non_associati'?'Solo recapiti pubblici generici · associazione non dimostrata':'Nessun recapito o profilo rilevato',counts,emails,phones,whatsapp,socials,missing_evidence:missing,source_url:sourceUrl||'',disclaimer:'La presenza pubblica di un recapito non prova titolarità, disponibilità o consenso al contatto. Verificare manualmente la fonte e le regole applicabili prima di qualsiasi utilizzo.'};
 }
 function safeUrl(value){try{const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}}
-$('copyall').addEventListener('click',()=>{if(!generated.length)build();navigator.clipboard?.writeText(generated.map((x,i)=>(i+1)+'. '+x.label+'\n'+x.query).join('\n\n'))});
-$('download').addEventListener('click',()=>{if(!generated.length)build();const rows=[['numero','categoria','query','url'],...generated.map((x,i)=>[i+1,x.label,x.query,x.url])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-batteria-ricerche.csv';a.click();URL.revokeObjectURL(a.href)});
-build();
+$('copyall').addEventListener('click',()=>{if(!generated.length){$('query-generation-status').textContent='Genera prima le 5 query; copia ed esportazione saranno disponibili dopo la generazione.';return;}navigator.clipboard?.writeText(generated.map((x,i)=>(i+1)+'. '+x.label+'\n'+x.query).join('\n\n'))});
+$('download').addEventListener('click',()=>{if(!generated.length){$('query-generation-status').textContent='Genera prima le 5 query; copia ed esportazione saranno disponibili dopo la generazione.';return;}const rows=[['numero','categoria','query','url'],...generated.map((x,i)=>[i+1,x.label,x.query,x.url])];const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='nextway-batteria-ricerche.csv';a.click();URL.revokeObjectURL(a.href)});
+const initialStatus=$('query-generation-status');if(initialStatus)initialStatus.textContent='Query non ancora generate. Premi «Genera 5 ricerche» per prepararle.';
 </script>
 <script src="/nextway-public-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="/nextway-cloud.js"></script><script>if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();refreshBridgeTestControls();},{once:true});else initializeSearchHistory().then(refreshBridgeTestControls);</script>
 <script src="/nextway-i18n.js"></script>
