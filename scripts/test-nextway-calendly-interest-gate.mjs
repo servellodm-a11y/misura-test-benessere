@@ -21,7 +21,7 @@ assert.ok(page.includes("Il Lead ha chiesto informazioni o approfondimenti"), "p
 assert.ok(page.includes("websiteInterest.checked=false"), "website link must default to off");
 assert.ok(page.includes("if(meetingInterest.checked||websiteInterest.checked)"), "central profile must be loaded once for the selected links");
 assert.ok(page.includes("profile?.website_url"), "website URL must be read from the central profile");
-assert.ok(page.includes("Sito web aggiunto alla bozza su richiesta"), "website must be added to the draft only on request");
+assert.ok(page.includes("I collegamenti selezionati sono aggiunti solo a questa copia visualizzata."), "website must be added to the draft only on request");
 assert.ok(page.includes("può consultare il mio sito web"), "website must be proposed as an informational resource");
 
 
