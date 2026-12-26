@@ -45,7 +45,7 @@ assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_
 assert.ok(plan.every(item=>item.it&&item.en&&item.label),'Every integrated lane needs Italian and English query text and a label');
 assert.equal(plan.filter(item=>item.segment_key==='customers').length,1,'Customer research must remain a distinct lane');
 assert.ok(html.includes("site:linkedin.com/in OR site:facebook.com OR site:instagram.com"),'All four collaborator lanes must cover LinkedIn, Facebook and Instagram');
-assert.ok(html.includes("site:facebook.com OR site:instagram.com OR site:reddit.com"),'Customer requests must cover Facebook, Instagram and public communities');
+assert.ok(html.includes("site:facebook.com/groups OR site:linkedin.com/groups OR site:reddit.com"),'Integrated searches must include public Facebook/LinkedIn groups and Reddit');
 assert.ok(html.includes('value="communities"'),'The search UI must offer a dedicated public communities/blogs source filter');
 assert.ok(html.includes('function getIntegratedCommunityLane(index)'),'A dedicated community-only lane must be available');
 const communityStart=html.indexOf('function getIntegratedCommunityLane(index)');
