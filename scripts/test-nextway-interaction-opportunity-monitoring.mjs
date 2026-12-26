@@ -17,7 +17,7 @@ const required = [
   'LinkedIn',
   'gruppi e community pubbliche',
   'blog e forum pubblici',
-  'Non considerare l'appartenenza a un gruppo come prova di interesse commerciale',
+  "Non considerare l’appartenenza a un gruppo come prova di interesse commerciale",
   'gruppi chiusi'
 ];
 for (const term of required) assert.ok(doc.includes(term), `Missing monitoring requirement: ${term}`);
