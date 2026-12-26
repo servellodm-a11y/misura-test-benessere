@@ -25,6 +25,6 @@ assert.match(doc, /prospect\s*→\s*post\s*→\s*commento\s*→\s*scheda provvis
 assert.match(doc, /revisione e conferma umana|verifica umana/i, 'Human review must be mandatory');
 assert.match(doc, /senza promettere copertura universale/i, 'Platform limitations must remain explicit');
 assert.match(doc, /pagine pubbliche Facebook\/LinkedIn, Reddit, forum e piattaforme blog/i, 'Community discovery sources must be explicit');
-assert.match(doc, /Non considerare l. appartenenza a un gruppo come prova di interesse commerciale/i, 'Group membership must not be treated as commercial intent');
+assert.match(doc, /Non considerare l.appartenenza a un gruppo come prova di interesse commerciale/i, 'Group membership must not be treated as commercial intent');
 assert.match(doc, /Non raccogliere diagnosi, patologie, terapie, referti/i, 'Sensitive health information must be excluded');
 console.log('NEXTWAY interaction opportunity monitoring scope: all documentation guard assertions passed.');
