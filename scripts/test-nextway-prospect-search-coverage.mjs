@@ -84,3 +84,19 @@ for (const testCase of personCases) {
 }
 assert.equal(isLikelyPersonName('Sonia Cucci'), true, 'A two-part personal name must remain valid');
 assert.equal(isLikelyPersonName('Percorso Alimentare'), true, 'Name syntax alone is not proof of an individual; contextual extraction must reject organizations');
+
+const laneStart = html.indexOf('function getIntegratedSearchLane(');
+const laneEnd = html.indexOf('const integratedSearchPlan=', laneStart);
+assert.ok(laneStart >= 0 && laneEnd > laneStart, 'Integrated source lanes must be explicit and testable');
+const laneSandbox = {};
+vm.runInNewContext(html.slice(laneStart, laneEnd) + ';this.getLane=getIntegratedSearchLane;', laneSandbox);
+assert.match(laneSandbox.getLane(0).scope, /linkedin\\.com\\/in/, 'Active networkers should target individual professional profiles');
+assert.match(laneSandbox.getLane(1).scope, /linkedin\\.com\\/in/, 'Former networker research should target individual professional profiles');
+assert.match(laneSandbox.getLane(3).scope, /linkedin\\.com\\/in/, 'Professional research should target individual professional profiles');
+assert.match(laneSandbox.getLane(4).scope, /facebook\\.com.*reddit\\.com/, 'Customer-intent research should target public communities');
+assert.ok(html.includes('getIntegratedSearchLane(index)'), 'Integrated lanes must not all reuse the first source lane');
+assert.match(plan[0].it, /team leader|gestione team/i, 'Active networker query must focus on team/leadership evidence');
+assert.match(plan[1].it, /ex networker|ex incaricato|ex distributore/i, 'Former networker query must preserve former-networker discovery');
+assert.match(plan[2].it, /cerco lavoro extra|seconda attività|progetto imprenditoriale/i, 'Entrepreneur and side-activity query must include explicit intent phrases');
+assert.match(plan[3].it, /nutrizionista|personal trainer/i, 'Professional query must preserve relevant professional categories');
+assert.match(plan[4].it, /cerco consigli|qualcuno può consigliarmi|cerco un professionista/i, 'Customer query must target explicit public requests');
