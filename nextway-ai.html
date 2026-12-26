@@ -347,22 +347,10 @@ function getProspectReviewProfile(lead){
  return {identity_status:text(source.identity_status||source.entity_type||'Identità da verificare'),entity_type:text(source.entity_type||''),name_candidate:text(source.name_candidate||''),name_source:text(source.name_source||''),segment,segment_label:labels[segment]||segment,confidence:text(source.confidence||'non disponibile'),priority:text(source.priority||'Da approfondire'),priority_reason:text(source.priority_reason||'Verificare la fonte originale.'),target_role:text(target.role||''),target_primary:text(target.primary||''),source_count:Array.isArray(meta.sources)?meta.sources.length:0};
 }
 
-function resolveMessageAudience(requestedAudience,lead,raw,sourceContext){
- const requested=['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional';
- if(requested==='customer'||requested==='partner')return requested;
- const profession=String(lead?.profession||'').toLowerCase();
- const partnerType=String(lead?.partner_type||'').toLowerCase().trim();
- const healthcareProfession=/medic|doctor|nutrizion|dietist|biolog|farmacist|fisioterap|osteopat|naturopat|personal trainer|fitness trainer|professionista fitness/.test(profession);
- const structuredPartnerType=/networker|imprenditor|entrepreneur|ex.?network|second.?income|online.?work|side.?income|business.?seeking/.test(partnerType);
- const classificationEvidence=[
-  profession,partnerType,lead?.networker_stage,lead?.signal_type,lead?.public_signal,
-  lead?.evidence,lead?.public_evidence,visibleLeadNotes(lead),
-  ...(Array.isArray(sourceContext)?sourceContext:[])
- ].filter(Boolean).join(' ').toLowerCase();
- const explicitPartnerSignal=/network\s*marketing|networker|vendita diretta|direct selling|ex[\s-]?networker|imprenditor|founder|titolare d['’ ]azienda|attività imprenditoriale|seconda entrata|secondo reddito|reddito extra|entrata aggiuntiva|lavoro extra|attività secondaria|cerca.{0,50}(?:entrata|reddito|opportunità)/i.test(classificationEvidence);
- const potentialPartnerCategory=String(lead?.category||'').toLowerCase()==='potential_partner';
- if(!healthcareProfession&&(structuredPartnerType||explicitPartnerSignal||potentialPartnerCategory))return 'partner';
- return requested;
+function resolveMessageAudience(requestedAudience){
+ // La selezione esplicita dell'utente prevale sempre sui dati del profilo.
+ // Le evidenze possono suggerire il destinatario iniziale, ma non sovrascrivere una scelta manuale.
+ return ['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional';
 }
 
 function renderLeadMessageDraft(lead){
