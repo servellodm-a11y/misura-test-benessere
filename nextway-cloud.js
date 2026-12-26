@@ -492,10 +492,11 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
- async function prepareSetterDraft(leadId,channel,approach='first_contact',force=false){
+ async function prepareSetterDraft(leadId,channel,audience='professional',approach='first_contact',force=false){
   if(typeof leadId!=='string'||!leadId.trim())throw new Error('Lead non valido.');
   const allowedChannels=['whatsapp','facebook','linkedin','instagram','email','sms'];
   const allowedApproaches=['first_contact','compare','client_value','collaboration','curiosity'];
+  if(!['customer','professional','partner'].includes(audience))throw new Error('Destinatario non supportato.');
   if(!allowedChannels.includes(channel))throw new Error('Canale non supportato.');
   if(!allowedApproaches.includes(approach))throw new Error('Approccio non supportato.');
   const {c}=await active();
@@ -520,7 +521,7 @@ async function getLeadForConflict(cloudId){
   }
   if(typeof crypto.randomUUID!=='function')throw new Error('Chiave di richiesta sicura non disponibile.');
   const {data,error}=await c.functions.invoke('nextway-ai-setter',{body:{
-   conversation_id:conversation.id,goal:'first_contact',approach,request_id:crypto.randomUUID(),response_language_code:'it'
+   conversation_id:conversation.id,goal:'first_contact',approach,audience,request_id:crypto.randomUUID(),response_language_code:'it'
   }});
   if(error)throw error;
   const message=typeof data?.message==='string'?data.message:
