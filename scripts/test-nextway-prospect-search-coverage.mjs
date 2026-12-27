@@ -45,7 +45,7 @@ assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_
 assert.ok(plan.every(item=>item.it&&item.en&&item.label),'Every integrated lane needs Italian and English query text and a label');
 assert.equal(plan.filter(item=>item.segment_key==='customers').length,1,'Customer research must remain a distinct lane');
 assert.ok(html.includes("site:linkedin.com/in OR site:facebook.com OR site:instagram.com"),'All four collaborator lanes must cover LinkedIn, Facebook and Instagram');
-assert.ok(html.includes("site:facebook.com OR site:instagram.com OR site:reddit.com"),'Customer requests must cover Facebook, Instagram and public communities');
+assert.ok(html.includes('site:linkedin.com/groups')&&html.includes('site:reddit.com')&&html.includes('site:substack.com'),'Community lanes must include public groups, forums and blogs');
 assert.ok(html.includes('value="integrated"'),'Integrated mode must be selectable in the search UI');
 assert.ok(html.includes('cache_segment_key:«integrated»'.replace('«',"'").replace('»',"'")),'Integrated searches must use a separate shared cache segment');
 assert.ok(html.includes('const resultSegment=matchingQuery?.segment_key'),'Each result must retain its own segment classification');
@@ -105,7 +105,8 @@ vm.runInNewContext(html.slice(laneStart, laneEnd) + ';this.getLane=getIntegrated
 assert.match(laneSandbox.getLane(0).scope, /linkedin\.com\/in/, 'Active networkers should target individual professional profiles');
 assert.match(laneSandbox.getLane(1).scope, /linkedin\.com\/in/, 'Former networker research should target individual professional profiles');
 assert.match(laneSandbox.getLane(3).scope, /linkedin\.com\/in/, 'Professional research should target individual professional profiles');
-assert.match(laneSandbox.getLane(4).scope, /facebook\.com.*reddit\.com/, 'Customer-intent research should target public communities');
+assert.match(laneSandbox.getLane(5).scope, /facebook\.com.*reddit\.com/, 'Company-change research should include public communities');
+assert.match(laneSandbox.getLane(6).scope, /facebook\.com.*reddit\.com/, 'Customer-intent research should target public communities');
 assert.ok(html.includes('getIntegratedSearchLane(index)'), 'Integrated lanes must not all reuse the first source lane');
 assert.match(plan[0].it, /team leader|gestione team/i, 'Active networker query must focus on team/leadership evidence');
 assert.match(plan[1].it, /ex networker|ex incaricato|ex distributore/i, 'Former networker query must preserve former-networker discovery');
