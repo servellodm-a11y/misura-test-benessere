@@ -14,6 +14,7 @@ assert.match(edge,/p_channel: String\(conversation\.channel\)/);
 assert.match(cloud,/\.eq\('setter_audience',audience\)/);
 assert.match(cloud,/\.eq\('setter_approach',approach\)/);
 assert.match(cloud,/\.eq\('setter_channel',storedChannel\)/);
+assert.match(cloud,/\.eq\('channel',storedChannel\)/);
 assert.match(cloud,/Il canale selezionato non coincide con quello della conversazione/);
 assert.doesNotMatch(cloud,/update\(\{channel:storedChannel\}\)/,"Draft preparation must not mutate the existing conversation channel");
 assert.match(cloud,/async function prepareSetterDraft\(leadId,channel,audience='professional',approach='first_contact'\)/);
