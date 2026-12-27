@@ -15,8 +15,6 @@ alter table public.nextway_setter_messages
   add constraint nextway_setter_messages_setter_channel_check
     check (setter_channel is null or setter_channel in ('whatsapp','facebook','linkedin','instagram','email','sms','phone'));
 
-drop function if exists public.nextway_complete_setter_generation(uuid,text,text,text,text,text);
-
 create function public.nextway_complete_setter_generation(
   p_idempotency_key uuid,
   p_message text,
