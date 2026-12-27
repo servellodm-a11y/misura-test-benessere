@@ -28,7 +28,7 @@ assert.match(evidence,/\$\('lead'\)\.value=assigned\.data\.lead_id;[\s\S]*?await
 
 assert.match(crm,/item\.dataset\.activityId=String\(ev\.id\)/,'CRM activity rows must expose their id');
 assert.match(crm,/get\('openActivity'\)/,'CRM activity view must read the notification target');
-assert.match(crm,/Attività aperta dalla notifica NEXTWAY/,'CRM activity view must visibly identify the selected activity');
+assert.match(crm,/Attività selezionata tramite collegamento NEXTWAY/,'CRM activity view must visibly identify the selected activity');
 assert.match(crm,/params\.get\('openLead'\)/,'CRM must open the associated Lead before focusing its activity');
 assert.match(crm,/const requestedActivity=params\.get\('openActivity'\);if\(requestedActivity\)\{const activityButton=Array\.from\(card\.querySelectorAll\('button'\)\)\.find\(node=>node\.textContent\.trim\(\)==='Attività e follow-up'\);if\(activityButton&&!activityButton\.disabled\)activityButton\.click\(\);\}/,'CRM must open the activity and follow-up panel automatically for a notification deep link');
 
