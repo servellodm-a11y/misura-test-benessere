@@ -18,3 +18,9 @@ assert.match(cloud,/checkSetterConnection,prepareSetterDraft/,"diagnostic action
 assert.match(ui,/Verifica collegamento AI \(senza generare\)/,"UI must expose a non-generative diagnostic button");
 assert.match(ui,/api\.checkSetterConnection\(\)/,"diagnostic button must call the safe check");
 console.log("NEXTWAY AI Setter non-generative diagnostics: OK");
+
+const migration = fs.readFileSync(path.join(root,"supabase/migrations/20261227110000_nextway_setter_draft_context.sql"),"utf8");
+assert.match(migration,/create or replace function public\.nextway_complete_setter_generation/i,"setter completion RPC migration must be safely re-runnable");
+assert.match(migration,/p_audience is null or p_audience not in/,"audience must reject null");
+assert.match(migration,/p_approach is null or p_approach not in/,"approach must reject null");
+assert.match(migration,/p_channel is null or p_channel not in/,"channel must reject null");
