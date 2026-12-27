@@ -38,6 +38,7 @@ assert.match(edge, /auth\.getUser\(token\)/, 'The endpoint must validate the cal
 assert.match(edge, /profiles.*select\("active"\)/s, 'The endpoint must require an active NEXTWAY profile');
 assert.match(edge, /nextway_has_workspace_access/, 'The endpoint must check workspace membership');
 assert.match(edge, /NEXTWAY_SERVICE_ROLE_KEY/, 'Server-side writes must use the protected service role key');
+assert.match(edge, /diagnosi\|patologia\|patologie\|terapia\|terapie\|referto\|referti/, 'Health-sensitive excerpts must be rejected server-side');
 assert.match(edge, /workspace_id.*source_prospect_identity_id/s, 'Signal creation must retain workspace and source identity');
 assert.match(edge, /review_status !== "approved".*identity_verification_status !== "verified"/s, 'CRM association must require approval and verified identity');
 assert.match(edge, /commentUrl && !commentExternalId/, 'The endpoint must require a stable comment identifier for deduplication');
