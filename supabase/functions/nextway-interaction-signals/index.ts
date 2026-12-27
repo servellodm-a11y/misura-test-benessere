@@ -114,6 +114,9 @@ Deno.serve(async (req) => {
     const sourcePostId = clean(body.source_post_id, 240) || null;
     const commentExternalId = clean(body.comment_external_id, 240) || null;
     const evidenceExcerpt = clean(body.evidence_excerpt, 700) || null;
+    if (/\b(diagnosi|patologia|patologie|terapia|terapie|referto|referti|sintomo|sintomi|malattia|malattie|farmaco|farmaci|glicemia|pressione arteriosa)\b/i.test(commentExcerpt + " " + (evidenceExcerpt ?? ""))) {
+      return json({ error: "La segnalazione contiene possibili dati sanitari o sensibili: estratto non registrato." }, 400, origin);
+    }
     const commentedAt = body.commented_at ? clean(body.commented_at, 40) : null;
     if ((requestedIdentityId && !uuid(requestedIdentityId)) || !sourceProspectUrl || !sourcePostUrl || !platforms.has(platform) ||
         commentExcerpt.length < 1 || !signalTypes.has(signalType) ||
