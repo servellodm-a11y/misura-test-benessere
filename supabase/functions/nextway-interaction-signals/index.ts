@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
     const commentedAt = body.commented_at ? clean(body.commented_at, 40) : null;
     if ((requestedIdentityId && !uuid(requestedIdentityId)) || !sourceProspectUrl || !sourcePostUrl || !platforms.has(platform) ||
         commentExcerpt.length < 1 || !signalTypes.has(signalType) ||
-        !["manual_public_review", "official_api"].includes(collectionMethod) ||
+        !["manual_public_review", "official_api"].includes(collectionMethod) || (!commentUrl && !commentExternalId) ||
         (body.commenter_profile_url && !commenterProfileUrl) || (body.comment_url && !commentUrl) ||
         (commentedAt && Number.isNaN(Date.parse(commentedAt)))) {
       return json({ error: "Dati della segnalazione incompleti o non validi." }, 400, origin);
