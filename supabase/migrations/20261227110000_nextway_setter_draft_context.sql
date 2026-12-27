@@ -15,7 +15,7 @@ alter table public.nextway_setter_messages
   add constraint nextway_setter_messages_setter_channel_check
     check (setter_channel is null or setter_channel in ('whatsapp','facebook','linkedin','instagram','email','sms','phone'));
 
-create function public.nextway_complete_setter_generation(
+create or replace function public.nextway_complete_setter_generation(
   p_idempotency_key uuid,
   p_message text,
   p_strategy text,
@@ -42,9 +42,9 @@ begin
   if not public.nextway_is_profile_active() then raise exception 'Profilo non attivo' using errcode='42501'; end if;
   if p_idempotency_key is null or nullif(btrim(p_message),'') is null or length(p_message)>10000
     or p_strategy is null or p_objective is null or p_tone is null or p_next_step is null
-    or p_audience not in ('customer','professional','partner')
-    or p_approach not in ('first_contact','compare','client_value','collaboration','curiosity')
-    or p_channel not in ('whatsapp','facebook','linkedin','instagram','email','sms','phone') then
+    or p_audience is null or p_audience not in ('customer','professional','partner')
+    or p_approach is null or p_approach not in ('first_contact','compare','client_value','collaboration','curiosity')
+    or p_channel is null or p_channel not in ('whatsapp','facebook','linkedin','instagram','email','sms','phone') then
     raise exception 'Dati bozza non validi' using errcode='22023';
   end if;
   select r.conversation_id into v_conversation_id
