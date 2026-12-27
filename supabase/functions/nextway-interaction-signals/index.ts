@@ -32,7 +32,11 @@ const safeUrl = (value: unknown) => {
     const url = new URL(String(value ?? ""));
     if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return "";
     url.hash = "";
-    return url.toString().slice(0, 2048);
+    url.hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+    ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content", "fbclid", "gclid", "ref", "source"].forEach((key) => url.searchParams.delete(key));
+    url.searchParams.sort();
+    url.pathname = url.pathname.replace(/\/+$/, "") || "/";
+    return url.toString().replace(/\/$/, "").slice(0, 2048);
   } catch { return ""; }
 };
 const platforms = new Set(["facebook", "instagram", "linkedin", "other_public"]);
