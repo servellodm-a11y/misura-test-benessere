@@ -514,14 +514,11 @@ async function getLeadForConflict(cloudId){
   const storedChannel=channel==='sms'?'phone':channel;
   const {data:conversations,error:conversationError}=await c.from('nextway_setter_conversations')
    .select('id,channel,status,created_at')
-   .eq('lead_id',leadId).in('status',['open','waiting_reply','follow_up','booked'])
+   .eq('lead_id',leadId).eq('channel',storedChannel).in('status',['open','waiting_reply','follow_up','booked'])
    .order('created_at',{ascending:false}).limit(1);
   if(conversationError)throw conversationError;
   const conversation=Array.isArray(conversations)?conversations[0]:null;
-  if(!conversation)throw new Error('Per questo Lead non esiste una conversazione Setter aperta. Crea prima la conversazione dalla scheda Lead.');
-  if(conversation.channel!==storedChannel){
-   throw new Error('Il canale selezionato non coincide con quello della conversazione. Apri o crea una conversazione dedicata a questo canale: la conversazione esistente non verrà modificata.');
-  }
+  if(!conversation)throw new Error('Per questo Lead non esiste una conversazione Setter aperta sul canale selezionato. Apri o crea una conversazione dedicata a questo canale; quelle esistenti non verranno modificate.');
   {
    const {data:existing,error:existingError}=await c.from('nextway_setter_messages')
     .select('id,content,created_at,setter_audience,setter_approach,setter_channel')
