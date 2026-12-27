@@ -19,9 +19,13 @@ assert.match(migration,/current_user is distinct from 'postgres' or auth\.uid\(\
 assert.match(migration,/old\.qualification is distinct from 'Qualificato'/i);
 assert.match(migration,/new\.qualification is distinct from 'Qualificato'/i);
 assert.match(migration,/new\.manual_reviewed_by is distinct from auth\.uid\(\)/i);
-assert.match(migration,/new\.identity_check is distinct from 'confirmed'/i);\nassert.match(verifiedAtMigration,/new\.verified_at is null/i,'The database guard requires a recorded identity verification date');\nassert.match(verifiedAtMigration,/new\.verified_at is distinct from old\.verified_at/i,'Changing identity verification date invalidates prior manual review');\nassert.match(verifiedAtMigration,/update of identity_check, verified_at, qualification/i,'The review guard must fire when the verification date changes');
+assert.match(migration,/new\.identity_check is distinct from 'confirmed'/i);
+assert.match(verifiedAtMigration,/new\.verified_at is null/i,'The database guard requires a recorded identity verification date');
+assert.match(verifiedAtMigration,/new\.verified_at is distinct from old\.verified_at/i,'Changing identity verification date invalidates prior manual review');
+assert.match(verifiedAtMigration,/update of identity_check, verified_at, qualification/i,'The review guard must fire when the verification date changes');
 assert.match(migration,/coalesce\(new\.score_fit,0\)\+coalesce\(new\.score_activity,0\)/i);
-assert.match(migration,/v_lead\.identity_check is distinct from 'confirmed'/i);\nassert.match(verifiedAtMigration,/v_lead\.verified_at is null/i,'Manual qualification requires a recorded identity verification date');
+assert.match(migration,/v_lead\.identity_check is distinct from 'confirmed'/i);
+assert.match(verifiedAtMigration,/v_lead\.verified_at is null/i,'Manual qualification requires a recorded identity verification date');
 assert.match(migration,/coalesce\(v_lead\.score_fit,0\)\+coalesce\(v_lead\.score_activity,0\)/i);
 assert.match(migration,/create or replace function public\.nextway_confirm_lead_manual_review/i);
 assert.match(migration,/security definer set search_path='pg_catalog','public'/i);
