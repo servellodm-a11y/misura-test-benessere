@@ -1118,6 +1118,9 @@ Non inviarla: deve rimanere una bozza.
         p_objective: typeof draft.objective === "string" ? draft.objective : "",
         p_tone: typeof draft.tone === "string" ? draft.tone : "",
         p_next_step: typeof draft.next_step === "string" ? draft.next_step : "",
+        p_audience: String(requestedAudience),
+        p_approach: String(requestedApproach),
+        p_channel: String(conversation.channel),
       },
     );
 
