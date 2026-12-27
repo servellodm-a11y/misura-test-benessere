@@ -99,7 +99,9 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 - **Tabella:** `public.nextway_interaction_opportunity_signals` presente in TEST, con RLS attiva, policy e trigger verificati.
 - **Edge Function TEST:** `nextway-interaction-signals` distribuita e attiva (versione 2). La funzione accetta la variabile server personalizzata `NEXTWAY_SERVICE_ROLE_KEY` e, in alternativa, la variabile standard `SUPABASE_SERVICE_ROLE_KEY`; la chiave resta esclusivamente lato server.
 - **Interfaccia:** endpoint autenticato e UI manuale presenti in `nextway-evidenze.html`; il pannello invoca la funzione per caricamento, registrazione, revisione e collegamento CRM. Il flusso applicativo completo non è ancora stato collaudato end-to-end.
-- **Test:** controlli statici da eseguire dopo l'allineamento di documentazione e script; nessun esito automatico viene dichiarato in anticipo.
+- **Identità di prova:** presente nell'archivio il record `NEXTWAY TEST PROSPECT 20261211` (`test_only=true`), nel workspace `NEXTWAY Test Sync 11-12-2026`, stato `acquired`; può essere usato come prospect sorgente per il collaudo senza creare un nuovo prospect.
+- **Lead di prova:** nessun record `nextway_leads` con `is_test=true` è presente. Il collegamento CRM non va provato usando il Lead reale esistente.
+- **Test:** 26 controlli statici di coerenza superati dopo l'allineamento di documentazione e script. Il flusso autenticato UI→Edge Function→database non è ancora stato eseguito end-to-end.
 - **Dati:** nessun Lead reale, commento o segnalazione è stato creato o modificato durante l'attivazione tecnica.
 - **Ambiente ufficiale:** nessuna migration, Edge Function o pubblicazione è stata eseguita.
 
