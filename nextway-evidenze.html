@@ -131,7 +131,7 @@ async function loadInteractionSignals(){
     reject.addEventListener('click',()=>{if(!confirm('Confermi il rifiuto della segnalazione?'))return;review('rejected',identity.value==='unverified'?'rejected':identity.value)});
     const controls=node('div',undefined,'row');controls.append(identity,approve,reject);card.append(controls);
    }
-   if(item.review_status==='approved'&&item.identity_verification_status==='verified'&&!item.crm_lead_id){
+   if(item.review_status==='approved'&&item.identity_verification_status==='verified'&&['collaboration_interest','customer_information_request'].includes(item.signal_type)&&!item.crm_lead_id){
     const select=node('select');select.append(new Option('Collega a un Lead (facoltativo)',''));
     for(const lead of workspaceLeads.get(activeWorkspaceId)||[])select.append(new Option([lead.display_name,lead.profession].filter(Boolean).join(' · ')||'Lead senza nome',lead.id));
     const attach=node('button','Collega al CRM','btn alt');attach.type='button';attach.disabled=true;select.addEventListener('change',()=>attach.disabled=!select.value);
