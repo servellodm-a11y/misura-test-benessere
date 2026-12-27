@@ -28,7 +28,7 @@
  <div class="field"><label for="signalProspectUrl">URL canonico del prospect verificato *</label><input id="signalProspectUrl" type="url" maxlength="2048" placeholder="https://..."></div>
  <div class="field"><label for="signalPlatform">Piattaforma *</label><select id="signalPlatform"><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option><option value="other_public">Altra fonte pubblica</option></select></div>
  <div class="field"><label for="signalPostUrl">URL del post pubblico *</label><input id="signalPostUrl" type="url" maxlength="2048" placeholder="https://..."></div>
- <div class="field"><label for="signalCommentUrl">URL del commento (se disponibile)</label><input id="signalCommentUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalCommentUrl">URL del commento pubblico *</label><input id="signalCommentUrl" type="url" maxlength="2048" placeholder="https://..."></div>
  <div class="field"><label for="signalCommenter">Nome pubblico del commentatore (facoltativo)</label><input id="signalCommenter" maxlength="240"></div>
  <div class="field"><label for="signalProfileUrl">Profilo pubblico del commentatore (facoltativo)</label><input id="signalProfileUrl" type="url" maxlength="2048" placeholder="https://..."></div>
 </div>
@@ -149,7 +149,7 @@ async function saveInteractionSignal(){
  const button=$('saveInteractionSignal'),statusEl=$('interactionSignalStatus');
  const prospectUrl=safeUrl($('signalProspectUrl').value.trim()),postUrl=safeUrl($('signalPostUrl').value.trim()),commentUrl=$('signalCommentUrl').value.trim()?safeUrl($('signalCommentUrl').value.trim()):null,profileUrl=$('signalProfileUrl').value.trim()?safeUrl($('signalProfileUrl').value.trim()):null,excerpt=$('signalExcerpt').value.trim();
  if(!activeWorkspaceId||!prospectUrl||!postUrl||!excerpt){statusEl.textContent='Compila workspace, URL prospect, URL post ed estratto.';return}
- if(!commentUrl&&$('signalCommentUrl').value.trim()||!profileUrl&&$('signalProfileUrl').value.trim()){statusEl.textContent='Gli URL facoltativi devono essere link pubblici http/https validi.';return}
+ if(!commentUrl||!profileUrl&&$('signalProfileUrl').value.trim()){statusEl.textContent='Gli URL facoltativi devono essere link pubblici http/https validi.';return}
  if(/\b(diagnosi|patologia|terapia|referto|sintomo|malattia|farmaco)\b/i.test(excerpt)){statusEl.textContent='Estratto non registrato: rimuovi riferimenti a dati sanitari o sensibili.';return}
  button.disabled=true;statusEl.textContent='Registrazione della segnalazione...';
  try{
