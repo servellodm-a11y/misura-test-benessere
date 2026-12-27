@@ -98,9 +98,9 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 - **Migration TEST:** applicata e registrata nel progetto Supabase TEST `kwpnigyjwjmiijaaatzr`.
 - **Tabella:** `public.nextway_interaction_opportunity_signals` presente in TEST, con RLS attiva, policy e trigger verificati.
 - **Edge Function TEST:** `nextway-interaction-signals` distribuita e attiva (versione 2). La funzione accetta la variabile server personalizzata `NEXTWAY_SERVICE_ROLE_KEY` e, in alternativa, la variabile standard `SUPABASE_SERVICE_ROLE_KEY`; la chiave resta esclusivamente lato server.
-- **Interfaccia:** pannello manuale presente in `nextway-evidenze.html`; invoca la funzione per caricamento, registrazione, revisione e collegamento CRM. Il flusso applicativo completo non è ancora stato collaudato end-to-end.
+- **Interfaccia:** endpoint autenticato e UI manuale presenti in `nextway-evidenze.html`; il pannello invoca la funzione per caricamento, registrazione, revisione e collegamento CRM. Il flusso applicativo completo non è ancora stato collaudato end-to-end.
 - **Test:** controlli statici da eseguire dopo l'allineamento di documentazione e script; nessun esito automatico viene dichiarato in anticipo.
 - **Dati:** nessun Lead reale, commento o segnalazione è stato creato o modificato durante l'attivazione tecnica.
 - **Ambiente ufficiale:** nessuna migration, Edge Function o pubblicazione è stata eseguita.
 
-La raccolta resta manuale e limitata a contenuti pubblici verificati dall'operatore. L'approvazione richiede la verifica dell'identità; il collegamento al CRM è un'azione separata e manuale. Nessun contatto, messaggio o pubblicazione viene avviato automaticamente.
+La raccolta resta manuale e limitata a contenuti pubblici verificati dall'operatore, senza promettere copertura universale delle piattaforme. L'approvazione richiede la verifica dell'identità; il collegamento al CRM è un'azione separata e manuale. Nessun contatto, messaggio o pubblicazione viene avviato automaticamente.
