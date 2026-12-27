@@ -11,6 +11,17 @@ as $$
 declare
   activity_label text;
 begin
+  if tg_op = 'DELETE' then
+    update public.nextway_notifications
+       set read_at = coalesce(read_at, now())
+     where owner_profile_id = old.owner_profile_id
+       and source_table = 'nextway_lead_activities'
+       and source_id = old.id
+       and event_type = 'lead_task_due'
+       and read_at is null;
+    return old;
+  end if;
+
   if tg_op = 'UPDATE'
      and old.next_action_at is not distinct from new.next_action_at
      and old.next_action_status is not distinct from new.next_action_status then
@@ -59,7 +70,7 @@ drop trigger if exists nextway_lead_task_notification
   on public.nextway_lead_activities;
 
 create trigger nextway_lead_task_notification
-  after insert or update of next_action_at, next_action_status
+  after insert or update of next_action_at, next_action_status or delete
   on public.nextway_lead_activities
   for each row execute function public.nextway_notify_lead_task();
 
@@ -67,4 +78,4 @@ revoke all on function public.nextway_notify_lead_task()
   from public, anon, authenticated;
 
 comment on function public.nextway_notify_lead_task() is
-  'Creates or refreshes an owner-only in-app notification for any open CRM follow-up and marks it read when the follow-up is closed. It does not send external messages.';
+  'Creates or refreshes an owner-only in-app notification for any open CRM follow-up and marks it read when the follow-up is closed or deleted. It does not send external messages.';
