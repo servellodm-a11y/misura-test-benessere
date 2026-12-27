@@ -27,6 +27,7 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "supabase/functions/nextway-ai-setter/**"
+      - "scripts/test-nextway-ai-setter-diagnostics.mjs"
       - "supabase/migrations/20261227110000_nextway_setter_draft_context.sql"
       - "scripts/test-nextway-setter-draft-context.mjs"
       - "supabase/functions/nextway-knowledge-ingest/**"
