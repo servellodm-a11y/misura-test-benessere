@@ -421,7 +421,7 @@ function renderLeadMessageDraft(lead){
   if(!api?.prepareSetterDraft){status.textContent='Collegamento AI Setter non disponibile. Nessuna generazione avviata.';return;}
   generate.disabled=true;status.textContent='Preparazione della bozza personalizzata…';
   try{
-   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value,professionalAngle.value!=='first_contact');
+   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value);
    let message=result.message;
    if(meetingInterest.checked||websiteInterest.checked){
     const profile=await api.getPersonalProfile();
