@@ -509,14 +509,18 @@ function getProspectSearchLane(index,platform,hasCompanyTerms){
  return lane;
 }
 function getIntegratedSearchLane(index){
+ const profileScope='(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)';
+ const communityScope='(site:facebook.com OR site:linkedin.com/groups OR site:reddit.com OR site:medium.com OR site:wordpress.com OR site:blogspot.com OR site:substack.com)';
  const lanes=[
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · profili pubblici'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · esperienze pregresse'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · imprenditori e transizioni'},
-  {scope:'(site:linkedin.com/in OR site:facebook.com OR site:instagram.com)',label:'LinkedIn · Facebook · Instagram · professionisti'},
-  {scope:'(site:facebook.com OR site:instagram.com OR site:reddit.com)',label:'Facebook · Instagram · community pubbliche · richieste esplicite'}
+  {scope:profileScope,label:'LinkedIn · Facebook · Instagram · networker attivi'},
+  {scope:profileScope,label:'LinkedIn · Facebook · Instagram · esperienze pregresse'},
+  {scope:profileScope,label:'LinkedIn · Facebook · Instagram · imprenditori e seconda attività'},
+  {scope:profileScope,label:'LinkedIn · Facebook · Instagram · professionisti'},
+  {scope:profileScope,label:'LinkedIn · Facebook · Instagram · transizioni professionali'},
+  {scope:communityScope,label:'Gruppi, community, forum e blog pubblici · cambi azienda e ripartenze'},
+  {scope:communityScope,label:'Gruppi, community, forum e blog pubblici · richieste esplicite dei clienti'}
  ];
- return lanes[Math.max(0,Math.min(lanes.length-1,Number(index)||0))];
+ return lanes[Math.max(0,Math.min(6,Number(index)||0))];
 }
 const integratedSearchPlan=[
  {segment_key:'networkers',label:'Collaboratori · networker attivi e vendita diretta',it:'("network marketing" OR "vendita diretta" OR networker OR "distributore indipendente") ("team leader" OR "gestione team" OR formazione OR "vendita diretta")',en:'("network marketing" OR "direct selling" OR networker OR "independent distributor") ("team leader" OR "team management" OR training OR "direct sales")'},
