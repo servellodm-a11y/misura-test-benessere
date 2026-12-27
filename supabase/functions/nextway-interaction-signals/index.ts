@@ -97,7 +97,7 @@ Deno.serve(async (req) => {
   const writer = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
   if (action === "create") {
-    const identityId = clean(body.source_prospect_identity_id, 36);
+    const requestedIdentityId = clean(body.source_prospect_identity_id, 36);
     const sourceProspectUrl = safeUrl(body.source_prospect_url);
     const sourcePostUrl = safeUrl(body.source_post_url);
     const platform = clean(body.platform, 24);
@@ -111,16 +111,19 @@ Deno.serve(async (req) => {
     const commentExternalId = clean(body.comment_external_id, 240) || null;
     const evidenceExcerpt = clean(body.evidence_excerpt, 700) || null;
     const commentedAt = body.commented_at ? clean(body.commented_at, 40) : null;
-    if (!uuid(identityId) || !sourceProspectUrl || !sourcePostUrl || !platforms.has(platform) ||
+    if ((requestedIdentityId && !uuid(requestedIdentityId)) || !sourceProspectUrl || !sourcePostUrl || !platforms.has(platform) ||
         commentExcerpt.length < 1 || !signalTypes.has(signalType) ||
         !["manual_public_review", "official_api"].includes(collectionMethod) ||
         (body.commenter_profile_url && !commenterProfileUrl) || (body.comment_url && !commentUrl) ||
         (commentedAt && Number.isNaN(Date.parse(commentedAt)))) {
       return json({ error: "Dati della segnalazione incompleti o non validi." }, 400, origin);
     }
-    const { data: identity, error: identityError } = await writer.from("nextway_prospect_identity_archive")
-      .select("id,workspace_id,archive_status,canonical_url")
-      .eq("id", identityId).maybeSingle();
+    let identityQuery = writer.from("nextway_prospect_identity_archive")
+      .select("id,workspace_id,archive_status,canonical_url");
+    identityQuery = requestedIdentityId
+      ? identityQuery.eq("id", requestedIdentityId)
+      : identityQuery.eq("canonical_url", sourceProspectUrl);
+    const { data: identity, error: identityError } = await identityQuery.maybeSingle();
     if (identityError || !identity || identity.workspace_id !== workspaceId ||
         !["reviewed", "acquired"].includes(identity.archive_status) ||
         String(identity.canonical_url ?? "").replace(/\/$/, "").toLowerCase() !== sourceProspectUrl.replace(/\/$/, "").toLowerCase()) {
@@ -129,7 +132,7 @@ Deno.serve(async (req) => {
     const { data, error } = await writer.from(table).insert({
       workspace_id: workspaceId,
       created_by: auth.user.id,
-      source_prospect_identity_id: identityId,
+      source_prospect_identity_id: identity.id,
       source_prospect_url: sourceProspectUrl,
       platform,
       source_post_url: sourcePostUrl,
