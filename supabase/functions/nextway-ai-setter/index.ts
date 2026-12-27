@@ -442,6 +442,12 @@ Deno.serve(async (req) => {
       }, 409, responseOrigin);
     }
 
+    const setterChannel = String(conversation.channel || "").trim().toLowerCase();
+    if (!["whatsapp", "facebook", "linkedin", "instagram", "email", "sms", "phone"].includes(setterChannel)) {
+      return respond({ error: "Canale della bozza non supportato" }, 400, responseOrigin);
+    }
+    const setterApproach = typeof requestedApproach === "string" ? requestedApproach : "first_contact";
+
     // Recupero prospect tramite RLS
     const { data: lead, error: leadError } = await supabase
       .from("nextway_leads")
@@ -469,6 +475,11 @@ Deno.serve(async (req) => {
         error: "Profilo prospect non disponibile",
       }, 404, responseOrigin);
     }
+
+    const leadAudience = String(lead.commercial_audience || "").trim().toLowerCase();
+    const setterAudience = typeof requestedAudience === "string"
+      ? requestedAudience
+      : (["customer", "professional", "partner"].includes(leadAudience) ? leadAudience : "professional");
 
     // I record tecnici non possono essere utilizzati dal Setter, anche se qualcuno
     // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
@@ -1118,9 +1129,9 @@ Non inviarla: deve rimanere una bozza.
         p_objective: typeof draft.objective === "string" ? draft.objective : "",
         p_tone: typeof draft.tone === "string" ? draft.tone : "",
         p_next_step: typeof draft.next_step === "string" ? draft.next_step : "",
-        p_audience: String(requestedAudience),
-        p_approach: String(requestedApproach),
-        p_channel: String(conversation.channel),
+        p_audience: setterAudience,
+        p_approach: setterApproach,
+        p_channel: setterChannel,
       },
     );
 
