@@ -173,6 +173,7 @@ Deno.serve(async (req) => {
       .eq("id", signalId).eq("workspace_id", workspaceId).maybeSingle();
     if (existingError || !existing) return json({ error: "Segnalazione non trovata nel workspace." }, 404, origin);
     if (existing.crm_lead_id) return json({ error: "Segnalazione già collegata al CRM: revisione bloccata." }, 409, origin);
+    if (existing.review_status !== "pending") return json({ error: "La segnalazione è già stata revisionata." }, 409, origin);
     const { data, error } = await writer.from(table).update({
       review_status: reviewStatus,
       identity_verification_status: identityStatus,
@@ -192,15 +193,15 @@ Deno.serve(async (req) => {
       .select("id,workspace_id").eq("id", leadId).eq("workspace_id", workspaceId).maybeSingle();
     if (leadError || !lead) return json({ error: "Lead non trovato o non autorizzato nel workspace." }, 404, origin);
     const { data: signal, error: signalError } = await writer.from(table)
-      .select("id,review_status,identity_verification_status,crm_lead_id")
+      .select("id,review_status,identity_verification_status,signal_type,crm_lead_id")
       .eq("id", signalId).eq("workspace_id", workspaceId).maybeSingle();
     if (signalError || !signal) return json({ error: "Segnalazione non trovata nel workspace." }, 404, origin);
-    if (signal.review_status !== "approved" || signal.identity_verification_status !== "verified") {
+    if (signal.review_status !== "approved" || signal.identity_verification_status !== "verified" || !["collaboration_interest", "customer_information_request"].includes(signal.signal_type)) {
       return json({ error: "Prima occorre approvare la segnalazione e verificare l'identità." }, 409, origin);
     }
     if (signal.crm_lead_id) return json({ error: "La segnalazione è già collegata a un Lead." }, 409, origin);
     const { data, error } = await writer.from(table).update({ crm_lead_id: leadId, updated_at: new Date().toISOString() })
-      .eq("id", signalId).eq("workspace_id", workspaceId).is("crm_lead_id", null)
+      .eq("id", signalId).eq("workspace_id", workspaceId).eq("review_status", "approved").eq("identity_verification_status", "verified").is("crm_lead_id", null)
       .select("id,crm_lead_id").single();
     if (error) return json({ error: "Collegamento CRM non riuscito." }, 503, origin);
     return json({ attached: true, signal: data }, 200, origin);
