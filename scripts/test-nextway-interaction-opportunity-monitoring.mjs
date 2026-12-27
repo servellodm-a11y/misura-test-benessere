@@ -51,5 +51,7 @@ assert.match(doc, /\*\*Edge Function TEST:\*\*.*distribuita e attiva \(versione 
 assert.match(doc, /SUPABASE_SERVICE_ROLE_KEY/i, 'The standard server-side service role secret fallback must be documented');
 assert.match(doc, /flusso applicativo completo non è ancora stato collaudato/i, 'End-to-end verification status must be explicit');
 assert.match(doc, /NEXTWAY TEST PROSPECT 20261211.*test_only=true/s, 'An existing isolated test prospect must be documented');
-assert.match(doc, /nessun record `nextway_leads` con `is_test=true` è presente/i, 'The absence of a safe CRM test lead must be explicit');
+assert.match(doc, /NEXTWAY TEST LEAD — PROVA COLLEGAMENTO.*is_test=true/s, 'The isolated TEST CRM lead must be documented');
+assert.match(doc, /eed12900-a61f-43c6-b4be-1410d091a976/, 'The exact isolated TEST lead must be documented');
+assert.match(doc, /collegamento CRM.*database TEST.*transazionale/i, 'The database CRM gate test must be documented');
 console.log('NEXTWAY interaction opportunity monitoring: documentation, endpoint, and UI assertions passed.');
