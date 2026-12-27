@@ -564,6 +564,8 @@ jobs:
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
+      - name: Type-check interaction signals Edge Function
+        run: deno check supabase/functions/nextway-interaction-signals/index.ts
       - name: Type-check RSS and Atom preview Edge Function
         run: deno check supabase/functions/nextway-feed-preview/index.ts
       - name: Type-check LinkedIn OAuth start Edge Function
