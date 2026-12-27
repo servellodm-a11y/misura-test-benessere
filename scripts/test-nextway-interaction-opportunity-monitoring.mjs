@@ -40,7 +40,7 @@ assert.match(edge, /nextway_has_workspace_access/, 'The endpoint must check work
 assert.match(edge, /NEXTWAY_SERVICE_ROLE_KEY/, 'Server-side writes must use the protected service role key');
 assert.match(edge, /diagnosi\|patologia\|patologie\|terapia\|terapie\|referto\|referti/, 'Health-sensitive excerpts must be rejected server-side');
 assert.match(edge, /workspace_id.*source_prospect_identity_id/s, 'Signal creation must retain workspace and source identity');
-assert.match(edge, /review_status !== "approved".*identity_verification_status !== "verified"/s, 'CRM association must require approval and verified identity');
+assert.match(edge, /review_status !== "approved".*identity_verification_status !== "verified".*signal_type/s, 'CRM association must require approval, verified identity, and a relevant signal type');
 assert.match(edge, /commentUrl && !commentExternalId/, 'The endpoint must require a stable comment identifier for deduplication');
 assert.match(ui, /interactionSignalsPanel/, 'The evidence UI must expose the manual signal capture panel');
 assert.match(ui, /loadInteractionSignals/, 'The evidence UI must load the review queue');
