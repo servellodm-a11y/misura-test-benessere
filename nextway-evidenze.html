@@ -20,6 +20,26 @@
 <div class="field"><label for="workspace">Workspace per feed e inbox</label><select id="workspace" disabled><option value="">Caricamento workspace autorizzati...</option></select></div>
 <p class="small">Il feed e la coda delle evidenze non associate sono sempre limitati al workspace selezionato. Puoi cambiare workspace senza dover selezionare un Lead.</p>
 </section>
+<section class="panel" id="interactionSignalsPanel">
+<h2>Segnalazioni da commenti pubblici</h2>
+<p class="muted">Registra manualmente un commento pubblico collegato a un prospect già verificato nell'archivio centrale. Nessuna lettura automatica dei commenti, scraping, risposta o contatto.</p>
+<div class="notice">Prima di registrare, apri la fonte originale e verifica che il commento sia pubblico, pertinente e privo di dati sanitari o informazioni sensibili. L'identità del commentatore resta non verificata finché un operatore non la controlla.</div>
+<div class="grid">
+ <div class="field"><label for="signalProspectUrl">URL canonico del prospect verificato *</label><input id="signalProspectUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalPlatform">Piattaforma *</label><select id="signalPlatform"><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option><option value="other_public">Altra fonte pubblica</option></select></div>
+ <div class="field"><label for="signalPostUrl">URL del post pubblico *</label><input id="signalPostUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalCommentUrl">URL del commento (se disponibile)</label><input id="signalCommentUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalCommenter">Nome pubblico del commentatore (facoltativo)</label><input id="signalCommenter" maxlength="240"></div>
+ <div class="field"><label for="signalProfileUrl">Profilo pubblico del commentatore (facoltativo)</label><input id="signalProfileUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+</div>
+<div class="field"><label for="signalExcerpt">Estratto minimo del commento pubblico *</label><textarea id="signalExcerpt" maxlength="1200" placeholder="Solo il passaggio strettamente pertinente. Massimo 1.200 caratteri."></textarea></div>
+<div class="grid">
+ <div class="field"><label for="signalType">Tipo di segnale *</label><select id="signalType"><option value="collaboration_interest">Richiesta/interesse esplicito di collaborazione</option><option value="customer_information_request">Richiesta esplicita di informazioni</option><option value="not_relevant">Non pertinente</option><option value="uncertain">Incerto</option></select></div>
+ <div class="field"><label for="signalCommentedAt">Data del commento (se nota)</label><input id="signalCommentedAt" type="datetime-local"></div>
+</div>
+<div class="row"><button class="btn" id="saveInteractionSignal" disabled>Registra segnalazione in revisione</button><button class="btn alt" id="refreshInteractionSignals" disabled>Aggiorna coda</button><span class="small" id="interactionSignalStatus" role="status">Disponibile dopo l'accesso e la selezione del workspace.</span></div>
+<div id="interactionSignalsList" class="empty" style="margin-top:12px">Nessuna segnalazione caricata.</div>
+</section>
 <section class="panel">
 <h2>Importa contenuti da un feed pubblico</h2>
 <p class="muted">NEXTWAY legge il feed tramite una funzione autenticata, anche quando il sito sorgente non consente richieste CORS dal browser. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
