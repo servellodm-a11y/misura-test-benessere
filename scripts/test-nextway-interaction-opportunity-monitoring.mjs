@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const doc = readFileSync('docs/nextway-interaction-opportunity-monitoring.md', 'utf8');\nconst edge = readFileSync('supabase/functions/nextway-interaction-signals/index.ts', 'utf8');\nconst ui = readFileSync('nextway-evidenze.html', 'utf8');
+const doc = readFileSync('docs/nextway-interaction-opportunity-monitoring.md', 'utf8');
+const edge = readFileSync('supabase/functions/nextway-interaction-signals/index.ts', 'utf8');
+const ui = readFileSync('nextway-evidenze.html', 'utf8');
 const required = [
   'source_prospect_identity_id',
   'source_prospect_url',
@@ -26,7 +28,7 @@ for (const term of required) assert.ok(doc.includes(term), `Missing monitoring r
 assert.match(doc, /prospect\s*→\s*post\s*→\s*commento\s*→\s*scheda provvisoria/i, 'The evidence chain must be explicit');
 assert.match(doc, /migration preparata, non applicata/i, 'The candidate migration state must be explicit');
 assert.match(doc, /source_prospect_identity_id.*identità archiviata/i, 'The documentation must map the conceptual source prospect to the actual schema field');
-assert.match(doc, /endpoint autenticato e il flusso UI/i, 'Missing API/UI work must remain explicit');
+assert.match(doc, /endpoint autenticato e UI manuale/i, 'The authenticated endpoint and manual UI must be documented');
 assert.match(doc, /revisione e conferma umana|verifica umana/i, 'Human review must be mandatory');
 assert.match(doc, /senza promettere copertura universale/i, 'Platform limitations must remain explicit');
 assert.match(doc, /pagine pubbliche Facebook\/LinkedIn, Reddit, forum e piattaforme blog/i, 'Community discovery sources must be explicit');
