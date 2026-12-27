@@ -13,6 +13,8 @@ const emptyState = source.indexOf("if(!notifications.length)");
 const refreshButton = source.indexOf("className='nextway-notification-refresh'");
 assert.ok(emptyState >= 0 && refreshButton > emptyState, "manual refresh must also be available when there are no notifications");
 assert.match(source, /\.update\(\{read_at:new Date\(\)\.toISOString\(\)\}\)\.eq\('id',item\.id\)\.eq\('owner_profile_id',session\.user\.id\)/, "opening a notification must mark it read for its owner before navigation");
-assert.match(source, /location\.href=safeTarget\(item\.target_url\)/, "notification must open its validated destination");
+assert.match(source, /let destination=safeTarget\(item\.target_url\)/, "notification must start from a validated destination");
+assert.match(source, /location\.href=destination\+/, "notification must navigate to its resolved destination and exact target");
+assert.match(source, /select\('area'\)\.eq\('owner_profile_id',session\.user\.id\)\.is\('read_at',null\)/, "area badge counts must be based on unread notifications across all areas");
 
 console.log("NEXTWAY notification panel refresh and read-state contract: PASS");
