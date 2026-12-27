@@ -520,16 +520,16 @@ async function getLeadForConflict(cloudId){
   const conversation=Array.isArray(conversations)?conversations[0]:null;
   if(!conversation)throw new Error('Per questo Lead non esiste una conversazione Setter aperta. Crea prima la conversazione dalla scheda Lead.');
   if(conversation.channel!==storedChannel){
-   const {error:updateError}=await c.from('nextway_setter_conversations').update({channel:storedChannel}).eq('id',conversation.id);
-   if(updateError)throw new Error('Non è stato possibile impostare il canale della conversazione: '+updateError.message);
+   throw new Error('Il canale selezionato non coincide con quello della conversazione. Apri o crea una conversazione dedicata a questo canale: la conversazione esistente non verrà modificata.');
   }
   if(!force){
    const {data:existing,error:existingError}=await c.from('nextway_setter_messages')
-    .select('id,content,created_at')
+    .select('id,content,created_at,setter_audience,setter_approach,setter_channel')
     .eq('conversation_id',conversation.id).eq('direction','outgoing').eq('ai_generated',true)
+    .eq('setter_audience',audience).eq('setter_approach',approach).eq('setter_channel',storedChannel)
     .order('created_at',{ascending:false}).limit(1).maybeSingle();
    if(existingError)throw existingError;
-   if(existing?.content)return {message:existing.content,reused:true,conversation_id:conversation.id};
+   if(existing?.content)return {message:existing.content,reused:true,conversation_id:conversation.id,message_id:existing.id};
   }
   if(typeof crypto.randomUUID!=='function')throw new Error('Chiave di richiesta sicura non disponibile.');
   const {data,error}=await c.functions.invoke('nextway-ai-setter',{body:{
