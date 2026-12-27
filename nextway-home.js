@@ -6,6 +6,9 @@ function init(){
  const panel=document.getElementById('notificationPanel');
  const content=document.getElementById('notificationContent');
  const countLabel=document.getElementById('notificationCount');
+ const requestedArea=new URLSearchParams(location.search).get('area');
+ const allowedAreas=['evidence','setter','admin','lead','personal_branding'];
+ const selectedArea=allowedAreas.includes(requestedArea)?requestedArea:'';
  if(!button||!panel||!content)return;
  const setMessage=value=>{content.replaceChildren();const p=document.createElement('p');p.textContent=value;content.append(p);};
  button.addEventListener('click',()=>{const open=panel.hidden;panel.hidden=!open;button.setAttribute('aria-expanded',String(open));if(open)load();});
@@ -16,6 +19,8 @@ function init(){
  const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const safeTarget=value=>typeof value==='string'&&(/^\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(value)||value==='/area-personal-branding/')?value:'/nextway-ai.html';
  const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding'};
+ const panelTitle=panel.querySelector('strong');
+ if(panelTitle&&selectedArea)panelTitle.textContent='Centro notifiche · '+areaNames[selectedArea];
  const badgeFor=(area,count)=>{
   document.querySelectorAll('[data-notification-area="'+area+'"]').forEach(tile=>{
    let badge=tile.querySelector('.nextway-area-count');
@@ -35,16 +40,19 @@ function init(){
    if(profile?.active!==true){countLabel.textContent='0';setMessage('Il profilo non è ancora abilitato alle funzioni operative.');return;}
    const {data:rows,error}=await client.from('nextway_notifications').select('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).limit(30);
    if(error)throw error;
-   const notifications=rows||[];
+   const allNotifications=rows||[];
+   const notifications=selectedArea?allNotifications.filter(item=>item.area===selectedArea):allNotifications;
    const unread=notifications.filter(item=>!item.read_at);
-   const {count,error:countError}=await client.from('nextway_notifications').select('id',{count:'exact',head:true}).eq('owner_profile_id',session.user.id).is('read_at',null);
+   let countQuery=client.from('nextway_notifications').select('id',{count:'exact',head:true}).eq('owner_profile_id',session.user.id).is('read_at',null);
+   if(selectedArea)countQuery=countQuery.eq('area',selectedArea);
+   const {count,error:countError}=await countQuery;
    if(countError)throw countError;
    countLabel.textContent=String(count||0);
    countLabel.setAttribute('aria-label',(count||0)+' notifiche non lette');
    const areas={};unread.forEach(item=>{areas[item.area]=(areas[item.area]||0)+1;});
    Object.keys(areaNames).forEach(area=>badgeFor(area,areas[area]||0));
    content.replaceChildren();
-   if(!notifications.length){const empty=document.createElement('p');empty.textContent='Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);}
+   if(!notifications.length){const empty=document.createElement('p');empty.textContent=selectedArea?'Non ci sono notifiche per quest’area.':'Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);}
    else notifications.forEach(item=>{
     const row=document.createElement('article');row.className='nextway-notification'+(item.read_at?' is-read':'');
     const open=document.createElement('button');open.type='button';open.className='nextway-notification-open';
@@ -87,6 +95,7 @@ function init(){
   }catch(error){countLabel.textContent='!';setMessage('Notifiche non disponibili: '+(error?.message||String(error)));}
   finally{button.disabled=false;}
  }
+ if(selectedArea){panel.hidden=false;button.setAttribute('aria-expanded','true');}
  load();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
