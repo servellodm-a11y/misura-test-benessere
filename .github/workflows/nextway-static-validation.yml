@@ -452,6 +452,8 @@ jobs:
         run: node scripts/test-nextway-evidence-notification.mjs
       - name: Validate NEXTWAY notification direct targets
         run: node scripts/test-nextway-notification-direct-targets.mjs
+      - name: Validate real CRM follow-up notification lifecycle
+        run: node scripts/test-nextway-real-followup-notifications.mjs
       - name: Validate NEXTWAY central prospect field provenance persistence
         run: node scripts/test-nextway-central-prospect-field-provenance.mjs
       - name: Validate NEXTWAY AI Setter upstream error handling
