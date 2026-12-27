@@ -206,7 +206,8 @@ async function saveInteractionSignal(){
    $('feedStatus').textContent='Workspace selezionato: '+(accessibleWorkspaces.find(w=>w.workspace_id===next)?.workspace_name||'Workspace')+'.';
    await loadUnassignedEvidence();
   });
-  await loadEvidence();await loadUnassignedEvidence();\n  $('saveInteractionSignal').disabled=false;$('refreshInteractionSignals').disabled=false;\n  $('saveInteractionSignal').addEventListener('click',saveInteractionSignal);\n  $('refreshInteractionSignals').addEventListener('click',loadInteractionSignals);\n  await loadInteractionSignals();
+  await loadEvidence();await loadUnassignedEvidence();
+  $('saveInteractionSignal').disabled=false;$('refreshInteractionSignals').disabled=false;\n  $('saveInteractionSignal').addEventListener('click',saveInteractionSignal);\n  $('refreshInteractionSignals').addEventListener('click',loadInteractionSignals);\n  await loadInteractionSignals();
  }catch(error){status(error.message);$('save').disabled=true}
 }
 function safeFeedUrl(value){
