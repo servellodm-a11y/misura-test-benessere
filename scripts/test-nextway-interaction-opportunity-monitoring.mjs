@@ -53,5 +53,5 @@ assert.match(doc, /flusso applicativo completo non è ancora stato collaudato/i,
 assert.match(doc, /NEXTWAY TEST PROSPECT 20261211.*test_only=true/s, 'An existing isolated test prospect must be documented');
 assert.match(doc, /NEXTWAY TEST LEAD — PROVA COLLEGAMENTO.*is_test=true/s, 'The isolated TEST CRM lead must be documented');
 assert.match(doc, /eed12900-a61f-43c6-b4be-1410d091a976/, 'The exact isolated TEST lead must be documented');
-assert.match(doc, /collegamento CRM.*database TEST.*transazionale/i, 'The database CRM gate test must be documented');
+assert.match(doc, /collaudo transazionale in TEST.*collegamento al Lead tecnico/s, "The database CRM gate test must be documented");
 console.log('NEXTWAY interaction opportunity monitoring: documentation, endpoint, and UI assertions passed.');
