@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const migration=fs.readFileSync('supabase/migrations/20261114150000_nextway_lead_manual_review.sql','utf8');
+const verifiedAtMigration=fs.readFileSync('supabase/migrations/20261227160000_nextway_manual_review_requires_verified_at.sql','utf8');
 const rpcScopeFix=fs.readFileSync('supabase/migrations/20261114161500_nextway_manual_review_rpc_scope.sql','utf8');
 const cloud=fs.readFileSync('nextway-cloud.js','utf8');
 const archive=fs.readFileSync('nextway-ai.html','utf8');
@@ -18,9 +19,9 @@ assert.match(migration,/current_user is distinct from 'postgres' or auth\.uid\(\
 assert.match(migration,/old\.qualification is distinct from 'Qualificato'/i);
 assert.match(migration,/new\.qualification is distinct from 'Qualificato'/i);
 assert.match(migration,/new\.manual_reviewed_by is distinct from auth\.uid\(\)/i);
-assert.match(migration,/new\.identity_check is distinct from 'confirmed'/i);\nassert.match(migration,/new\.verified_at is null/i,'The database guard requires a recorded identity verification date');\nassert.match(migration,/new\.verified_at is distinct from old\.verified_at/i,'Changing identity verification date invalidates prior manual review');\nassert.match(migration,/update of identity_check, verified_at, qualification/i,'The review guard must fire when the verification date changes');
+assert.match(migration,/new\.identity_check is distinct from 'confirmed'/i);\nassert.match(verifiedAtMigration,/new\.verified_at is null/i,'The database guard requires a recorded identity verification date');\nassert.match(verifiedAtMigration,/new\.verified_at is distinct from old\.verified_at/i,'Changing identity verification date invalidates prior manual review');\nassert.match(verifiedAtMigration,/update of identity_check, verified_at, qualification/i,'The review guard must fire when the verification date changes');
 assert.match(migration,/coalesce\(new\.score_fit,0\)\+coalesce\(new\.score_activity,0\)/i);
-assert.match(migration,/v_lead\.identity_check is distinct from 'confirmed'/i);\nassert.match(migration,/v_lead\.verified_at is null/i,'Manual qualification requires a recorded identity verification date');
+assert.match(migration,/v_lead\.identity_check is distinct from 'confirmed'/i);\nassert.match(verifiedAtMigration,/v_lead\.verified_at is null/i,'Manual qualification requires a recorded identity verification date');
 assert.match(migration,/coalesce\(v_lead\.score_fit,0\)\+coalesce\(v_lead\.score_activity,0\)/i);
 assert.match(migration,/create or replace function public\.nextway_confirm_lead_manual_review/i);
 assert.match(migration,/security definer set search_path='pg_catalog','public'/i);
