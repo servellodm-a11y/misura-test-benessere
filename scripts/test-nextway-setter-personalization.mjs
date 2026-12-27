@@ -46,7 +46,8 @@ assert.ok(edge.includes("Primo contatto") || edge.includes("first_contact = apri
 assert.match(ui, /\['first_contact','Primo contatto'\]/);
 assert.match(ui, /Genera bozza AI personalizzata/);
 assert.match(ui, /prepareSetterDraft\(lead\.cloud_id\|\|lead\.id,channel\.value,approach\.value,professionalAngle\.value/);
-assert.match(cloud, /async function prepareSetterDraft\(leadId,channel,audience='professional',approach='first_contact',force=false\)/);
+assert.match(cloud, /async function prepareSetterDraft\(leadId,channel,audience='professional',approach='first_contact'\)/);
+assert.doesNotMatch(cloud, /if\(!force\)/, "Exact-context reuse must apply to every selected approach");
 assert.match(cloud, /const storedChannel=channel==='sms'\?'phone':channel/);
 assert.match(cloud, /\.eq\('direction','outgoing'\).*\.eq\('ai_generated',true\)/);
 assert.match(cloud, /functions\.invoke\('nextway-ai-setter'/);
