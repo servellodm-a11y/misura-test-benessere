@@ -35,17 +35,21 @@ Per ogni risultato conservare la provenienza (piattaforma, nome gruppo/community
 
 Non considerare l'appartenenza a un gruppo come prova di interesse commerciale. Non trasformare una domanda generale o una discussione sanitaria in un profilo cliente. Sono utilizzabili soltanto richieste volontarie e pertinenti; non raccogliere diagnosi, patologie, terapie, referti, condizioni o altri dati sanitari. Per i contenuti wellness dare priorità a professionisti, collaborazioni e richieste non sensibili. Nessuna risposta, messaggio o contatto automatico.
 
-## Modello dati proposto (non ancora implementato)
+## Modello dati candidato (migration preparata, non applicata)
 
-- source_prospect_id: prospect autore del post.
-- source_post_url e source_post_id, se disponibile; platform.
-- comment_url o identificatore nativo; comment_text_excerpt; commented_at; observed_at.
+La migration candidata `20261226130000_nextway_interaction_opportunity_signals.sql` traduce il modello concettuale nei seguenti campi. Non è stata applicata a TEST né all'ambiente ufficiale.
+
+- source_prospect_identity_id: riferimento all'identità archiviata del prospect autore; `source_prospect_url` conserva l'URL canonico verificato.
+- source_post_url, source_post_id e platform.
+- comment_url o comment_external_id; `comment_excerpt`; commented_at; observed_at.
 - commenter_display_name e commenter_profile_url, solo se resi disponibili dalla fonte autorizzata.
 - signal_type: collaboration_interest, customer_information_request, not_relevant, uncertain.
-- evidence_excerpt, evidence_url, collection_method: manual_public_review oppure official_api.
+- evidence_excerpt e collection_method: manual_public_review oppure official_api.
 - identity_verification_status: unverified, verified, rejected, not_identifiable.
 - review_status: pending, approved, rejected.
 - crm_lead_id: nullo fino all'acquisizione manuale.
+
+La tabella impone inoltre vincoli di workspace, provenienza, deduplicazione e coerenza della revisione. Il collegamento a un Lead è consentito soltanto con segnalazione approvata e identità verificata.
 
 Non raccogliere categorie particolari di dati personali, informazioni sanitarie, opinioni sensibili, messaggi privati o dati non necessari. Limitare il testo conservato a un estratto pertinente; definire retention prima dell'attivazione.
 
@@ -91,4 +95,4 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 
 ## Stato
 
-Documento di progettazione. La ricerca community è limitata a fonti pubbliche indicizzate e consultabili; la revisione dei commenti resta assistita/manuale o tramite API ufficiali autorizzate. Nessuna migration, modifica database, OAuth, lettura automatica di commenti, acquisizione CRM o deploy è stato eseguito. L'implementazione tecnica deve essere suddivisa in una fase API autorizzate e una fase di revisione pubblica assistita, senza promettere copertura universale delle piattaforme.
+Documento di progettazione con migration SQL candidata già preparata ma non applicata. La ricerca community è limitata a fonti pubbliche indicizzate e consultabili; la revisione dei commenti resta assistita/manuale o tramite API ufficiali autorizzate. Nessuna modifica database, OAuth, lettura automatica di commenti, acquisizione CRM o deploy è stato eseguito. Restano da realizzare l'endpoint autenticato e il flusso UI per inserimento/revisione, prima di qualsiasi attivazione, senza promettere copertura universale delle piattaforme.
