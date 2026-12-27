@@ -401,6 +401,8 @@
     "Ricerca sospesa: il profilo selezionato richiede criteri commerciali configurati nel workspace.": "Search paused: the selected profile requires commercial criteria configured in the workspace.",
     "Fonte": "Source",
     "Tutto il web": "Entire web",
+    "Tutto il web · profili, community e blog pubblici": "Entire web · public profiles, communities and blogs",
+    "Gruppi, community, forum e blog pubblici": "Public groups, communities, forums and blogs",
     "Motore di ricerca": "Search engine",
     "Lingua dei risultati": "Results language",
     "Italiano": "Italian",

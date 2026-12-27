@@ -50,6 +50,10 @@ assert.match(page, /non è utilizzabile dal Setter/i);
 assert.match(page, /Rifiuta evidenza/);
 assert.match(page, /review_status:'rejected'/);
 assert.match(crm, /nextway-evidenze\.html/);
+assert.match(crm, /getVerifiedLeadPublicEvidence\(lead\.workspace_id,lead\.cloud_id\)/, "CRM prospect assessment must recover verified evidence from the central evidence register");
+assert.match(crm, /Evidenze pubbliche verificate:/, "CRM must show the verified evidence count when a numeric search-quality score is absent");
+assert.match(crm, /punteggio numerico documentale non calcolato/i, "CRM must not invent a numeric document-quality score");
+
 
 assert.match(setter, /\.from\(["']nextway_lead_public_evidence["']\)/);
 assert.match(setter, /\.eq\("review_status", "verified"\)/);

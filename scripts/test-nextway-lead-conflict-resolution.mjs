@@ -9,7 +9,7 @@ const cloud = readFileSync('nextway-cloud.js', 'utf8');
   const leadSyncReadiness = new Function('CRM_LEAD_CATEGORIES', readinessCode + '; return leadSyncReadiness;')(['potential_partner', 'final_customer', 'wellness_professional']);
 
 const start = cloud.indexOf('async function resolveLeadConflict(');
-const end = cloud.indexOf('\n window.NEXTWAY_CLOUD=', start);
+const end = cloud.indexOf('\n async function prepareSetterDraft(', start);
 assert.ok(start >= 0 && end > start, 'resolveLeadConflict must exist');
 const source = cloud.slice(start, end).trim();
 
