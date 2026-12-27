@@ -38,18 +38,20 @@ function init(){
    const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
    if(profileError)throw profileError;
    if(profile?.active!==true){countLabel.textContent='0';setMessage('Il profilo non è ancora abilitato alle funzioni operative.');return;}
-   const {data:rows,error}=await client.from('nextway_notifications').select('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').eq('owner_profile_id',session.user.id).order('created_at',{ascending:false}).limit(30);
+   let notificationQuery=client.from('nextway_notifications').select('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').eq('owner_profile_id',session.user.id);
+   if(selectedArea)notificationQuery=notificationQuery.eq('area',selectedArea);
+   const {data:rows,error}=await notificationQuery.order('created_at',{ascending:false}).limit(30);
    if(error)throw error;
-   const allNotifications=rows||[];
-   const notifications=selectedArea?allNotifications.filter(item=>item.area===selectedArea):allNotifications;
-   const unread=notifications.filter(item=>!item.read_at);
+   const notifications=rows||[];
+   const {data:unreadRows,error:unreadError}=await client.from('nextway_notifications').select('area').eq('owner_profile_id',session.user.id).is('read_at',null).limit(500);
+   if(unreadError)throw unreadError;
    let countQuery=client.from('nextway_notifications').select('id',{count:'exact',head:true}).eq('owner_profile_id',session.user.id).is('read_at',null);
    if(selectedArea)countQuery=countQuery.eq('area',selectedArea);
    const {count,error:countError}=await countQuery;
    if(countError)throw countError;
    countLabel.textContent=String(count||0);
    countLabel.setAttribute('aria-label',(count||0)+' notifiche non lette');
-   const areas={};unread.forEach(item=>{areas[item.area]=(areas[item.area]||0)+1;});
+   const areas={};(unreadRows||[]).forEach(item=>{areas[item.area]=(areas[item.area]||0)+1;});
    Object.keys(areaNames).forEach(area=>badgeFor(area,areas[area]||0));
    content.replaceChildren();
    if(!notifications.length){const empty=document.createElement('p');empty.textContent=selectedArea?'Non ci sono notifiche per quest’area.':'Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);}
