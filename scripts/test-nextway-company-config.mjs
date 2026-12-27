@@ -1073,7 +1073,7 @@ assert.ok(archiveHtml.includes("['client_value','Valore della soluzione']"),'The
 assert.ok(archiveHtml.includes("['collaboration','Collaborazione']"),'The collaboration approach must be available.');
 assert.ok(archiveHtml.includes("['curiosity','Curiosità e approfondimento']"),'The curiosity approach must be available.');
 assert.ok(
-  archiveHtml.includes("api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value,professionalAngle.value!=='first_contact')"),
+  archiveHtml.includes("api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value)"),
   'The AI request must pass the selected audience and approach independently.'
 );
 assert.ok(

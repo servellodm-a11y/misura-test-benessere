@@ -175,17 +175,22 @@ Deno.serve(async (req) => {
     const openaiKey = Deno.env.get("OPENAI_API_KEY");
     const model = Deno.env.get("OPENAI_MODEL") || "gpt-6-luna";
 
-    // Il budget applicativo è configurato per questo modello e per le sue tariffe.
-    // Un modello diverso richiede prima un aggiornamento esplicito della governance economica.
-    if (model !== "gpt-6-luna") {
-      return respond({ error: "Modello AI non abilitato nella configurazione del budget NEXTWAY." }, 503, responseOrigin);
+    // La diagnostica deve poter distinguere una chiave assente da una chiave non valida.
+    // Il controllo OpenAI usa GET /v1/models/{model}: non genera testo e non consuma token.
+    if (!supabaseUrl || !supabaseKey) {
+      console.error("AI Setter Supabase configuration missing", {
+        supabase_url_present: Boolean(supabaseUrl),
+        supabase_key_present: Boolean(supabaseKey),
+      });
+      return respond({ error: "Configurazione Supabase incompleta" }, 500, responseOrigin);
     }
-
-    if (!supabaseUrl || !supabaseKey || !openaiKey) {
-      return respond({
-        error: "Configurazione server incompleta",
-      }, 500, responseOrigin);
-    }
+    console.log("AI Setter configuration presence", {
+      supabase_url_present: true,
+      supabase_key_present: true,
+      openai_key_present: Boolean(openaiKey),
+      model,
+      environment: deploymentEnvironment || "unset",
+    });
 
     const supabase = createClient(
       supabaseUrl,
@@ -263,6 +268,82 @@ Deno.serve(async (req) => {
       return respond({ error: "Richiesta non valida" }, 400, responseOrigin);
     }
     const body = parsedBody as Record<string, unknown>;
+
+    // Controllo non generativo: autentica l'utente, verifica il secret e interroga
+    // esclusivamente l'endpoint di lettura del modello. Non prenota budget e non usa Responses API.
+    if (body.diagnostics === true) {
+      if (!openaiKey) {
+        return respond({
+          diagnostics: true,
+          ok: false,
+          reason: "missing_api_key",
+          message: "Secret OPENAI_API_KEY assente nell'ambiente TEST.",
+          model,
+        }, 200, responseOrigin);
+      }
+      if (model !== "gpt-6-luna") {
+        return respond({
+          diagnostics: true,
+          ok: false,
+          reason: "model_not_enabled",
+          message: "Il modello configurato non coincide con quello autorizzato dal budget NEXTWAY.",
+          model,
+        }, 200, responseOrigin);
+      }
+      try {
+        const modelResponse = await fetch(
+          `https://api.openai.com/v1/models/${encodeURIComponent(model)}`,
+          { headers: { Authorization: `Bearer ${openaiKey}` } },
+        );
+        if (!modelResponse.ok) {
+          const reason = modelResponse.status === 401
+            ? "invalid_api_key"
+            : modelResponse.status === 403
+              ? "model_permission_denied"
+              : modelResponse.status === 404
+                ? "model_not_available"
+                : "provider_error";
+          return respond({
+            diagnostics: true,
+            ok: false,
+            reason,
+            provider_status: modelResponse.status,
+            model,
+            message: reason === "invalid_api_key"
+              ? "OpenAI non riconosce la chiave API."
+              : reason === "model_permission_denied"
+                ? "La chiave è valida, ma non dispone dei permessi di lettura del modello."
+                : reason === "model_not_available"
+                  ? "Il modello configurato non è disponibile per questa chiave."
+                  : "OpenAI non ha completato il controllo del modello.",
+          }, 200, responseOrigin);
+        }
+        return respond({
+          diagnostics: true,
+          ok: true,
+          reason: "model_access_confirmed",
+          openai_key_present: true,
+          model_accessible: true,
+          model,
+          message: "Chiave API accettata e accesso al modello confermato. Nessun testo generato.",
+        }, 200, responseOrigin);
+      } catch {
+        return respond({
+          diagnostics: true,
+          ok: false,
+          reason: "provider_unreachable",
+          model,
+          message: "Non è stato possibile raggiungere il servizio OpenAI per il controllo.",
+        }, 200, responseOrigin);
+      }
+    }
+
+    if (!openaiKey) {
+      return respond({ error: "Secret OPENAI_API_KEY assente nell'ambiente TEST." }, 503, responseOrigin);
+    }
+    if (model !== "gpt-6-luna") {
+      return respond({ error: "Modello AI non abilitato nella configurazione del budget NEXTWAY." }, 503, responseOrigin);
+    }
 
     const conversationId = body.conversation_id;
     const goal = body.goal;
@@ -361,6 +442,12 @@ Deno.serve(async (req) => {
       }, 409, responseOrigin);
     }
 
+    const setterChannel = String(conversation.channel || "").trim().toLowerCase();
+    if (!["whatsapp", "facebook", "linkedin", "instagram", "email", "sms", "phone"].includes(setterChannel)) {
+      return respond({ error: "Canale della bozza non supportato" }, 400, responseOrigin);
+    }
+    const setterApproach = typeof requestedApproach === "string" ? requestedApproach : "first_contact";
+
     // Recupero prospect tramite RLS
     const { data: lead, error: leadError } = await supabase
       .from("nextway_leads")
@@ -388,6 +475,11 @@ Deno.serve(async (req) => {
         error: "Profilo prospect non disponibile",
       }, 404, responseOrigin);
     }
+
+    const leadAudience = String(lead.commercial_audience || "").trim().toLowerCase();
+    const setterAudience = typeof requestedAudience === "string"
+      ? requestedAudience
+      : (["customer", "professional", "partner"].includes(leadAudience) ? leadAudience : "professional");
 
     // I record tecnici non possono essere utilizzati dal Setter, anche se qualcuno
     // modificasse per errore lo stato di verifica. Il controllo precede claim e budget.
@@ -1037,6 +1129,9 @@ Non inviarla: deve rimanere una bozza.
         p_objective: typeof draft.objective === "string" ? draft.objective : "",
         p_tone: typeof draft.tone === "string" ? draft.tone : "",
         p_next_step: typeof draft.next_step === "string" ? draft.next_step : "",
+        p_audience: setterAudience,
+        p_approach: setterApproach,
+        p_channel: setterChannel,
       },
     );
 
@@ -1058,6 +1153,7 @@ Non inviarla: deve rimanere una bozza.
 
   } catch (error) {
     console.error("NEXTWAY AI Setter request failed");
+    logSafeFailure("NEXTWAY AI Setter request details", error);
 
     return respond({
       error: "Operazione non completata",

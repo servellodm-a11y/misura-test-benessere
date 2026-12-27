@@ -11,8 +11,9 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, feat/nextway-interaction-opportunity-monitoring, feat/nextway-central-home-navigation, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
+    branches: [main, reconcile/pr-205-ai-setter-diagnostics-20261227, feat/nextway-interaction-opportunity-monitoring, feat/nextway-central-home-navigation, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
     paths:
+      - ".github/workflows/nextway-static-validation.yml"
       - "nextway-accesso.html"
       - "nextway-calendar.html"
       - "nextway-home.html"
@@ -27,6 +28,9 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "supabase/functions/nextway-ai-setter/**"
+      - "scripts/test-nextway-ai-setter-diagnostics.mjs"
+      - "supabase/migrations/20261227110000_nextway_setter_draft_context.sql"
+      - "scripts/test-nextway-setter-draft-context.mjs"
       - "supabase/functions/nextway-knowledge-ingest/**"
       - "supabase/functions/nextway-knowledge-upload/**"
       - "supabase/functions/nextway-knowledge-source-import/**"
@@ -436,6 +440,10 @@ jobs:
         run: node scripts/test-nextway-setter-knowledge-context.mjs
       - name: Validate NEXTWAY AI Setter individual prospect personalization
         run: node scripts/test-nextway-setter-personalization.mjs
+      - name: Validate NEXTWAY AI Setter non-generative diagnostics
+        run: node scripts/test-nextway-ai-setter-diagnostics.mjs
+      - name: Validate NEXTWAY AI Setter draft context persistence and exact-match reuse
+        run: node scripts/test-nextway-setter-draft-context.mjs
       - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
