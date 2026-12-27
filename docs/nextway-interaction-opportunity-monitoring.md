@@ -97,7 +97,7 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 
 - **Migration TEST:** applicata e registrata nel progetto Supabase TEST `kwpnigyjwjmiijaaatzr`.
 - **Tabella:** `public.nextway_interaction_opportunity_signals` presente in TEST, con RLS attiva, policy e trigger verificati.
-- **Edge Function TEST:** `nextway-interaction-signals` distribuita e attiva (versione 1). La distribuzione esistente usa ancora la lettura della variabile personalizzata `NEXTWAY_SERVICE_ROLE_KEY`; la branch contiene ora una correzione che accetta anche la variabile standard `SUPABASE_SERVICE_ROLE_KEY`. La correzione deve essere distribuita in TEST prima di considerare verificata la scrittura.
+- **Edge Function TEST:** `nextway-interaction-signals` distribuita e attiva (versione 2). La funzione accetta la variabile server personalizzata `NEXTWAY_SERVICE_ROLE_KEY` e, in alternativa, la variabile standard `SUPABASE_SERVICE_ROLE_KEY`; la chiave resta esclusivamente lato server.
 - **Interfaccia:** pannello manuale presente in `nextway-evidenze.html`; invoca la funzione per caricamento, registrazione, revisione e collegamento CRM. Il flusso applicativo completo non è ancora stato collaudato end-to-end.
 - **Test:** controlli statici da eseguire dopo l'allineamento di documentazione e script; nessun esito automatico viene dichiarato in anticipo.
 - **Dati:** nessun Lead reale, commento o segnalazione è stato creato o modificato durante l'attivazione tecnica.
