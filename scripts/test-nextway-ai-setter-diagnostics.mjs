@@ -24,3 +24,5 @@ assert.match(migration,/create or replace function public\.nextway_complete_sett
 assert.match(migration,/p_audience is null or p_audience not in/,"audience must reject null");
 assert.match(migration,/p_approach is null or p_approach not in/,"approach must reject null");
 assert.match(migration,/p_channel is null or p_channel not in/,"channel must reject null");
+assert.match(migration,/revoke all on function public\.nextway_complete_setter_generation/i,"setter completion RPC must revoke default public execution");
+assert.match(migration,/grant execute on function public\.nextway_complete_setter_generation[^;]+to authenticated/i,"setter completion RPC must be granted only to authenticated users");
