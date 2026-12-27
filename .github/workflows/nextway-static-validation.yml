@@ -434,6 +434,8 @@ jobs:
         run: node scripts/test-nextway-setter-personalization.mjs
       - name: Validate NEXTWAY AI Setter non-generative diagnostics
         run: node scripts/test-nextway-ai-setter-diagnostics.mjs
+      - name: Validate NEXTWAY AI Setter draft context persistence and exact-match reuse
+        run: node scripts/test-nextway-setter-draft-context.mjs
       - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
