@@ -27,4 +27,5 @@ assert.match(sql, /crm_lead_id is null or \(review_status = 'approved' and ident
 assert.match(sql, /unique index if not exists nextway_interaction_comment_url_uidx/i, 'Comment URLs must be deduplicated within the workspace');
 assert.match(sql, /comment_excerpt text not null check \(length\(btrim\(comment_excerpt\)\) between 1 and 1200\)/i, 'Comment excerpts must be bounded');
 assert.match(sql, /commenter_profile_url text check[\s\S]*?\^https\?:\/\//i, 'Profile URL must be HTTP(S) only');
+assert.match(sql, /create or replace function public\.nextway_guard_interaction_signal_scope\([\s\S]*?\)\s*returns trigger[\s\S]*?as \$\$[\s\S]*?end;\s*\$\$;/i, 'Trigger function must use a valid PostgreSQL dollar-quoted body');
 console.log('NEXTWAY interaction signal migration guard: all static assertions passed.');
