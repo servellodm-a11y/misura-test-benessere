@@ -54,4 +54,5 @@ Non inserire segreti nel repository o in chat.
 - **Schema Supabase TEST: COMPLETATO E VERIFICATO.** La migration risulta già registrata in TEST come `20261221123354 / nextway_instagram_unified_login`. Le tre tabelle, gli indici, RLS e i privilegi server-only sono stati verificati in lettura.
 - **Sorgente migration: ripristinata** con il prefisso versione già registrato nel database, così il repository conserva la definizione applicata senza creare una nuova migration.
 - **Interfaccia e configurazione sorgente: in integrazione TEST** nell'area Personal Branding.
-- **Autorizzazione OAuth reale: NON VERIFICATA in questa fase.** Non sono state distribuite Edge Functions, modificate le variabili server, aperte sessioni Meta o effettuate pubblicazioni.
+- **Edge Functions TEST: COMPLETATE E VERIFICATE.** I tre endpoint risultano già attivi su Supabase TEST; le impostazioni live `verify_jwt` sono rispettivamente true / false / true. Il contenuto delle tre funzioni attive coincide byte per byte con i file della branch di integrazione. In questo lavoro non è stato eseguito alcun nuovo deploy.
+- **Autorizzazione OAuth reale: NON VERIFICATA in questa fase.** Non sono stati avviati flussi Meta, né letti o modificati i valori dei segreti server. Prima del test reale resta da verificare che le variabili richieste siano configurate correttamente nell'ambiente TEST.
