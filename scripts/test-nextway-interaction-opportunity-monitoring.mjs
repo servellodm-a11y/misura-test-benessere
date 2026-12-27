@@ -47,7 +47,7 @@ assert.match(ui, /interactionSignalsPanel/, 'The evidence UI must expose the man
 assert.match(ui, /loadInteractionSignals/, 'The evidence UI must load the review queue');
 assert.match(ui, /saveInteractionSignal/, 'The evidence UI must support manual signal registration');
 assert.match(ui, /Collega al CRM/, 'CRM association must be a distinct manual UI action');
-assert.match(doc, /Edge Function TEST:\*\* distribuita e attiva \(versione 2\)/i, 'The deployed TEST Edge Function version must be documented');
+assert.match(doc, /\*\*Edge Function TEST:\*\*.*distribuita e attiva \(versione 2\)/i, 'The deployed TEST Edge Function version must be documented');
 assert.match(doc, /SUPABASE_SERVICE_ROLE_KEY/i, 'The standard server-side service role secret fallback must be documented');
 assert.match(doc, /flusso applicativo completo non è ancora stato collaudato/i, 'End-to-end verification status must be explicit');
 console.log('NEXTWAY interaction opportunity monitoring: documentation, endpoint, and UI assertions passed.');
