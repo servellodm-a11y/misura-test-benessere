@@ -53,7 +53,7 @@ Tutte le 59 voci qui sotto risultano già registrate nell'ambiente ufficiale. La
 | 20261202150815 | `nextway_ai_setter_gpt6_luna` | `20261202150815_nextway_ai_setter_gpt6_luna.sql` | Diretta |
 | 20261203114543 | `nextway_ai_setter_identity_gate` | `20261203114543_nextway_ai_setter_identity_gate.sql` | Diretta |
 | 20261203114549 | `nextway_registration_approval` | `20261203114549_nextway_registration_approval.sql` | Diretta |
-| 20261203114554 | `nextway_ai_budget_admin_serialization` | `Effetto verificato in nextway_set_ai_monthly_budget e nextway_guard_ai_member_budget` | Sorgente autonoma assente; effetto live ricostruito |
+| 20261203114554 | `nextway_ai_budget_admin_serialization` | `Effetto verificato nel lock di riga di nextway_set_ai_monthly_budget` | Sorgente autonoma assente; effetto live ricostruito |
 | 20261203124359 | `nextway_test_record_isolation` | `20261203124359_nextway_test_record_isolation.sql` | Diretta |
 | 20261210102836 | `nextway_messaging_core` | `20261210085117_nextway_messaging_core.sql` | Diretta |
 | 20261210102840 | `nextway_messaging_rpcs` | `20261210085740_nextway_messaging_rpcs.sql` | Diretta |
