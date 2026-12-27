@@ -503,7 +503,7 @@ async function getLeadForConflict(cloudId){
   if(data?.diagnostics!==true)throw new Error(data?.error||'Risposta diagnostica non valida.');
   return data;
  }
- async function prepareSetterDraft(leadId,channel,audience='professional',approach='first_contact',force=false){
+ async function prepareSetterDraft(leadId,channel,audience='professional',approach='first_contact'){
   if(typeof leadId!=='string'||!leadId.trim())throw new Error('Lead non valido.');
   const allowedChannels=['whatsapp','facebook','linkedin','instagram','email','sms'];
   const allowedApproaches=['first_contact','compare','client_value','collaboration','curiosity'];
@@ -522,7 +522,7 @@ async function getLeadForConflict(cloudId){
   if(conversation.channel!==storedChannel){
    throw new Error('Il canale selezionato non coincide con quello della conversazione. Apri o crea una conversazione dedicata a questo canale: la conversazione esistente non verrà modificata.');
   }
-  if(!force){
+  {
    const {data:existing,error:existingError}=await c.from('nextway_setter_messages')
     .select('id,content,created_at,setter_audience,setter_approach,setter_channel')
     .eq('conversation_id',conversation.id).eq('direction','outgoing').eq('ai_generated',true)
