@@ -342,34 +342,22 @@ function getProspectReviewProfile(lead){
  const source=meta.prospect_profile&&typeof meta.prospect_profile==='object'?meta.prospect_profile:(lead?.evidence_quality?.prospect_profile&&typeof lead.evidence_quality.prospect_profile==='object'?lead.evidence_quality.prospect_profile:{});
  const target=meta.target_classification&&typeof meta.target_classification==='object'?meta.target_classification:(lead?.evidence_quality?.target_classification&&typeof lead.evidence_quality.target_classification==='object'?lead.evidence_quality.target_classification:{});
  const text=value=>String(value??'').trim().slice(0,500);
- const segment=text(source.segment||target.segment||target.primary||'unclassified');
+ const segment=text(source.segment||target.segment||target.primary||lead?.partner_type||lead?.category||'unclassified');
  const labels={health_wellness:'Professionisti salute e benessere',wellness_professionals:'Professionisti wellness',entrepreneurs:'Imprenditori',networkers:'Networker',ex_networkers:'Ex-networker',online_work:'Persone che cercano lavoro online',second_income:'Persone che cercano una seconda entrata',wellness_pro:'Professionista salute e benessere',wellness_networker:'Networker settore wellness',new_networker:'Networker alle prime armi',other_networker:'Networker altro settore',entrepreneur:'Imprenditore',side_income:'Interesse esplicito per lavoro extra',business_seeking:'Interesse esplicito per attività imprenditoriale',exnetworker:'Ex-networker',customers:'Potenziale cliente wellness',unclassified:'Segmento non classificato'};
  return {identity_status:text(source.identity_status||source.entity_type||'Identità da verificare'),entity_type:text(source.entity_type||''),name_candidate:text(source.name_candidate||''),name_source:text(source.name_source||''),segment,segment_label:labels[segment]||segment,confidence:text(source.confidence||'non disponibile'),priority:text(source.priority||'Da approfondire'),priority_reason:text(source.priority_reason||'Verificare la fonte originale.'),target_role:text(target.role||''),target_primary:text(target.primary||''),source_count:Array.isArray(meta.sources)?meta.sources.length:0};
 }
 
-function resolveMessageAudience(requestedAudience,lead,raw,sourceContext){
- const requested=['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional';
- if(requested==='customer'||requested==='partner')return requested;
- const profession=String(lead?.profession||'').toLowerCase();
- const partnerType=String(lead?.partner_type||'').toLowerCase().trim();
- const healthcareProfession=/medic|doctor|nutrizion|dietist|biolog|farmacist|fisioterap|osteopat|naturopat|personal trainer|fitness trainer|professionista fitness/.test(profession);
- const structuredPartnerType=/networker|imprenditor|entrepreneur|ex.?network|second.?income|online.?work|side.?income|business.?seeking/.test(partnerType);
- const classificationEvidence=[
-  profession,partnerType,lead?.networker_stage,lead?.signal_type,lead?.public_signal,
-  lead?.evidence,lead?.public_evidence,visibleLeadNotes(lead),
-  ...(Array.isArray(sourceContext)?sourceContext:[])
- ].filter(Boolean).join(' ').toLowerCase();
- const explicitPartnerSignal=/network\s*marketing|networker|vendita diretta|direct selling|ex[\s-]?networker|imprenditor|founder|titolare d['’ ]azienda|attività imprenditoriale|seconda entrata|secondo reddito|reddito extra|entrata aggiuntiva|lavoro extra|attività secondaria|cerca.{0,50}(?:entrata|reddito|opportunità)/i.test(classificationEvidence);
- const potentialPartnerCategory=String(lead?.category||'').toLowerCase()==='potential_partner';
- if(!healthcareProfession&&(structuredPartnerType||explicitPartnerSignal||potentialPartnerCategory))return 'partner';
- return requested;
+function resolveMessageAudience(requestedAudience){
+ // La selezione esplicita dell'utente prevale sempre sui dati del profilo.
+ // Le evidenze possono suggerire il destinatario iniziale, ma non sovrascrivere una scelta manuale.
+ return ['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional';
 }
 
 function renderLeadMessageDraft(lead){
  const panel=document.createElement('section');panel.className='panel crm-message-draft';panel.style.cssText='margin:12px 0;padding:12px;border:1px solid var(--border,#d8e0ea);border-radius:12px;background:#fff';
  const toggle=document.createElement('button');toggle.type='button';toggle.className='btn alt';toggle.textContent='Prepara messaggio';
  const body=document.createElement('div');body.hidden=true;body.style.marginTop='12px';
- const note=document.createElement('p');note.className='small';note.textContent='Scegli destinatario, approccio e canale. Le bozze utilizzano soltanto i dati già presenti nella scheda: nessuna ricerca, funzione AI o invio automatico.';
+ const note=document.createElement('p');note.className='small';note.textContent='Scegli destinatario, approccio e canale. La bozza AI usa le evidenze pubbliche verificate e lo storico del Lead; resta salvata nella conversazione e non viene inviata.';
  const audienceNote=document.createElement('p');audienceNote.className='small';audienceNote.setAttribute('aria-live','polite');audienceNote.style.cssText='margin:4px 0 8px;color:#2457a6';
  const makeLabel=(value)=>{const label=document.createElement('label');label.textContent=value;label.style.cssText='display:block;font-weight:700;margin:10px 0 5px';return label};
  const makeSelect=(items)=>{const select=document.createElement('select');select.className='input';select.style.cssText='display:block;width:100%;margin:6px 0;padding:9px';items.forEach(([value,label])=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)});return select};
@@ -378,6 +366,7 @@ function renderLeadMessageDraft(lead){
  const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner':category==='wellness_professional'||['health_wellness','wellness_professionals'].includes(partnerType)?'professional':'professional';
  approach.value=initialAudience;
  const professionalAngle=makeSelect([
+  ['first_contact','Primo contatto'],
   ['compare','Confronto'],
   ['client_value','Valore della soluzione'],
   ['collaboration','Collaborazione'],
@@ -386,6 +375,7 @@ function renderLeadMessageDraft(lead){
  const professionalAngleWrap=document.createElement('div');professionalAngleWrap.className='crm-message-angle';professionalAngleWrap.style.cssText='display:block!important;visibility:visible!important;margin:10px 0';
  const channel=makeSelect([['whatsapp','WhatsApp'],['facebook','Facebook Messenger'],['linkedin','LinkedIn'],['instagram','Instagram Direct'],['email','Email'],['sms','SMS']]);
  const output=document.createElement('textarea');output.className='input';output.rows=8;output.style.cssText='display:block;width:100%;min-height:170px;margin:8px 0;padding:10px;white-space:pre-wrap';
+ const generate=document.createElement('button');generate.type='button';generate.className='btn';generate.textContent='Genera bozza AI personalizzata';
  const copy=document.createElement('button');copy.type='button';copy.className='btn';copy.textContent='Copia bozza';
  const status=document.createElement('span');status.className='small';status.style.marginLeft='8px';status.setAttribute('aria-live','polite');
  const meetingGate=document.createElement('label');meetingGate.style.cssText='display:flex;gap:8px;align-items:flex-start;margin:12px 0;font-weight:600';
@@ -408,167 +398,41 @@ function renderLeadMessageDraft(lead){
  const resolvedInitialAudience=resolveMessageAudience(approach.value,lead,raw,sourceContext);
  approach.value=resolvedInitialAudience;
  if(resolvedInitialAudience!==initialAudience)audienceNote.textContent='Percorso Partner selezionato automaticamente: le informazioni documentate indicano un profilo orientato al network marketing, all’imprenditoria o a una seconda entrata.';
- const rolePatterns=[
-  [/nutrizionist|dietist/i,'nutrizionista','nutrizione e abitudini alimentari'],
-  [/naturopat/i,'naturopata','approccio naturopatico e accompagnamento della persona'],
-  [/osteopat/i,'osteopata','trattamento manuale e attenzione alla persona'],
-  [/fisioterap/i,'fisioterapista','recupero funzionale e percorso riabilitativo'],
-  [/personal trainer|fitness trainer/i,'personal trainer','allenamento e continuità del percorso'],
-  [/farmacist/i,'farmacista','consulenza e relazione quotidiana con le persone'],
-  [/palestr|fitness club|gym/i,'professionista fitness','attività fisica e fidelizzazione dei clienti'],
-  [/network marketing|networker|vendita diretta/i,'professionista del network marketing','sviluppo delle relazioni e attività commerciale'],
-  [/imprenditor|founder|titolare/i,'imprenditore','sviluppo e gestione dell’attività'],
-  [/coach/i,'coach','accompagnamento e crescita personale']
- ];
- const matchedRole=rolePatterns.find(([pattern])=>pattern.test(raw));
- const role=matchedRole?.[1]||String(lead.profession||'professionista').trim();
- const roleFocus=matchedRole?.[2]||'attività professionale e relazione con i clienti';
- const name=String(lead.name||'').trim().replace(/\s*[·|—–-]\s*(?:LEAD\s+)?(?:DIMOSTRATIVO|TEST(?:\s+TECNICO)?|DEMO)\b.*$/i,'').trim();
- const greetingName=name.split(/\s+/)[0]||name;
- const greeting='Buongiorno'+(greetingName?' '+greetingName:'')+',\n\n';
- const channelStyle={
-  whatsapp:{opening:greeting,closing:'',max:0},
-  facebook:{opening:greeting,closing:'',max:0},
-  instagram:{opening:greeting,closing:'',max:0},
-  linkedin:{opening:'Buongiorno'+(greetingName?' '+greetingName:'')+'.\n\n',closing:' Mi farebbe piacere confrontarmi con lei.',max:0},
-  email:{opening:greeting,closing:'\n\nLa ringrazio per l’attenzione.',max:0},
-  sms:{opening:'Buongiorno'+(greetingName?' '+greetingName:'')+': ',closing:'',max:250}
- };
- function profileHighlights(audience){
-   const evidenceText=raw,details=[];
-   const add=(pattern,label)=>{if(pattern.test(evidenceText)&&!details.includes(label))details.push(label)};
-   if(audience==='professional'){
-    if(/dietist|nutrizionist/i.test(role)){
-     const clinical=/nutrizione clinica|dietologia|nutrizione nel patologico/i.test(evidenceText),sport=/nutrizione sportiva|alimentazione sportiva|sport amatorial|sport agonist/i.test(evidenceText);
-     if(clinical&&sport)details.push('il suo lavoro tra nutrizione clinica e sportiva');else if(clinical)details.push('il suo approfondimento nella nutrizione clinica');else if(sport)details.push('il suo interesse per la nutrizione sportiva');else add(/nutrizion|diet/i,'il suo lavoro nell’ambito della nutrizione');
-     add(/libera professionista|libero professionista/i,'il percorso svolto anche come libera professionista');
-    }else if(/fisioterap/i.test(role)){add(/sportiv|atlet|performance/i,'la sua esperienza nell’ambito sportivo');add(/riabilitazion|recupero funzionale/i,'il lavoro sul recupero funzionale');}
-    else if(/osteopat/i.test(role)){add(/sportiv|atlet/i,'l’attenzione rivolta anche al mondo dello sport');add(/postur/i,'il lavoro sulla postura');}
-    else if(/personal trainer|fitness trainer|professionista fitness/i.test(role)){add(/preparazione atletica|sport agonist/i,'la preparazione atletica');add(/personal training|allenamento individual/i,'il lavoro di allenamento personalizzato');}
-    else if(/farmacist/i.test(role))add(/consulenza|educazione alla salute|benessere/i,'l’attività di consulenza e informazione');
-    if(!details.length&&/(nutrizion|diet|fisioterap|osteopat|personal trainer|fitness|farmac|medic|ostetric|psicolog|logoped|biolog|chinesiolog|wellness|salute|riabilit)/i.test(role+' '+roleFocus))details.push(roleFocus);
-   }else if(audience==='customer'){
-    add(/nutrizion|alimentazion|dieta/i,'l’alimentazione');add(/sport|allenament|fitness|palestra|corsa|ciclismo/i,'l’attività fisica');add(/benessere|wellness|stile di vita|qualità della vita/i,'il benessere e lo stile di vita');add(/misurazion|monitoraggio|parametr/i,'misurazioni e dati');add(/sonno|riposo|recupero/i,'il recupero e il riposo');
-   }else{
-    add(/network marketing|networker|vendita diretta|direct selling/i,'la sua conoscenza del network marketing e della vendita diretta');add(/team|gruppo|leader|coordinamento|formazione/i,'l’esperienza nella gestione e nello sviluppo delle persone');add(/imprenditor|founder|titolare|azienda|business/i,'il suo percorso imprenditoriale');add(/commercial|vendit|consulenz|clienti/i,'l’esperienza nelle relazioni commerciali');
-    if(/new_networker|alle prime armi|prima esperienza/i.test(partnerType+' '+evidenceText))details.push('l’interesse ad apprendere e costruire un’attività');
-    if(!details.length)details.push(roleFocus);
-   }
-   return details.slice(0,2);
-  }
-  function documentedCommercialProposal(audience){
-   const config=window.NEXTWAY_COMPANY_CONFIG?.active||{};
-   const knowledge=config.knowledgeBase||{};
-   const documents=Array.isArray(knowledge.documents)?knowledge.documents:[];
-   const available=key=>documents.some(doc=>doc.key===key&&doc.approvalStatus==='approved'&&doc.extractionStatus==='extracted'&&doc.languageCode==='it'&&(doc.marketCode==='IT'||(key.startsWith('compensation')&&doc.marketCode==='EU')));
-   const evidence=raw.toLowerCase();
-   const balanceTestInterest=/balancetest|test degli acidi grassi|test acidi grassi|profilo degli acidi grassi/.test(evidence);
-   const omegaInterest=/balanceoil|omega[\s-]*3|acidi grassi omega/.test(evidence);
-   const rewardsInterest=/zinocash|zinzino4free|programma premi|premi cliente|programma cliente/.test(evidence);
-   if(audience==='customer'){
-    if(balanceTestInterest&&available('balance_test'))return 'Se le interessa, posso inviarle la scheda ufficiale di BalanceTest, così può leggere direttamente le informazioni.';
-    if(omegaInterest&&available('balance_oil_plus'))return 'Se desidera approfondire BalanceOil+, posso inviarle la scheda ufficiale e aiutarla a verificare le informazioni aggiornate.';
-    if(rewardsInterest&&available('customer_rewards'))return 'Se desidera, posso spiegarle come funziona il programma premi e verificare insieme le condizioni aggiornate.';
-    return '';
-   }
-   if(audience==='professional'){
-    if(balanceTestInterest&&available('balance_test'))return 'La Knowledge Base contiene la scheda italiana ufficiale di BalanceTest: possiamo valutarne la documentazione come possibile strumento complementare, lasciando a lei ogni valutazione professionale.';
-    if(omegaInterest&&available('balance_oil_plus'))return 'È presente la scheda italiana ufficiale di BalanceOil+: se pertinente al suo ambito, posso condividerla per un esame autonomo, senza sovrappormi alle sue competenze.';
-    return '';
-   }
-   if(available('partner_program')&&available('compensation_plan'))return 'Se il progetto la incuriosisce, possiamo esaminare insieme la documentazione ufficiale del percorso Partner e le relative condizioni.';
-   if(available('partner_program'))return 'Se desidera, possiamo guardare insieme le informazioni ufficiali sul percorso Partner.';
-   return '';
-  }
-  function tailoredCore(audience,angle){
-   const personFocus=profileHighlights(audience).join(' e ');
-   const proposal=documentedCommercialProposal(audience);
-   const proposalText=proposal?' '+proposal+' ':'';
-   if(audience==='professional'){
-    const focus='Ho letto con interesse il suo percorso professionale'+(personFocus?', in particolare '+personFocus:'')+'. ';
-    const innovation='Sto approfondendo un approccio che unisce innovazione tecnologica, ricerca e test scientifici: strumenti di misurazione che possono offrire dati oggettivi e un punto di partenza da valutare, senza sostituire le competenze o il giudizio del professionista. ';
-    const messages={
-     compare:focus+innovation+'Mi interessa confrontarmi con professionisti aperti a valutare come queste innovazioni possano affiancare il loro lavoro.'+proposalText,
-     client_value:focus+'Oggi la tecnologia permette di affiancare alle osservazioni professionali misurazioni specifiche e verifiche nel tempo. La ricerca e i test possono aggiungere elementi utili alla valutazione, senza trasformarsi in diagnosi o indicazioni automatiche. '+proposalText+'Quanto ritiene interessante questo approccio nel suo ambito?',
-     collaboration:focus+'Vorrei conoscere il suo punto di vista su un possibile dialogo tra competenza professionale, innovazione tecnologica e ricerca supportata da test scientifici. L’obiettivo è offrire strumenti complementari, lasciando piena autonomia sul suo metodo. '+proposalText+'Potrebbe essere un tema di confronto?',
-     curiosity:focus+'Quanto pensa che innovazione tecnologica, ricerca e test scientifici, insieme a misurazioni oggettive e verifiche nel tempo, possano arricchire il lavoro del professionista quando sono utilizzati nel corretto ambito?'+proposalText
-    };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
-   }
-   if(audience==='customer'){
-    const focus=personFocus
-     ?'Mi sembra di aver capito che '+(personFocus.includes(' e ')?'le interessino ':'le interessi ')+personFocus+'. '
-     :'Vorrei capire meglio quali aspetti del benessere le interessano. ';
-    const principle='Spesso si scelgono integratori seguendo mode, consigli generici o semplici supposizioni. Un approccio più consapevole parte invece da dati misurabili: capire il punto di partenza, valutare con criterio cosa può essere pertinente e verificare nel tempo come cambiano i parametri misurati. ';
-    const boundary='Un test fornisce informazioni sugli indicatori che misura: non stabilisce da solo ogni necessità dell’organismo né sostituisce il parere di un professionista sanitario. ';
-    const closingQuestion=personFocus
-     ?'Le piacerebbe capire quali informazioni può offrire una misurazione e come si può monitorare nel tempo?'
-     :'Le interesserebbe conoscere un metodo per partire da dati misurabili, anziché da supposizioni?';
-    const messages={
-     compare:focus+principle+boundary+closingQuestion,
-     client_value:focus+'Prima di acquistare o assumere un integratore, può essere utile chiedersi su quali dati si basa la scelta. Alcuni test permettono di misurare specifici parametri, osservare il punto di partenza e ripetere la verifica nel tempo per vedere se quei valori cambiano. '+boundary+closingQuestion,
-     collaboration:focus+'Non si tratta di aggiungere integratori a caso, ma di conoscere meglio alcuni parametri, valutare le informazioni disponibili e confrontarsi con un professionista quando serve. La tecnologia può aiutare a misurare il punto di partenza e a controllare nel tempo i parametri che il test rileva. '+boundary+closingQuestion,
-     curiosity:focus+'E se, invece di scegliere un integratore sulla base di una moda o di una suggestione, potesse partire da una misurazione, conoscere il suo punto di partenza e verificare nel tempo l’andamento dei parametri rilevati? '+boundary+closingQuestion
-    };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
-   }
-   const focus='Ho notato '+personFocus+'. ';
-   const companyStory='Si tratta di un progetto internazionale nel settore del benessere personalizzato, avviato nel 2005. La società di riferimento è quotata su Nasdaq First North dal 2014 e ha sviluppato un approccio basato su ricerca, test e misurazioni. ';
-   const italyDevelopment='In Italia stiamo sviluppando una nuova fase di crescita e diffusione di questo approccio. È un settore in evoluzione, nel quale chi entra in questa fase può contribuire a far conoscere l’innovazione e a costruire nuove relazioni e opportunità di sviluppo. ';
-   const nextwayVision='Per il mio team metto a disposizione NEXTWAY AI, un sistema tecnologico di supporto alla mia rete. I suoi AI Agent aiutano nella ricerca e organizzazione dei contatti, nella qualificazione, nella preparazione personalizzata dei messaggi e nella gestione dei follow-up. Non è un prodotto da acquistare né un’attività parallela da sviluppare: è uno strumento operativo che offro ai collaboratori per rendere il lavoro più organizzato, ridurre le attività dispersive e lasciare più tempo alle relazioni. ';
-   const messages={
-    compare:focus+companyStory+italyDevelopment+nextwayVision+'Considerando la sua esperienza, credo possa essere interessante confrontarci su questa fase di sviluppo e su come contribuire a diffondere un approccio innovativo al benessere. '+proposalText,
-    client_value:focus+companyStory+italyDevelopment+'Il valore non è soltanto in un progetto con una storia consolidata, ma anche nella possibilità di sviluppare un’attività in un settore che integra ricerca, misurazioni e innovazione. Per il mio team metto a disposizione NEXTWAY AI come strumento operativo di supporto alla rete: gli AI Agent aiutano a organizzare la ricerca e la gestione dei contatti, preparare messaggi personalizzati e seguire i follow-up. Non è un prodotto da acquistare né un’attività parallela. '+proposalText,
-    collaboration:focus+companyStory+italyDevelopment+'Chi sceglie di sviluppare l’attività può contare su formazione, affiancamento e strumenti operativi. In particolare, metto NEXTWAY AI a disposizione del mio team come supporto alla rete: gli AI Agent facilitano ricerca, qualificazione e gestione dei contatti. Non è un prodotto da acquistare, ma uno strumento di lavoro per i collaboratori, secondo le condizioni previste. '+proposalText+'Le interesserebbe valutare come funziona il percorso Partner?',
-    curiosity:focus+'Quanto potrebbe interessarle partecipare a una nuova fase di sviluppo in Italia di un progetto internazionale avviato nel 2005, con una società di riferimento quotata su Nasdaq First North dal 2014, in un settore che unisce ricerca e benessere personalizzato? Per il mio team metto inoltre a disposizione NEXTWAY AI, uno strumento operativo che supporta la mia rete nella ricerca, organizzazione e gestione dei contatti: non è un prodotto da acquistare né un’attività parallela. '+proposalText
-   };return (messages[angle]||messages.compare).replace(/ {2,}/g,' ').trim();
-  }
-  function drafts(mode){
-   const audience=['customer','professional','partner'].includes(mode)?mode:'professional';
-   const core=tailoredCore(audience,professionalAngle.value);
-   const subject=audience==='customer'?'Un approccio al benessere basato su bisogni e dati':audience==='professional'?'Un confronto professionale su misurazione e benessere':'Un progetto professionale con metodo e strumenti';
-    const style=channelStyle[channel.value]||channelStyle.whatsapp;
-  let message=style.opening+core+style.closing;
-  if(channel.value==='email')message='Oggetto: '+subject+'\n\n'+message;
-  if(channel.value==='sms')message=(style.opening+core+style.closing).slice(0,250);
-  if(channel.value==='linkedin')message=style.opening+core+style.closing;
-  return message.trim();
- }
- let refreshVersion=0;
  async function refresh(){
-  const version=++refreshVersion;
   professionalAngleWrap.hidden=false;professionalAngleWrap.style.display='block';
-  let message=drafts(approach.value);
-  status.textContent='';
-  if(meetingInterest.checked||websiteInterest.checked){
-   const api=window.NEXTWAY_CLOUD;
-   if(!api?.getPersonalProfile){status.textContent='Profilo centrale non disponibile: collegamenti non aggiunti.';output.value=message;return;}
-   status.textContent='Lettura dei collegamenti dal profilo centrale…';
-   try{
+  output.value='';
+  status.textContent='La bozza AI viene generata soltanto quando premi il pulsante. Le modifiche ai selettori non consumano token.';
+ }
+ generate.addEventListener('click',async()=>{
+  const api=window.NEXTWAY_CLOUD;
+  if(!api?.prepareSetterDraft){status.textContent='Collegamento AI Setter non disponibile. Nessuna generazione avviata.';return;}
+  generate.disabled=true;status.textContent='Preparazione della bozza personalizzata…';
+  try{
+   const result=await api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value,professionalAngle.value!=='first_contact');
+   let message=result.message;
+   if(meetingInterest.checked||websiteInterest.checked){
     const profile=await api.getPersonalProfile();
-    if(version!==refreshVersion)return;
     if(meetingInterest.checked){
      const link=String(profile?.calendly_url||'').trim();
-     if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link)){
-      message+='\n\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
-      status.textContent='Link Calendly aggiunto alla bozza su richiesta. Nessun invio effettuato.';
-     }else status.textContent='Nel profilo centrale non è configurato un link Calendly valido.';
+     if(/^https:\/\/(?:www\.)?calendly\.com\//i.test(link))message+='\n\nSe desidera fissare un breve confronto su Zoom, può scegliere liberamente il momento più comodo da questo collegamento: '+link;
+     else status.textContent='Link Calendly non configurato nel profilo centrale.';
     }
     if(websiteInterest.checked){
-     const website=String(profile?.website_url||'').trim();
-     let parsed;try{parsed=new URL(website)}catch{}
-     if(parsed&&parsed.protocol==='https:'&&!parsed.username&&!parsed.password){
-      message+='\n\nPer approfondire, può consultare il mio sito web: '+parsed.href;
-      status.textContent='Sito web aggiunto alla bozza su richiesta. Nessun invio effettuato.';
-     }else status.textContent='Nel profilo centrale non è configurato un sito web pubblico valido.';
+     const website=String(profile?.website_url||'').trim();let parsed;try{parsed=new URL(website)}catch{}
+     if(parsed&&parsed.protocol==='https:'&&!parsed.username&&!parsed.password)message+='\n\nPer approfondire, può consultare il mio sito web: '+parsed.href;
+     else status.textContent='Sito web pubblico non configurato nel profilo centrale.';
     }
-   }catch(error){if(version!==refreshVersion)return;status.textContent='Collegamenti del profilo non disponibili: '+error.message;}
-  }
-  if(version===refreshVersion)output.value=message;
- }
+   }
+   output.value=message;
+   status.textContent=(result.reused?'Bozza personalizzata già salvata: recuperata senza nuovi token.':'Bozza AI generata e salvata nella conversazione. Nessun invio effettuato.')+(meetingInterest.checked||websiteInterest.checked?' I collegamenti selezionati sono aggiunti solo a questa copia visualizzata.':'');
+  }catch(error){status.textContent='Generazione non completata: '+(error?.message||'errore non specificato');}
+  finally{generate.disabled=false;}
+ });
  toggle.addEventListener('click',()=>{body.hidden=!body.hidden;toggle.textContent=body.hidden?'Prepara messaggio':'Chiudi generatore';if(!body.hidden)refresh()});
  approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});professionalAngle.addEventListener('change',refresh);channel.addEventListener('change',refresh);meetingInterest.addEventListener('change',refresh);websiteInterest.addEventListener('change',refresh);
  professionalAngleWrap.append(makeLabel('Approccio del messaggio'),professionalAngle);
  copy.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(output.value);status.textContent='Bozza copiata.'}catch{output.focus();output.select();status.textContent='Seleziona il testo e copialo.'}});
- body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,output,copy,status);panel.append(toggle,body);return panel;
+ body.append(note,audienceNote,makeLabel('Destinatario'),approach,professionalAngleWrap,makeLabel('Canale'),channel,meetingGate,websiteGate,generate,output,copy,status);panel.append(toggle,body);return panel;
 }
 function renderLeadProspectAssessment(lead){
  const profile=getProspectReviewProfile(lead);
@@ -577,7 +441,7 @@ function renderLeadProspectAssessment(lead){
  const heading=document.createElement('strong');heading.textContent='Profilo prospect · revisione umana';
  const crmConfirmed=String(lead?.identity_check||'').toLowerCase()==='confirmed';
  const identity=document.createElement('p');
- identity.textContent=crmConfirmed?'Identità nel CRM: Confermata manualmente':'Identità nel CRM: '+String(lead?.identity_check||'Da verificare');
+ identity.textContent=crmConfirmed?'Identità nel CRM: Confermata (verifica dell’identità)':'Identità nel CRM: '+String(lead?.identity_check||'Da verificare');
  const automatic=document.createElement('p');automatic.className='small';
  automatic.textContent='Valutazione automatica originaria della ricerca: '+profile.identity_status+'.';
  const segment=document.createElement('p');segment.textContent='Categoria: '+profile.segment_label+(profile.target_role?' · Ruolo rilevato: '+profile.target_role:'');
@@ -587,8 +451,26 @@ function renderLeadProspectAssessment(lead){
  if(profile.name_candidate&&/non attribuito/i.test(profile.name_source)){
   const candidate=document.createElement('p');candidate.className='small';candidate.textContent='Nome citato nella fonte, non attribuito al prospect: '+profile.name_candidate;panel.append(candidate);
  }
- const note=document.createElement('p');note.className='small';note.textContent=crmConfirmed?'La conferma manuale registrata nel CRM prevale sulla valutazione automatica iniziale. Restano da verificare qualifica, attività attuale, interesse e recapiti.':'La classificazione automatica non conferma l’identità. Verificare la persona e la fonte prima di procedere.';
+ const note=document.createElement('p');note.className='small';note.textContent=crmConfirmed?'L’identità risulta confermata nel CRM. Questa conferma non equivale alla revisione manuale della prequalificazione: restano da verificare qualifica, attività attuale, interesse e recapiti.':'La classificazione automatica non conferma l’identità. Verificare la persona e la fonte prima di procedere.';
  panel.append(note);
+ // Recover verified public evidence from the central evidence register; never invent a numeric quality score.
+ if(lead?.cloud_id&&lead?.workspace_id){
+  const evidenceLine=document.createElement('p');evidenceLine.className='small';evidenceLine.textContent='Evidenze pubbliche verificate: caricamento dal registro centrale…';panel.append(evidenceLine);
+  Promise.resolve().then(async()=>{
+   try{
+    const api=window.NEXTWAY_CLOUD;
+    if(!api?.getVerifiedLeadPublicEvidence)throw new Error('Registro evidenze non disponibile');
+    const evidence=await api.getVerifiedLeadPublicEvidence(lead.workspace_id,lead.cloud_id);
+    const rows=Array.isArray(evidence)?evidence:[];
+    const sources=[...new Set(rows.map(item=>{try{return new URL(item.url).hostname.replace(/^www\./,'')}catch{return String(item.title||'Fonte pubblica')}}))];
+    evidenceLine.textContent=rows.length
+     ? 'Evidenze pubbliche verificate: '+rows.length+' · fonti: '+(sources.join(', ')||'non specificate')+'. Punteggio numerico documentale non calcolato.'
+     : 'Nessuna evidenza pubblica verificata presente nel registro centrale. Il punteggio documentale resta non calcolato.';
+   }catch(error){
+    evidenceLine.textContent='Evidenze pubbliche verificate: consultazione non disponibile. Il punteggio documentale non viene stimato.';
+   }
+  });
+ }
  return panel;
 }
 function getVerificationPriority(x){const quality=getProspectQuality(x);if(!quality||!Number.isFinite(Number(quality.score)))return 'missing';const score=Number(quality.score),type=String(quality.entityType||'Identità individuale non confermata');if(score>=80&&type==='Possibile profilo individuale')return 'high';if(score>=50&&['Possibile profilo individuale','Identità individuale non confermata'].includes(type))return 'medium';return 'low';}
@@ -733,7 +615,7 @@ if(reviewRows.length){
  root.append(queue);
 }
 if(!rows.length){let d=document.createElement('div');d.className='empty';d.textContent='Nessun Lead corrispondente. Inserisci un nominativo verificato per iniziare.';root.append(d);return}
-rows.forEach(x=>{let a=document.createElement('article');a.className='lead';a.dataset.localId=String(x.id||'');a.dataset.cloudId=x.cloud_id||'';let n=points(x),sourceUrl=safeHttpUrl(x.url);const verificationPriority=getVerificationPriority(x),verificationLabel=verificationPriority==='high'?'Verifica alta':verificationPriority==='medium'?'Verifica media':verificationPriority==='low'?'Da approfondire':'Qualità non disponibile';a.innerHTML='<div class="leadhead"><strong>'+esc(x.name)+(x.is_test?' <span class="tag">TEST TECNICO</span>':'')+'</strong><span class="tag">'+labels[x.category]+'</span><span class="tag">'+verificationLabel+'</span><b class="score" title="Punteggio commerciale: somma dei cinque criteri valutati manualmente.">Punteggio commerciale: '+n+'/100 · '+rank(n)+'</b></div><p>'+esc(x.profession||'Professione non indicata')+' · '+esc(x.location||'Località non indicata')+' · '+esc(x.status)+' · '+esc(x.qualification||'Da approfondire')+'</p><p>Identità: '+esc(x.identity_check||'Non registrata')+(x.partner_type?' · Profilo: '+esc(({health_wellness:'Professionisti salute e benessere',wellness_professionals:'Professionisti wellness',entrepreneurs:'Imprenditori',networkers:'Networker',ex_networkers:'Ex-networker',online_work:'Persone che cercano lavoro online',second_income:'Persone che cercano una seconda entrata',other:'Altro profilo individuale'}[x.partner_type]||x.partner_type)):'')+(x.networker_stage?' · Esperienza networker: '+esc(x.networker_stage):'')+(getCommercialQualification(x)?' · Qualificazione commerciale: '+esc(getCommercialQualification(x).status):'')+(x.company_brand?' · Azienda/brand: '+esc(x.company_brand):'')+(x.signal_type?' · Segnale: '+esc(x.signal_type):'')+'</p><p class="small"><b>Qualità documentale della ricerca:</b> '+(getProspectQuality(x)?esc(getProspectQuality(x).score)+'/100 · identità '+esc(getProspectQuality(x).identityScore)+'/40 · segmento '+esc(getProspectQuality(x).relevanceScore)+'/40 · prove '+esc(getProspectQuality(x).evidenceScore)+'/20 · '+esc(getProspectQuality(x).entityType):'Non disponibile')+'. Questo indicatore valuta le informazioni raccolte e non il potenziale commerciale.</p><p>'+esc(x.evidence)+'</p><p>Fonte: '+(NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio':esc(x.source)+' · '+(sourceUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(sourceUrl)+'">Apri fonte ↗</a>':'<span aria-disabled="true">Fonte non valida</span>'))+'</p><p>'+esc(visibleLeadNotes(x))+'</p>'+(x.archived_at?'<p class="small"><b>Archiviato:</b> '+esc(new Date(x.archived_at).toLocaleString('it-IT'))+(x.archive_reason?' · <b>Motivo:</b> '+esc(x.archive_reason):'')+'</p>':'');
+rows.forEach(x=>{let a=document.createElement('article');a.className='lead';a.dataset.localId=String(x.id||'');a.dataset.cloudId=x.cloud_id||'';let n=points(x),sourceUrl=safeHttpUrl(x.url);const verificationPriority=getVerificationPriority(x),verificationLabel=verificationPriority==='high'?'Verifica alta':verificationPriority==='medium'?'Verifica media':verificationPriority==='low'||(verificationPriority==='missing'&&x.identity_check==='confirmed')?'Da approfondire':'Qualità non disponibile';a.innerHTML='<div class="leadhead"><strong>'+esc(x.name)+(x.is_test?' <span class="tag">TEST TECNICO</span>':'')+'</strong><span class="tag">'+labels[x.category]+'</span><span class="tag">'+verificationLabel+'</span><b class="score" title="Punteggio commerciale: somma dei cinque criteri valutati manualmente.">Punteggio commerciale: '+n+'/100 · '+rank(n)+'</b></div><p>'+esc(x.profession||'Professione non indicata')+' · '+esc(x.location||'Località non indicata')+' · '+esc(x.status)+' · '+esc(x.qualification||'Da approfondire')+'</p><p>Identità: '+esc(x.identity_check||'Non registrata')+(x.partner_type?' · Profilo: '+esc(({health_wellness:'Professionisti salute e benessere',wellness_professionals:'Professionisti wellness',entrepreneurs:'Imprenditori',networkers:'Networker',ex_networkers:'Ex-networker',online_work:'Persone che cercano lavoro online',second_income:'Persone che cercano una seconda entrata',other:'Altro profilo individuale'}[x.partner_type]||x.partner_type)):'')+(x.networker_stage?' · Esperienza networker: '+esc(x.networker_stage):'')+(getCommercialQualification(x)?' · Qualificazione commerciale: '+esc(getCommercialQualification(x).status):'')+(x.company_brand?' · Azienda/brand: '+esc(x.company_brand):'')+(x.signal_type?' · Segnale: '+esc(x.signal_type):'')+'</p><p class="small"><b>Qualità documentale della ricerca:</b> '+(getProspectQuality(x)?esc(getProspectQuality(x).score)+'/100 · identità '+esc(getProspectQuality(x).identityScore)+'/40 · segmento '+esc(getProspectQuality(x).relevanceScore)+'/40 · prove '+esc(getProspectQuality(x).evidenceScore)+'/20 · '+esc(getProspectQuality(x).entityType):'Fonti registrate nel CRM · punteggio numerico non calcolato')+'. Questo indicatore valuta le informazioni raccolte e non il potenziale commerciale.</p><p>'+esc(x.evidence)+'</p><p>Fonte: '+(NEXTWAY_DEMO_MODE?'Nessuna fonte reale · dato fittizio':esc(x.source)+' · '+(sourceUrl?'<a target="_blank" rel="noopener noreferrer" href="'+esc(sourceUrl)+'">Apri fonte ↗</a>':'<span aria-disabled="true">Fonte non valida</span>'))+'</p><p>'+esc(visibleLeadNotes(x))+'</p>'+(x.archived_at?'<p class="small"><b>Archiviato:</b> '+esc(new Date(x.archived_at).toLocaleString('it-IT'))+(x.archive_reason?' · <b>Motivo:</b> '+esc(x.archive_reason):'')+'</p>':'');
 const commercial=getCommercialQualification(x);if(commercial){const panel=document.createElement('section');panel.className='panel';panel.style.cssText='margin:12px 0;padding:12px;background:#f8faff;border-left:4px solid #2457d6';const title=document.createElement('strong');title.textContent='Qualificazione commerciale · '+commercial.status;const action=document.createElement('p');action.textContent='Azione suggerita: '+(commercial.action||'Verificare le informazioni prima di decidere.');panel.append(title,action);if(commercial.commercial_fit){const fit=commercial.commercial_fit;const fitLine=document.createElement('p');fitLine.textContent='Tipo prospect: '+String(fit.prospect_type||'da qualificare').toUpperCase()+' · Pertinenza commerciale: '+(Number(fit.commercial_fit_score)||0)+'/100 · Priorità segmento: '+(Number(fit.priority_score)||0)+'/100 · '+(fit.priority_tier||'Da verificare')+' · '+(fit.segment_status||'Segmento non confermato')+' · Segnale: '+(fit.signal_label||'non rilevato')+' · Interesse: '+(fit.explicit_intent||'non dichiarato')+'.';if(fit.source_quality){const sq=fit.source_quality;const sourceLine=document.createElement('p');sourceLine.textContent='Fonte: '+(sq.source_type||'non classificata')+' · affidabilità indicativa '+(Number(sq.reliability_score)||0)+'/100 · attualità: '+(sq.freshness_label||'non rilevata')+' · qualità fonte '+(Number(sq.quality_score)||0)+'/100. '+(sq.verification_note||'Verificare sempre la fonte originale.');panel.append(sourceLine)}panel.append(fitLine);const next=document.createElement('p');next.textContent='Prossima azione: '+(fit.suggested_next_step||'Verificare la fonte originale.');panel.append(next);if(Array.isArray(fit.reasons)&&fit.reasons.length){const fitList=document.createElement('ul');fit.reasons.slice(0,8).forEach(reason=>{const li=document.createElement('li');li.textContent=String(reason);fitList.append(li)});panel.append(fitList)}}if(commercial.reasons.length){const list=document.createElement('ul');commercial.reasons.forEach(reason=>{const li=document.createElement('li');li.textContent=reason;list.append(li)});panel.append(list)}a.append(panel);}const prospectAssessmentPanel=renderLeadProspectAssessment(x);if(prospectAssessmentPanel)a.append(prospectAssessmentPanel);const publicContactsPanel=renderLeadPublicContacts(x);if(publicContactsPanel)a.append(publicContactsPanel);const fieldEvidencePanel=renderLeadFieldEvidence(x);if(fieldEvidencePanel)a.append(fieldEvidencePanel);const sourcePanel=renderLeadSources(x);if(sourcePanel)a.append(sourcePanel);if(!NEXTWAY_DEMO_MODE){const messageDraftPanel=renderLeadMessageDraft(x);if(messageDraftPanel)a.append(messageDraftPanel);}if(x.archived_at){const archiveInfo=document.createElement('p');archiveInfo.className='small';archiveInfo.style.cssText='padding:8px 10px;border-left:3px solid #9a6b24;background:#fbf6ea;border-radius:4px';archiveInfo.textContent='LEAD ARCHIVIATO · '+new Date(x.archived_at).toLocaleString('it-IT')+' · Motivo: '+(x.archive_reason||'Non specificato');a.append(archiveInfo);}let bar=document.createElement('div');bar.className='actions';if(x._sync_conflict){
  let conflict=document.createElement('div');conflict.className='panel';conflict.style.margin='12px 0';conflict.style.borderColor='#d69b35';
  let warning=document.createElement('p');warning.className='small';warning.textContent='Conflitto di sincronizzazione: le modifiche locali sono conservate. Confronta le due versioni e scegli esplicitamente quale mantenere.';conflict.append(warning);

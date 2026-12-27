@@ -11,7 +11,7 @@ name: NEXTWAY static validation
 
 on:
   push:
-    branches: [main, feat/nextway-central-home-navigation, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
+    branches: [main, feat/nextway-interaction-opportunity-monitoring, feat/nextway-central-home-navigation, feat/nextway-search-archive-bridge-20261222, fix/nextway-password-recovery, feat/nextway-central-prospect-memory-integration, feat/nextway-workspace-commercial-config, feat/nextway-setter-knowledge-context-20261118, feat/nextway-ai-budget-guard-20261202, feat/nextway-prospect-automation-20261202, feat/nextway-commercial-proposal-drafts-20261202, feat/nextway-sync-resume-ui-guard-20261202, feat/nextway-sync-resume-session-restore-20261202, feat/nextway-setter-identity-gate-20261202, feat/nextway-lead-public-evidence-20261211, fix/nextway-restore-manual-category-on-cloud-pull-20261211, fix/nextway-demo-mode-current-netlify-previews-20261212, fix/nextway-preserve-setter-form-after-generation-failure-20261212, feat/nextway-unified-profile-contacts-calendly-20261214, fix/nextway-profile-test-regex-20261214, feat/nextway-rss-atom-feed-preview]
     paths:
       - "nextway-accesso.html"
       - "nextway-calendar.html"
@@ -40,6 +40,9 @@ on:
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
+      - "supabase/functions/nextway-interaction-signals/**"
+      - "nextway-evidenze.html"
+      - "scripts/test-nextway-interaction-opportunity-monitoring.mjs"
       - "supabase/functions/nextway-feed-preview/**"
       - "scripts/test-nextway-central-prospect-field-provenance.mjs"
       - "nextway-ai.html"
@@ -168,6 +171,7 @@ on:
       - "scripts/test-nextway-test-record-isolation.mjs"
       - "scripts/test-nextway-setter-governance.mjs"
       - "scripts/test-nextway-setter-knowledge-context.mjs"
+      - "scripts/test-nextway-setter-personalization.mjs"
       - "scripts/test-nextway-ai-budget-guard.mjs"
       - "scripts/test-nextway-partner-governance.mjs"
       - "supabase/migrations/20261202145436_nextway_ai_budget_guard.sql"
@@ -269,6 +273,9 @@ on:
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
       - "supabase/functions/nextway-search/**"
+      - "supabase/functions/nextway-interaction-signals/**"
+      - "scripts/test-nextway-interaction-opportunity-monitoring.mjs"
+      - "scripts/test-nextway-interaction-signal-migration.mjs"
       - "supabase/functions/nextway-feed-preview/**"
       - "supabase/migrations/**"
       - "scripts/test-nextway-knowledge-upload-security.mjs"
@@ -427,6 +434,8 @@ jobs:
         run: node scripts/test-nextway-setter-governance.mjs
       - name: Validate NEXTWAY AI Setter workspace Knowledge Base retrieval
         run: node scripts/test-nextway-setter-knowledge-context.mjs
+      - name: Validate NEXTWAY AI Setter individual prospect personalization
+        run: node scripts/test-nextway-setter-personalization.mjs
       - name: Validate NEXTWAY AI monthly budget guard and usage telemetry
         run: node scripts/test-nextway-ai-budget-guard.mjs
       - name: Validate NEXTWAY public Lead evidence archive and Setter context
@@ -473,6 +482,10 @@ jobs:
         run: node scripts/test-nextway-prospect-identity-memory.mjs
       - name: Validate NEXTWAY central prospect identity memory SQL and RLS
         run: node scripts/test-nextway-prospect-identity-memory-sql.mjs
+      - name: Validate NEXTWAY interaction signal migration and workspace provenance
+        run: node scripts/test-nextway-interaction-signal-migration.mjs
+      - name: Validate NEXTWAY interaction opportunity monitoring scope
+        run: node scripts/test-nextway-interaction-opportunity-monitoring.mjs
       - name: Validate NEXTWAY central prospect memory integration and CRM duplicate checks
         run: node scripts/test-nextway-prospect-central-memory-integration.mjs
       - name: Validate manual CRM intake from central prospects
@@ -551,6 +564,8 @@ jobs:
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
+      - name: Type-check interaction signals Edge Function
+        run: deno check supabase/functions/nextway-interaction-signals/index.ts
       - name: Type-check RSS and Atom preview Edge Function
         run: deno check supabase/functions/nextway-feed-preview/index.ts
       - name: Type-check LinkedIn OAuth start Edge Function
