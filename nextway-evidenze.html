@@ -160,7 +160,8 @@ async function saveInteractionSignal(){
  }catch(error){statusEl.textContent='Registrazione non riuscita: '+(error.message||'servizio non disponibile')}
  finally{button.disabled=false}
 }
-\nasync function boot(){
+
+async function boot(){
  try{
   const cfg=window.NEXTWAY_PUBLIC_CONFIG||{};
   const host=location.hostname.toLowerCase();
@@ -208,7 +209,10 @@ async function saveInteractionSignal(){
    await loadInteractionSignals();
   });
   await loadEvidence();await loadUnassignedEvidence();
-  $('saveInteractionSignal').disabled=false;$('refreshInteractionSignals').disabled=false;\n  $('saveInteractionSignal').addEventListener('click',saveInteractionSignal);\n  $('refreshInteractionSignals').addEventListener('click',loadInteractionSignals);\n  await loadInteractionSignals();
+  $('saveInteractionSignal').disabled=false;$('refreshInteractionSignals').disabled=false;
+  $('saveInteractionSignal').addEventListener('click',saveInteractionSignal);
+  $('refreshInteractionSignals').addEventListener('click',loadInteractionSignals);
+  await loadInteractionSignals();
  }catch(error){status(error.message);$('save').disabled=true}
 }
 function safeFeedUrl(value){
