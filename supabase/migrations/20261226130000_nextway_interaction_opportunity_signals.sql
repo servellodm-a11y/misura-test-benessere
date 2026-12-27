@@ -68,7 +68,7 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public
-as $
+as $$
 declare
   v_identity_workspace uuid;
   v_identity_status text;
@@ -122,7 +122,7 @@ begin
 
   return new;
 end;
-$;
+$$;
 
 revoke all on function public.nextway_guard_interaction_signal_scope() from public, anon, authenticated;
 
