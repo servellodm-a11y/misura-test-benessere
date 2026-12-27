@@ -26,7 +26,7 @@ for(const segment of ['side_income','business_seeking']){
   assert.match(text,/cerco|valuto|voglio|vorrei/,`Intent-led Italian query language required for ${segment}`);
 }
 assert.ok(html.includes('Seleziona la query per la ricerca singola'),'The UI must label the selector as single-query mode');
-assert.ok(html.includes('Esegui tutte le 5 ricerche'),'The UI must also expose the explicit five-query batch mode');
+assert.ok(html.includes('Esegui tutte le 7 ricerche'),'The UI must also expose the explicit five-query batch mode');
 assert.ok(html.includes('id="query-generation-status"'),'The UI must expose visible feedback for query generation');
 assert.ok(html.includes("$('generate').addEventListener('click',()=>build(true));"),'The generate button must explicitly trigger query generation');
 assert.ok(!html.includes("build();\\n</script>"),'Queries must not be pre-generated automatically on page load');
@@ -40,8 +40,8 @@ assert.ok(planStart>=0&&planEnd>planStart,'Integrated search plan must be extrac
 const integratedSandbox={};
 vm.runInNewContext(html.slice(planStart,planEnd)+';this.plan=integratedSearchPlan;',integratedSandbox);
 const plan=integratedSandbox.plan;
-assert.equal(plan.length,5,'Integrated mode must create five search lanes');
-assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_networkers','entrepreneurs','health_wellness','customers']);
+assert.equal(plan.length,7,'Integrated mode must create seven independent search lanes');
+assert.deepEqual(Array.from(plan.map(item=>item.segment_key)),['networkers','ex_networkers','entrepreneurs','health_wellness','career_transitions','company_change_signals','customers']);
 assert.ok(plan.every(item=>item.it&&item.en&&item.label),'Every integrated lane needs Italian and English query text and a label');
 assert.equal(plan.filter(item=>item.segment_key==='customers').length,1,'Customer research must remain a distinct lane');
 assert.ok(html.includes("site:linkedin.com/in OR site:facebook.com OR site:instagram.com"),'All four collaborator lanes must cover LinkedIn, Facebook and Instagram');
@@ -111,7 +111,9 @@ assert.match(plan[0].it, /team leader|gestione team/i, 'Active networker query m
 assert.match(plan[1].it, /ex networker|ex incaricato|ex distributore/i, 'Former networker query must preserve former-networker discovery');
 assert.match(plan[2].it, /cerco lavoro extra|seconda attività|progetto imprenditoriale/i, 'Entrepreneur and side-activity query must include explicit intent phrases');
 assert.match(plan[3].it, /nutrizionista|personal trainer/i, 'Professional query must preserve relevant professional categories');
-assert.match(plan[4].it, /cerco consigli|qualcuno può consigliarmi|cerco un professionista/i, 'Customer query must target explicit public requests');
+assert.match(plan[4].it, /nuovo percorso professionale|cambio lavoro|nuova collaborazione/i, 'Career transition query must be an independent lane');
+assert.match(plan[5].it, /ho lasciato|non collaboro più|sto cambiando azienda/i, 'Company-change and restart signals must be an independent additive lane');
+assert.match(plan[6].it, /cerco consigli|qualcuno può consigliarmi|cerco un professionista/i, 'Customer query must target explicit public requests');
 
 assert.ok(html.includes('integratedSearchPlan.map((entry,index)=>{'), 'Integrated query generation must provide the lane index');
 assert.ok(html.includes('getIntegratedSearchLane(index)'), 'The lane index must select the matching source strategy');
