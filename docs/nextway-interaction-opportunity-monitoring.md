@@ -35,9 +35,9 @@ Per ogni risultato conservare la provenienza (piattaforma, nome gruppo/community
 
 Non considerare l'appartenenza a un gruppo come prova di interesse commerciale. Non trasformare una domanda generale o una discussione sanitaria in un profilo cliente. Sono utilizzabili soltanto richieste volontarie e pertinenti; non raccogliere diagnosi, patologie, terapie, referti, condizioni o altri dati sanitari. Per i contenuti wellness dare priorità a professionisti, collaborazioni e richieste non sensibili. Nessuna risposta, messaggio o contatto automatico.
 
-## Modello dati candidato (migration preparata, non applicata)
+## Modello dati implementato in TEST
 
-La migration candidata `20261226130000_nextway_interaction_opportunity_signals.sql` traduce il modello concettuale nei seguenti campi. Non è stata applicata a TEST né all'ambiente ufficiale.
+La migration `20261226130000_nextway_interaction_opportunity_signals.sql` è stata applicata esclusivamente al progetto Supabase TEST `kwpnigyjwjmiijaaatzr`. Non è stata applicata all'ambiente ufficiale. La tabella e i relativi vincoli descritti sotto sono quindi presenti in TEST.
 
 - source_prospect_identity_id: riferimento all'identità archiviata del prospect autore; `source_prospect_url` conserva l'URL canonico verificato.
 - source_post_url, source_post_id e platform.
@@ -93,6 +93,14 @@ Quando un'API non è disponibile, l'operatore può aprire il post pubblico e seg
 7. L'acquisizione CRM richiede revisione e conferma umana esplicita.
 8. I test coprono permessi insufficienti, fonte non accessibile, commento eliminato, identità ambigua, duplicato e workspace non autorizzato.
 
-## Stato
+## Stato operativo
 
-Implementazione preparatoria: migration SQL candidata non applicata; endpoint autenticato e UI manuale di inserimento/revisione presenti nella branch, non distribuiti. La ricerca community è limitata a fonti pubbliche indicizzate e consultabili; la revisione dei commenti resta assistita/manuale o tramite API ufficiali autorizzate. Nessuna modifica database, OAuth, lettura automatica di commenti, acquisizione CRM o deploy è stato eseguito. Prima dell'attivazione servono verifica CI, revisione schema/migration e autorizzazione esplicita, senza promettere copertura universale delle piattaforme.
+- **Migration TEST:** applicata e registrata nel progetto Supabase TEST `kwpnigyjwjmiijaaatzr`.
+- **Tabella:** `public.nextway_interaction_opportunity_signals` presente in TEST, con RLS attiva, policy e trigger verificati.
+- **Edge Function TEST:** `nextway-interaction-signals` distribuita e attiva (versione 1). La distribuzione esistente usa ancora la lettura della variabile personalizzata `NEXTWAY_SERVICE_ROLE_KEY`; la branch contiene ora una correzione che accetta anche la variabile standard `SUPABASE_SERVICE_ROLE_KEY`. La correzione deve essere distribuita in TEST prima di considerare verificata la scrittura.
+- **Interfaccia:** pannello manuale presente in `nextway-evidenze.html`; invoca la funzione per caricamento, registrazione, revisione e collegamento CRM. Il flusso applicativo completo non è ancora stato collaudato end-to-end.
+- **Test:** controlli statici da eseguire dopo l'allineamento di documentazione e script; nessun esito automatico viene dichiarato in anticipo.
+- **Dati:** nessun Lead reale, commento o segnalazione è stato creato o modificato durante l'attivazione tecnica.
+- **Ambiente ufficiale:** nessuna migration, Edge Function o pubblicazione è stata eseguita.
+
+La raccolta resta manuale e limitata a contenuti pubblici verificati dall'operatore. L'approvazione richiede la verifica dell'identità; il collegamento al CRM è un'azione separata e manuale. Nessun contatto, messaggio o pubblicazione viene avviato automaticamente.
