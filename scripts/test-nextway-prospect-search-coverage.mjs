@@ -26,12 +26,13 @@ for(const segment of ['side_income','business_seeking']){
   assert.match(text,/cerco|valuto|voglio|vorrei/,`Intent-led Italian query language required for ${segment}`);
 }
 assert.ok(html.includes('Seleziona la query per la ricerca singola'),'The UI must label the selector as single-query mode');
-assert.ok(html.includes('Esegui tutte le 7 ricerche'),'The UI must also expose the explicit five-query batch mode');
+assert.ok(html.includes('Esegui 5 ricerche per volta'),'The UI must also expose the explicit five-query batch mode');
 assert.ok(html.includes('id="query-generation-status"'),'The UI must expose visible feedback for query generation');
 assert.ok(html.includes("$('generate').addEventListener('click',()=>build(true));"),'The generate button must explicitly trigger query generation');
 assert.ok(!html.includes("build();\\n</script>"),'Queries must not be pre-generated automatically on page load');
 assert.ok(html.includes("if(!generated.length)throw new Error('Genera prima le query; non è stata avviata alcuna ricerca esterna.');"),'External search must not silently generate queries and proceed');
 assert.ok(html.includes('canSearch=hasWorkspace&&hasQueries&&(integrated||hasCommercialConfig)'),'Integrated generic searches must be executable without company commercial configuration once queries are generated');
+assert.ok(html.includes('generated.slice(0,5)')&&html.includes('queriesToRun.length>5'),'External search batches must stay capped at five queries while all seven lanes remain available.');
 assert.ok(html.includes("if($('segment').value!=='integrated'&&!activeCompany)throw new Error('La ricerca di questo profilo richiede criteri commerciali configurati nel workspace.');"),'Non-integrated company profiles must continue to require workspace commercial configuration');
 
 const planStart=html.indexOf('const integratedSearchPlan=');
