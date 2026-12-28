@@ -948,6 +948,10 @@
     "URL HTTPS, DOI o riferimento ufficiale": "HTTPS URL, DOI or official reference",
     "10.xxxx/xxxxx": "10.xxxx/xxxxx",
     "Sessione presente, ma caricamento workspace o ripresa non riusciti: ": "Session found, but workspace loading or sync recovery failed: "
+    "Bozza copiata. Nessun messaggio è stato inviato.": "Draft copied. No message was sent.",
+    "Copia non disponibile: seleziona il testo della bozza e copialo manualmente.": "Copy unavailable: select the draft text and copy it manually.",
+    "Invio manuale registrato. NEXTWAY non ha trasmesso il messaggio.": "Manual sending recorded. NEXTWAY did not transmit the message.",
+    "Conferma non registrata: ": "Confirmation was not recorded: "
   };
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
