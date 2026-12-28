@@ -109,6 +109,7 @@ on:
       - "nextway-admin.html"
       - "nextway-admin.js"
       - "supabase/migrations/**"
+      - "scripts/test-nextway-migration-versions.mjs"
       - "scripts/test-nextway-knowledge-upload-security.mjs"
       - "scripts/test-nextway-zinzino-knowledge-import.mjs"
       - "scripts/validate-nextway-audit.mjs"
@@ -379,6 +380,8 @@ jobs:
         run: python3 scripts/test-nextway-staging-config.py
       - name: Validate NEXTWAY core baseline migration deltas
         run: node scripts/test-nextway-core-baseline-delta.mjs
+      - name: Validate unique and ordered NEXTWAY migration versions
+        run: node scripts/test-nextway-migration-versions.mjs
       - name: Validate NEXTWAY workspace data association contract
         run: node scripts/test-nextway-workspace-data-association.mjs
       - name: Validate NEXTWAY workspace membership contract
