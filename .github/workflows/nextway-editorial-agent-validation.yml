@@ -4,7 +4,12 @@ on:
   push:
     paths:
       - "nextway-editorial-renderer.js"
+      - "nextway-editorial-engine.js"
+      - "nextway-editorial-agent.js"
+      - "nextway-ai.html"
       - "scripts/test-nextway-editorial-renderer.mjs"
+      - "scripts/test-nextway-editorial-engine.mjs"
+      - "scripts/test-nextway-editorial-agent-contract.mjs"
       - ".github/workflows/nextway-editorial-agent-validation.yml"
   pull_request:
     paths:
