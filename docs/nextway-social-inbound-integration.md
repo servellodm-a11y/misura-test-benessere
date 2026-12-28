@@ -59,7 +59,7 @@ Quando arriva una nuova risposta, i follow-up pendenti della conversazione vengo
 
 Le notifiche dei messaggi in ingresso aprono direttamente la conversazione interessata tramite `setterConversationId`. Le notifiche di follow-up e appuntamento aprono la stessa conversazione.
 
-Limite attuale: la creazione del task e la notifica avvengono subito; non è ancora configurato un processo schedulato che generi una seconda notifica esattamente all'ora di scadenza. Nessun follow-up viene inviato automaticamente.
+Il task viene creato subito con scadenza a 48 ore; la notifica di scadenza viene invece emessa soltanto quando `due_at <= now()`. Il job Supabase Cron `nextway-setter-followup-due-notifications` controlla ogni minuto le attività pendenti e non ancora notificate. Il trigger di creazione/riprogrammazione non emette notifiche anticipate; le notifiche del trigger restano riservate alle transizioni a `completed` o `cancelled`. La funzione di scadenza registra `notified_at`, usa `FOR UPDATE SKIP LOCKED` e impedisce duplicati. Nessun follow-up viene inviato automaticamente.
 
 ## Notifica automatica alla scadenza del follow-up
 
@@ -68,6 +68,27 @@ Nel database TEST è attivo il job Supabase Cron `nextway-setter-followup-due-no
 L'indice parziale limita la scansione alle attività pendenti non ancora notificate. Il blocco `FOR UPDATE SKIP LOCKED` e il campo `notified_at` impediscono che esecuzioni concorrenti notifichino due volte la stessa attività. La funzione è `SECURITY DEFINER`, usa un `search_path` fisso e non è eseguibile dai ruoli anonimi o autenticati.
 
 Collaudo TEST: una follow-up sintetica già scaduta ha generato la notifica `setter_followup_due` con collegamento alla conversazione; il job Cron ha registrato esito `succeeded`. Il record sintetico e la relativa notifica sono stati eliminati al termine del collaudo.
+
+## Calendly webhook predisposto
+
+Funzione: `supabase/functions/nextway-calendly-webhook/index.ts`
+
+Eventi previsti: `invitee.created`, `invitee.canceled`, `invitee_no_show.created`, `invitee_no_show.deleted`.
+
+- Verifica la firma `Calendly-Webhook-Signature` con HMAC-SHA256 sul testo grezzo `<timestamp>.<raw_body>`.
+- Idempotenza su coppia evento + URI della risorsa Calendly; i retry vengono accettati senza duplicare i record.
+- Per le riprogrammazioni conserva `old_invitee`, `new_invitee` e `rescheduled`: la cancellazione della vecchia prenotazione e la creazione della nuova restano eventi distinti e collegabili, anche se arrivano fuori ordine.
+- La tabella owner-scoped `nextway_calendly_webhook_events` conserva soltanto URI, orari, stato e metadati minimi; non conserva payload grezzo, nome o email dell'invitato.
+- Gli eventi restano `unmatched`: nessuna associazione automatica al Lead o alla conversazione. L'associazione CRM richiederà verifica umana.
+- Secret futuri, esclusivamente nel progetto TEST: `NEXTWAY_CALENDLY_WEBHOOK_SIGNING_KEY`, `NEXTWAY_CALENDLY_OWNER_PROFILE_ID` e le credenziali Supabase server-side già previste.
+- La funzione è predisposta con JWT verification disabilitata a livello di configurazione perché Calendly autentica il webhook con la propria firma; il controllo HMAC è obbligatorio nel codice.
+
+Non è stata creata alcuna webhook subscription, non sono stati richiesti token o scope Calendly e la funzione non è stata distribuita. Per attivare la subscription serviranno token Calendly con `webhooks:write` e `scheduled_events:read`, URI dell'utente/organizzazione, callback HTTPS definitiva e signing key conservata al momento della creazione. Le notifiche di conferma e promemoria restano gestite da Calendly; NEXTWAY registrerà gli eventi e potrà preparare attività interne, senza inviare comunicazioni automatiche.
+
+Documentazione ufficiale:
+- https://developer.calendly.com/docs/webhooks/overview
+- https://developer.calendly.com/docs/webhooks/handling-reschedules
+- https://developer.calendly.com/api-docs/calendly-api/webhooks/create-webhook-subscription
 
 ## Altri canali
 
