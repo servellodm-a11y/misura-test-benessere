@@ -83,6 +83,8 @@ Eventi previsti: `invitee.created`, `invitee.canceled`, `invitee_no_show.created
 - Secret futuri, esclusivamente nel progetto TEST: `NEXTWAY_CALENDLY_WEBHOOK_SIGNING_KEY`, `NEXTWAY_CALENDLY_OWNER_PROFILE_ID` e le credenziali Supabase server-side già previste.
 - La funzione è predisposta con JWT verification disabilitata a livello di configurazione perché Calendly autentica il webhook con la propria firma; il controllo HMAC è obbligatorio nel codice.
 
+Il pannello `nextway-calendly-inbox.js` in `nextway-ai.html` mostra gli eventi, consente il filtro per stato, l’associazione manuale dopo conferma dell’identità, l’apertura della conversazione, la rimozione dell’associazione e l’archiviazione come ignorato. Non effettua chiamate di invio né modifica gli appuntamenti Calendly.
+
 Non è stata creata alcuna webhook subscription, non sono stati richiesti token o scope Calendly e la funzione non è stata distribuita. Per attivare la subscription serviranno token Calendly con `webhooks:write` e `scheduled_events:read`, URI dell'utente/organizzazione, callback HTTPS definitiva e signing key conservata al momento della creazione. Le notifiche di conferma e promemoria restano gestite da Calendly; NEXTWAY registrerà gli eventi e potrà preparare attività interne, senza inviare comunicazioni automatiche.
 
 Documentazione ufficiale:
