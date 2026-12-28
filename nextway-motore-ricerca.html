@@ -1326,8 +1326,9 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const heading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
  const genericTitle=/\b(?:percorso alimentare|network marketing(?: italia)?|issa europe|calcolo stipendio|nutrizionista\.bio|w&b|podcast|studio nutrizione|andrea e carlotta)\b/i.test(t);
  const titleCandidate=genericTitle?'':cleanCandidate(t),genericHeading=/\b(?:percorso alimentare|network marketing(?: italia)?|issa europe|calcolo stipendio|nutrizionista\.bio|w&b|podcast|studio nutrizione|andrea e carlotta)\b/i.test(heading),headingCandidate=genericHeading?'':cleanCandidate(heading);
- const explicitPerson=body.match(/\b(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})/u)?.[1]||'';
- const roleName=body.match(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)\s*[-|–]\s*(?:biolog|nutrizionist|dietist|personal trainer|networker|coach)/iu)?.[1]||'';
+ const profileIntro=String(pageContent||'').split(/\r?\n/).slice(0,8).join(' ');
+ const explicitPerson=profileIntro.match(/\b(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})/u)?.[1]||'';
+ const roleName=profileIntro.match(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)\s*[-|–]\s*(?:biolog|nutrizionist|dietist|personal trainer|networker|coach)/iu)?.[1]||'';
  const personName=[titleCandidate,headingCandidate,explicitPerson,roleName].find(v=>namePattern.test(v))||'';
  const namedPerson=!!personName;
  const roleContext=/nutrizionist|dietist|naturopat|osteopat|fisioterap|personal trainer|estetist|massaggiator|beauty therapist|wellness coach|coach|consulent|imprenditor|titolare|founder|team leader|networker|distributore|brand partner|vendita diretta|marketing manager|formatore/i.test(t+' '+body);
