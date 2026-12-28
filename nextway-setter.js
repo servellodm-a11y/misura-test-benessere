@@ -299,7 +299,7 @@
                 ? 'Notifica di scadenza inviata il ' + new Date(followup.notified_at).toLocaleString('it-IT')
                 : (followup.status === 'pending' ? 'Notifica alla scadenza in attesa.' : 'Nessuna notifica di scadenza.');
               const note = document.createElement('p');
-              note.textContent = String(followup.instructions || '').replace(/^\\[NEXTWAY_FOLLOWUP_STAGE:[23]\\]\\s*/, '');
+              note.textContent = String(followup.instructions || '').replace(/^\[NEXTWAY_FOLLOWUP_STAGE:[23]\]\s*/, '');
               card.append(title, due, notice, note);
               if (followup.status === 'completed' && followup.followup_type === 'follow_up'
                 && !hasReplyAfterLastSent && !hasOptOut) {
