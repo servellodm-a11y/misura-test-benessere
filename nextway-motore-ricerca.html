@@ -1451,7 +1451,7 @@ function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  if(directoryEvidence)addEvidence('Tipo di fonte','Titolo o dominio',t||host,'Possibile directory, articolo o annuncio: non equivale a un profilo individuale.');
  if(organizationEvidence&&!individual)addEvidence('Contesto organizzativo','Titolo o testo della fonte',t+' '+body,'Sono presenti riferimenti aziendali o organizzativi; non attribuire i nomi citati all’organizzazione come prospect.');
  if(opportunityIntent.status!=='none')addEvidence('Dichiarazione di ricerca di opportunità',opportunityIntent.source,opportunityIntent.excerpt,opportunityIntent.disclaimer);
- const professionalRelevance=individual&&roleEvidence&&broadIndustrySignal?'coerente':individual&&broadIndustrySignal?'da_verificare':'non_coerente';
+ const professionalRelevance=individual&&roleEvidence&&(explicitSegmentSignal||broadIndustrySignal)?'coerente':individual&&broadIndustrySignal?'da_verificare':'non_coerente';
  const explicitCollaborationIntent=/\b(?:cerco collaborazioni|cerco una collaborazione|cerco partnership|valuto collaborazioni|disponibile a collaborare|interessat[oa] a collaborazioni)\b/i.test(text);
  const commercialInterest=['side_income','business_seeking'].includes(opportunityIntent.status)||explicitCollaborationIntent?'dichiarato':opportunityIntent.status==='negated'?'non_dichiarato':sourceAssessment.type==='aggregator'||body.length<80?'sconosciuto':'non_dichiarato';
  const dimensions={source_type:sourceAssessment.type,identity:sourceAssessment.identity_status,professional_relevance:professionalRelevance,commercial_interest:commercialInterest};
