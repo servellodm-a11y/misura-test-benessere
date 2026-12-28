@@ -102,5 +102,5 @@
     if(!Array.isArray(attachments))return [];
     return attachments.slice(0,8).map(item=>({type:String(item?.type||"unknown").slice(0,32)}));
   }
-  return Object.freeze({classifyIncomingMessage,resolveReplyIntent,verifyMetaSignature,safeAttachmentMetadata});
+  return Object.freeze({classifyIncomingMessage,parseMetaMessages,resolveReplyIntent,verifyMetaSignature,safeAttachmentMetadata});
 });
