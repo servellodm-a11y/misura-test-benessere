@@ -261,6 +261,22 @@
             .order('due_at', { ascending: true })
             .limit(20);
           if (followupReadError) throw followupReadError;
+          const latestSentAt = data.reduce((latest, message) => {
+            if (message.direction !== 'outgoing' || !message.sent_at) return latest;
+            const stamp = new Date(message.sent_at).getTime();
+            return Number.isFinite(stamp) && stamp > latest ? stamp : latest;
+          }, 0);
+          const hasReplyAfterLastSent = latestSentAt > 0 && data.some(message => {
+            if (message.direction !== 'incoming') return false;
+            const stamp = new Date(message.occurred_at || message.created_at).getTime();
+            return Number.isFinite(stamp) && stamp > latestSentAt;
+          });
+          const hasOptOut = data.some(message => Boolean(message.opt_out_at));
+          const stageOf = followup => {
+            const match = String(followup.instructions || '').match(/\\[NEXTWAY_FOLLOWUP_STAGE:(2|3)\\]/);
+            return match ? Number(match[1]) : 1;
+          };
+          const existingStages = new Set((followups || []).map(stageOf));
           if (!followups || !followups.length) {
             const empty = document.createElement('p');
             empty.textContent = 'Nessun follow-up programmato.';
@@ -280,6 +296,66 @@
               const note = document.createElement('p');
               note.textContent = followup.instructions || '';
               card.append(title, due, notice, note);
+              if (followup.status === 'completed' && followup.followup_type === 'follow_up'
+                && !hasReplyAfterLastSent && !hasOptOut) {
+                const currentStage = stageOf(followup);
+                const nextStage = currentStage + 1;
+                if (nextStage <= 3 && !existingStages.has(nextStage)) {
+                  const schedule = document.createElement('button');
+                  schedule.type = 'button';
+                  schedule.className = 'secondary';
+                  schedule.textContent = nextStage === 2
+                    ? 'Nessuna risposta: programma 2° controllo'
+                    : 'Nessuna risposta: programma 3° e ultimo controllo';
+                  schedule.addEventListener('click', async () => {
+                    if (!window.confirm('Confermi che non è arrivata una risposta e vuoi programmare il controllo successivo? Nessun messaggio sarà inviato.')) return;
+                    schedule.disabled = true;
+                    try {
+                      const { c, s } = await cloud.active();
+                      const { data: currentPending, error: pendingError } = await c.from('nextway_setter_followups')
+                        .select('id')
+                        .eq('conversation_id', conversationId)
+                        .eq('owner_profile_id', s.user.id)
+                        .eq('status', 'pending')
+                        .limit(1);
+                      if (pendingError) throw pendingError;
+                      if (currentPending && currentPending.length) {
+                        throw new Error('Esiste già un promemoria in attesa per questa conversazione.');
+                      }
+                      const { data: currentStages, error: stagesError } = await c.from('nextway_setter_followups')
+                        .select('id,instructions')
+                        .eq('conversation_id', conversationId)
+                        .eq('owner_profile_id', s.user.id);
+                      if (stagesError) throw stagesError;
+                      if ((currentStages || []).some(item => stageOf(item) === nextStage)) {
+                        throw new Error('Questo controllo risulta già programmato o completato.');
+                      }
+                      const hoursUntilDue = nextStage === 2 ? 72 : 120;
+                      const dueAt = new Date(Date.now() + hoursUntilDue * 60 * 60 * 1000).toISOString();
+                      const instruction = nextStage === 2
+                        ? '[NEXTWAY_FOLLOWUP_STAGE:2] Secondo controllo: verificare se il contatto ha risposto. Se non ha risposto, valutare un ultimo follow-up personalizzato. Nessun invio automatico.'
+                        : '[NEXTWAY_FOLLOWUP_STAGE:3] Terzo e ultimo controllo: verificare la situazione e decidere se archiviare o mantenere il contatto in gestione. Nessun invio automatico.';
+                      const { error: insertError } = await c.from('nextway_setter_followups').insert({
+                        conversation_id: conversationId,
+                        owner_profile_id: s.user.id,
+                        followup_type: 'follow_up',
+                        due_at: dueAt,
+                        status: 'pending',
+                        instructions: instruction
+                      });
+                      if (insertError) throw insertError;
+                      say(nextStage === 2
+                        ? 'Secondo controllo programmato tra 72 ore. Nessun messaggio è stato inviato.'
+                        : 'Terzo e ultimo controllo programmato tra 5 giorni. Nessun messaggio è stato inviato.');
+                      await loadInboundMessages(conversationId);
+                    } catch (error) {
+                      say('Programmazione non riuscita: ' + (error.message || 'errore'));
+                      schedule.disabled = false;
+                    }
+                  });
+                  card.append(schedule);
+                }
+              }
               if (followup.status === 'pending') {
                 ['completed', 'cancelled'].forEach(nextStatus => {
                   const action = document.createElement('button');
