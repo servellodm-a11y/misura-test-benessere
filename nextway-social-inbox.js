@@ -92,9 +92,20 @@
           .eq("provider_conversation_id",event.provider_conversation_id)
           .eq("processing_status","unmatched").order("occurred_at",{ascending:true});
         if(pendingError)throw pendingError;
+        const [priorResult,profileResult]=await Promise.all([
+          active.c.from("nextway_setter_messages").select("ai_analysis")
+            .eq("conversation_id",conversationId).eq("owner_profile_id",owner)
+            .eq("direction","outgoing").not("source_inbound_message_id","is",null)
+            .not("sent_at","is",null).order("created_at",{ascending:false}).limit(10),
+          active.c.from("nextway_personal_profile").select("calendly_url").eq("owner_profile_id",owner).maybeSingle()
+        ]);
+        if(priorResult.error)throw priorResult.error;
+        if(profileResult.error)throw profileResult.error;
+        const hasSentQualificationQuestion=(priorResult.data||[]).some(x=>x.ai_analysis?.suggested_action==="ask_one_qualifying_question_then_offer_calendly");
+        const calendlyUrl=profileResult.data?.calendly_url||"";
         let imported=0;
         for(const item of pending||[]){
-          const classification=core.classifyIncomingMessage(item.message_content);
+          const classification=core.resolveReplyIntent(item.message_content,hasSentQualificationQuestion,calendlyUrl);
           const content=item.message_content||"Il contatto ha inviato un allegato. Apri il canale originale per visualizzarlo.";
           const inboundRow={
             conversation_id:conversationId,owner_profile_id:owner,direction:"incoming",content,
