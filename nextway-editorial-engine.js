@@ -54,7 +54,7 @@
       facebook_page:"Un metodo chiaro rende più semplice trasformare le idee in azioni concrete.",
       linkedin_personal:"Nel lavoro e nello sviluppo professionale, il metodo conta quanto la visione.",
       linkedin_page:"In NEXTWAY AI crediamo in processi chiari, competenze e strumenti digitali al servizio delle persone.",
-      facebook_personal:"Una riflessione sul modo in cui affrontiamo il lavoro e i progetti professionali."
+      facebook_personal:"Per me, un progetto professionale solido parte da metodo, chiarezza e attenzione alle persone."
     }[channel];
     const ending={
       facebook_page:cta,
