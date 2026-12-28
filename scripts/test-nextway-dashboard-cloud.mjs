@@ -30,7 +30,7 @@ assert.match(html, /id="setter-agenda"/, "Dashboard must expose the AI Setter ag
 assert.match(html, /id="setter-agenda-status"/, "Dashboard must expose AI Setter agenda loading status");
 assert.match(source, /from\('nextway_setter_appointments'\)\.select\(/, "Dashboard must load confirmed or proposed AI Setter appointments");
 assert.match(source, /from\('nextway_setter_followups'\)\.select\(/, "Dashboard must load pending AI Setter follow-ups");
-assert.match(source, /\.eq\('owner_profile_id',session\.user\.id'\)/, "AI Setter agenda must be scoped to the authenticated owner");
+assert.match(source, /\.eq\('owner_profile_id',session\.user\.id\)/, "AI Setter agenda must be scoped to the authenticated owner");
 assert.match(source, /from\('nextway_setter_conversations'\)\.select\(/, "Dashboard must resolve appointment and follow-up conversation context");
 assert.match(source, /setterConversationId=/, "AI Setter agenda entries must deep-link to their exact conversation");
 assert.match(source, /lead\?\.archived_at\|\|lead\?\.is_test/, "Dashboard must exclude archived and technical-test Lead records from AI Setter agenda");
