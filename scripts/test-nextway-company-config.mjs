@@ -791,7 +791,7 @@ assert.ok(queueStart>=0&&queueEnd>queueStart,'Operational queue classifier must 
 const queueContext={};
 vm.runInNewContext(searchHtml.slice(queueStart,queueEnd)+';this.classifyLeadQueue=classifyLeadQueue;',queueContext);
 const classifyLeadQueue=queueContext.classifyLeadQueue;
-const baseQueueProspect={person_confirmed:true,qualification_status:'Prospect interessante · da verificare',source_quality:{quality_score:90,published_at:'2026-11-01T00:00:00.000Z',age_days:13},commercial_fit:{commercial_outcome:'partner_potential',priority_score:85,priority_components:{eligible:true,role_documented:true}}};
+const baseQueueProspect={person_confirmed:true,qualification_status:'Prospect interessante · da verificare',source_quality:{quality_score:90,published_at:'2026-11-01T00:00:00.000Z',age_days:13},commercial_fit:{commercial_outcome:'partner_potential',professional_relevance:true,role_documented:true,segment_match:true,priority_score:85,priority_components:{eligible:true,role_documented:true}}};
 assert.equal(classifyLeadQueue(baseQueueProspect).code,'high','An explicit, evidenced, recent individual partner prospect belongs in high priority');
 assert.equal(classifyLeadQueue({...baseQueueProspect,commercial_fit:{...baseQueueProspect.commercial_fit,commercial_outcome:'generic_result'}}).code,'review','A relevant person without explicit commercial intent must be reviewed, not prioritized');
 assert.equal(classifyLeadQueue({...baseQueueProspect,source_quality:{quality_score:90,published_at:null,age_days:null}}).code,'review','A source without a publication date cannot enter high priority');
