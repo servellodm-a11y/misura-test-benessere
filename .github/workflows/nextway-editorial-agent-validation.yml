@@ -12,6 +12,9 @@ on:
       - "nextway-setter.js"
       - "supabase/functions/_shared/**"
       - "supabase/functions/nextway-meta-webhook/**"
+      - "supabase/functions/nextway-calendly-webhook/**"
+      - "supabase/functions/_shared/nextway-calendly-webhook-core.mjs"
+      - "scripts/test-nextway-calendly-webhook-core.mjs"
       - "scripts/test-nextway-editorial-renderer.mjs"
       - "scripts/test-nextway-editorial-engine.mjs"
       - "scripts/test-nextway-editorial-agent-contract.mjs"
@@ -29,6 +32,9 @@ on:
       - "nextway-setter.js"
       - "supabase/functions/_shared/**"
       - "supabase/functions/nextway-meta-webhook/**"
+      - "supabase/functions/nextway-calendly-webhook/**"
+      - "supabase/functions/_shared/nextway-calendly-webhook-core.mjs"
+      - "scripts/test-nextway-calendly-webhook-core.mjs"
       - "scripts/test-nextway-editorial-renderer.mjs"
       - "scripts/test-nextway-editorial-engine.mjs"
       - "scripts/test-nextway-editorial-agent-contract.mjs"
@@ -59,8 +65,12 @@ jobs:
         run: node scripts/test-nextway-meta-webhook-core.mjs
       - name: Test social inbox human-review contract
         run: node scripts/test-nextway-social-inbox-contract.mjs
+      - name: Test Calendly webhook signature and event normalization
+        run: node scripts/test-nextway-calendly-webhook-core.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - name: Type-check Meta webhook Edge Function
         run: deno check --no-lock --node-modules-dir=auto supabase/functions/nextway-meta-webhook/index.ts
+      - name: Type-check Calendly webhook Edge Function
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/nextway-calendly-webhook/index.ts
