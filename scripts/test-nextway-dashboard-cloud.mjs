@@ -51,4 +51,8 @@ assert.match(source, /from\('nextway_setter_appointments'\)\.select\([\s\S]*?\.e
 assert.match(source, /from\('nextway_setter_followups'\)\.select\([\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)[\s\S]*?\.eq\('status','pending'\)/, "AI Setter follow-ups must be owner-scoped and pending only");
 assert.doesNotMatch(source, /\.insert\(|\.update\(/, "The unified dashboard must remain read-only across all connected areas");
 
+
+assert.match(source, /if\(!session\)[\s\S]*?renderSetterAgenda\(\[\]\)[\s\S]*?renderBrandingAgenda\(\[\]\)/, "Dashboard must resolve both cross-area agenda states when the user is not signed in");
+assert.match(source, /catch\(error\)[\s\S]*?renderSetterAgenda\(\[\]\)[\s\S]*?renderBrandingAgenda\(\[\]\)/, "Dashboard must resolve both cross-area agenda states after a central loading failure");
+
 console.log("NEXTWAY dashboard central cloud archive contract: PASS");
