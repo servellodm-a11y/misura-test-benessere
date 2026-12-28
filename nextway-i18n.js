@@ -1037,7 +1037,7 @@
     "Lead senza nome": "Unnamed Lead",
     "Scaduto": "Overdue",
     "Programmato": "Scheduled",
-    "Accedi a NEXTWAY per consultare i follow-up.": "Sign in to NEXTWAY to view follow-ups."
+    "Accedi a NEXTWAY per consultare i follow-up.": "Sign in to NEXTWAY to view follow-ups.",
     "Agenda AI Setter": "AI Setter agenda",
     "Caricamento appuntamenti e follow-up…": "Loading appointments and follow-ups…",
     "Appuntamenti e promemoria provengono dalle conversazioni del tuo account. Apri la conversazione per gestirli; nessun messaggio viene inviato automaticamente.": "Appointments and reminders come from your account conversations. Open the conversation to manage them; no message is sent automatically.",
