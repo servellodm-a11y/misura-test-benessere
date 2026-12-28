@@ -22,6 +22,7 @@
 | Artefatto | Percorso | Stato |
 |---|---|---|
 | Piano di integrazione e differenze ambienti | `docs/NEXTWAY-TEST-TO-OFFICIAL-INTEGRATION.md` | Preparato e aggiornato |
+| Riconciliazione read-only dei ledger migrazioni | `docs/NEXTWAY-MIGRATION-RECONCILIATION-2026-12-28.md` | Preparata; matrice oggetto-per-oggetto ancora da completare |
 | Matrice Edge Functions | `docs/NEXTWAY-OFFICIAL-EDGE-FUNCTION-RELEASE-MATRIX.md` | Preparata e aggiornata |
 | Schema base ufficiale | `docs/sql/NEXTWAY-OFFICIAL-SCHEMA-ALIGNMENT.sql` | Preparato, NON eseguito |
 | Schema social e partner | `docs/sql/NEXTWAY-OFFICIAL-SOCIAL-PARTNER-SCHEMA.sql` | Preparato, NON eseguito |
