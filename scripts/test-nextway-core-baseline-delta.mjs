@@ -50,20 +50,20 @@ const createdCore = [...all.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?
 assert.equal(createdCore.length, 0, "A versioned migration unexpectedly creates a table classified as pre-existing core.");
 
 const inboundDraftLink = get("20261228170000");
-assert.match(inboundDraftLink, /alter\\s+table\\s+public\\.nextway_setter_messages[\\s\\S]*add column if not exists source_inbound_message_id/i);
+assert.match(inboundDraftLink, /alter\s+table\s+public\.nextway_setter_messages[\s\S]*add column if not exists source_inbound_message_id/i);
 assert.match(inboundDraftLink, /nextway_setter_messages_source_inbound_uidx/i);
-assert.match(inboundDraftLink, /references public\\.nextway_setter_messages\\(id\\)/i);
+assert.match(inboundDraftLink, /references public\.nextway_setter_messages\(id\)/i);
 
 const migrationsWithoutApprovedSetterDelta = [...migrations.entries()]
   .filter(([name]) => !name.startsWith("20261228170000"))
   .map(([, sql]) => sql)
-  .join("\\n");
+  .join("\n");
 for (const table of ["profiles", "nextway_setter_messages"]) {
-  const directAlter = new RegExp(`alter\\s+table\\s+(?:only\\s+)?public\\.${table}\\b`, "i");
+  const directAlter = new RegExp(\`alter\\s+table\\s+(?:only\\s+)?public\\.\${table}\\b\`, "i");
   assert.doesNotMatch(
     table === "nextway_setter_messages" ? migrationsWithoutApprovedSetterDelta : all,
     directAlter,
-    `Unexpected direct ALTER TABLE on core table ${table}; update the delta map.`,
+    \`Unexpected direct ALTER TABLE on core table \${table}; update the delta map.\`,
   );
 }
 
