@@ -124,6 +124,9 @@
           const {data:inserted,error:insertError}=await active.c.from("nextway_setter_messages").insert(inboundRow).select("id").maybeSingle();
           if(insertError&&insertError.code!=="23505")throw insertError;
           inboundId=inserted?.id||null;
+          const {error:cancelFollowupsError}=await active.c.from("nextway_setter_followups").update({status:"cancelled"})
+            .eq("conversation_id",conversationId).eq("owner_profile_id",owner).eq("status","pending");
+          if(cancelFollowupsError)throw cancelFollowupsError;
           if(!inboundId){
             const {data:existing,error:existingError}=await active.c.from("nextway_setter_messages").select("id")
               .eq("provider","meta").eq("provider_account_id",item.provider_account_id)
