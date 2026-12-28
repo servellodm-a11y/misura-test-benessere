@@ -25,7 +25,7 @@ assert.match(setter,/Nessuna risposta: programma 3° e ultimo controllo/);
 assert.match(setter,/Primo controllo/);
 assert.match(setter,/Secondo controllo/);
 assert.match(setter,/Terzo e ultimo controllo/);
-assert.match(setter,/replace\(\/\^\\\\\[NEXTWAY_FOLLOWUP_STAGE/);
+assert.ok(setter.includes("replace(/^\\[NEXTWAY_FOLLOWUP_STAGE:[23]\\]\\s*/, '');"));
 assert.match(setter,/NEXTWAY_FOLLOWUP_STAGE:2/);
 assert.match(setter,/NEXTWAY_FOLLOWUP_STAGE:3/);
 assert.ok(setter.includes(".match(/\\[NEXTWAY_FOLLOWUP_STAGE:(2|3)\\]/)"));
