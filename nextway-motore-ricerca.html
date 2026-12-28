@@ -1765,6 +1765,8 @@ function buildProspectDedupeKey(url,title,assessment,target,contacts){
 function classifyProspectTarget(title,snippet,pageContent,selectedSegment){
  const titleText=String(title||''),raw=[title,snippet,pageContent].map(v=>String(v||'')).join(' ').replace(/\s+/g,' ').trim();
  const text=raw.toLocaleLowerCase('it'),canonicalSelected=String(selectedSegment||''),aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'},selected=aliases[canonicalSelected]||canonicalSelected;
+ const organizationEvidence=/\b(srl|s\.r\.l|spa|s\.p\.a|azienda|società|company|centro|studio associato|team ufficiale|contatti|chi siamo)\b/i.test(raw);
+ const directoryEvidence=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro|articolo|blog|news|magazine/i.test(titleText+' '+raw);
  const wellnessRole=/\b(nutrizionist[ai]?|dietist[ai]?|naturopat[ai]?|osteopat[ai]?|fisioterapist[ai]?|personal trainer|farmacist[ai]?|medic[io]?|biolog[io] nutrizionist[ai]?)\b/i;
   const wellnessProfessionalRole=/\b(estetist[ai]?|massaggiator[ei]|beauty therapist|wellness coach|istruttor[ei] (?:di )?(?:yoga|pilates|fitness)|yoga instructor|pilates instructor|operatore del benessere|consulente wellness)\b/i;
  const entrepreneurRole=/\b(imprenditor[ei]|titolare|founder|business owner|amministratore delegato)\b/i;
