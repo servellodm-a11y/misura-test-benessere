@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { classifyIncomingMessage, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } from "../_shared/nextway-meta-webhook-core.js";
+import { classifyIncomingMessage, parseMetaMessages, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } from "../_shared/nextway-meta-webhook-core.js";
 
 const MAX_BODY_BYTES = 1_048_576;
 const VERIFY_TOKEN = Deno.env.get("META_WEBHOOK_VERIFY_TOKEN") ?? "";
@@ -19,45 +19,6 @@ function constantTimeEqual(a: string, b: string) {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
-}
-
-function parseMetaMessages(payload: Record<string, unknown>) {
-  const events: Array<Record<string, unknown>> = [];
-  if (!Array.isArray(payload.entry)) return events;
-  for (const rawEntry of payload.entry) {
-    if (!rawEntry || typeof rawEntry !== "object") continue;
-    const entry = rawEntry as Record<string, unknown>;
-    const accountId = typeof entry.id === "string" ? entry.id : "";
-    if (!accountId || !Array.isArray(entry.messaging)) continue;
-    for (const rawEvent of entry.messaging) {
-      if (!rawEvent || typeof rawEvent !== "object") continue;
-      const event = rawEvent as Record<string, unknown>;
-      const message = event.message && typeof event.message === "object"
-        ? event.message as Record<string, unknown>
-        : null;
-      const sender = event.sender && typeof event.sender === "object"
-        ? event.sender as Record<string, unknown>
-        : null;
-      if (!message || !sender || message.is_echo === true) continue;
-      const senderId = typeof sender.id === "string" ? sender.id : "";
-      const messageId = typeof message.mid === "string" ? message.mid : "";
-      if (!senderId || !messageId) continue;
-      const text = typeof message.text === "string" ? message.text.slice(0, 8000) : "";
-      const attachments = safeAttachmentMetadata(message.attachments);
-      events.push({
-        accountId,
-        senderId,
-        messageId,
-        text,
-        attachments,
-        occurredAt: typeof event.timestamp === "number"
-          ? new Date(event.timestamp).toISOString()
-          : null,
-        payloadType: attachments.length ? (text ? "text_with_attachment" : "attachment") : "text",
-      });
-    }
-  }
-  return events;
 }
 
 async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, event: Record<string, unknown>) {
@@ -315,7 +276,7 @@ Deno.serve(async (req: Request) => {
   });
 
   try {
-    const events = parseMetaMessages(payload as Record<string, unknown>);
+    const events = parseMetaMessages(payload);
     const counts = { processed: 0, unmatched: 0, duplicate: 0, opt_out: 0, unmapped_account: 0 };
     for (const event of events) {
       const result = await processInboundEvent(admin, event);
