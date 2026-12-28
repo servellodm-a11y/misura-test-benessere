@@ -21,6 +21,7 @@ assert.match(setter,/48 \* 60 \* 60 \* 1000/);
 assert.match(setter,/nextway_setter_followups/);
 assert.match(setter,/Segna completato/);
 assert.match(setter,/notified_at/);
+assert.match(setter,/\.eq\(\x27owner_profile_id\x27, s\.user\.id\)/);
 assert.match(setter,/Notifica di scadenza inviata il/);
 assert.match(setter,/setterConversationId/);
 assert.match(inbox,/cancelFollowupsError/);
