@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const agent=await readFile(new URL("../nextway-editorial-agent.js",import.meta.url),"utf8");
+const html=await readFile(new URL("../nextway-ai.html",import.meta.url),"utf8");
+assert.match(agent,/cadence_hours:48/);
+assert.match(agent,/local_time:"12:30:00"/);
+assert.match(agent,/timezone:"Europe\/Rome"/);
+assert.match(agent,/selected_channels:channels/);
+assert.match(agent,/additional_budget_eur:0/);
+assert.match(agent,/publishing_enabled:false/);
+assert.match(agent,/human_approval_required:true/);
+assert.match(agent,/nextway_editorial_settings/);
+assert.match(agent,/renderPngBlob/);
+assert.match(agent,/NEXTWAYEditorialRenderer/);
+assert.ok(!/fetch\s*\(|\.invoke\s*\(|nextway-linkedin-publish|nextway-meta-publish/i.test(agent));
+const rendererIndex=html.indexOf('{src:"/nextway-editorial-renderer.js"}');
+const agentIndex=html.indexOf('{src:"/nextway-editorial-agent.js"}');
+assert.ok(rendererIndex>=0&&agentIndex>rendererIndex,"renderer must load before editorial agent");
+console.log("NEXTWAY editorial agent contract: PASS");
