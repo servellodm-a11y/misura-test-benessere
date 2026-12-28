@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const ui=await readFile(new URL("../nextway-calendly-inbox.js",import.meta.url),"utf8");
+const html=await readFile(new URL("../nextway-ai.html",import.meta.url),"utf8");
+for(const token of ["nextway_calendly_webhook_events","invitee.created","invitee.canceled","invitee_no_show.created","invitee_no_show.deleted","processing_status","matched_conversation_id","Confermo di aver verificato manualmente","Associa alla conversazione","Rimuovi associazione","Ignora evento","Apri conversazione","setterConversationId="]) assert.ok(ui.includes(token),"Missing UI contract: "+token);
+assert.match(ui,/\.eq\("owner_profile_id",active\.s\.user\.id\)/);
+assert.match(ui,/\.in\("processing_status",\["unmatched","failed"\]\)/);
+assert.match(ui,/window\.confirm/);
+assert.doesNotMatch(ui,/fetch\s*\(/,"Inbox UI must not call external send APIs");
+assert.match(html,/src="\/nextway-calendly-inbox\.js"/);
+console.log("NEXTWAY Calendly inbox human-association contract: PASS");
