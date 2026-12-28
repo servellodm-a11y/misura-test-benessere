@@ -74,8 +74,9 @@
       content_pillars:engine.PILLARS,
       excluded_topics:["Promozione di prodotti o aziende specifiche","Salute e prevenzione","Benessere e integratori","Promesse di guadagno"]
     };
-    let activeContext=null,history=[],ctaHistory=[],currentDraft=null;
+    let activeContext=null,history=[],ctaHistory=[],currentDraft=null,previewObjectUrls=[];
     for(const pillar of engine.PILLARS){const option=document.createElement("option");option.value=pillar;option.textContent=pillar;$("nwe-pillar").append(option);}
+    function clearPreviewObjectUrls(){for(const url of previewObjectUrls)URL.revokeObjectURL(url);previewObjectUrls=[];}
     function status(message){$("nwe-settings-status").textContent=message;}
     function cycleStatus(message){$("nwe-cycle-status").textContent=message;}
     function getContext(){
@@ -158,14 +159,14 @@
       if(!result.ok){cycleStatus("Controllo editoriale non superato:\n"+result.errors.join("\n"));$("nwe-build").disabled=false;return;}
       try{
         const title=$("nwe-title").value.trim()||$("nwe-pillar").value;
-        const output=$("nwe-preview-output");output.replaceChildren();
+        const output=$("nwe-preview-output");clearPreviewObjectUrls();output.replaceChildren();
         const grid=document.createElement("div");grid.className="nwe-grid";
         for(const variant of result.variants){
           const format=variant.destination.startsWith("linkedin")?"landscape":"square";
           const blob=await makeImage(format,title,$("nwe-pillar").value);
           const card=document.createElement("article");card.className="nwe-variant";
           const heading=document.createElement("strong");heading.textContent=variant.destination.replaceAll("_"," ");
-          const image=document.createElement("img");image.alt="Anteprima grafica "+variant.destination;image.src=URL.createObjectURL(blob);
+          const image=document.createElement("img");image.alt="Anteprima grafica "+variant.destination;const previewUrl=URL.createObjectURL(blob);previewObjectUrls.push(previewUrl);image.src=previewUrl;
           const caption=document.createElement("pre");caption.textContent=variant.caption;
           card.append(heading,image,caption);grid.append(card);
           variant._imageBlob=blob;variant._format=format;
@@ -174,7 +175,7 @@
         currentDraft={...result,title,pillar:$("nwe-pillar").value,master:engine.clean($("nwe-master").value),cta:result.variants[0].cta};
         cycleStatus("Quattro bozze e quattro immagini generate localmente. Nessuna chiamata AI, nessun invio. Puoi salvare il ciclo nell'archivio TEST.");
         $("nwe-save-cycle").disabled=false;
-      }catch(error){cycleStatus("Generazione immagine non riuscita: "+(error.message||"errore"));}
+      }catch(error){clearPreviewObjectUrls();$("nwe-preview-output").replaceChildren();cycleStatus("Generazione immagine non riuscita: "+(error.message||"errore"));}
       finally{$("nwe-build").disabled=false;}
     }
     async function saveCycle(){
