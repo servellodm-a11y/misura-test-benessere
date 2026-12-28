@@ -1896,7 +1896,7 @@ function classifyProspectTarget(title,snippet,pageContent,selectedSegment){
  const pageHeading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
  const headingNamePart=pageHeading.split(/[|–—]/)[0].split(' - ')[0].trim().replace(/^(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
  const sourceIdentity=classifyProspectSource(title,snippet,pageContent,'');
- const personNamedTitle=sourceIdentity.named_person===true;
+ const personNamedTitle=sourceIdentity.named_person===true&&sourceIdentity.individual_candidate===true;
  const networkerActivity=assessNetworkerActivity(title,snippet,pageContent);
  const networkerDeclared=networkerActivity.status==='dichiarazione_attivita_attuale';
  const networkerMentioned=/\b(network marketing|networker|vendita diretta|brand partner|distributore indipendente|social selling)\b/i.test(text);
