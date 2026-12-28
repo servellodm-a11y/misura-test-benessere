@@ -9,6 +9,7 @@ on:
       - "nextway-ai.html"
       - "nextway-meta-webhook-core.js"
       - "nextway-social-inbox.js"
+      - "nextway-calendly-inbox.js"
       - "nextway-setter.js"
       - "supabase/functions/_shared/**"
       - "supabase/functions/nextway-meta-webhook/**"
@@ -20,6 +21,7 @@ on:
       - "scripts/test-nextway-editorial-agent-contract.mjs"
       - "scripts/test-nextway-meta-webhook-core.mjs"
       - "scripts/test-nextway-social-inbox-contract.mjs"
+      - "scripts/test-nextway-calendly-inbox-contract.mjs"
       - ".github/workflows/nextway-editorial-agent-validation.yml"
   pull_request:
     paths:
@@ -54,7 +56,7 @@ jobs:
         with:
           node-version: "22"
       - name: Syntax-check renderer and browser modules
-        run: node --check nextway-editorial-renderer.js && node --check nextway-editorial-engine.js && node --check nextway-editorial-agent.js && node --check nextway-meta-webhook-core.js && node --check nextway-social-inbox.js && node --check nextway-setter.js
+        run: node --check nextway-editorial-renderer.js && node --check nextway-editorial-engine.js && node --check nextway-editorial-agent.js && node --check nextway-meta-webhook-core.js && node --check nextway-social-inbox.js && node --check nextway-calendly-inbox.js && node --check nextway-setter.js
       - name: Test deterministic zero-cost image renderer
         run: node scripts/test-nextway-editorial-renderer.mjs
       - name: Test multichannel editorial engine
@@ -67,6 +69,8 @@ jobs:
         run: node scripts/test-nextway-social-inbox-contract.mjs
       - name: Test Calendly webhook signature and event normalization
         run: node scripts/test-nextway-calendly-webhook-core.mjs
+      - name: Test Calendly inbox manual association contract
+        run: node scripts/test-nextway-calendly-inbox-contract.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
