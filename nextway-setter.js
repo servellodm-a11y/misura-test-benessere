@@ -23,7 +23,7 @@
         #nw-setter button:disabled{opacity:.55;cursor:not-allowed}
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
-        #nw-setter .nwst-draft{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:70px}
+        #nw-setter .nwst-draft{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:70px}\n        #nw-setter .nwst-message{border:1px solid #dce4ef;border-radius:9px;padding:12px;margin:9px 0;background:#f8fafc}\n        #nw-setter .nwst-message[data-direction="outgoing"]{background:#edf4ff}\n        #nw-setter .nwst-message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0}
         @media(max-width:650px){#nw-setter .nwst-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwst-box">
@@ -115,6 +115,12 @@
         <p id="nwst-meta" class="nwst-muted"></p>
         <button id="nwst-copy" class="secondary" type="button" disabled>Copia bozza</button>
         <p class="nwst-muted">La bozza viene salvata nello storico come non approvata e non inviata. L'invio non è disponibile in questa versione.</p>
+      </div>
+      <div class="nwst-box">
+        <h3 style="margin-top:0">Risposte ricevute e follow-up</h3>
+        <p class="nwst-muted">Le risposte importate vengono associate alla conversazione. Le proposte di risposta restano bozze da controllare e copiare manualmente: nessun invio automatico.</p>
+        <button id="nwst-refresh-messages" class="secondary" type="button">Aggiorna risposte</button>
+        <div id="nwst-inbound-messages" aria-live="polite">Seleziona una conversazione per consultare i messaggi.</div>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
     if (window.location.hash === '#nw-setter') {
@@ -127,6 +133,78 @@
 
     const $ = id => document.getElementById(id);
     const say = message => { $('nwst-status').textContent = message; };
+    async function loadInboundMessages(conversationId) {
+      const target = $('nwst-inbound-messages');
+      if (!target) return;
+      target.replaceChildren();
+      if (!conversationId) {
+        target.textContent = 'Seleziona una conversazione per consultare i messaggi.';
+        return;
+      }
+      try {
+        const { c } = await cloud.active();
+        const { data, error } = await c.from('nextway_setter_messages')
+          .select('id,direction,content,message_type,ai_generated,created_at,occurred_at,provider,intent_classification,intent_confidence,ai_analysis,ai_draft_status,opt_out_at,source_inbound_message_id,sent_at,approved_by')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true })
+          .limit(100);
+        if (error) throw error;
+        if (!data || !data.length) {
+          target.textContent = 'Nessuna risposta o messaggio registrato per questa conversazione.';
+          return;
+        }
+        data.forEach(item => {
+          const row = document.createElement('article');
+          row.className = 'nwst-message';
+          row.dataset.direction = item.direction || 'internal';
+          const isDraft = item.direction === 'outgoing' && !item.sent_at && !item.approved_by;
+          const heading = document.createElement('strong');
+          heading.textContent = item.direction === 'incoming'
+            ? 'Risposta ricevuta'
+            : isDraft ? 'Bozza follow-up · da approvare' : item.direction === 'outgoing' ? 'Messaggio in uscita' : 'Nota interna';
+          const meta = document.createElement('p');
+          meta.className = 'nwst-muted';
+          meta.textContent = [
+            new Date(item.occurred_at || item.created_at).toLocaleString('it-IT'),
+            item.provider ? 'Canale: ' + item.provider : '',
+            item.intent_classification ? 'Intento: ' + item.intent_classification : '',
+            item.ai_draft_status ? 'Stato bozza: ' + item.ai_draft_status : ''
+          ].filter(Boolean).join(' · ');
+          const body = document.createElement('p');
+          body.textContent = String(item.content || '');
+          row.append(heading, meta, body);
+          if (item.opt_out_at) {
+            const warning = document.createElement('p');
+            warning.className = 'nwst-muted';
+            warning.textContent = 'Richiesta di non essere ricontattato: i follow-up sono soppressi.';
+            row.append(warning);
+          } else if (isDraft && item.source_inbound_message_id) {
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'secondary';
+            copy.textContent = 'Copia bozza per revisione';
+            copy.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(String(item.content || ''));
+                say('Bozza copiata. Nessun messaggio è stato inviato.');
+              } catch (_) {
+                say('Copia non disponibile: seleziona il testo della bozza e copialo manualmente.');
+              }
+            });
+            row.append(copy);
+          }
+          if (item.ai_analysis && item.ai_analysis.suggested_action) {
+            const action = document.createElement('p');
+            action.className = 'nwst-muted';
+            action.textContent = 'Azione consigliata: ' + String(item.ai_analysis.suggested_action);
+            row.append(action);
+          }
+          target.append(row);
+        });
+      } catch (error) {
+        target.textContent = 'Lettura messaggi non riuscita: ' + (error.message || 'errore');
+      }
+    }
     let lastDraft = '';
     let isGenerating = false;
     let isCreating = false;
@@ -397,6 +475,9 @@
           ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
           : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
     }
+
+    $('nwst-conversation').addEventListener('change', () => loadInboundMessages($('nwst-conversation').value));
+    $('nwst-refresh-messages').addEventListener('click', () => loadInboundMessages($('nwst-conversation').value));
 
     async function generateDraft(conversationId, goal) {
       if (!conversationId) throw new Error('Seleziona o crea prima una conversazione.');
