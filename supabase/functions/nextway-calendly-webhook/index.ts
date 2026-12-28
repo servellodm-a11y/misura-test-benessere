@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { normalizeCalendlyWebhook, verifyCalendlySignature } from "../_shared/nextway-calendly-webhook-core.mjs";
+import { normalizeCalendlyWebhook, verifyCalendlySignature } from "./nextway-calendly-webhook-core.mjs";
 
 const MAX_BODY_BYTES = 262_144;
 const SIGNING_KEY = Deno.env.get("NEXTWAY_CALENDLY_WEBHOOK_SIGNING_KEY") ?? "";
