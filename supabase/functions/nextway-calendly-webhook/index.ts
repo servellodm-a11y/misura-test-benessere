@@ -26,7 +26,23 @@ Deno.serve(async (req: Request) => {
   if (rawBody.byteLength > MAX_BODY_BYTES) return json({ error: "Payload too large" }, 413);
 
   const signature = req.headers.get("Calendly-Webhook-Signature") ?? "";
-  if (!await verifyCalendlySignature(rawBody, signature, SIGNING_KEY)) {
+  const signatureParts = signature.split(",").map((part) => part.trim());
+  const timestampPart = signatureParts.find((part) => /^t=\\d+$/.test(part));
+  const signatureFormatValid = Boolean(timestampPart && signatureParts.some((part) => /^v1=[a-f0-9]{64}$/i.test(part)));
+  const timestampSeconds = timestampPart ? Number(timestampPart.slice(2)) : NaN;
+  const timestampAgeSeconds = Number.isSafeInteger(timestampSeconds)
+    ? Math.round(Date.now() / 1000 - timestampSeconds)
+    : null;
+  const signatureValid = await verifyCalendlySignature(rawBody, signature, SIGNING_KEY);
+  if (!signatureValid) {
+    console.warn("Calendly signature verification rejected", {
+      headerPresent: Boolean(signature),
+      signatureFormatValid,
+      timestampAgeSeconds,
+      rawBodyBytes: rawBody.byteLength,
+      signingKeyLength: SIGNING_KEY.length,
+      signingKeyHasOuterWhitespace: SIGNING_KEY !== SIGNING_KEY.trim(),
+    });
     return json({ error: "Invalid webhook signature" }, 401);
   }
 
