@@ -51,6 +51,16 @@ Quando una domanda di qualifica è stata effettivamente inviata e registrata com
 
 Il pulsante `Conferma invio manuale` registra soltanto che l'operatore ha già inviato il testo nel social. Non effettua alcuna trasmissione.
 
+## Follow-up interni e notifiche
+
+Quando l'operatore conferma di aver inviato manualmente una bozza, NEXTWAY crea al massimo un follow-up pendente per la conversazione, con scadenza a 48 ore. È un'attività interna: invita a verificare se è arrivata una risposta e, in assenza di risposta, a valutare una nuova bozza personalizzata da sottoporre ad approvazione umana.
+
+Quando arriva una nuova risposta, i follow-up pendenti della conversazione vengono annullati. La richiesta di opt-out chiude inoltre la conversazione e sopprime le bozze non inviate. La sezione AI Setter mostra i follow-up e consente all'operatore di completarli o annullarli.
+
+Le notifiche dei messaggi in ingresso aprono direttamente la conversazione interessata tramite `setterConversationId`. Le notifiche di follow-up e appuntamento aprono la stessa conversazione.
+
+Limite attuale: la creazione del task e la notifica avvengono subito; non è ancora configurato un processo schedulato che generi una seconda notifica esattamente all'ora di scadenza. Nessun follow-up viene inviato automaticamente.
+
 ## Altri canali
 
 - LinkedIn personale: la connessione TEST include `w_member_social`, utilizzabile per la pubblicazione personale, non per leggere i messaggi privati. Il supporto alle API di messaggistica dipende da accessi/partner specifici.
