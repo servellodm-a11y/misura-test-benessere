@@ -170,7 +170,7 @@
       if(!currentDraft){cycleStatus("Prima genera le quattro bozze.");return;}
       $("nwe-save-cycle").disabled=true;
       const uploaded=[];
-      let cycleId=null;
+      let cycleId=null,cycleCreated=false;
       try{
         activeContext=activeContext||await getContext();
         const owner=activeContext.s.user.id;
@@ -203,6 +203,7 @@
           cycle_scheduled_at:scheduledAt,timezone:"Europe/Rome"
         });
         if(cycleError)throw cycleError;
+        cycleCreated=true;
         const rows=currentDraft.variants.map(v=>({
           cycle_id:cycleId,owner_profile_id:owner,destination:v.destination,caption:v.caption,cta:v.cta,
           hashtags:v.hashtags,content_hash:v.content_hash,image_asset_path:v.image_asset_path,
@@ -215,8 +216,8 @@
         currentDraft=null;
         await loadHistory();
       }catch(error){
-        if(uploaded.length){try{await activeContext.c.storage.from("nextway-editorial-assets").remove(uploaded);}catch{}}
-        if(cycleId){try{await activeContext.c.from("nextway_editorial_cycles").delete().eq("id",cycleId).eq("owner_profile_id",activeContext.s.user.id);}catch{}}
+        if(uploaded.length&&!cycleCreated){try{await activeContext.c.storage.from("nextway-editorial-assets").remove(uploaded);}catch{}}
+        if(cycleCreated&&cycleId){try{await activeContext.c.from("nextway_editorial_cycles").update({status:"blocked",quality_checks:{passed:false,reason:"variant_save_failed"}}).eq("id",cycleId).eq("owner_profile_id",activeContext.s.user.id);}catch{}}
         cycleStatus("Salvataggio non completato: "+(error.message||"errore"));
         $("nwe-save-cycle").disabled=false;
       }
