@@ -1358,8 +1358,8 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
   reasons.push(directContacts+' recapito/i pubblico/i rilevato/i, non ancora verificati.');
  }else if(hasPerson&&hasSegmentSignal){
   status='Profilo professionale coerente · interesse non dichiarato';
-  action='Verificare identità, qualifica e attività attuale. Non classificare come potenziale partner senza una dichiarazione esplicita.';
-  reasons.push('La professione è coerente con il segmento cercato; non emerge una dichiarazione di interesse o disponibilità commerciale.');
+  action='Verificare identità, qualifica e attività attuale. Mantenere il profilo tra quelli da approfondire; non presumere interesse o disponibilità commerciale.';
+  reasons.push('La professione è coerente con il segmento cercato. L’assenza di una dichiarazione pubblica di interesse non è un motivo di esclusione.');
  }else if(hasPerson&&!hasSegmentSignal){
   status='Non adatto · nessuna pertinenza documentata';
   action='Non acquisire come prospect. Scartare dalla selezione operativa finché non emerge un ruolo o un segnale pubblico coerente con uno dei filoni di ricerca.';
@@ -1425,7 +1425,9 @@ function assessCommercialFit(title,snippet,pageContent,selectedSegment,targetAss
  else if(assessment?.individual!==true){commercialOutcome='insufficient_evidence';commercialOutcomeLabel='Prove insufficienti · identità individuale non confermata';}
  else if(type==='cliente'&&explicitCustomer){commercialOutcome='customer_potential';commercialOutcomeLabel='Potenziale cliente · richiesta esplicita da verificare';}
  else if(type==='partner'&&explicitPartner){commercialOutcome='partner_potential';commercialOutcomeLabel='Potenziale partner · ricerca di opportunità dichiarata';}
- return {commercial_outcome:commercialOutcome,commercial_outcome_label:commercialOutcomeLabel,prospect_type:type,commercial_fit_score:score,signal_strength:explicitIntent?'forte':roleOrProfileSignal?'debole':'assente',signal_label:signal,explicit_intent:explicitIntent?'dichiarato':'non dichiarato',segment_match:segmentMatch,segment_score:segmentScore,segment_status:segmentStatus,priority_score:priorityScore,priority_tier:priorityTier,documentary_score:documentaryScore,reasons,suggested_next_step:type==='cliente'?(explicitCustomer?'Verificare la fonte e la richiesta, poi valutare un contatto pertinente.':'Non contattare come cliente: attendere una richiesta esplicita.') : type==='partner'?(explicitPartner?'Verificare autore e attualità della dichiarazione, poi valutare un contatto individuale.':'Verificare ruolo e attività; non presumere interesse a collaborare.'):'Approfondire la fonte oppure scartare se non emerge un profilo individuale.',direct_contact_count:directContacts};
+ const roleDocumented=Array.isArray(assessment?.evidence)&&assessment.evidence.some(item=>item?.kind==='Ruolo o professione');
+ const professionalRelevance=assessment?.individual===true&&targetAssessment?.kind==='partner'&&targetAssessment?.confidence!=='bassa'&&roleDocumented;
+ return {commercial_outcome:commercialOutcome,commercial_outcome_label:commercialOutcomeLabel,prospect_type:type,professional_relevance:professionalRelevance,role_documented:roleDocumented,commercial_fit_score:score,signal_strength:explicitIntent?'forte':roleOrProfileSignal?'debole':'assente',signal_label:signal,explicit_intent:explicitIntent?'dichiarato':'non dichiarato',segment_match:segmentMatch,segment_score:segmentScore,segment_status:segmentStatus,priority_score:priorityScore,priority_tier:priorityTier,documentary_score:documentaryScore,reasons,suggested_next_step:type==='cliente'?(explicitCustomer?'Verificare la fonte e la richiesta, poi valutare un contatto pertinente.':'Non contattare come cliente: attendere una richiesta esplicita.') : type==='partner'?(explicitPartner?'Verificare autore e attualità della dichiarazione, poi valutare un contatto individuale.':'Verificare ruolo e attività; non presumere interesse a collaborare.'):'Approfondire la fonte oppure scartare se non emerge un profilo individuale.',direct_contact_count:directContacts};
 }
 
 function assessSourceQuality(item,url,pageContent){
@@ -1596,21 +1598,25 @@ function classifyLeadQueue(prospect){
  const outcome=String(fit.commercial_outcome||'');
  const components=fit.priority_components||{};
  const individual=prospect?.person_confirmed===true;
- const unsuitable=outcome==='not_suitable'||outcome==='insufficient_evidence'||String(prospect?.qualification_status||'').startsWith('Non adatto');
- const genericWithoutRelevance=outcome==='generic_result'&&(fit.segment_match!==true||components.role_documented!==true);
- if(unsuitable||!individual||genericWithoutRelevance)return {code:'exclude',label:'Da escludere',reason:!individual?'Identità individuale non confermata.':genericWithoutRelevance?'Manca una corrispondenza documentata con il filone di ricerca o un ruolo professionale pertinente.':'Risultato non idoneo o prove insufficienti.'};
+ const roleDocumented=fit.role_documented===true||components.role_documented===true;
+ const professionalRelevant=individual&&fit.professional_relevance===true&&roleDocumented;
+ const unsuitable=outcome==='not_suitable'||outcome==='insufficient_evidence';
+ const genericWithoutRelevance=outcome==='generic_result'&&!professionalRelevant&&
+  (fit.segment_match!==true||!roleDocumented);
+ if(unsuitable||!individual||(!professionalRelevant&&genericWithoutRelevance))return {code:'exclude',label:'Da escludere',reason:!individual?'Identità individuale non confermata.':'Fonte non individuale, ruolo non pertinente o prove insufficienti.'};
  const explicit=outcome==='partner_potential'||outcome==='customer_potential';
  const sourceScore=Number(prospect?.source_quality?.quality_score)||0;
  const recent=!!prospect?.source_quality?.published_at&&Number(prospect?.source_quality?.age_days)>=0&&Number(prospect?.source_quality?.age_days)<=730;
- const partnerRole=outcome!=='partner_potential'||components.role_documented===true;
+ const partnerRole=outcome!=='partner_potential'||roleDocumented;
  const high=explicit&&components.eligible===true&&partnerRole&&Number(fit.priority_score)>=60&&sourceScore>=60&&recent;
  if(high)return {code:'high',label:'Priorità alta',reason:'Persona identificabile, interesse esplicito, segmento coerente e fonte con data rilevata e qualità adeguata.'};
  const reasons=[];
- if(!explicit)reasons.push('Manca una dichiarazione esplicita di interesse commerciale.');
+ if(professionalRelevant)reasons.push('Ruolo o attività professionale pertinente documentata; interesse verso nuove opportunità non dichiarato e quindi da verificare nel dialogo.');
+ else if(!explicit)reasons.push('Interesse commerciale non dichiarato: non è un motivo di esclusione.');
  if(!recent)reasons.push('Data/attualità della fonte da verificare.');
  if(sourceScore<60)reasons.push('Attendibilità della fonte da approfondire.');
- if(!components.role_documented&&outcome==='partner_potential')reasons.push('Ruolo professionale da documentare.');
- if(Number(fit.priority_score)<60)reasons.push('Informazioni o recapiti non ancora sufficienti per alta priorità.');
+ if(!roleDocumented&&outcome==='partner_potential')reasons.push('Ruolo professionale da documentare.');
+ if(Number(fit.priority_score)<60)reasons.push('Non ci sono ancora elementi sufficienti per assegnare priorità alta.');
  return {code:'review',label:'Da approfondire',reason:reasons.join(' ')||'Richiede revisione umana prima di essere considerato prioritario.'};
 }
 function assessLeadPriority(commercialFit,assessment,targetAssessment,sourceQuality,contacts,profile){
