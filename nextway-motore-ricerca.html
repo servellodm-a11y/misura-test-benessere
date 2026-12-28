@@ -594,25 +594,56 @@ async function loadCentralCache(){
   if(!response.ok)throw new Error(payload.error||('Errore HTTP '+response.status));
   const groups=Array.isArray(payload.results)?payload.results:[];
   list.replaceChildren();
-  let total=0;
+  let total=0,highCount=0,reviewCount=0,excludeCount=0;
+  const inferCacheSegments=query=>{
+   const q=String(query||'').toLocaleLowerCase('it');
+   if(/ex[- ]?networker|ex incaricato|ex distributore/.test(q))return ['exnetworker'];
+   if(/cerco informazioni|chiedo consigli|vorrei conoscere|richiedo informazioni/.test(q))return ['customers'];
+   if(/nutrizionista|dietista|naturopata|fisioterapista|osteopata/.test(q))return ['wellness_pro'];
+   if(/seconda entrata|seconda attivit|progetto imprenditoriale|nuova attivit|seconda entrata/.test(q))return ['side_income','business_seeking'];
+   if(/network marketing|vendita diretta|networker/.test(q))return ['networker'];
+   return ['integrated'];
+  };
+  const evaluateCachedItem=(item,segment)=>{
+   const url=safeUrl(item.url),pageContent=String(item.page_content||'').slice(0,5000),contacts=extractPublicContacts(pageContent);
+   const assessment=assessSearchEvidence(item.title,item.snippet,pageContent,url,contacts,segment);
+   const target=classifyProspectTarget(item.title,item.snippet,pageContent,segment);
+   const profile=buildProspectProfile(item.title,item.snippet,pageContent,url,contacts,assessment,target);
+   const qualification=qualifyCommercialProspect(item.title,item.snippet,pageContent,url,contacts,assessment,target,profile);
+   const sourceQuality=assessSourceQuality(item,url,pageContent);
+   const fit=assessCommercialFit(item.title,item.snippet,pageContent,segment,target,assessment,contacts);
+   const priority=assessLeadPriority(fit,assessment,target,sourceQuality,contacts,profile);
+   fit.priority_score=priority.priority_score;fit.priority_tier=priority.priority_tier;fit.priority_components=priority;
+   const queue=classifyLeadQueue({person_confirmed:assessment.individual,commercial_fit:fit,source_quality:sourceQuality,qualification_status:qualification.status});
+   return {item,segment,assessment,target,qualification,fit,sourceQuality,queue};
+  };
   groups.forEach((group,index)=>{
    const card=document.createElement('article');card.className='query';card.style.cssText='padding:12px 0;border-bottom:1px solid #dfe5ef';
    const heading=document.createElement('strong');heading.textContent='Query in cache '+(index+1)+' · '+new Date(group.fetched_at||Date.now()).toLocaleString('it-IT');
    const query=document.createElement('p');query.className='muted';query.textContent=group.query||'Query non disponibile';card.append(heading,query);
    const items=Array.isArray(group.results)?group.results:[];
    total+=items.length;
+   const segments=inferCacheSegments(group.query);
    items.forEach(item=>{
+    const candidates=segments.map(segment=>evaluateCachedItem(item,segment));
+    const rank=result=>(result.fit.commercial_outcome==='partner_potential'||result.fit.commercial_outcome==='customer_potential'?100:0)+(result.target.kind==='partner'||result.target.kind==='customer'?30:0)+(result.target.confidence==='media'?10:0)+(result.assessment.individual?5:0);
+    const evaluated=candidates.sort((a,b)=>rank(b)-rank(a))[0];
+    if(evaluated.queue.code==='high')highCount++;else if(evaluated.queue.code==='review')reviewCount++;else excludeCount++;
     const row=document.createElement('div');row.style.cssText='padding:8px 0;border-top:1px solid #edf0f5';
     const title=document.createElement('strong');title.textContent=String(item.title||item.url||'Risultato senza titolo');
+    const classification=document.createElement('p');classification.className='tag';classification.style.display='inline-block';classification.textContent=evaluated.queue.label+' · '+evaluated.target.primary+' · '+evaluated.fit.commercial_outcome_label;
+    const rationale=document.createElement('p');rationale.className='muted';rationale.textContent=evaluated.queue.reason+' '+evaluated.qualification.status+' — '+evaluated.target.reason;
     const detail=document.createElement('p');detail.className='muted';detail.textContent=String(item.snippet||'');
-    row.append(title);
+    row.append(title,classification,rationale);
     if(item.url){const link=document.createElement('a');link.href=String(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte originale';row.append(document.createElement('br'),link);}
     if(detail.textContent)row.append(detail);
     card.append(row);
    });
    list.append(card);
   });
-  status.textContent=groups.length+' query recuperate dalla cache centrale · '+total+' risultati · sola lettura · 0 ricerche esterne · 0 Lead creati o modificati.';
+  const summary=document.createElement('p');summary.className='notice';summary.textContent='COLLAUDO CACHE-ONLY · '+total+' risultati classificati: '+highCount+' priorità alta, '+reviewCount+' da approfondire, '+excludeCount+' da escludere. Valutazione automatica su titolo, snippet e soli eventuali campi già presenti in cache; non apre le fonti, non esegue ricerche, non usa AI e non crea o modifica Lead.';
+  list.prepend(summary);
+  status.textContent=groups.length+' query recuperate dalla cache centrale · '+total+' risultati · classificazione cache-only completata · 0 ricerche esterne · 0 Lead creati o modificati.';
   $('daily-summary').textContent='Consultazione cache completata. I risultati sono riferimenti pubblici da verificare manualmente; non sono stati acquisiti nel CRM.';
   if(!groups.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in cache valido per il segmento e l’area selezionati. Nessuna ricerca esterna è stata avviata.';list.append(empty);}
  }catch(error){
