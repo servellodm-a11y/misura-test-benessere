@@ -22,17 +22,18 @@ Deno.serve(async (req: Request) => {
 
   const declaredLength = Number(req.headers.get("content-length") ?? 0);
   if (declaredLength > MAX_BODY_BYTES) return json({ error: "Payload too large" }, 413);
-  const rawBody = await req.text();
-  if (new TextEncoder().encode(rawBody).byteLength > MAX_BODY_BYTES) return json({ error: "Payload too large" }, 413);
+  const rawBody = new Uint8Array(await req.arrayBuffer());
+  if (rawBody.byteLength > MAX_BODY_BYTES) return json({ error: "Payload too large" }, 413);
 
   const signature = req.headers.get("Calendly-Webhook-Signature") ?? "";
   if (!await verifyCalendlySignature(rawBody, signature, SIGNING_KEY)) {
     return json({ error: "Invalid webhook signature" }, 401);
   }
 
+  const rawText = new TextDecoder("utf-8", { fatal: true }).decode(rawBody);
   let envelope: unknown;
   try {
-    envelope = JSON.parse(rawBody);
+    envelope = JSON.parse(rawText);
   } catch {
     return json({ error: "Invalid JSON" }, 400);
   }
