@@ -47,4 +47,12 @@ for(const [name,source] of [['evidence',evidence],['crm',crm]]){
  assert.ok(scripts.length>0,name+' inline script must exist');
  scripts.forEach((script,index)=>new vm.Script(script,{filename:name+'-inline-'+index+'.js'}));
 }
+
+const setterNotificationMigration = readFileSync('supabase/migrations/20261228120000_nextway_setter_notification_sources.sql', 'utf8');
+assert.match(setterNotificationMigration, /'nextway_setter_appointments'/, 'Notification source allowlist must accept AI Setter appointments');
+assert.match(setterNotificationMigration, /'nextway_setter_followups'/, 'Notification source allowlist must accept AI Setter follow-ups');
+assert.match(home,/\['nextway_setter_messages','nextway_setter_appointments','nextway_setter_followups'\]/,'All AI Setter notification sources must resolve through one owner-scoped conversation lookup');
+assert.match(home,/from\(sourceTable\)\.select\('conversation_id'\)[\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)/,'AI Setter notification targets must be resolved only within the authenticated owner scope');
+assert.match(home,/params\.set\('setterConversationId',source\.data\.conversation_id\)/,'AI Setter notifications must open the exact conversation');
+
 console.log('NEXTWAY notification direct-target checks passed.');
