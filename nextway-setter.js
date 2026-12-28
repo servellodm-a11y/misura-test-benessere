@@ -193,6 +193,40 @@
             });
             row.append(copy);
           }
+          if (item.direction === 'outgoing' && !item.sent_at && !item.approved_by && !item.opt_out_at) {
+            const sent = document.createElement('button');
+            sent.type = 'button';
+            sent.className = 'secondary';
+            sent.textContent = 'Conferma invio manuale';
+            sent.addEventListener('click', async () => {
+              if (!window.confirm('Confermi di aver inviato manualmente questo testo sul social? NEXTWAY non invierà alcun messaggio.')) return;
+              sent.disabled = true;
+              try {
+                const { c, s } = await cloud.active();
+                const sentAt = new Date().toISOString();
+                const { data: updated, error: updateError } = await c.from('nextway_setter_messages')
+                  .update({ approved_by: s.user.id, sent_at: sentAt, ai_draft_status: 'sent_manually' })
+                  .eq('id', item.id)
+                  .eq('conversation_id', conversationId)
+                  .is('sent_at', null)
+                  .is('approved_by', null)
+                  .select('id')
+                  .maybeSingle();
+                if (updateError) throw updateError;
+                if (!updated) throw new Error('Il messaggio non risulta più in attesa di conferma.');
+                const { error: conversationError } = await c.from('nextway_setter_conversations')
+                  .update({ last_message_at: sentAt, updated_at: sentAt })
+                  .eq('id', conversationId);
+                if (conversationError) throw conversationError;
+                say('Invio manuale registrato. NEXTWAY non ha trasmesso il messaggio.');
+                await loadInboundMessages(conversationId);
+              } catch (error) {
+                say('Conferma non registrata: ' + (error.message || 'errore'));
+                sent.disabled = false;
+              }
+            });
+            row.append(sent);
+          }
           if (item.ai_analysis && item.ai_analysis.suggested_action) {
             const action = document.createElement('p');
             action.className = 'nwst-muted';
