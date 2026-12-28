@@ -6,7 +6,9 @@ assert.match(square,/width="1080" height="1080"/);
 assert.match(square,/NEXTWAY AI/);
 assert.match(square,/Metodo, persone e/);
 assert.match(square,/innovazione per/);
-assert.ok(!/https?:\/\//i.test(square));
+const noExternalUrl=renderer.renderSvg({title:"Metodo e innovazione https://example.com",brand:"NEXTWAY AI"});
+assert.ok(!noExternalUrl.includes("https://example.com"));
+assert.ok(square.includes("http://www.w3.org/2000/svg"),"SVG namespace must remain valid");
 assert.ok(!/<script/i.test(square));
 
 const landscape=renderer.renderSvg({format:"landscape",pillar:"FORMAZIONE",title:"La crescita nasce dal metodo"});
