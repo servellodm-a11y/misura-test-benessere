@@ -235,3 +235,22 @@ Quattro file migration sono presenti nella branch integrata e non in `main`:
 - Nessun merge in `main`, deploy o pubblicazione.
 
 **Conclusione:** l'integrazione ufficiale richiede una riconciliazione per oggetto e per funzione, non un replay dello storico TEST. Le differenze di schema su Setter, conversione partner e profilo rendono insicura un'applicazione massiva delle migration.
+
+
+## 8. Aggiornamento ledger live — 28 dicembre 2026
+
+È stato eseguito un nuovo confronto read-only degli storici Supabase dopo l'applicazione autorizzata della migration notifiche nell'ambiente TEST.
+
+| Voce | TEST | Ufficiale |
+|---|---:|---:|
+| Migration registrate | 124 | 59 |
+| Ultima versione registrata | `20261228125234` | `20261224105756` |
+| Versioni duplicate nello stesso ledger | 0 | 0 |
+
+Normalizzando i nomi delle migration registrate (rimozione dei prefissi/suffissi temporali), il confronto live restituisce 34 nomi corrispondenti, 90 voci presenti solo nel ledger TEST e 25 presenti solo nel ledger ufficiale. Le versioni numeriche dei due ledger non coincidono: TEST contiene una baseline e registrazioni di riconciliazione con timestamp propri. La versione numerica non va quindi usata come chiave di equivalenza tra i due ambienti.
+
+La migration appena applicata in TEST è registrata come `20261228125234 / nextway_setter_notification_sources_20261228`. Non compare nel ledger ufficiale e non deve essere applicata lì senza una successiva autorizzazione esplicita e una revisione del piano di rilascio.
+
+**Decisione di rilascio:** non eseguire `supabase db push` né replay massivo delle migration TEST verso l'ufficiale. Prima dell'integrazione occorre costruire un piano incrementale per oggetto, preservando le differenze funzionali già presenti nell'ufficiale (in particolare Gmail e il modello Setter) e verificando ogni dipendenza SQL/Edge Function.
+
+Questo aggiornamento è documentale e basato su letture degli storici. Non modifica schema, dati, segreti o configurazioni di alcun progetto.
