@@ -6,6 +6,9 @@
 
 ## Esito sintetico
 
+**Indice riga per riga:** `docs/NEXTWAY-MIGRATION-LEDGER-MATRIX-2026-12-28.md` contiene la matrice dei 119 file del branch con le versioni ledger che hanno un nome coincidente in TEST e ufficiale. La corrispondenza è nominale, non equivale a una verifica SQL.
+
+
 - Nel branch sono presenti 119 file SQL in `supabase/migrations/`.
 - È stata rilevata e corretta una collisione: due file con versione `20261219120000`. La migrazione Gmail per l'idempotenza delle attività usa ora `20261219120001_nextway_gmail_activity_source_idempotency.sql`.
 - I nomi/versioni registrati nei due database non corrispondono in modo uno-a-uno ai nomi dei file del branch. Il semplice `supabase db push` non deve quindi essere considerato un percorso di rilascio verificato.
