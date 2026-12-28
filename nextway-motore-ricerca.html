@@ -46,7 +46,7 @@ input,select{width:100%;padding:11px;border:1px solid #cbd4e1;border-radius:8px;
 <div class="field"><label for="language">Lingua dei risultati</label><select id="language"><option value="it">Italiano</option><option value="en">Inglese</option><option value="both">Italiano + inglese</option></select></div>
 </div>
 <div class="field"><label for="selected-query">Seleziona la query per la ricerca singola</label><select id="selected-query" disabled><option value="0">Genera prima le query</option></select></div>
-<div class="actions"><button class="btn" id="generate">Genera 7 ricerche</button><button class="btn" id="runsearch">Esegui 1 ricerca · fino a 10 risultati</button><button class="btn" id="runallsearch">Esegui 5 ricerche per volta · fino a 50 risultati</button><span class="muted">La generazione prepara tutti e 7 i filoni. L’esecuzione esterna è limitata a 5 query per batch; le query restanti si selezionano singolarmente. Ogni query non presente in cache può consumare un’unità Tavily. Le query già presenti nella cache centrale non vengono inviate al servizio esterno e non consumano unità. Nessuna ricerca parte finché non premi il pulsante.</span><button class="btn alt" id="copyall">Copia tutte le query</button><button class="btn alt" id="download">Esporta query CSV</button></div><p id="searchstatus" class="muted" aria-live="polite">Per eseguire le ricerche devi aver effettuato l’accesso a NEXTWAY nell’archivio Lead.</p>
+<div class="actions"><button class="btn" id="generate">Genera 7 ricerche</button><button class="btn" id="runsearch">Esegui 1 ricerca · fino a 10 risultati</button><button class="btn" id="runallsearch">Esegui 5 ricerche per volta · fino a 50 risultati</button><button class="btn alt" id="load-central-cache" type="button">Visualizza cache centrale · sola lettura</button><span class="muted">La generazione prepara tutti e 7 i filoni. L’esecuzione esterna è limitata a 5 query per batch; le query restanti si selezionano singolarmente. Ogni query non presente in cache può consumare un’unità Tavily. Le query già presenti nella cache centrale non vengono inviate al servizio esterno e non consumano unità. Nessuna ricerca parte finché non premi il pulsante.</span><button class="btn alt" id="copyall">Copia tutte le query</button><button class="btn alt" id="download">Esporta query CSV</button></div><p id="searchstatus" class="muted" aria-live="polite">Per eseguire le ricerche devi aver effettuato l’accesso a NEXTWAY nell’archivio Lead.</p>
 </section>
 <section class="panel"><h2>Ricerche generate</h2><p class="muted" id="summary">Imposta i criteri e genera la batteria di ricerca.</p><p class="notice" id="query-generation-status" role="status" aria-live="polite">Query non ancora generate. Premi «Genera 7 ricerche» per prepararle.</p><div id="results"></div></section>
 <section class="panel" id="bridge-test-panel">
@@ -580,6 +580,46 @@ function render(){
  generated.forEach((x,i)=>{const card=document.createElement('article');card.className='query';const head=document.createElement('div');head.className='queryhead';const title=document.createElement('strong');title.textContent=(i+1)+'. '+x.label;const tag=document.createElement('span');tag.className='tag';tag.textContent='Query '+(i+1)+' · '+(x.company_context?'focus aziendale':'ricerca prospect');head.append(title,tag);const pre=document.createElement('pre');pre.textContent=x.query;const actions=document.createElement('div');actions.className='actions';const open=document.createElement('a');open.className='btn';open.href=x.url;open.target='_blank';open.rel='noopener noreferrer';open.textContent='Apri ricerca';const copy=document.createElement('button');copy.className='btn alt';copy.textContent='Copia';copy.addEventListener('click',()=>navigator.clipboard?.writeText(x.query));actions.append(open,copy);card.append(head,pre,actions);root.append(card)});
  refreshWorkspaceSearchControls();
 }
+async function loadCentralCache(){
+ const button=$('load-central-cache'),status=$('searchstatus'),list=$('live-list');
+ if(button)button.disabled=true;
+ try{
+  if(!window.NEXTWAY_CLOUD?.active||!window.NEXTWAY_CLOUD?.getConfig)throw new Error('Connessione NEXTWAY non pronta. Apri prima l’Archivio Lead e accedi.');
+  if(!searchWorkspaceId)throw new Error('Seleziona un workspace TEST attivo prima di consultare la cache.');
+  const segmentKey=$('segment').value==='integrated'?'integrated':$('segment').value;
+  const marketKey=$('area').value.trim()||'Italia';
+  const {s}=await window.NEXTWAY_CLOUD.active(),cfg=window.NEXTWAY_CLOUD.getConfig();
+  const response=await fetch(cfg.url+'/functions/v1/nextway-search',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+s.access_token,'apikey':cfg.key},body:JSON.stringify({action:'list_cached_queries',workspace_id:searchWorkspaceId,segment_key:segmentKey,market_key:marketKey})});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||('Errore HTTP '+response.status));
+  const groups=Array.isArray(payload.results)?payload.results:[];
+  list.replaceChildren();
+  let total=0;
+  groups.forEach((group,index)=>{
+   const card=document.createElement('article');card.className='query';card.style.cssText='padding:12px 0;border-bottom:1px solid #dfe5ef';
+   const heading=document.createElement('strong');heading.textContent='Query in cache '+(index+1)+' · '+new Date(group.fetched_at||Date.now()).toLocaleString('it-IT');
+   const query=document.createElement('p');query.className='muted';query.textContent=group.query||'Query non disponibile';card.append(heading,query);
+   const items=Array.isArray(group.results)?group.results:[];
+   total+=items.length;
+   items.forEach(item=>{
+    const row=document.createElement('div');row.style.cssText='padding:8px 0;border-top:1px solid #edf0f5';
+    const title=document.createElement('strong');title.textContent=String(item.title||item.url||'Risultato senza titolo');
+    const detail=document.createElement('p');detail.className='muted';detail.textContent=String(item.snippet||'');
+    row.append(title);
+    if(item.url){const link=document.createElement('a');link.href=String(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte originale';row.append(document.createElement('br'),link);}
+    if(detail.textContent)row.append(detail);
+    card.append(row);
+   });
+   list.append(card);
+  });
+  status.textContent=groups.length+' query recuperate dalla cache centrale · '+total+' risultati · sola lettura · 0 ricerche esterne · 0 Lead creati o modificati.';
+  $('daily-summary').textContent='Consultazione cache completata. I risultati sono riferimenti pubblici da verificare manualmente; non sono stati acquisiti nel CRM.';
+  if(!groups.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in cache valido per il segmento e l’area selezionati. Nessuna ricerca esterna è stata avviata.';list.append(empty);}
+ }catch(error){
+  status.textContent='Consultazione cache non completata: '+error.message+'. Nessuna ricerca esterna è stata avviata.';
+ }finally{if(button)button.disabled=false;}
+}
+$('load-central-cache')?.addEventListener('click',loadCentralCache);
 $('generate').addEventListener('click',()=>build(true));
 $('runsearch').addEventListener('click',()=>runSearch(false));
 $('runallsearch').addEventListener('click',()=>runSearch(true));
