@@ -3,7 +3,7 @@
   function init(){
     if(document.getElementById("nw-editorial-agent")||window.NEXTWAY_DEMO_MODE)return;
     const anchor=document.querySelector(".wrap")||document.querySelector("main");
-    if(!anchor||!window.NEXTWAY_CLOUD||!window.NEXTWAYEditorialRenderer)return;
+    if(!anchor||!window.NEXTWAY_CLOUD||!window.NEXTWAYEditorialRenderer||!window.NEXTWAYEditorialEngine)return;
     const section=document.createElement("section");
     section.id="nw-editorial-agent";
     section.style.cssText="margin:22px 0;font:14px system-ui;color:#172033";
@@ -15,69 +15,111 @@
         #nw-editorial-agent .nwe-status{padding:10px;background:#f2f5fa;border-radius:8px;margin-top:10px;white-space:pre-wrap}
         #nw-editorial-agent button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
         #nw-editorial-agent button.secondary{background:#edf1f7;color:#24344d}
-        #nw-editorial-agent input{display:block;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:5px}
-        #nw-editorial-agent img{display:block;width:100%;max-width:560px;height:auto;border-radius:10px;border:1px solid #dce4ef;margin-top:12px}
+        #nw-editorial-agent button:disabled{opacity:.55;cursor:not-allowed}
+        #nw-editorial-agent input,#nw-editorial-agent select,#nw-editorial-agent textarea{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;margin-top:5px;background:#fff}
+        #nw-editorial-agent textarea{min-height:145px;resize:vertical}
+        #nw-editorial-agent img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #dce4ef;margin-top:12px}
+        #nw-editorial-agent .nwe-variant{border:1px solid #dce4ef;border-radius:10px;padding:12px;margin-top:12px;min-width:0}
+        #nw-editorial-agent .nwe-variant pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.5 system-ui;color:#26364b}
+        #nw-editorial-agent .nwe-history{padding:9px 0;border-top:1px solid #e8edf4}
         @media(max-width:700px){#nw-editorial-agent .nwe-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwe-card">
         <h2 style="margin-top:0">Editorial Agent · configurazione TEST</h2>
-        <p class="nwe-muted">Pianificazione e preparazione dei contenuti. In questa fase non vengono effettuate pubblicazioni, invii o chiamate a servizi AI a pagamento.</p>
+        <p class="nwe-muted">Pianificazione ogni 48 ore alle 12:30 (Europe/Rome). Budget aggiuntivo 0 €. Immagini generate localmente. Tutti i contenuti restano bozze: nessuna pubblicazione o invio automatico.</p>
         <div class="nwe-grid">
           <div><strong>Frequenza</strong><p>Ogni 48 ore</p></div>
           <div><strong>Orario</strong><p>12:30 · Europe/Rome</p></div>
-          <div><strong>Budget aggiuntivo</strong><p>0,00 €</p></div>
-          <div><strong>Immagini</strong><p>Grafiche originali SVG/PNG generate localmente</p></div>
+          <div><strong>Budget</strong><p>0,00 €</p></div>
+          <div><strong>Immagini</strong><p>PNG originali, generati localmente</p></div>
         </div>
-        <p><strong>Canali selezionati</strong></p>
-        <ul><li>Facebook personale · bozza/manuale</li><li>Facebook Page NEXTWAY AI · API da autorizzare</li><li>LinkedIn personale · API collegata, pubblicazione disabilitata</li><li>LinkedIn Page NEXTWAY AI · permessi da verificare</li></ul>
-        <p class="nwe-muted">Instagram non è incluso nella configurazione editoriale confermata. La pubblicazione resta disabilitata su tutti i canali.</p>
-        <button id="nwe-save" type="button">Salva configurazione in TEST</button>
+        <p><strong>Canali confermati</strong></p>
+        <ul><li>Facebook Page NEXTWAY AI</li><li>LinkedIn personale</li><li>LinkedIn Page NEXTWAY AI</li><li>Facebook personale · bozza/manuale</li></ul>
+        <p class="nwe-muted">Instagram non fa parte dei quattro canali editoriali attualmente approvati. La pubblicazione è disabilitata su tutti i canali.</p>
+        <button id="nwe-save-settings" type="button" class="secondary">Salva configurazione in TEST</button>
         <p id="nwe-settings-status" class="nwe-status" role="status" aria-live="polite">Caricamento configurazione…</p>
       </div>
       <div class="nwe-card">
-        <h3 style="margin-top:0">Anteprima grafica senza costi</h3>
-        <label for="nwe-preview-title"><strong>Tema dell'immagine</strong></label>
-        <input id="nwe-preview-title" maxlength="180" value="Metodo, persone e innovazione per costruire un progetto solido">
-        <button id="nwe-preview-square" type="button">Anteprima 1080 × 1080</button>
-        <button id="nwe-preview-wide" class="secondary" type="button">Anteprima 1200 × 627</button>
-        <p class="nwe-muted">Il generatore crea una grafica vettoriale originale, non una fotografia realistica. Non utilizza API esterne o crediti AI.</p>
-        <div id="nwe-preview-output" aria-live="polite"></div>
+        <h3 style="margin-top:0">Nuovo ciclo editoriale</h3>
+        <p class="nwe-muted">Inserisci il contenuto principale. NEXTWAY crea quattro versioni con introduzione e CTA differenziate, verifica le esclusioni e genera le immagini senza chiamate AI a pagamento.</p>
+        <div class="nwe-grid">
+          <label>Pilastro editoriale<select id="nwe-pillar"></select></label>
+          <label>Titolo breve per l'immagine<input id="nwe-title" maxlength="180" placeholder="Massimo 7 parole nell'immagine"></label>
+        </div>
+        <label style="display:block;margin-top:12px">Contenuto principale<textarea id="nwe-master" maxlength="2400" placeholder="Scrivi un contenuto originale di almeno 80 caratteri. Non inserire promesse, prezzi o informazioni non verificate."></textarea></label>
+        <div class="nwe-grid" style="margin-top:10px">
+          <label>CTA del ciclo<input id="nwe-cta" maxlength="180" placeholder="Lascia vuoto per proporre una CTA non ripetuta"></label>
+          <div><strong>Prossima pianificazione</strong><p id="nwe-next-slot">Calcolo dopo il caricamento dello storico.</p></div>
+        </div>
+        <button id="nwe-suggest-pillar" class="secondary" type="button">Proponi prossimo pilastro</button>
+        <button id="nwe-build" type="button">Genera 4 bozze e immagini</button>
+        <button id="nwe-save-cycle" type="button" disabled>Salva ciclo in TEST</button>
+        <p id="nwe-cycle-status" class="nwe-status" role="status" aria-live="polite">Nessun ciclo creato.</p>
+        <div id="nwe-preview-output"></div>
+      </div>
+      <div class="nwe-card">
+        <h3 style="margin-top:0">Calendario e archivio editoriale</h3>
+        <p class="nwe-muted">Mostra i cicli salvati in TEST e il loro stato. Non esegue pubblicazioni.</p>
+        <div id="nwe-history" aria-live="polite">Caricamento archivio…</div>
       </div>`;
     anchor.appendChild(section);
     const $=id=>section.querySelector("#"+id);
-    const channels=["facebook_page","linkedin_personal","linkedin_page","facebook_personal"];
+    const engine=window.NEXTWAYEditorialEngine,renderer=window.NEXTWAYEditorialRenderer;
+    const channels=engine.CHANNELS;
     const defaults={
       cadence_hours:48,local_time:"12:30:00",timezone:"Europe/Rome",
       selected_channels:channels,image_mode:"svg_template",
       additional_budget_eur:0,publishing_enabled:false,
       human_approval_required:true,
-      content_pillars:[
-        "Opportunità imprenditoriale","Network marketing professionale",
-        "Agent AI","Formazione","Crescita e seconda attività",
-        "Innovazione e sviluppo","Fare impresa evoluta","Digitale",
-        "Dietro le quinte di NEXTWAY AI","Domande frequenti"
-      ],
+      content_pillars:engine.PILLARS,
       excluded_topics:["Promozione di prodotti o aziende specifiche","Salute e prevenzione","Benessere e integratori","Promesse di guadagno"]
     };
-    let activeContext=null;
+    let activeContext=null,history=[],ctaHistory=[],currentDraft=null;
+    for(const pillar of engine.PILLARS){const option=document.createElement("option");option.value=pillar;option.textContent=pillar;$("nwe-pillar").append(option);}
     function status(message){$("nwe-settings-status").textContent=message;}
-    async function getContext(){
-      const active=await window.NEXTWAY_CLOUD.active();
-      if(!active||!active.c||!active.s||!active.s.user)throw new Error("Accedi a NEXTWAY per utilizzare l'Editorial Agent.");
-      return active;
+    function cycleStatus(message){$("nwe-cycle-status").textContent=message;}
+    function getContext(){
+      return window.NEXTWAY_CLOUD.active().then(active=>{
+        if(!active||!active.c||!active.s||!active.s.user)throw new Error("Accedi a NEXTWAY per utilizzare l'Editorial Agent.");
+        return active;
+      });
+    }
+    async function loadHistory(){
+      const owner=activeContext.s.user.id;
+      const [cycles,messages]=await Promise.all([
+        activeContext.c.from("nextway_editorial_cycles").select("id,pillar,theme,cycle_scheduled_at,status,created_at").eq("owner_profile_id",owner).order("cycle_scheduled_at",{ascending:false}).limit(12),
+        activeContext.c.from("nextway_editorial_variants").select("cta,content_hash,created_at").eq("owner_profile_id",owner).order("created_at",{ascending:false}).limit(40)
+      ]);
+      if(cycles.error)throw cycles.error;
+      if(messages.error)throw messages.error;
+      history=cycles.data||[];ctaHistory=messages.data||[];
+      const nextBase=history[0]?.cycle_scheduled_at||new Date().toISOString();
+      $("nwe-next-slot").textContent=new Date(engine.nextLocalNoon(nextBase,"Europe/Rome",2)).toLocaleString("it-IT",{timeZone:"Europe/Rome",dateStyle:"medium",timeStyle:"short"});
+      const host=$("nwe-history");host.replaceChildren();
+      if(!history.length){host.textContent="Nessun ciclo editoriale salvato. L'archivio è pronto.";return;}
+      for(const cycle of history){
+        const item=document.createElement("div");item.className="nwe-history";
+        const heading=document.createElement("strong");heading.textContent=cycle.pillar+" · "+cycle.theme;
+        const meta=document.createElement("p");meta.className="nwe-muted";
+        meta.textContent=(cycle.cycle_scheduled_at?new Date(cycle.cycle_scheduled_at).toLocaleString("it-IT",{timeZone:"Europe/Rome"}):"Data da definire")+" · "+cycle.status;
+        item.append(heading,meta);host.append(item);
+      }
     }
     async function load(){
       try{
         activeContext=await getContext();
         const {data,error}=await activeContext.c.from("nextway_editorial_settings").select("*").eq("owner_profile_id",activeContext.s.user.id).maybeSingle();
         if(error)throw error;
-        if(!data){status("Configurazione approvata pronta da salvare nel database TEST.");return;}
-        const matches=data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&Number(data.additional_budget_eur)===0&&channels.every(c=>data.selected_channels.includes(c));
-        status(matches?"Configurazione TEST caricata e coerente con le decisioni approvate.":"Configurazione TEST caricata: verifica i parametri prima di procedere.");
+        if(!data){status("Configurazione approvata pronta da salvare nel database TEST.");}
+        else{
+          const matches=data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&Number(data.additional_budget_eur)===0&&channels.every(c=>data.selected_channels.includes(c));
+          status(matches?"Configurazione TEST caricata e coerente con le decisioni approvate.":"Configurazione TEST caricata: verifica i parametri prima di procedere.");
+        }
+        await loadHistory();
       }catch(error){status("Lettura non riuscita: "+(error.message||"errore"));}
     }
-    async function save(){
-      $("nwe-save").disabled=true;
+    async function saveSettings(){
+      $("nwe-save-settings").disabled=true;
       try{
         activeContext=activeContext||await getContext();
         const row=Object.assign({},defaults,{owner_profile_id:activeContext.s.user.id,updated_at:new Date().toISOString()});
@@ -85,27 +127,104 @@
         if(error)throw error;
         status("Configurazione salvata in Supabase TEST. Pubblicazione disabilitata; nessun contenuto inviato.");
       }catch(error){status("Salvataggio non riuscito: "+(error.message||"errore"));}
-      finally{$("nwe-save").disabled=false;}
+      finally{$("nwe-save-settings").disabled=false;}
     }
-    async function preview(format){
-      const title=$("nwe-preview-title").value.trim();
-      const output=$("nwe-preview-output");
-      output.textContent="Generazione grafica locale in corso…";
+    function suggestPillar(){
+      $("nwe-pillar").value=engine.choosePillar(history);
+    }
+    async function makeImage(format,title,pillar){
+      return renderer.renderPngBlob({format,title,pillar:"NEXTWAY AI · "+pillar.toUpperCase(),brand:"NEXTWAY AI"});
+    }
+    async function buildPreview(){
+      $("nwe-build").disabled=true;$("nwe-save-cycle").disabled=true;
+      currentDraft=null;
+      const result=engine.buildVariants({
+        pillar:$("nwe-pillar").value,
+        master_content:$("nwe-master").value,
+        cta:$("nwe-cta").value.trim()||undefined,
+        previous_ctas:ctaHistory
+      });
+      if(!result.ok){cycleStatus("Controllo editoriale non superato:\n"+result.errors.join("\n"));$("nwe-build").disabled=false;return;}
       try{
-        const blob=await window.NEXTWAYEditorialRenderer.renderPngBlob({format,title,pillar:"NEXTWAY AI · METODO E INNOVAZIONE",brand:"NEXTWAY AI"});
-        const url=URL.createObjectURL(blob);
-        output.replaceChildren();
-        const image=document.createElement("img");
-        image.alt="Anteprima grafica PNG NEXTWAY AI";
-        image.onload=()=>URL.revokeObjectURL(url);
-        image.onerror=()=>{URL.revokeObjectURL(url);output.textContent="Impossibile visualizzare l'anteprima PNG.";};
-        image.src=url;
-        output.append(image);
-      }catch(error){output.textContent="Anteprima non disponibile: "+(error.message||"errore");}
+        const title=$("nwe-title").value.trim()||$("nwe-pillar").value;
+        const output=$("nwe-preview-output");output.replaceChildren();
+        const grid=document.createElement("div");grid.className="nwe-grid";
+        for(const variant of result.variants){
+          const format=variant.destination.startsWith("linkedin")?"landscape":"square";
+          const blob=await makeImage(format,title,$("nwe-pillar").value);
+          const card=document.createElement("article");card.className="nwe-variant";
+          const heading=document.createElement("strong");heading.textContent=variant.destination.replaceAll("_"," ");
+          const image=document.createElement("img");image.alt="Anteprima grafica "+variant.destination;image.src=URL.createObjectURL(blob);
+          const caption=document.createElement("pre");caption.textContent=variant.caption;
+          card.append(heading,image,caption);grid.append(card);
+          variant._imageBlob=blob;variant._format=format;
+        }
+        output.append(grid);
+        currentDraft={...result,title,pillar:$("nwe-pillar").value,master:engine.clean($("nwe-master").value),cta:result.variants[0].cta};
+        cycleStatus("Quattro bozze e quattro immagini generate localmente. Nessuna chiamata AI, nessun invio. Puoi salvare il ciclo nell'archivio TEST.");
+        $("nwe-save-cycle").disabled=false;
+      }catch(error){cycleStatus("Generazione immagine non riuscita: "+(error.message||"errore"));}
+      finally{$("nwe-build").disabled=false;}
     }
-    $("nwe-save").addEventListener("click",save);
-    $("nwe-preview-square").addEventListener("click",()=>preview("square"));
-    $("nwe-preview-wide").addEventListener("click",()=>preview("landscape"));
+    async function saveCycle(){
+      if(!currentDraft){cycleStatus("Prima genera le quattro bozze.");return;}
+      $("nwe-save-cycle").disabled=true;
+      const uploaded=[];
+      let cycleId=null;
+      try{
+        activeContext=activeContext||await getContext();
+        const owner=activeContext.s.user.id;
+        const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
+        const {data:recent,error:recentError}=await activeContext.c.from("nextway_editorial_variants").select("content_hash").eq("owner_profile_id",owner).gte("created_at",since).limit(300);
+        if(recentError)throw recentError;
+        const seen=new Set((recent||[]).map(x=>x.content_hash).filter(Boolean));
+        const duplicate=currentDraft.variants.some(v=>seen.has(v.content_hash));
+        if(duplicate)throw new Error("Contenuto duplicato negli ultimi 30 giorni: modifica il testo prima di salvare.");
+        const last=history[0]?.cycle_scheduled_at||new Date().toISOString();
+        const scheduledAt=engine.nextLocalNoon(last,"Europe/Rome",2);
+        cycleId=crypto.randomUUID();
+        const day=scheduledAt.slice(0,10),slug=currentDraft.pillar.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+        const imagePaths={};
+        for(let i=0;i<currentDraft.variants.length;i++){
+          const variant=currentDraft.variants[i];
+          const fileName=day+"_"+slug+"_"+variant.destination+".png";
+          const path=owner+"/"+cycleId+"/"+fileName;
+          const {error:uploadError}=await activeContext.c.storage.from("nextway-editorial-assets").upload(path,variant._imageBlob,{contentType:"image/png",upsert:false});
+          if(uploadError)throw uploadError;
+          uploaded.push(path);imagePaths[variant.destination]=path;variant.image_asset_path=path;
+        }
+        const {error:cycleError}=await activeContext.c.from("nextway_editorial_cycles").insert({
+          id:cycleId,owner_profile_id:owner,pillar:currentDraft.pillar,theme:currentDraft.title,
+          master_content:currentDraft.master,visual_brief:"Grafica NEXTWAY AI generata localmente; formato per canale.",
+          image_asset_path:imagePaths.facebook_page,image_assets:{square:imagePaths.facebook_page,landscape:imagePaths.linkedin_personal,by_channel:imagePaths},
+          image_mime_type:"image/png",image_dimensions:{square:"1080x1080",landscape:"1200x627"},
+          image_hash:engine.hash(currentDraft.title+"|"+currentDraft.pillar),
+          status:"ready_for_human_approval",quality_checks:{passed:true,duplicate_check:"passed",editorial_engine:"deterministic_zero_cost"},
+          cycle_scheduled_at:scheduledAt,timezone:"Europe/Rome"
+        });
+        if(cycleError)throw cycleError;
+        const rows=currentDraft.variants.map(v=>({
+          cycle_id:cycleId,owner_profile_id:owner,destination:v.destination,caption:v.caption,cta:v.cta,
+          hashtags:v.hashtags,content_hash:v.content_hash,image_asset_path:v.image_asset_path,
+          scheduled_at:scheduledAt,timezone:"Europe/Rome",status:"ready_for_human_approval",
+          quality_checks:v.quality_checks
+        }));
+        const {error:variantError}=await activeContext.c.from("nextway_editorial_variants").insert(rows);
+        if(variantError)throw variantError;
+        cycleStatus("Ciclo salvato in TEST per "+new Date(scheduledAt).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+". Quattro varianti e immagini archiviate. Pubblicazione ancora disabilitata.");
+        currentDraft=null;
+        await loadHistory();
+      }catch(error){
+        if(uploaded.length){try{await activeContext.c.storage.from("nextway-editorial-assets").remove(uploaded);}catch{}}
+        if(cycleId){try{await activeContext.c.from("nextway_editorial_cycles").delete().eq("id",cycleId).eq("owner_profile_id",activeContext.s.user.id);}catch{}}
+        cycleStatus("Salvataggio non completato: "+(error.message||"errore"));
+        $("nwe-save-cycle").disabled=false;
+      }
+    }
+    $("nwe-save-settings").addEventListener("click",saveSettings);
+    $("nwe-suggest-pillar").addEventListener("click",suggestPillar);
+    $("nwe-build").addEventListener("click",buildPreview);
+    $("nwe-save-cycle").addEventListener("click",saveCycle);
     load();
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
