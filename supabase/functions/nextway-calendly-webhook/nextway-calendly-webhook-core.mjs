@@ -77,7 +77,7 @@ function constantTimeHexEqual(expected, actual) {
 }
 
 async function verifyCalendlySignature(rawBody, header, signingKey, cryptoApi = globalThis.crypto, nowSeconds = Date.now() / 1000, toleranceSeconds = 180) {
-  if (typeof rawBody !== "string" || typeof header !== "string" || !signingKey || !cryptoApi?.subtle) return false;
+  if (!(rawBody instanceof Uint8Array) || typeof header !== "string" || !signingKey || !cryptoApi?.subtle) return false;
   const parts = header.split(",").map((part) => part.trim());
   const timestampPart = parts.find((part) => /^t=\d+$/.test(part));
   const signatureParts = parts.filter((part) => /^v1=[a-f0-9]{64}$/i.test(part));
@@ -95,11 +95,11 @@ async function verifyCalendlySignature(rawBody, header, signingKey, cryptoApi = 
       false,
       ["sign"],
     );
-    const signed = await cryptoApi.subtle.sign(
-      "HMAC",
-      key,
-      new TextEncoder().encode(timestamp + "." + rawBody),
-    );
+    const prefix = new TextEncoder().encode(timestamp + ".");
+    const signedPayload = new Uint8Array(prefix.byteLength + rawBody.byteLength);
+    signedPayload.set(prefix, 0);
+    signedPayload.set(rawBody, prefix.byteLength);
+    const signed = await cryptoApi.subtle.sign("HMAC", key, signedPayload);
     const expected = Array.from(new Uint8Array(signed), (byte) => byte.toString(16).padStart(2, "0")).join("");
     return signatureParts.some((part) => constantTimeHexEqual(expected, part.slice(3).toLowerCase()));
   } catch {
