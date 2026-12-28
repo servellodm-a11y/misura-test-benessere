@@ -61,6 +61,14 @@ Le notifiche dei messaggi in ingresso aprono direttamente la conversazione inter
 
 Limite attuale: la creazione del task e la notifica avvengono subito; non è ancora configurato un processo schedulato che generi una seconda notifica esattamente all'ora di scadenza. Nessun follow-up viene inviato automaticamente.
 
+## Notifica automatica alla scadenza del follow-up
+
+Nel database TEST è attivo il job Supabase Cron `nextway-setter-followup-due-notifications`, con frequenza di un minuto. Il job richiama `nextway_emit_due_setter_followup_notifications()`, che seleziona le attività pendenti già scadute e non ancora notificate, crea una notifica con deep link alla conversazione e valorizza `notified_at`.
+
+L'indice parziale limita la scansione alle attività pendenti non ancora notificate. Il blocco `FOR UPDATE SKIP LOCKED` e il campo `notified_at` impediscono che esecuzioni concorrenti notifichino due volte la stessa attività. La funzione è `SECURITY DEFINER`, usa un `search_path` fisso e non è eseguibile dai ruoli anonimi o autenticati.
+
+Collaudo TEST: una follow-up sintetica già scaduta ha generato la notifica `setter_followup_due` con collegamento alla conversazione; il job Cron ha registrato esito `succeeded`. Il record sintetico e la relativa notifica sono stati eliminati al termine del collaudo.
+
 ## Altri canali
 
 - LinkedIn personale: la connessione TEST include `w_member_social`, utilizzabile per la pubblicazione personale, non per leggere i messaggi privati. Il supporto alle API di messaggistica dipende da accessi/partner specifici.
