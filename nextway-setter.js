@@ -144,7 +144,7 @@
         return;
       }
       try {
-        const { c } = await cloud.active();
+        const { c, s } = await cloud.active();
         const { data, error } = await c.from('nextway_setter_messages')
           .select('id,direction,content,message_type,ai_generated,created_at,occurred_at,provider,intent_classification,intent_confidence,ai_analysis,ai_draft_status,opt_out_at,source_inbound_message_id,sent_at,approved_by')
           .eq('conversation_id', conversationId)
@@ -257,6 +257,7 @@
           const { data: followups, error: followupReadError } = await c.from('nextway_setter_followups')
             .select('id,followup_type,due_at,status,instructions,notified_at')
             .eq('conversation_id', conversationId)
+            .eq('owner_profile_id', s.user.id)
             .order('due_at', { ascending: true })
             .limit(20);
           if (followupReadError) throw followupReadError;
@@ -290,7 +291,7 @@
                     try {
                       const { data: updated, error: updateError } = await c.from('nextway_setter_followups')
                         .update({ status: nextStatus, completed_at: nextStatus === 'completed' ? new Date().toISOString() : null })
-                        .eq('id', followup.id).eq('conversation_id', conversationId).eq('status', 'pending')
+                        .eq('id', followup.id).eq('conversation_id', conversationId).eq('owner_profile_id', s.user.id).eq('status', 'pending')
                         .select('id').maybeSingle();
                       if (updateError) throw updateError;
                       if (!updated) throw new Error('Il promemoria è già stato aggiornato.');
