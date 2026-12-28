@@ -138,6 +138,17 @@
     async function buildPreview(){
       $("nwe-build").disabled=true;$("nwe-save-cycle").disabled=true;
       currentDraft=null;
+      const selectedPillar=$("nwe-pillar").value;
+      const lastTwo=history.slice(0,2).map(x=>x.pillar);
+      if(lastTwo.length===2&&lastTwo.every(x=>x===selectedPillar)){
+        cycleStatus("Questo pilastro è già stato utilizzato negli ultimi due cicli. Scegli un altro tema per evitare una terza ripetizione consecutiva.");
+        $("nwe-build").disabled=false;return;
+      }
+      const enteredCta=$("nwe-cta").value.trim();
+      if(enteredCta&&ctaHistory[0]?.cta===enteredCta){
+        cycleStatus("La CTA coincide con quella dell'ultimo ciclo. Modificala oppure lascia il campo vuoto per una proposta alternativa.");
+        $("nwe-build").disabled=false;return;
+      }
       const result=engine.buildVariants({
         pillar:$("nwe-pillar").value,
         master_content:$("nwe-master").value,
