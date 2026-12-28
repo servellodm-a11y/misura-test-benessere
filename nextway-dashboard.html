@@ -95,7 +95,7 @@ async function load(){
   if(!config?.supabaseUrl||!config?.supabasePublishableKey||!window.supabase?.createClient)throw new Error('Configurazione centrale non disponibile.');
   const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
-  if(!session){status.textContent='Accesso NEXTWAY necessario. Accedi da Gestione Lead, poi torna qui.';render([],[]);$('followup-status').textContent='Accedi a NEXTWAY per consultare i follow-up.';return;}
+  if(!session){status.textContent='Accesso NEXTWAY necessario. Accedi da Gestione Lead, poi torna qui.';render([],[]);$('followup-status').textContent='Accedi a NEXTWAY per consultare i follow-up.';renderSetterAgenda([]);$('setter-agenda-status').textContent='Accedi a NEXTWAY per consultare l’agenda AI Setter.';renderBrandingAgenda([]);$('branding-agenda-status').textContent='Accedi a NEXTWAY per consultare il calendario Personal Branding.';return;}
   const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
   if(profileError)throw profileError;if(profile?.active!==true)throw new Error('Profilo non abilitato alle funzioni operative.');
   let records=[],offset=0;const pageSize=500;
@@ -144,7 +144,7 @@ async function load(){
   }
   renderBrandingAgenda(brandingItems);$('branding-agenda-status').textContent=brandingMessage;
   status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. CRM, AI Setter e Personal Branding caricati in sola lettura; i record tecnici sono esclusi.';
- }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);}
+ }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);renderSetterAgenda([]);$('setter-agenda-status').textContent='Agenda AI Setter non disponibile: '+(error?.message||String(error));renderBrandingAgenda([]);$('branding-agenda-status').textContent='Agenda Personal Branding non disponibile: '+(error?.message||String(error));}
  finally{refresh.disabled=false;}
 }
 refresh.addEventListener('click',load);
