@@ -5,6 +5,7 @@ const inbox=await readFile(new URL("../nextway-social-inbox.js",import.meta.url)
 const setter=await readFile(new URL("../nextway-setter.js",import.meta.url),"utf8");
 const html=await readFile(new URL("../nextway-ai.html",import.meta.url),"utf8");
 const webhook=await readFile(new URL("../supabase/functions/nextway-meta-webhook/index.ts",import.meta.url),"utf8");
+const followupMigration=await readFile(new URL("../supabase/migrations/20261228181000_nextway_setter_due_followup_notifications.sql",import.meta.url),"utf8");
 
 assert.match(inbox,/nextway_social_inbound_events/);
 assert.match(inbox,/identityVerified/);
@@ -23,6 +24,10 @@ assert.match(setter,/Notifica di scadenza inviata il/);
 assert.match(setter,/setterConversationId/);
 assert.match(inbox,/cancelFollowupsError/);
 assert.match(inbox,/status:"cancelled"/);
+assert.match(followupMigration,/add column if not exists notified_at/);
+assert.match(followupMigration,/nextway_emit_due_setter_followup_notifications/);
+assert.match(followupMigration,/cron\.schedule/);
+assert.match(followupMigration,/\* \* \* \* \*/);
 assert.match(html,/nextway-social-inbox.js/);
 assert.match(html,/nextway-meta-webhook-core.js/);
 assert.match(webhook,/verifyMetaSignature/);
