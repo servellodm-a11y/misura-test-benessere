@@ -910,7 +910,7 @@ async function runSearch(runAll=false){
     card.append(title,snippet,targetSummary,quality,outcomeCard,profileCard,qualificationCard,contactSummary,reasons,messagePanel,document.createElement('br'),link,copy,capture);if(ambiguousDuplicate){const dedupeNote=document.createElement('p');dedupeNote.className='muted';dedupeNote.textContent='Possibile duplicato ambiguo: le chiavi di identità rimandano a più schede diverse. NEXTWAY mantiene questo risultato separato e richiede confronto manuale.';card.append(dedupeNote);}list.append(card);
    });
   });
-  const queueGroups=[{code:'high',title:'1. Priorità alta · prospect con prove solide'},{code:'review',title:'2. Da approfondire · profili pertinenti, informazioni incomplete'},{code:'exclude',title:'3. Da escludere · aziende, identità non confermate o risultati non idonei'}];
+  const queueGroups=[{code:'high',title:'1. Priorità alta · prospect con prove solide'},{code:'review',title:'2. Da approfondire · profili pertinenti, interesse non dichiarato o informazioni incomplete'},{code:'exclude',title:'3. Esclusi · fonti non individuali, profili non pertinenti o prove insufficienti'}];
   const sortedCards=[...list.querySelectorAll('article.query')].sort((a,b)=>({high:0,review:1,exclude:2}[a.dataset.queue]??3)-({high:0,review:1,exclude:2}[b.dataset.queue]??3)||(Number(b.dataset.segmentPriority)||0)-(Number(a.dataset.segmentPriority)||0)||(Number(b.dataset.identityScore)||0)-(Number(a.dataset.identityScore)||0)||(Number(b.dataset.priorityScore)||0)-(Number(a.dataset.priorityScore)||0));
   const bulkCapturePanel=document.createElement('div');bulkCapturePanel.className='panel';bulkCapturePanel.style.cssText='margin:12px 0;padding:12px';
   const bulkCapture=document.createElement('button');bulkCapture.type='button';bulkCapture.className='btn';bulkCapture.textContent='Acquisisci tutti i risultati idonei nell’archivio locale';
@@ -1329,6 +1329,10 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
   status='Profilo professionale coerente · interesse non dichiarato';
   action='Verificare identità, qualifica e attività attuale. Non classificare come potenziale partner senza una dichiarazione esplicita.';
   reasons.push('La professione è coerente con il segmento cercato; non emerge una dichiarazione di interesse o disponibilità commerciale.');
+ }else if(hasPerson&&!hasSegmentSignal){
+  status='Non adatto · nessuna pertinenza documentata';
+  action='Non acquisire come prospect. Scartare dalla selezione operativa finché non emerge un ruolo o un segnale pubblico coerente con uno dei filoni di ricerca.';
+  reasons.push('È possibile identificare una persona, ma la fonte non documenta un ruolo, un’attività o un segnale coerente con la collaborazione o con una richiesta da potenziale cliente.');
  }else if(hasPerson){
   status='Persona identificabile · segmento da confermare';
   action='Aprire la fonte e verificare ruolo e coerenza con il segmento prima di acquisire.';
@@ -1561,8 +1565,9 @@ function classifyLeadQueue(prospect){
  const outcome=String(fit.commercial_outcome||'');
  const components=fit.priority_components||{};
  const individual=prospect?.person_confirmed===true;
- const unsuitable=outcome==='not_suitable'||outcome==='insufficient_evidence'||prospect?.qualification_status==='Non adatto · da scartare';
- if(unsuitable||!individual)return {code:'exclude',label:'Da escludere',reason:!individual?'Identità individuale non confermata.':'Risultato non idoneo o prove insufficienti.'};
+ const unsuitable=outcome==='not_suitable'||outcome==='insufficient_evidence'||String(prospect?.qualification_status||'').startsWith('Non adatto');
+ const genericWithoutRelevance=outcome==='generic_result'&&(fit.segment_match!==true||components.role_documented!==true);
+ if(unsuitable||!individual||genericWithoutRelevance)return {code:'exclude',label:'Da escludere',reason:!individual?'Identità individuale non confermata.':genericWithoutRelevance?'Manca una corrispondenza documentata con il filone di ricerca o un ruolo professionale pertinente.':'Risultato non idoneo o prove insufficienti.'};
  const explicit=outcome==='partner_potential'||outcome==='customer_potential';
  const sourceScore=Number(prospect?.source_quality?.quality_score)||0;
  const recent=!!prospect?.source_quality?.published_at&&Number(prospect?.source_quality?.age_days)>=0&&Number(prospect?.source_quality?.age_days)<=730;
