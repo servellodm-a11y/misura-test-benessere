@@ -3,6 +3,20 @@ import { createHmac } from "node:crypto";
 import core from "../supabase/functions/_shared/nextway-meta-webhook-core.js";
 
 assert.equal(core.classifyIncomingMessage("Non contattarmi più").intent,"not_interested");
+const parsed=core.parseMetaMessages({object:"page",entry:[{id:"page-1",messaging:[
+  {sender:{id:"sender-1"},timestamp:1735380000000,message:{mid:"mid-1",text:"Mi interessa",attachments:[{type:"image",url:"https://private.example/file.jpg"}]}},
+  {sender:{id:"sender-2"},message:{mid:"echo-1",text:"Echo",is_echo:true}},
+  {sender:{id:"sender-3"},message:{text:"Senza ID messaggio"}}
+]}]});
+assert.equal(parsed.length,1);
+assert.equal(parsed[0].accountId,"page-1");
+assert.equal(parsed[0].senderId,"sender-1");
+assert.equal(parsed[0].messageId,"mid-1");
+assert.equal(parsed[0].payloadType,"text_with_attachment");
+assert.deepEqual(parsed[0].attachments,[{type:"image"}]);
+assert.ok(!JSON.stringify(parsed).includes("private.example"));
+assert.deepEqual(core.parseMetaMessages({object:"page",entry:[]}),[]);
+
 assert.equal(core.classifyIncomingMessage("Quanto costa?").intent,"price_objection");
 assert.equal(core.classifyIncomingMessage("Come funziona tecnicamente?").intent,"technical_question");
 assert.equal(core.classifyIncomingMessage("Mi interessa, parliamone").intent,"interest");
