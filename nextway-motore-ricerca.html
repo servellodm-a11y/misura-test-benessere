@@ -1323,34 +1323,36 @@ function classifyProspectSource(title,snippet,pageContent,url){
  };
  const namePattern=/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2}$/u;
  const heading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
- const titleCandidate=cleanCandidate(t);
- const headingCandidate=cleanCandidate(heading);
+ const titleCandidate=cleanCandidate(t),headingCandidate=cleanCandidate(heading);
  const explicitPerson=body.match(/\b(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})/u)?.[1]||'';
  const roleName=body.match(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)\s*[-|–]\s*(?:biolog|nutrizionist|dietist|personal trainer|networker|coach)/iu)?.[1]||'';
  const personName=[titleCandidate,headingCandidate,explicitPerson,roleName].find(v=>namePattern.test(v))||'';
  const namedPerson=!!personName;
  const roleContext=/nutrizionist|dietist|naturopat|osteopat|fisioterap|personal trainer|estetist|massaggiator|beauty therapist|wellness coach|coach|consulent|imprenditor|titolare|founder|team leader|networker|distributore|brand partner|vendita diretta|marketing manager|formatore/i.test(t+' '+body);
  const orgTitle=/\b(?:studio|studio associato|poliambulatori|centro medico|clinica|azienda|società|associazione|fondazione|scuola|school|academy|team ufficiale|istituto|ospedale|laboratorio|network|agenzia|gruppo)\b/i.test(t);
- const categorySchool=/\bCategory:\s*(?:School|Education|Educational Organization)\b/i.test(body);
- const socialBusinessMeta=socialProfile&&((categorySchool)||(/\bCategory:\s*(?:Nutritionist|Medical|Health\/Beauty|Sports & Fitness Instruction)\b/i.test(body)&&/\b(?:Address|Hours):/i.test(body)));
+ const categorySchool=/\bCategory\*{0,2}:\*{0,2}\s*(?:School|Education|Educational Organization)\b/i.test(body);
+ const socialBusinessMeta=socialProfile&&(categorySchool||(/\bCategory\*{0,2}:\*{0,2}\s*(?:Nutritionist|Medical|Health\/Beauty|Sports & Fitness Instruction)\b/i.test(body)&&/\b(?:Address|Hours):/i.test(body)));
  const educationalOrganization=/\b(?:academy|school|forum|associazione|istituto)\b/i.test(body)&&/\b(?:carrello|iscrizioni|corsi|corso|formazione|programma formativo)\b/i.test(body);
  const businessPage=orgTitle||socialBusinessMeta||educationalOrganization;
  const directoryText=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro|nutrizionista che cerchi vicino a te/i.test(t+' '+body);
  const articlePath=/\/(?:blog|news|pressroom|resources|article|articoli|magazine|comunicati-stampa|wp-content\/uploads)\//i.test(path)||/\.pdf$/i.test(path);
- const videoUrl=/(?:youtube\.com\/watch|youtu\.be\/|podcasts\.apple\.com\/)/i.test(url||'');
+ const youtubeVideo=/(?:youtube\.com\/watch|youtu\.be\/)/i.test(url||'');
+ const podcastUrl=/podcasts\.apple\.com\//i.test(url||'');
  const articleText=/\b(?:articolo|news|blog|magazine|podcast|intervista|comunicato|webinar|risorsa)\b/i.test(t);
- const articleTitle=/\b(?:guida completa|come funziona|come iniziare|come aprire|che lavoro è|quanto si guadagna|classifica|le migliori aziende|i migliori network|nel 2026|dalla teoria alla pratica)\b/i.test(t);
+ const articleTitle=/\b(?:guida completa|come funziona|come iniziare|come aprire|che lavoro è|quanto si guadagna|quanto guadagna|calcolo stipendio|stipendio|classifica|le migliori aziende|i migliori network|nel 2026|dalla teoria alla pratica)\b/i.test(t);
  let type='unknown';
  if(aggregatorHost)type='aggregator';
- else if(linkedinOrganization||businessPage)type='organization';
+ else if(linkedinOrganization)type='organization';
  else if(directoryHost||directoryText)type='directory';
- else if(editorialHost||articlePath||videoUrl||articleText||articleTitle)type='article';
- else if(linkedinPerson||(socialProfile&&!businessPage))type='individual_profile';
+ else if(youtubeVideo||podcastUrl||editorialHost||articlePath||articleText||articleTitle)type='article';
+ else if(linkedinPerson)type='individual_profile';
+ else if(businessPage)type='organization';
+ else if(socialProfile)type='individual_profile';
  else if(namedPerson)type='named_result';
- const namedIndividualInOrg=type==='organization'&&namedPerson&&roleContext;
+ const namedIndividualInOrg=type==='organization'&&namedPerson&&roleContext&&socialBusinessMeta;
  const identityStatus=type==='individual_profile'?'parziale':(type==='aggregator'&&namedPerson&&roleContext)||(type==='organization'&&namedIndividualInOrg)||(type==='named_result'&&namedPerson&&roleContext)?'parziale':'non_confermata';
  const individualCandidate=type==='individual_profile'||(type==='aggregator'&&namedPerson&&roleContext)||(type==='organization'&&namedIndividualInOrg)||(type==='named_result'&&namedPerson&&roleContext);
- return {type,host,path,named_person:namedPerson,person_name:personName,role_context:roleContext,identity_status:identityStatus,individual_candidate:individualCandidate,named_individual_in_org:namedIndividualInOrg,content_kind:videoUrl?'video':type==='article'?'editorial':'web'};
+ return {type,host,path,named_person:namedPerson,person_name:personName,role_context:roleContext,identity_status:identityStatus,individual_candidate:individualCandidate,named_individual_in_org:namedIndividualInOrg,content_kind:youtubeVideo?'video':podcastUrl?'podcast':type==='article'?'editorial':'web'};
 }
 function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  const aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'};segment=aliases[segment]||segment;
@@ -1797,7 +1799,9 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  };
  const titleHeadRaw=titleText.split(/\s+[|–—]\s+|\s+-\s+/)[0].replace(/^(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
  const titleHead=titleHeadRaw.replace(/\s+(?:Email\s*&\s*Phone\s*Number|Email|Phone\s*Number)\b.*$/i,'').trim();
- let name=validPersonName(titleHead),nameSource=name?'Titolo della pagina':'';
+ const sourceType=assessment?.source_assessment?.type||'unknown';
+ const sourcePersonName=assessment?.source_assessment?.person_name||'';
+ let name=sourcePersonName&&assessment?.individual===true?validPersonName(sourcePersonName):(['individual_profile','named_result','aggregator'].includes(sourceType)?validPersonName(titleHead):''),nameSource=name?(sourcePersonName?'Nominativo esplicito nella fonte':'Titolo della pagina'):'';
  if(!name&&assessment?.source_assessment?.person_name){name=validPersonName(assessment.source_assessment.person_name);if(name)nameSource='Nominativo esplicito nella fonte · identità da verificare';}
  if(!name){
   const heading=pageText.match(/(?:^|\n)\s*#\s+([^\n]+)/);
