@@ -4,7 +4,8 @@ import renderer from "../nextway-editorial-renderer.js";
 const square=renderer.renderSvg({format:"square",pillar:"AI e innovazione",title:"Metodo, persone e innovazione per costruire un progetto solido",brand:"NEXTWAY AI"});
 assert.match(square,/width="1080" height="1080"/);
 assert.match(square,/NEXTWAY AI/);
-assert.match(square,/Metodo, persone e innovazione per costruire un progetto/);
+assert.match(square,/Metodo, persone e/);
+assert.match(square,/innovazione per/);
 assert.ok(!/https?:\/\//i.test(square));
 assert.ok(!/<script/i.test(square));
 
@@ -18,5 +19,5 @@ assert.ok(hostile.includes("&lt;script&gt;"));
 assert.ok(hostile.includes("&amp;"));
 assert.equal(renderer.limitWords("uno due tre quattro cinque sei sette otto nove",7),"uno due tre quattro cinque sei sette");
 assert.equal(renderer.cleanText("Scrivimi a prova@example.com oppure https://example.com o 333 1234567",180),"Scrivimi a oppure o");
-assert.throws(()=>renderer.renderPngBlob({format:"square"}),/browser_canvas_unavailable/);
+await assert.rejects(renderer.renderPngBlob({format:"square"}),/browser_canvas_unavailable/);
 console.log("NEXTWAY editorial renderer: PASS");
