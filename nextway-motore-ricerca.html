@@ -1311,7 +1311,8 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const path=(()=>{try{return new URL(url).pathname.toLowerCase()}catch{return ''}})();
  const aggregatorHost=/(?:aeroleads|findglocal|rocketreach|apollo\.io|zoominfo|signalhire|contactout|lusha)\./i.test(host);
  const directoryHost=/(?:indeed|miodottore|doctoralia|paginegialle|trovaprofessionisti|prontopro|guidaprofessionisti)\./i.test(host);
- const editorialHost=/(?:ansa|repubblica|corriere|sole24ore|ilfattoquotidiano|adnkronos|rainews|prnewswire|quotidiano|giornale)\./i.test(host);
+ const editorialHost=/(?:ansa|repubblica|corriere|sole24ore|ilfattoquotidiano|adnkronos|rainews|prnewswire|quotidiano|giornale|nutrition-foundation|pacinimedicina|teknoscienze)\./i.test(host);
+ const institutionalHost=/(?:^|\.)iss\.it$/i.test(host)||/(?:^|\.)gov\.it$/i.test(host);
  const linkedinPerson=/linkedin\.com\/in\//i.test(url||'');
  const linkedinOrganization=/linkedin\.com\/(?:company|school)\//i.test(url||'');
  const socialProfile=/(?:instagram|facebook|tiktok|youtube)\.com\/(?:@|[a-z0-9._-]+\/?$)/i.test(url||'');
@@ -1338,14 +1339,14 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const educationalOrganization=/\b(?:academy|school|forum|associazione|istituto)\b/i.test(body)&&/\b(?:carrello|iscrizioni|corsi|corso|formazione|programma formativo)\b/i.test(body);
  const businessPage=orgTitle||socialBusinessMeta||educationalOrganization;
  const directoryText=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro|nutrizionista che cerchi vicino a te/i.test(t+' '+body);
- const articlePath=/\/(?:blog|news|pressroom|resources|article|articoli|magazine|comunicati-stampa|wp-content\/uploads)\//i.test(path)||/\.pdf$/i.test(path);
+ const articlePath=/\/(?:blog|news|pressroom|resources|article|articoli|magazine|comunicati-stampa|wp-content\/uploads|apb|print\/pdf)\//i.test(path)||/\.pdf$/i.test(path);
  const youtubeVideo=/(?:youtube\.com\/watch|youtu\.be\/)/i.test(url||'');
  const podcastUrl=/podcasts\.apple\.com\//i.test(url||'');
  const articleText=/\b(?:articolo|news|blog|magazine|podcast|intervista|comunicato|webinar|risorsa)\b/i.test(t);
- const articleTitle=/\b(?:guida completa|come funziona|come iniziare|come aprire|che lavoro è|quanto si guadagna|quanto guadagna|calcolo stipendio|stipendio|classifica|le migliori aziende|i migliori network|nel 2026|dalla teoria alla pratica)\b/i.test(t);
+ const articleTitle=/\b(?:guida completa|come funziona|come iniziare|come aprire|che lavoro è|quanto si guadagna|quanto guadagna|calcolo stipendio|stipendio|classifica|le migliori aziende|i migliori network|i business più redditizi|quali attività|quali attivita|attività conviene aprire|attivita conviene aprire|nel 2026|dalla teoria alla pratica)\b/i.test(t);
  let type='unknown';
  if(aggregatorHost)type='aggregator';
- else if(linkedinOrganization)type='organization';
+ else if(linkedinOrganization||institutionalHost)type='organization';
  else if(directoryHost||directoryText)type='directory';
  else if(youtubeVideo||podcastUrl||editorialHost||articlePath||articleText||articleTitle)type='article';
  else if(linkedinPerson)type='individual_profile';
