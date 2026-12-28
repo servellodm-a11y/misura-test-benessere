@@ -59,3 +59,8 @@ jobs:
         run: node scripts/test-nextway-meta-webhook-core.mjs
       - name: Test social inbox human-review contract
         run: node scripts/test-nextway-social-inbox-contract.mjs
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Meta webhook Edge Function
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/nextway-meta-webhook/index.ts
