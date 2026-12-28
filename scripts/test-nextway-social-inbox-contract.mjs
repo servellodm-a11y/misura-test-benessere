@@ -6,6 +6,7 @@ const setter=await readFile(new URL("../nextway-setter.js",import.meta.url),"utf
 const html=await readFile(new URL("../nextway-ai.html",import.meta.url),"utf8");
 const webhook=await readFile(new URL("../supabase/functions/nextway-meta-webhook/index.ts",import.meta.url),"utf8");
 const followupMigration=await readFile(new URL("../supabase/migrations/20261228181000_nextway_setter_due_followup_notifications.sql",import.meta.url),"utf8");
+const followupTimingMigration=await readFile(new URL("../supabase/migrations/20261228182000_nextway_defer_followup_notifications_until_due.sql",import.meta.url),"utf8");
 
 assert.match(inbox,/nextway_social_inbound_events/);
 assert.match(inbox,/identityVerified/);
@@ -28,6 +29,9 @@ assert.match(followupMigration,/add column if not exists notified_at/);
 assert.match(followupMigration,/nextway_emit_due_setter_followup_notifications/);
 assert.match(followupMigration,/cron\.schedule/);
 assert.match(followupMigration,/\* \* \* \* \*/);
+assert.match(followupTimingMigration,/if tg_op = 'INSERT' then\s+return new;/);
+assert.match(followupTimingMigration,/new\.status not in \('completed', 'cancelled'\)/);
+assert.doesNotMatch(followupTimingMigration,/Nuovo follow-up AI Setter/);
 assert.match(html,/nextway-social-inbox.js/);
 assert.match(html,/nextway-meta-webhook-core.js/);
 assert.match(webhook,/verifyMetaSignature/);
