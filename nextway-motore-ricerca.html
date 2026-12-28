@@ -768,7 +768,7 @@ async function runSearch(runAll=false){
     const prospectAssessment=assessProspectDimensions(commercialFit,sourceQuality,targetAssessment,assessment,profile,leadPriority);
     commercialFit.prospect_assessment=prospectAssessment;
     commercialFit.reasons.push(...leadPriority.reasons);
-    card.dataset.segmentPriority=String(commercialFit.priority_score);card.dataset.segmentTier=commercialFit.priority_tier;card.dataset.queue=classifyLeadQueue({person_confirmed:assessment.individual,commercial_fit:commercialFit,source_quality:sourceQuality,qualification_status:qualification.status}).code;
+    card.dataset.segmentPriority=String(commercialFit.priority_score);card.dataset.segmentTier=commercialFit.priority_tier;card.dataset.qualification=String(qualification.status||'');card.dataset.queue=classifyLeadQueue({person_confirmed:assessment.individual,commercial_fit:commercialFit,source_quality:sourceQuality,qualification_status:qualification.status}).code;
     const outcomeCard=document.createElement('p');outcomeCard.className='tag';outcomeCard.textContent='Esito commerciale: '+commercialFit.commercial_outcome_label+'. '+(commercialFit.commercial_outcome==='generic_result'?'Non classificarlo come cliente o partner.':commercialFit.commercial_outcome==='insufficient_evidence'?'Non acquisire come prospect qualificato.':commercialFit.commercial_outcome==='not_suitable'?'Non acquisire come prospect individuale.':'La dichiarazione va comunque verificata sulla fonte originale.');
     const reasons=document.createElement('p');reasons.className='muted';reasons.textContent='Identità: '+assessment.identityScore+'/40 · Segmento: '+assessment.relevanceScore+'/40 · Prove: '+assessment.evidenceScore+'/20. Elementi: '+assessment.reasons.join(' · ')+'. Il punteggio ordina le evidenze pubbliche: non dimostra interesse o idoneità commerciale.';
     const profileCard=document.createElement('div');profileCard.className='prospect-profile';profileCard.style.cssText='margin:10px 0;padding:10px;border:1px solid var(--border,#ddd);border-radius:10px;';
@@ -958,8 +958,40 @@ async function runSearch(runAll=false){
   const rankingHeading=document.createElement('h3');rankingHeading.textContent='Prospect organizzati per priorità operativa';
   const rankingContainer=document.createElement('div');
   if(partialFailureNotice)rankingContainer.append(partialFailureNotice);
-  queueGroups.forEach(group=>{const section=document.createElement('section');section.style.cssText='margin:14px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px;';const heading=document.createElement('h3');heading.textContent=group.title;section.append(heading);const members=sortedCards.filter(card=>card.dataset.queue===group.code);const count=document.createElement('p');count.className='muted';count.textContent=members.length+' risultati';section.append(count);if(!members.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in questo gruppo.';section.append(empty);}members.forEach(card=>section.append(card));rankingContainer.append(section);});
-  list.replaceChildren(bulkCapturePanel,rankingHeading,rankingContainer);
+  const filterPanel=document.createElement('div');filterPanel.className='panel';filterPanel.style.cssText='margin:12px 0;padding:12px;';
+  const filterTitle=document.createElement('strong');filterTitle.textContent='Filtra i risultati per categoria';
+  const filterHint=document.createElement('p');filterHint.className='muted';filterHint.textContent='I filtri modificano solo la visualizzazione: non cambiano la classificazione, la qualificazione commerciale o i dati salvati.';
+  const filterActions=document.createElement('div');filterActions.className='actions';filterActions.setAttribute('role','group');filterActions.setAttribute('aria-label','Filtri categorie risultati');
+  const filterDefinitions=[
+   {key:'all',label:'Tutti',count:sortedCards.length},
+   {key:'high',label:'Priorità alta',count:sortedCards.filter(card=>card.dataset.queue==='high').length},
+   {key:'review',label:'Da approfondire',count:sortedCards.filter(card=>card.dataset.queue==='review').length},
+   {key:'qualification',label:'Da qualificare',count:sortedCards.filter(card=>card.dataset.qualification==='Da qualificare').length},
+   {key:'exclude',label:'Da escludere',count:sortedCards.filter(card=>card.dataset.queue==='exclude').length}
+  ];
+  const filterButtons=new Map();
+  const resultSections=[];
+  function applyResultFilter(filterKey){
+   resultSections.forEach(section=>{
+    let visible=0;
+    section.querySelectorAll('article.query').forEach(card=>{
+     const matches=filterKey==='all'||(filterKey==='qualification'?card.dataset.qualification==='Da qualificare':card.dataset.queue===filterKey);
+     card.hidden=!matches;if(matches)visible++;
+    });
+    section.hidden=visible===0;
+    const count=section.querySelector('[data-visible-count]');
+    if(count)count.textContent=visible+' risultati visualizzati';
+   });
+   filterButtons.forEach((button,key)=>{const active=key===filterKey;button.setAttribute('aria-pressed',String(active));button.style.background=active?'#2457d6':'#edf1f7';button.style.color=active?'#fff':'#23324d';});
+  }
+  filterDefinitions.forEach(def=>{
+   const button=document.createElement('button');button.type='button';button.className='btn alt';button.textContent=def.label+' ('+def.count+')';button.setAttribute('aria-pressed','false');
+   button.addEventListener('click',()=>applyResultFilter(def.key));filterButtons.set(def.key,button);filterActions.append(button);
+  });
+  filterPanel.append(filterTitle,filterHint,filterActions);
+  queueGroups.forEach(group=>{const section=document.createElement('section');section.style.cssText='margin:14px 0;padding:12px;border:1px solid var(--border,#ddd);border-radius:10px;';const heading=document.createElement('h3');heading.textContent=group.title;section.append(heading);const members=sortedCards.filter(card=>card.dataset.queue===group.code);const count=document.createElement('p');count.className='muted';count.dataset.visibleCount='true';count.textContent=members.length+' risultati visualizzati';section.append(count);if(!members.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in questo gruppo.';section.append(empty);}members.forEach(card=>section.append(card));rankingContainer.append(section);resultSections.push(section);});
+  applyResultFilter('all');
+  list.replaceChildren(bulkCapturePanel,rankingHeading,filterPanel,rankingContainer);
   dailyProspects.sort((a,b)=>(Number(b.commercial_fit?.priority_score)||0)-(Number(a.commercial_fit?.priority_score)||0)||Number(b.person_confirmed)-Number(a.person_confirmed)||b.identity_score-a.identity_score||b.evidence_score-a.evidence_score||b.relevance_score-a.relevance_score);
   if(!saveSearchHistory(dailyProspects))status.textContent='Ricerca completata, ma lo storico locale delle identità non è stato salvato.';
    let centralLookupFailed=false,centralArchiveFailed=false;
