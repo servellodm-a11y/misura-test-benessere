@@ -1,0 +1,29 @@
+name: NEXTWAY Editorial Agent validation
+
+on:
+  push:
+    paths:
+      - "nextway-editorial-renderer.js"
+      - "scripts/test-nextway-editorial-renderer.mjs"
+      - ".github/workflows/nextway-editorial-agent-validation.yml"
+  pull_request:
+    paths:
+      - "nextway-editorial-renderer.js"
+      - "scripts/test-nextway-editorial-renderer.mjs"
+      - ".github/workflows/nextway-editorial-agent-validation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Syntax-check renderer
+        run: node --check nextway-editorial-renderer.js
+      - name: Test deterministic zero-cost image renderer
+        run: node scripts/test-nextway-editorial-renderer.mjs
