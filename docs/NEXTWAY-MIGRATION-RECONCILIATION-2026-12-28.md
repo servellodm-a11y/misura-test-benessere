@@ -11,6 +11,19 @@
 - I nomi/versioni registrati nei due database non corrispondono in modo uno-a-uno ai nomi dei file del branch. Il semplice `supabase db push` non deve quindi essere considerato un percorso di rilascio verificato.
 - La verifica dei ledger è stata effettuata in sola lettura tramite elenco migrazioni: TEST 123 voci; ufficiale 59 voci. I conteggi descrivono i ledger al momento della rilevazione, non certificano la completezza dello schema.
 
+## Blocco concreto notifiche AI Setter
+
+La lettura SQL read-only dei due database ha rilevato lo stesso stato:
+
+- I trigger `nextway_setter_appointment_notification` e `nextway_setter_followup_notification` sono presenti e abilitati sia in TEST sia nell'ambiente ufficiale.
+- Il vincolo `nextway_notifications_source_table_check` in entrambi gli ambienti ammette ancora solo le sorgenti precedenti e non include `nextway_setter_appointments` né `nextway_setter_followups`.
+- La migration `20261228120000_nextway_setter_notification_sources.sql` aggiorna esclusivamente l'allowlist del vincolo e il relativo commento; non crea record.
+- La migration non risulta registrata nei ledger letti.
+
+**Impatto:** quando un trigger AI Setter prova a creare una notifica con una delle due nuove sorgenti, il vincolo CHECK può rifiutare l'INSERT e far fallire l'intera transazione che ha modificato appuntamento o follow-up. Quindi il solo aggiornamento del routing UI non rende operativo il flusso.
+
+**Azione necessaria:** applicare questa migration prima in TEST, verificare il vincolo e il normale salvataggio di appuntamento/follow-up, quindi pianificare l'applicazione ufficiale solo con autorizzazione esplicita separata. Nessuna migration è stata applicata durante questa rilevazione.
+
 ## Differenze da preservare
 
 ### TEST
