@@ -273,7 +273,7 @@
           });
           const hasOptOut = data.some(message => Boolean(message.opt_out_at));
           const stageOf = followup => {
-            const match = String(followup.instructions || '').match(/\\[NEXTWAY_FOLLOWUP_STAGE:(2|3)\\]/);
+            const match = String(followup.instructions || '').match(/\[NEXTWAY_FOLLOWUP_STAGE:(2|3)\]/);
             return match ? Number(match[1]) : 1;
           };
           const existingStages = new Set((followups || []).map(stageOf));
