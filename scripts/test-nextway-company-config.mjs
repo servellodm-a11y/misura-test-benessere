@@ -783,8 +783,8 @@ assert.ok(noDatePriority.source_score<explicitPartnerPriority.source_score,'Miss
 assert.ok(searchHtml.includes('function classifyLeadQueue('));
 assert.ok(searchHtml.includes('Prospect organizzati per priorità operativa'));
 assert.ok(searchHtml.includes('1. Priorità alta · prospect con prove solide'));
-assert.ok(searchHtml.includes('2. Da approfondire · profili pertinenti, informazioni incomplete'));
-assert.ok(searchHtml.includes('3. Da escludere · aziende, identità non confermate o risultati non idonei'));
+assert.ok(searchHtml.includes('2. Da approfondire · profili pertinenti, interesse non dichiarato o informazioni incomplete'));
+assert.ok(searchHtml.includes('3. Esclusi · fonti non individuali, profili non pertinenti o prove insufficienti'));
 const queueStart=searchHtml.indexOf('function classifyLeadQueue(');
 const queueEnd=searchHtml.indexOf('function assessLeadPriority(',queueStart);
 assert.ok(queueStart>=0&&queueEnd>queueStart,'Operational queue classifier must exist');
