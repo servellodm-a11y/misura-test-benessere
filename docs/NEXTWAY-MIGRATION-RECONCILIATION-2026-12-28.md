@@ -22,6 +22,8 @@ La lettura SQL read-only dei due database ha rilevato lo stesso stato:
 
 **Impatto:** quando un trigger AI Setter prova a creare una notifica con una delle due nuove sorgenti, il vincolo CHECK può rifiutare l'INSERT e far fallire l'intera transazione che ha modificato appuntamento o follow-up. Quindi il solo aggiornamento del routing UI non rende operativo il flusso.
 
+**Collaudo isolato:** il workflow GitHub `NEXTWAY messaging contract` ha superato il test PostgreSQL dedicato: le due migration sono state applicate a un database CI usa-e-getta e sono state verificate quattro notifiche (due appuntamenti, due follow-up), owner e deep link. Questo prova il contratto SQL in un database isolato, non lo stato dei database remoti.
+
 **Azione necessaria:** applicare questa migration prima in TEST, verificare il vincolo e il normale salvataggio di appuntamento/follow-up, quindi pianificare l'applicazione ufficiale solo con autorizzazione esplicita separata. Nessuna migration è stata applicata durante questa rilevazione.
 
 ## Differenze da preservare
