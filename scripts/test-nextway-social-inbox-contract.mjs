@@ -24,6 +24,7 @@ assert.match(setter,/Nessuna risposta: programma 2° controllo/);
 assert.match(setter,/Nessuna risposta: programma 3° e ultimo controllo/);
 assert.match(setter,/NEXTWAY_FOLLOWUP_STAGE:2/);
 assert.match(setter,/NEXTWAY_FOLLOWUP_STAGE:3/);
+assert.match(setter,/\\\\\[NEXTWAY_FOLLOWUP_STAGE:\(2\|3\)\\\\\]/);
 assert.match(setter,/hasReplyAfterLastSent/);
 assert.match(setter,/hasOptOut/);
 assert.match(setter,/hoursUntilDue = nextStage === 2 \? 72 : 120/);
