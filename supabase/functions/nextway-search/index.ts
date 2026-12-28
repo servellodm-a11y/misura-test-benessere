@@ -267,6 +267,48 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Non hai una membership attiva con permessi di ricerca in questo workspace." }, 403, responseOrigin);
   }
 
+  // Read-only cache inspection: this action never invokes Tavily and never writes to the archive.
+  if (action === "list_cached_queries") {
+    const segmentKey = cleanString(body.segment_key, 80);
+    const marketKey = cleanString(body.market_key, 120);
+    if (!segmentKey || !marketKey) {
+      return json({ error: "Segmento e mercato sono obbligatori per consultare la cache." }, 400, responseOrigin);
+    }
+    const { data: cacheRows, error: cacheReadError } = await supabase
+      .from("nextway_search_query_cache")
+      .select("id, query_text, segment_key, market_key, results, fetched_at, expires_at")
+      .eq("workspace_id", workspaceId)
+      .eq("segment_key", segmentKey)
+      .eq("market_key", marketKey)
+      .eq("provider_key", "tavily")
+      .gt("expires_at", new Date().toISOString())
+      .order("fetched_at", { ascending: false })
+      .limit(50);
+    if (cacheReadError || !Array.isArray(cacheRows)) {
+      console.error("NEXTWAY read-only central cache listing failed:", cacheReadError?.code ?? "not_ready");
+      return json({ error: "Cache centrale non disponibile in sola lettura." }, 503, responseOrigin);
+    }
+    const results = cacheRows.map((row) => ({
+      query: cleanString(row.query_text, 400),
+      results: Array.isArray(row.results) ? row.results as SearchResult[] : [],
+      cached: true,
+      fetched_at: row.fetched_at,
+      expires_at: row.expires_at,
+      segment_key: row.segment_key,
+      market_key: row.market_key,
+    }));
+    return json({
+      provider: "central_cache",
+      read_only: true,
+      queries_requested: results.length,
+      queries_completed: results.length,
+      cached_queries: results.length,
+      externally_searched_queries: 0,
+      results,
+      note: "Sola lettura della cache centrale del workspace. Nessuna chiamata al provider e nessuna modifica a Lead o archivio.",
+    }, 200, responseOrigin);
+  }
+
   if (!trustedWriter) {
     return json({ error: "Servizio di scrittura centrale non configurato: ricerca e acquisizione sospese." }, 503, responseOrigin);
   }
