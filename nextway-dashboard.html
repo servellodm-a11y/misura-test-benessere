@@ -8,6 +8,7 @@
 <section class="panel"><h2>Attività recente</h2><div id="recent"></div><p class="small">La data si riferisce all'inserimento del record nel browser, non alla data in cui la fonte è stata pubblicata.</p></section> 
 <section class="panel"><h2>Agenda follow-up CRM</h2><div class="grid"><div class="card"><span class="small">Scaduti</span><strong id="followup-overdue">0</strong><span class="small">Da recuperare</span></div><div class="card"><span class="small">Oggi</span><strong id="followup-today">0</strong><span class="small">In scadenza oggi</span></div><div class="card"><span class="small">Prossimi 7 giorni</span><strong id="followup-week">0</strong><span class="small">Da pianificare</span></div></div><p class="small" id="followup-status" aria-live="polite">Caricamento attività CRM…</p><div id="followups"></div><p class="small">Sono mostrate solo le prossime azioni aperte associate ai Lead del tuo account. Per modificarle, apri Gestione Lead.</p></section>
 <section class="panel"><h2>Agenda AI Setter</h2><p class="small" id="setter-agenda-status" aria-live="polite">Caricamento appuntamenti e follow-up…</p><div id="setter-agenda"></div><p class="small">Appuntamenti e promemoria provengono dalle conversazioni del tuo account. Apri la conversazione per gestirli; nessun messaggio viene inviato automaticamente.</p></section>
+<section class="panel"><h2>Agenda Personal Branding</h2><p class="small" id="branding-agenda-status" aria-live="polite">Caricamento contenuti e campagne…</p><div id="branding-agenda"></div><p class="small">Qui trovi contenuti programmati e avvii di campagne. La pianificazione non comporta pubblicazione automatica.</p></section>
 <p style="margin-top:18px"><a class="btn" href="/nextway-ai.html">Apri archivio Lead</a>　<a class="btn" href="/nextway-analisi.html">Analizza un nuovo Lead</a></p></main>
 <script>
 (function(){
@@ -54,6 +55,22 @@ function renderSetterAgenda(rows){
   wrap.append(top,detail,open);root.append(wrap);
  });
  if(rows.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(rows.length-12)+' impegni AI Setter non mostrati.';root.append(more);}
+}
+function renderBrandingAgenda(rows){
+ const root=$('branding-agenda');root.replaceChildren();
+ const items=(rows||[]).filter(x=>x&&x.when instanceof Date&&!Number.isNaN(x.when.getTime())).sort((a,b)=>a.when-b.when).slice(0,12);
+ if(!items.length){root.textContent='Nessun contenuto o avvio campagna programmato.';return;}
+ items.forEach(item=>{
+  const wrap=document.createElement('div');wrap.className='row';wrap.style.cssText='padding:10px 0;border-bottom:1px solid #e5eaf2';
+  const top=document.createElement('div');top.className='rowtop';
+  const name=document.createElement('strong');name.textContent=String(item.title||'Contenuto Personal Branding');
+  const date=document.createElement('b');date.textContent=item.when.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+  top.append(name,date);
+  const detail=document.createElement('p');detail.className='small';detail.textContent=item.kind+' · '+String(item.detail||'Pianificazione editoriale');
+  const open=document.createElement('a');open.href=item.href;open.textContent=item.action;open.className='small';
+  wrap.append(top,detail,open);root.append(wrap);
+ });
+ if(rows.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(rows.length-12)+' elementi editoriali non mostrati.';root.append(more);}
 }
 function render(records,activities=[]){
  renderFollowups(activities);
@@ -112,7 +129,21 @@ async function load(){
   }
   render(records,activities);$('followup-status').textContent=activityMessage;
   renderSetterAgenda(setterItems);$('setter-agenda-status').textContent=setterMessage;
-  status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. CRM e AI Setter caricati in sola lettura; i record tecnici sono esclusi.';
+  const [posts,campaigns]=await Promise.all([
+   client.from('nextway_personal_branding_posts').select('id,title,destination_label,destination,scheduled_at,status').eq('owner_profile_id',session.user.id).eq('status','scheduled').not('scheduled_at','is',null).gte('scheduled_at',new Date().toISOString()).order('scheduled_at',{ascending:true}).limit(100),
+   client.from('nextway_personal_branding_campaigns').select('id,title,status,central_theme,start_date').eq('owner_profile_id',session.user.id).gte('start_date',new Date().toISOString().slice(0,10)).order('start_date',{ascending:true}).limit(100)
+  ]);
+  let brandingItems=[],brandingMessage='Agenda Personal Branding aggiornata.';
+  const brandingErrors=[posts.error,campaigns.error].filter(Boolean);
+  if(brandingErrors.length)brandingMessage='Agenda Personal Branding non disponibile: '+brandingErrors.map(e=>e.message).join(' · ');
+  else{
+   brandingItems=[
+    ...(posts.data||[]).flatMap(x=>{const when=new Date(x.scheduled_at);return Number.isNaN(when.getTime())?[]:[{title:x.title||x.destination_label||x.destination||'Contenuto',when,kind:'Contenuto programmato',detail:x.destination_label||x.destination||x.status,href:'/area-personal-branding/?postId='+encodeURIComponent(String(x.id)),action:'Apri contenuto'}];}),
+    ...(campaigns.data||[]).flatMap(x=>{const when=new Date(String(x.start_date)+'T12:00:00');return Number.isNaN(when.getTime())?[]:[{title:x.title||'Campagna Personal Branding',when,kind:'Avvio campagna',detail:x.central_theme||x.status,href:'/area-personal-branding/',action:'Apri Personal Branding'}];})
+   ];
+  }
+  renderBrandingAgenda(brandingItems);$('branding-agenda-status').textContent=brandingMessage;
+  status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. CRM, AI Setter e Personal Branding caricati in sola lettura; i record tecnici sono esclusi.';
  }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);}
  finally{refresh.disabled=false;}
 }
