@@ -60,7 +60,7 @@ function parseMetaMessages(payload: Record<string, unknown>) {
   return events;
 }
 
-async function processInboundEvent(admin: ReturnType<typeof createClient>, event: Record<string, unknown>) {
+async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, event: Record<string, unknown>) {
   const accountId = String(event.accountId);
   const senderId = String(event.senderId);
   const messageId = String(event.messageId);
@@ -310,7 +310,7 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Invalid webhook payload" }, 400);
   }
 
-  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+  const admin = createClient<any>(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
