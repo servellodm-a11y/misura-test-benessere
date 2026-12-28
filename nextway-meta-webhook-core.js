@@ -31,11 +31,11 @@
     const base=classifyIncomingMessage(value);
     if(base.opt_out)return base;
     const text=String(value??"");
-    const directBooking=/\\b(vorrei prenotare|possiamo fissare|fissiamo|mandami il link|link calendly|prenotiamo|scegliere un orario|prenotare una zoom)\\b/i.test(text);
+    const directBooking=/\b(vorrei prenotare|possiamo fissare|fissiamo|mandami il link|link calendly|prenotiamo|scegliere un orario|prenotare una zoom)\b/i.test(text);
     const ready=(base.intent==="interest"&&hasSentQualificationQuestion===true)||directBooking;
     if(!ready)return base;
     const url=String(calendlyUrl??"").trim();
-    if(!/^https:\\/\\/calendly\\.com\\/[a-z0-9._/-]+$/i.test(url)||url.includes("..")){
+    if(!/^https:\/\/calendly\.com\/[a-z0-9._/-]+$/i.test(url)||url.includes("..")){
       return {...base,suggested_action:"calendly_link_not_configured"};
     }
     return {
