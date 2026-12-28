@@ -13,6 +13,8 @@ assert.match(agent,/publishing_enabled:false/);
 assert.match(agent,/human_approval_required:true/);
 assert.match(agent,/nextway_editorial_settings/);
 assert.match(agent,/renderPngBlob/);
+assert.match(agent,/previewObjectUrls\.push\(previewUrl\)/);
+assert.match(agent,/URL\.revokeObjectURL\(url\)/);
 assert.match(agent,/NEXTWAYEditorialRenderer/);
 assert.match(agent,/NEXTWAYEditorialEngine/);
 assert.match(engine,/function buildVariants/);
