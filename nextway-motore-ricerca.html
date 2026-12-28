@@ -1325,8 +1325,9 @@ function classifyProspectSource(title,snippet,pageContent,url){
  else if(editorialHost||articleText)type='article';
  else if(linkedinPerson||socialProfile)type='individual_profile';
  else if(namedPerson)type='named_result';
- const identityStatus=type==='individual_profile'?'parziale':type==='aggregator'&&namedPerson?'parziale':'non_confermata';
- return {type,host,path,named_person:namedPerson,identity_status:identityStatus,individual_candidate:type==='individual_profile'||(type==='aggregator'&&namedPerson)||(type==='named_result'&&namedPerson)};
+ const roleContext=/nutrizionist|dietist|naturopat|osteopat|fisioterap|personal trainer|estetist|massaggiator|beauty therapist|wellness coach|coach|consulent|imprenditor|titolare|founder|team leader|networker|distributore|brand partner|vendita diretta/i.test(t+' '+body);
+ const identityStatus=type==='individual_profile'?'parziale':type==='aggregator'&&namedPerson?'parziale':type==='named_result'&&namedPerson&&roleContext?'parziale':'non_confermata';
+ return {type,host,path,named_person:namedPerson,role_context:roleContext,identity_status:identityStatus,individual_candidate:type==='individual_profile'||(type==='aggregator'&&namedPerson)||(type==='named_result'&&namedPerson&&roleContext)};
 }
 function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  const aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'};segment=aliases[segment]||segment;
