@@ -254,3 +254,15 @@ La migration appena applicata in TEST è registrata come `20261228125234 / nextw
 **Decisione di rilascio:** non eseguire `supabase db push` né replay massivo delle migration TEST verso l'ufficiale. Prima dell'integrazione occorre costruire un piano incrementale per oggetto, preservando le differenze funzionali già presenti nell'ufficiale (in particolare Gmail e il modello Setter) e verificando ogni dipendenza SQL/Edge Function.
 
 Questo aggiornamento è documentale e basato su letture degli storici. Non modifica schema, dati, segreti o configurazioni di alcun progetto.
+
+
+## 9. Notifiche AI Setter — differenza verificata tra i due database
+
+Lettura comparativa del vincolo `public.nextway_notifications_source_table_check`:
+
+- **TEST:** ammette `nextway_setter_appointments` e `nextway_setter_followups`, oltre alle sorgenti già presenti. La modifica è registrata dalla migration `20261228125234 / nextway_setter_notification_sources_20261228`.
+- **Ufficiale:** il vincolo continua ad ammettere soltanto le cinque sorgenti precedenti; appuntamenti e follow-up non sono ancora inclusi.
+
+Questa differenza è intenzionale nello stato corrente: il progetto ufficiale non è stato modificato. La migration notifiche dovrà essere inserita nel piano incrementale di rilascio ufficiale, dopo aver verificato che le tabelle, i trigger e le funzioni corrispondenti siano presenti e compatibili. Non applicarla tramite replay dell'intero storico TEST.
+
+Il controllo è stato eseguito con SELECT sui cataloghi PostgreSQL; nessun record o schema è stato modificato.
