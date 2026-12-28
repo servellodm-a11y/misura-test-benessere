@@ -79,7 +79,7 @@ function constantTimeHexEqual(expected, actual) {
 async function verifyCalendlySignature(rawBody, header, signingKey, cryptoApi = globalThis.crypto, nowSeconds = Date.now() / 1000, toleranceSeconds = 180) {
   if (typeof rawBody !== "string" || typeof header !== "string" || !signingKey || !cryptoApi?.subtle) return false;
   const parts = header.split(",").map((part) => part.trim());
-  const timestampPart = parts.find((part) => /^t=\\d+$/.test(part));
+  const timestampPart = parts.find((part) => /^t=\d+$/.test(part));
   const signatureParts = parts.filter((part) => /^v1=[a-f0-9]{64}$/i.test(part));
   if (!timestampPart || !signatureParts.length) return false;
   const timestamp = timestampPart.slice(2);
