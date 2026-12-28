@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { classifyIncomingMessage, safeAttachmentMetadata, verifyMetaSignature } from "../_shared/nextway-meta-webhook-core.js";
+import { classifyIncomingMessage, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } from "../_shared/nextway-meta-webhook-core.js";
 
 const MAX_BODY_BYTES = 1_048_576;
 const VERIFY_TOKEN = Deno.env.get("META_WEBHOOK_VERIFY_TOKEN") ?? "";
@@ -126,7 +126,36 @@ async function processInboundEvent(admin: ReturnType<typeof createClient>, event
     .maybeSingle();
   if (conversationError || !conversation) throw new Error("conversation_lookup_failed");
 
-  const classification = classifyIncomingMessage(text);
+  const initialClassification = classifyIncomingMessage(text);
+  let hasSentQualificationQuestion = false;
+  const directBookingRequest = /\b(vorrei prenotare|possiamo fissare|fissiamo|mandami il link|link calendly|prenotiamo|scegliere un orario|prenotare una zoom)\b/i.test(text);
+  if (initialClassification.intent === "interest" && !initialClassification.opt_out) {
+    const { data: previousDrafts, error: previousDraftsError } = await admin
+      .from("nextway_setter_messages")
+      .select("ai_analysis")
+      .eq("conversation_id", conversation.id)
+      .eq("owner_profile_id", conversation.owner_profile_id)
+      .eq("direction", "outgoing")
+      .not("source_inbound_message_id", "is", null)
+      .not("sent_at", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (previousDraftsError) throw new Error("prior_followup_lookup_failed");
+    hasSentQualificationQuestion = (previousDrafts || []).some((row) =>
+      row.ai_analysis?.suggested_action === "ask_one_qualifying_question_then_offer_calendly"
+    );
+  }
+  let calendlyUrl = "";
+  if ((initialClassification.intent === "interest" && hasSentQualificationQuestion) || directBookingRequest) {
+    const { data: personalProfile, error: personalProfileError } = await admin
+      .from("nextway_personal_profile")
+      .select("calendly_url")
+      .eq("owner_profile_id", conversation.owner_profile_id)
+      .maybeSingle();
+    if (personalProfileError) throw new Error("calendly_profile_lookup_failed");
+    calendlyUrl = typeof personalProfile?.calendly_url === "string" ? personalProfile.calendly_url : "";
+  }
+  const classification = resolveReplyIntent(text, hasSentQualificationQuestion, calendlyUrl);
   const channel = String(asset.asset_type || "").toLowerCase().includes("instagram")
     ? "instagram"
     : "facebook";
