@@ -7,9 +7,9 @@ const timestamp = String(Math.floor(Date.now() / 1000));
 const bookingUri = "https://api.calendly.com/scheduled_events/event-1/invitees/invitee-1";
 const eventUri = "https://api.calendly.com/scheduled_events/event-1";
 
-function sign(body) {
-  const digest = createHmac("sha256", key).update(timestamp + "." + body).digest("hex");
-  return `t=${timestamp},v1=${digest}`;
+function sign(body, signedAt = timestamp) {
+  const digest = createHmac("sha256", key).update(signedAt + "." + body).digest("hex");
+  return `t=${signedAt},v1=${digest}`;
 }
 
 const created = {
@@ -37,6 +37,11 @@ assert.equal(await verifyCalendlySignature(raw, sign(raw), key, webcrypto), true
 assert.equal(await verifyCalendlySignature(raw + " ", sign(raw), key, webcrypto), false);
 assert.equal(await verifyCalendlySignature(raw, "t=1,v1=bad", key, webcrypto), false);
 assert.equal(await verifyCalendlySignature(raw, "", key, webcrypto), false);
+const staleTimestamp = String(Number(timestamp) - 181);
+const futureTimestamp = String(Number(timestamp) + 181);
+assert.equal(await verifyCalendlySignature(raw, sign(raw, staleTimestamp), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(raw, sign(raw, futureTimestamp), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(raw, sign(raw, staleTimestamp), key, webcrypto, Number(timestamp), 180), false);
 
 const normalized = normalizeCalendlyWebhook(created);
 assert.equal(normalized.event_type, "invitee.created");
