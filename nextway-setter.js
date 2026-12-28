@@ -121,6 +121,7 @@
         <p class="nwst-muted">Le risposte importate vengono associate alla conversazione. Le proposte di risposta restano bozze da controllare e copiare manualmente: nessun invio automatico.</p>
         <button id="nwst-refresh-messages" class="secondary" type="button">Aggiorna risposte</button>
         <div id="nwst-inbound-messages" aria-live="polite">Seleziona una conversazione per consultare i messaggi.</div>
+        <div id="nwst-followups" aria-live="polite" class="nwst-muted">I promemoria di follow-up appariranno qui.</div>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
     if (window.location.hash === '#nw-setter') {
@@ -247,6 +248,62 @@
           }
           target.append(row);
         });
+        const followupHost = $('nwst-followups');
+        if (followupHost) {
+          followupHost.replaceChildren();
+          const heading = document.createElement('h4');
+          heading.textContent = 'Promemoria follow-up';
+          followupHost.append(heading);
+          const { data: followups, error: followupReadError } = await c.from('nextway_setter_followups')
+            .select('id,followup_type,due_at,status,instructions')
+            .eq('conversation_id', conversationId)
+            .order('due_at', { ascending: true })
+            .limit(20);
+          if (followupReadError) throw followupReadError;
+          if (!followups || !followups.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Nessun follow-up programmato.';
+            followupHost.append(empty);
+          } else {
+            followups.forEach(followup => {
+              const card = document.createElement('article');
+              card.className = 'nwst-message';
+              const title = document.createElement('strong');
+              title.textContent = (followup.followup_type === 'follow_up' ? 'Controllo follow-up' : 'Attività') + ' · ' + followup.status;
+              const due = document.createElement('p');
+              due.textContent = 'Scadenza: ' + new Date(followup.due_at).toLocaleString('it-IT');
+              const note = document.createElement('p');
+              note.textContent = followup.instructions || '';
+              card.append(title, due, note);
+              if (followup.status === 'pending') {
+                ['completed', 'cancelled'].forEach(nextStatus => {
+                  const action = document.createElement('button');
+                  action.type = 'button';
+                  action.className = 'secondary';
+                  action.textContent = nextStatus === 'completed' ? 'Segna completato' : 'Annulla promemoria';
+                  action.addEventListener('click', async () => {
+                    action.disabled = true;
+                    try {
+                      const { data: updated, error: updateError } = await c.from('nextway_setter_followups')
+                        .update({ status: nextStatus, completed_at: nextStatus === 'completed' ? new Date().toISOString() : null })
+                        .eq('id', followup.id).eq('conversation_id', conversationId).eq('status', 'pending')
+                        .select('id').maybeSingle();
+                      if (updateError) throw updateError;
+                      if (!updated) throw new Error('Il promemoria è già stato aggiornato.');
+                      say(nextStatus === 'completed' ? 'Follow-up segnato come completato.' : 'Follow-up annullato.');
+                      await loadInboundMessages(conversationId);
+                    } catch (error) {
+                      say('Aggiornamento follow-up non riuscito: ' + (error.message || 'errore'));
+                      action.disabled = false;
+                    }
+                  });
+                  card.append(action);
+                });
+              }
+              followupHost.append(card);
+            });
+          }
+        }
       } catch (error) {
         target.textContent = 'Lettura messaggi non riuscita: ' + (error.message || 'errore');
       }
