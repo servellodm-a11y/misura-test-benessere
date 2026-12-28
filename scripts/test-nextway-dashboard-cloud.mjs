@@ -36,4 +36,12 @@ assert.match(source, /setterConversationId=/, "AI Setter agenda entries must dee
 assert.match(source, /lead\?\.archived_at\|\|lead\?\.is_test/, "Dashboard must exclude archived and technical-test Lead records from AI Setter agenda");
 assert.match(source, /renderSetterAgenda\(setterItems\)/, "Dashboard must render the unified AI Setter agenda");
 
+
+assert.match(html, /id="branding-agenda"/, "Dashboard must expose the Personal Branding agenda");
+assert.match(html, /id="branding-agenda-status"/, "Dashboard must expose Personal Branding agenda loading status");
+assert.match(source, /from\('nextway_personal_branding_posts'\)\.select\(/, "Dashboard must load scheduled Personal Branding posts");
+assert.match(source, /from\('nextway_personal_branding_campaigns'\)\.select\(/, "Dashboard must load Personal Branding campaign start dates");
+assert.match(source, /postId=/, "Scheduled Personal Branding posts must deep-link to the exact post");
+assert.match(source, /renderBrandingAgenda\(brandingItems\)/, "Dashboard must render the Personal Branding agenda");
+
 console.log("NEXTWAY dashboard central cloud archive contract: PASS");
