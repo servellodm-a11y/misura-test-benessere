@@ -5,6 +5,7 @@
 **File migration nel branch:** 119  
 **Voci ledger TEST:** 123  
 **Voci ledger ufficiale:** 59
+**Corrispondenze esatte per nome:** 94 file branch in TEST; 49 file branch nell'ufficiale. I restanti 25/70 non hanno un nome coincidente nel rispettivo ledger e richiedono verifica; non sono automaticamente migrazioni mancanti.
 
 > Questa matrice confronta soltanto il nome logico del file (parte dopo il timestamp) con il campo `name` del ledger Supabase. Una corrispondenza di nome NON prova equivalenza SQL; una mancata corrispondenza NON prova che la modifica sia assente. Le versioni ledger possono essere diverse dai timestamp dei file. Usare la matrice come indice per la riconciliazione oggetto-per-oggetto, mai come autorizzazione a eseguire `db push`.
 
