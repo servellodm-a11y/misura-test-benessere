@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
 
   const signature = req.headers.get("Calendly-Webhook-Signature") ?? "";
   const signatureParts = signature.split(",").map((part) => part.trim());
-  const timestampPart = signatureParts.find((part) => /^t=\\d+$/.test(part));
+  const timestampPart = signatureParts.find((part) => /^t=\d+$/.test(part));
   const signatureFormatValid = Boolean(timestampPart && signatureParts.some((part) => /^v1=[a-f0-9]{64}$/i.test(part)));
   const timestampSeconds = timestampPart ? Number(timestampPart.slice(2)) : NaN;
   const timestampAgeSeconds = Number.isSafeInteger(timestampSeconds)
