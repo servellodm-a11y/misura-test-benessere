@@ -48,7 +48,7 @@ for(const [name,source] of [['evidence',evidence],['crm',crm]]){
  scripts.forEach((script,index)=>new vm.Script(script,{filename:name+'-inline-'+index+'.js'}));
 }
 
-const setterNotificationMigration = readFileSync('supabase/migrations/20261228120000_nextway_setter_notification_sources.sql', 'utf8');
+const setterNotificationMigration = fs.readFileSync('supabase/migrations/20261228120000_nextway_setter_notification_sources.sql', 'utf8');
 assert.match(setterNotificationMigration, /'nextway_setter_appointments'/, 'Notification source allowlist must accept AI Setter appointments');
 assert.match(setterNotificationMigration, /'nextway_setter_followups'/, 'Notification source allowlist must accept AI Setter follow-ups');
 assert.match(home,/\['nextway_setter_messages','nextway_setter_appointments','nextway_setter_followups'\]/,'All AI Setter notification sources must resolve through one owner-scoped conversation lookup');
