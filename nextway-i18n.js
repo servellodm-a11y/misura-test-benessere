@@ -1038,6 +1038,12 @@
     "Scaduto": "Overdue",
     "Programmato": "Scheduled",
     "Accedi a NEXTWAY per consultare i follow-up.": "Sign in to NEXTWAY to view follow-ups."
+    "Agenda AI Setter": "AI Setter agenda",
+    "Caricamento appuntamenti e follow-up…": "Loading appointments and follow-ups…",
+    "Appuntamenti e promemoria provengono dalle conversazioni del tuo account. Apri la conversazione per gestirli; nessun messaggio viene inviato automaticamente.": "Appointments and reminders come from your account conversations. Open the conversation to manage them; no message is sent automatically.",
+    "Agenda Personal Branding": "Personal Branding agenda",
+    "Caricamento contenuti e campagne…": "Loading content and campaigns…",
+    "Qui trovi contenuti programmati e avvii di campagne. La pianificazione non comporta pubblicazione automatica.": "Scheduled content and campaign launches appear here. Scheduling does not automatically publish anything.",
   };
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
