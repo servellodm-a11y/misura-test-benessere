@@ -594,6 +594,7 @@ async function loadCentralCache(){
   if(!response.ok)throw new Error(payload.error||('Errore HTTP '+response.status));
   const groups=Array.isArray(payload.results)?payload.results:[];
   list.replaceChildren();
+  const cacheGroups=[];
   let total=0,highCount=0,reviewCount=0,excludeCount=0;
   const inferCacheSegments=query=>{
    const q=String(query||'').toLocaleLowerCase('it');
@@ -622,6 +623,7 @@ async function loadCentralCache(){
    const heading=document.createElement('strong');heading.textContent='Query in cache '+(index+1)+' · '+new Date(group.fetched_at||Date.now()).toLocaleString('it-IT');
    const query=document.createElement('p');query.className='muted';query.textContent=group.query||'Query non disponibile';card.append(heading,query);
    const items=Array.isArray(group.results)?group.results:[];
+   const groupRows=[];
    total+=items.length;
    const segments=inferCacheSegments(group.query);
    items.forEach(item=>{
@@ -634,15 +636,47 @@ async function loadCentralCache(){
     const classification=document.createElement('p');classification.className='tag';classification.style.display='inline-block';classification.textContent=evaluated.queue.label+' · '+evaluated.target.primary+' · '+evaluated.fit.commercial_outcome_label;
     const rationale=document.createElement('p');rationale.className='muted';rationale.textContent=evaluated.queue.reason+' '+evaluated.qualification.status+' — '+evaluated.target.reason;
     const detail=document.createElement('p');detail.className='muted';detail.textContent=String(item.snippet||'');
+    row.dataset.queue=evaluated.queue.code;
+    row.dataset.qualification=evaluated.qualification.status||'';
     row.append(title,classification,rationale);
     if(item.url){const link=document.createElement('a');link.href=String(item.url);link.target='_blank';link.rel='noopener noreferrer';link.textContent='Apri fonte originale';row.append(document.createElement('br'),link);}
     if(detail.textContent)row.append(detail);
-    card.append(row);
+    card.append(row);groupRows.push(row);
    });
-   list.append(card);
+   list.append(card);cacheGroups.push({card,rows:groupRows});
   });
   const summary=document.createElement('p');summary.className='notice';summary.textContent='COLLAUDO CACHE-ONLY · '+total+' risultati classificati: '+highCount+' priorità alta, '+reviewCount+' da approfondire, '+excludeCount+' da escludere. Valutazione automatica su titolo, snippet e soli eventuali campi già presenti in cache; non apre le fonti, non esegue ricerche, non usa AI e non crea o modifica Lead.';
   list.prepend(summary);
+  const filterPanel=document.createElement('div');filterPanel.className='panel';filterPanel.style.cssText='margin:12px 0;padding:12px;';
+  const filterTitle=document.createElement('strong');filterTitle.textContent='Filtra i risultati per categoria';
+  const filterHint=document.createElement('p');filterHint.className='muted';filterHint.textContent='I filtri modificano solo la visualizzazione della cache: non cambiano classificazioni, qualificazioni o dati salvati.';
+  const filterActions=document.createElement('div');filterActions.className='actions';filterActions.setAttribute('role','group');filterActions.setAttribute('aria-label','Filtri categorie risultati in cache');
+  const cacheFilterDefinitions=[
+   {key:'all',label:'Tutti',count:total},
+   {key:'high',label:'Priorità alta',count:highCount},
+   {key:'review',label:'Da approfondire',count:reviewCount},
+   {key:'qualification',label:'Da qualificare',count:cacheGroups.reduce((sum,group)=>sum+group.rows.filter(row=>row.dataset.qualification==='Da qualificare').length,0)},
+   {key:'exclude',label:'Da escludere',count:excludeCount}
+  ];
+  const cacheFilterButtons=new Map();
+  function applyCacheFilter(filterKey){
+   cacheGroups.forEach(group=>{
+    let visible=0;
+    group.rows.forEach(row=>{
+     const matches=filterKey==='all'||(filterKey==='qualification'?row.dataset.qualification==='Da qualificare':row.dataset.queue===filterKey);
+     row.hidden=!matches;if(matches)visible++;
+    });
+    group.card.hidden=visible===0;
+   });
+   cacheFilterButtons.forEach((button,key)=>{const active=key===filterKey;button.setAttribute('aria-pressed',String(active));button.style.background=active?'#2457d6':'#edf1f7';button.style.color=active?'#fff':'#23324d';});
+  }
+  cacheFilterDefinitions.forEach(def=>{
+   const button=document.createElement('button');button.type='button';button.className='btn alt';button.textContent=def.label+' ('+def.count+')';button.setAttribute('aria-pressed','false');
+   button.addEventListener('click',()=>applyCacheFilter(def.key));cacheFilterButtons.set(def.key,button);filterActions.append(button);
+  });
+  filterPanel.append(filterTitle,filterHint,filterActions);
+  list.insertBefore(filterPanel,summary.nextSibling);
+  applyCacheFilter('all');
   status.textContent=groups.length+' query recuperate dalla cache centrale · '+total+' risultati · classificazione cache-only completata · 0 ricerche esterne · 0 Lead creati o modificati.';
   $('daily-summary').textContent='Consultazione cache completata. I risultati sono riferimenti pubblici da verificare manualmente; non sono stati acquisiti nel CRM.';
   if(!groups.length){const empty=document.createElement('p');empty.className='muted';empty.textContent='Nessun risultato in cache valido per il segmento e l’area selezionati. Nessuna ricerca esterna è stata avviata.';list.append(empty);}
