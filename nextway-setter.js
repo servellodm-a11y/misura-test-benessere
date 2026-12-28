@@ -286,7 +286,12 @@
               const card = document.createElement('article');
               card.className = 'nwst-message';
               const title = document.createElement('strong');
-              title.textContent = (followup.followup_type === 'follow_up' ? 'Controllo follow-up' : 'Attività') + ' · ' + followup.status;
+              const displayedStage = stageOf(followup);
+              const followupLabel = followup.followup_type !== 'follow_up'
+                ? 'Attività'
+                : displayedStage === 1 ? 'Primo controllo'
+                  : displayedStage === 2 ? 'Secondo controllo' : 'Terzo e ultimo controllo';
+              title.textContent = followupLabel + ' · ' + followup.status;
               const due = document.createElement('p');
               due.textContent = 'Scadenza: ' + new Date(followup.due_at).toLocaleString('it-IT');
               const notice = document.createElement('p');
@@ -294,7 +299,7 @@
                 ? 'Notifica di scadenza inviata il ' + new Date(followup.notified_at).toLocaleString('it-IT')
                 : (followup.status === 'pending' ? 'Notifica alla scadenza in attesa.' : 'Nessuna notifica di scadenza.');
               const note = document.createElement('p');
-              note.textContent = followup.instructions || '';
+              note.textContent = String(followup.instructions || '').replace(/^\\[NEXTWAY_FOLLOWUP_STAGE:[23]\\]\\s*/, '');
               card.append(title, due, notice, note);
               if (followup.status === 'completed' && followup.followup_type === 'follow_up'
                 && !hasReplyAfterLastSent && !hasOptOut) {
