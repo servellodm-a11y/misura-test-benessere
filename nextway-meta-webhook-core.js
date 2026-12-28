@@ -27,6 +27,25 @@
     }
     return {intent:"general_reply",confidence:0.52,suggested_action:"acknowledge_and_qualify",draft_message:"Grazie per avermi risposto. Per capire come proseguire in modo utile, cosa ti ha incuriosito maggiormente del mio messaggio?",opt_out:false};
   }
+  function resolveReplyIntent(value,hasSentQualificationQuestion,calendlyUrl){
+    const base=classifyIncomingMessage(value);
+    if(base.opt_out)return base;
+    const text=String(value??"");
+    const directBooking=/\\b(vorrei prenotare|possiamo fissare|fissiamo|mandami il link|link calendly|prenotiamo|scegliere un orario|prenotare una zoom)\\b/i.test(text);
+    const ready=(base.intent==="interest"&&hasSentQualificationQuestion===true)||directBooking;
+    if(!ready)return base;
+    const url=String(calendlyUrl??"").trim();
+    if(!/^https:\\/\\/calendly\\.com\\/[a-z0-9._/-]+$/i.test(url)||url.includes("..")){
+      return {...base,suggested_action:"calendly_link_not_configured"};
+    }
+    return {
+      intent:"appointment_ready",
+      confidence:Math.max(base.confidence,0.9),
+      suggested_action:"offer_calendly_link",
+      draft_message:"Perfetto. Puoi scegliere il giorno e l'orario disponibili per la Zoom direttamente dal mio calendario: "+url+". Riceverai la conferma e i dettagli della prenotazione.",
+      opt_out:false
+    };
+  }
   function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
   async function verifyMetaSignature(rawBody,header,secret,cryptoApi){
     if(typeof rawBody!=="string"||typeof header!=="string"||!/^sha256=[a-f0-9]{64}$/i.test(header)||typeof secret!=="string"||!secret)return false;
@@ -45,5 +64,5 @@
     if(!Array.isArray(attachments))return [];
     return attachments.slice(0,8).map(item=>({type:String(item?.type||"unknown").slice(0,32)}));
   }
-  return Object.freeze({classifyIncomingMessage,verifyMetaSignature,safeAttachmentMetadata});
+  return Object.freeze({classifyIncomingMessage,resolveReplyIntent,verifyMetaSignature,safeAttachmentMetadata});
 });
