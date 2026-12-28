@@ -1783,7 +1783,7 @@ function assessLeadPriority(commercialFit,assessment,targetAssessment,sourceQual
  const contact=directCount?15:socialCount?5:0;
  const usable=value=>!!value&&!/^(non rilevat[oa]|non confermata|non rilevata con certezza)$/i.test(String(value).trim());
  const completeness=(usable(profile?.name)?5:0)+(usable(profile?.profession)?5:0)+((usable(profile?.organization)||usable(profile?.location))?5:0);
- const eligible=(isCustomer||isPartner||isProfessionalReview)&&identity===25&&segment===10&&(!isPartner||roleEvidence)&&(!isProfessionalReview||roleEvidence);
+ const eligible=(isCustomer||isPartner)&&identity===25&&segment===10&&(!isPartner||roleEvidence);
  const score=eligible?Math.min(100,identity+role+segment+intent+source+contact+completeness):0;
  const reasons=[];
  if(!isCustomer&&!isPartner)reasons.push('Nessuna dichiarazione commerciale esplicita: non entra nella lista prioritaria.');
