@@ -80,10 +80,11 @@ function init(){
       params.set('conversionRequestId',item.source_id);destination='/nextway-ai.html';
      }else if(item.source_table==='nextway_personal_branding_posts'&&item.source_id){
       params.set('postId',item.source_id);destination='/area-personal-branding/';
-     }else if(item.source_table==='nextway_setter_messages'&&item.source_id){
-      const message=await client.from('nextway_setter_messages').select('conversation_id').eq('id',item.source_id).eq('owner_profile_id',session.user.id).maybeSingle();
-      if(message.error){setMessage('Notifica letta, ma non è stato possibile recuperare la conversazione AI Setter: '+message.error.message);return;}
-      if(message.data?.conversation_id)params.set('setterConversationId',message.data.conversation_id);
+     }else if(['nextway_setter_messages','nextway_setter_appointments','nextway_setter_followups'].includes(item.source_table)&&item.source_id){
+      const sourceTable=item.source_table;
+      const source=await client.from(sourceTable).select('conversation_id').eq('id',item.source_id).eq('owner_profile_id',session.user.id).maybeSingle();
+      if(source.error){setMessage('Notifica letta, ma non è stato possibile recuperare la conversazione AI Setter: '+source.error.message);return;}
+      if(source.data?.conversation_id)params.set('setterConversationId',source.data.conversation_id);
       destination='/nextway-ai.html';
      }
      const hashIndex=destination.indexOf('#');
