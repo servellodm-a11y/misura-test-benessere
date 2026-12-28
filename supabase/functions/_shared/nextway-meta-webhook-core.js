@@ -46,6 +46,44 @@
       opt_out:false
     };
   }
+  function parseMetaMessages(payload) {
+    const events = [];
+    if (!Array.isArray(payload.entry)) return events;
+    for (const rawEntry of payload.entry) {
+      if (!rawEntry || typeof rawEntry !== "object") continue;
+      const entry = rawEntry;
+      const accountId = typeof entry.id === "string" ? entry.id : "";
+      if (!accountId || !Array.isArray(entry.messaging)) continue;
+      for (const rawEvent of entry.messaging) {
+        if (!rawEvent || typeof rawEvent !== "object") continue;
+        const event = rawEvent;
+        const message = event.message && typeof event.message === "object"
+          ? event.message
+          : null;
+        const sender = event.sender && typeof event.sender === "object"
+          ? event.sender
+          : null;
+        if (!message || !sender || message.is_echo === true) continue;
+        const senderId = typeof sender.id === "string" ? sender.id : "";
+        const messageId = typeof message.mid === "string" ? message.mid : "";
+        if (!senderId || !messageId) continue;
+        const text = typeof message.text === "string" ? message.text.slice(0, 8000) : "";
+        const attachments = safeAttachmentMetadata(message.attachments);
+        events.push({
+          accountId,
+          senderId,
+          messageId,
+          text,
+          attachments,
+          occurredAt: typeof event.timestamp === "number"
+            ? new Date(event.timestamp).toISOString()
+            : null,
+          payloadType: attachments.length ? (text ? "text_with_attachment" : "attachment") : "text",
+        });
+      }
+    }
+    return events;
+  }
   function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");}
   async function verifyMetaSignature(rawBody,header,secret,cryptoApi){
     if(typeof rawBody!=="string"||typeof header!=="string"||!/^sha256=[a-f0-9]{64}$/i.test(header)||typeof secret!=="string"||!secret)return false;
