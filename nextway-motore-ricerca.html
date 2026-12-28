@@ -1327,7 +1327,7 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const heading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
  const genericTitle=/\b(?:percorso alimentare|network marketing(?: italia)?|issa europe|calcolo stipendio|nutrizionista\.bio|w&b|podcast|studio nutrizione|andrea e carlotta)\b/i.test(t);
  const titleCandidate=genericTitle?'':cleanCandidate(t),genericHeading=/\b(?:percorso alimentare|network marketing(?: italia)?|issa europe|calcolo stipendio|nutrizionista\.bio|w&b|podcast|studio nutrizione|andrea e carlotta)\b/i.test(heading),headingCandidate=genericHeading?'':cleanCandidate(heading);
- const profileIntro=String(pageContent||'').split(/\r?\n/).slice(0,8).join(' ');
+ const profileIntro=String(pageContent||'').split(/\r?\n/).slice(0,8).join(' ').split(/\s+##\s+Posts\b/i)[0];
  const explicitPerson=profileIntro.match(/\b(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})/u)?.[1]||'';
  const roleName=profileIntro.match(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)\s*[-|–]\s*(?:biolog|nutrizionist|dietist|personal trainer|networker|coach)/iu)?.[1]||'';
  const personName=[titleCandidate,headingCandidate,explicitPerson,roleName].find(v=>namePattern.test(v))||'';
@@ -1451,9 +1451,9 @@ function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  if(directoryEvidence)addEvidence('Tipo di fonte','Titolo o dominio',t||host,'Possibile directory, articolo o annuncio: non equivale a un profilo individuale.');
  if(organizationEvidence&&!individual)addEvidence('Contesto organizzativo','Titolo o testo della fonte',t+' '+body,'Sono presenti riferimenti aziendali o organizzativi; non attribuire i nomi citati all’organizzazione come prospect.');
  if(opportunityIntent.status!=='none')addEvidence('Dichiarazione di ricerca di opportunità',opportunityIntent.source,opportunityIntent.excerpt,opportunityIntent.disclaimer);
- const professionalRelevance=individual&&roleEvidence&&(explicitSegmentSignal||broadIndustrySignal)?'coerente':individual&&broadIndustrySignal?'da_verificare':'non_coerente';
+ const professionalRelevance=roleEvidence&&(explicitSegmentSignal||broadIndustrySignal)?'coerente':broadIndustrySignal?'da_verificare':'non_coerente';
  const explicitCollaborationIntent=/\b(?:cerco collaborazioni|cerco una collaborazione|cerco partnership|valuto collaborazioni|disponibile a collaborare|interessat[oa] a collaborazioni)\b/i.test(text);
- const commercialInterest=['side_income','business_seeking'].includes(opportunityIntent.status)||explicitCollaborationIntent?'dichiarato':opportunityIntent.status==='negated'?'non_dichiarato':sourceAssessment.type==='aggregator'||body.length<80?'sconosciuto':'non_dichiarato';
+ const commercialInterest=['side_income','business_seeking'].includes(opportunityIntent.status)||explicitCollaborationIntent?'dichiarato':opportunityIntent.status==='negated'?'non_dichiarato':['aggregator','organization','directory','article'].includes(sourceAssessment.type)?'sconosciuto':body.length<80?'sconosciuto':'non_dichiarato';
  const dimensions={source_type:sourceAssessment.type,identity:sourceAssessment.identity_status,professional_relevance:professionalRelevance,commercial_interest:commercialInterest};
  return {score,identityScore,relevanceScore,evidenceScore,entityType,identity:individual?'Identità parziale · da verificare':entityType,reasons,explicitSegmentSignal,individual,evidence,source_assessment:sourceAssessment,dimensions,professional_relevance:professionalRelevance,commercial_interest:commercialInterest,activity_status:activity,networker_activity_status:networkerActivity,opportunity_intent:opportunityIntent};
 }
