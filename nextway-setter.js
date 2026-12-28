@@ -132,6 +132,7 @@
     }
 
     const $ = id => document.getElementById(id);
+    const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId') || '';
     const say = message => { $('nwst-status').textContent = message; };
     async function loadInboundMessages(conversationId) {
       const target = $('nwst-inbound-messages');
@@ -218,7 +219,18 @@
                   .update({ last_message_at: sentAt, updated_at: sentAt })
                   .eq('id', conversationId);
                 if (conversationError) throw conversationError;
-                say('Invio manuale registrato. NEXTWAY non ha trasmesso il messaggio.');
+                const { data: pendingFollowups, error: pendingFollowupsError } = await c.from('nextway_setter_followups')
+                  .select('id').eq('conversation_id', conversationId).eq('owner_profile_id', s.user.id).eq('status', 'pending').limit(1);
+                if (pendingFollowupsError) throw pendingFollowupsError;
+                if (!pendingFollowups || !pendingFollowups.length) {
+                  const dueAt = new Date(new Date(sentAt).getTime() + 48 * 60 * 60 * 1000).toISOString();
+                  const { error: followupError } = await c.from('nextway_setter_followups').insert({
+                    conversation_id: conversationId, owner_profile_id: s.user.id, followup_type: 'follow_up', due_at: dueAt,
+                    status: 'pending', instructions: 'Verificare se il contatto ha risposto. Se non ha risposto, valutare un follow-up personalizzato e sottoporlo ad approvazione umana. Nessun invio automatico.'
+                  });
+                  if (followupError) throw followupError;
+                }
+                say('Invio manuale registrato. Follow-up di controllo a 48 ore programmato come attività interna. NEXTWAY non ha trasmesso il messaggio.');
                 await loadInboundMessages(conversationId);
               } catch (error) {
                 say('Conferma non registrata: ' + (error.message || 'errore'));
@@ -495,13 +507,17 @@
         const url = String(lead?.source_url || '').trim();
         const evidence = String(lead?.public_evidence || '');
         const technicalTest = source === 'TEST TECNICO NEXTWAY' && url === 'https://example.com/nextway-test' && evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.");
-        return !technicalTest && !['closed', 'archived'].includes(String(row.status || '').toLowerCase());
+        return !technicalTest && (row.id === requestedConversationId || !['closed', 'archived'].includes(String(row.status || '').toLowerCase()));
       });
       available.forEach(row => {
         const label = [row.objective || 'Conversazione', row.channel || 'manual', row.status || '', row.id.slice(0, 8)]
           .filter(Boolean).join(' · ');
         select.add(new Option(label, row.id));
       });
+      if (requestedConversationId && available.some(row => row.id === requestedConversationId)) {
+        select.value = requestedConversationId;
+        await loadInboundMessages(requestedConversationId);
+      }
       const excludedCount = (data || []).length - available.length;
       say(available.length
         ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
