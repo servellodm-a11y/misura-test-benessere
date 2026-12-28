@@ -598,11 +598,11 @@ async function loadCentralCache(){
   let total=0,highCount=0,reviewCount=0,excludeCount=0;
   const inferCacheSegments=query=>{
    const q=String(query||'').toLocaleLowerCase('it');
-   if(/ex[- ]?networker|ex incaricato|ex distributore/.test(q))return ['exnetworker'];
-   if(/cerco informazioni|chiedo consigli|vorrei conoscere|richiedo informazioni/.test(q))return ['customers'];
+   if(/ex[- ]?networker|ex incaricato|ex distributore/.test(q))return ['exnetworker','networker'];
+   if(/cerco informazioni|chiedo consigli|vorrei conoscere|richiedo informazioni/.test(q))return ['customers','wellness_pro'];
    if(/nutrizionista|dietista|naturopata|fisioterapista|osteopata/.test(q))return ['wellness_pro'];
    if(/seconda entrata|seconda attivit|progetto imprenditoriale|nuova attivit|seconda entrata/.test(q))return ['side_income','business_seeking'];
-   if(/network marketing|vendita diretta|networker/.test(q))return ['networker'];
+   if(/network marketing|vendita diretta|networker/.test(q))return ['networker','exnetworker'];
    return ['integrated'];
   };
   const evaluateCachedItem=(item,segment)=>{
@@ -1309,25 +1309,48 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const host=(()=>{try{return new URL(url).hostname.toLowerCase().replace(/^www\./,'')}catch{return ''}})();
  const path=(()=>{try{return new URL(url).pathname.toLowerCase()}catch{return ''}})();
  const aggregatorHost=/(?:aeroleads|findglocal|rocketreach|apollo\.io|zoominfo|signalhire|contactout|lusha)\./i.test(host);
- const directoryHost=/(?:miodottore|doctoralia|paginegialle|trovaprofessionisti|prontopro|guidaprofessionisti)\./i.test(host);
- const editorialHost=/(?:ansa|repubblica|corriere|sole24ore|ilfattoquotidiano|adnkronos|rainews|quotidiano|giornale)\./i.test(host);
+ const directoryHost=/(?:indeed|miodottore|doctoralia|paginegialle|trovaprofessionisti|prontopro|guidaprofessionisti)\./i.test(host);
+ const editorialHost=/(?:ansa|repubblica|corriere|sole24ore|ilfattoquotidiano|adnkronos|rainews|prnewswire|quotidiano|giornale)\./i.test(host);
  const linkedinPerson=/linkedin\.com\/in\//i.test(url||'');
  const linkedinOrganization=/linkedin\.com\/(?:company|school)\//i.test(url||'');
  const socialProfile=/(?:instagram|facebook|tiktok|youtube)\.com\/(?:@|[a-z0-9._-]+\/?$)/i.test(url||'');
- const orgTitle=/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio|hotel|ristorante|srl|spa)\b|\b(?:poliambulatori|studio associato|centro medico|clinica|azienda|società|srl|spa)\b/i.test(t);
- const directoryText=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro/i.test(t);
- const articleText=/^(?:articolo|news|blog|magazine|podcast|intervista|comunicato)\b|\b(?:articolo|blog|news|magazine|podcast|intervista)\b/i.test(t);
- const namedPerson=/^(?:(?:dott(?:ore|oressa)?\.?\s*ssa?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+)?[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2}(?:\s*[|–—-].*)?$/i.test(t);
+ const cleanCandidate=value=>{
+  let v=String(value||'').replace(/\s*\(@[^)]*\)\s*/g,' ').replace(/\s+(?:Email\s*&\s*Phone\s*Number|Email|Phone\s*Number)\b.*$/i,'').replace(/\s+@\s+.*$/i,'').replace(/\s*\|\s*(?:AeroLeads).*$/i,'').trim();
+  v=v.split(/\s+[|–—]\s+|\s+-\s+/)[0].trim();
+  v=v.replace(/^(?:(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+)/i,'');
+  v=v.replace(/\s+(?:biologa?|nutrizionista|dietista|naturopata|osteopata|fisioterapista|personal trainer|networker|coach|co-founder|founder|manager|funzionale|chiavari|monselice)\b.*$/i,'').trim();
+  return v;
+ };
+ const namePattern=/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2}$/u;
+ const heading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
+ const titleCandidate=cleanCandidate(t);
+ const headingCandidate=cleanCandidate(heading);
+ const explicitPerson=body.match(/\b(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|ssa\.?|dr\.?|prof(?:essore|essoressa|\.)?)\s+([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2})/u)?.[1]||'';
+ const roleName=body.match(/\b([A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+)\s*[-|–]\s*(?:biolog|nutrizionist|dietist|personal trainer|networker|coach)/iu)?.[1]||'';
+ const personName=[titleCandidate,headingCandidate,explicitPerson,roleName].find(v=>namePattern.test(v))||'';
+ const namedPerson=!!personName;
+ const roleContext=/nutrizionist|dietist|naturopat|osteopat|fisioterap|personal trainer|estetist|massaggiator|beauty therapist|wellness coach|coach|consulent|imprenditor|titolare|founder|team leader|networker|distributore|brand partner|vendita diretta|marketing manager|formatore/i.test(t+' '+body);
+ const orgTitle=/\b(?:studio|studio associato|poliambulatori|centro medico|clinica|azienda|società|associazione|fondazione|scuola|school|academy|team ufficiale|istituto|ospedale|laboratorio|network|agenzia|gruppo)\b/i.test(t);
+ const categorySchool=/\bCategory:\s*(?:School|Education|Educational Organization)\b/i.test(body);
+ const socialBusinessMeta=socialProfile&&((categorySchool)||(/\bCategory:\s*(?:Nutritionist|Medical|Health\/Beauty|Sports & Fitness Instruction)\b/i.test(body)&&/\b(?:Address|Hours):/i.test(body)));
+ const educationalOrganization=/\b(?:academy|school|forum|associazione|istituto)\b/i.test(body)&&/\b(?:carrello|iscrizioni|corsi|corso|formazione|programma formativo)\b/i.test(body);
+ const businessPage=orgTitle||socialBusinessMeta||educationalOrganization;
+ const directoryText=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro|nutrizionista che cerchi vicino a te/i.test(t+' '+body);
+ const articlePath=/\/(?:blog|news|pressroom|resources|article|articoli|magazine|comunicati-stampa|wp-content\/uploads)\//i.test(path)||/\.pdf$/i.test(path);
+ const videoUrl=/(?:youtube\.com\/watch|youtu\.be\/|podcasts\.apple\.com\/)/i.test(url||'');
+ const articleText=/\b(?:articolo|news|blog|magazine|podcast|intervista|comunicato|webinar|risorsa)\b/i.test(t);
+ const articleTitle=/\b(?:guida completa|come funziona|come iniziare|come aprire|che lavoro è|quanto si guadagna|classifica|le migliori aziende|i migliori network|nel 2026|dalla teoria alla pratica)\b/i.test(t);
  let type='unknown';
  if(aggregatorHost)type='aggregator';
- else if(linkedinOrganization||orgTitle)type='organization';
+ else if(linkedinOrganization||businessPage)type='organization';
  else if(directoryHost||directoryText)type='directory';
- else if(editorialHost||articleText)type='article';
- else if(linkedinPerson||socialProfile)type='individual_profile';
+ else if(editorialHost||articlePath||videoUrl||articleText||articleTitle)type='article';
+ else if(linkedinPerson||(socialProfile&&!businessPage))type='individual_profile';
  else if(namedPerson)type='named_result';
- const roleContext=/nutrizionist|dietist|naturopat|osteopat|fisioterap|personal trainer|estetist|massaggiator|beauty therapist|wellness coach|coach|consulent|imprenditor|titolare|founder|team leader|networker|distributore|brand partner|vendita diretta/i.test(t+' '+body);
- const identityStatus=type==='individual_profile'?'parziale':type==='aggregator'&&namedPerson?'parziale':type==='named_result'&&namedPerson&&roleContext?'parziale':'non_confermata';
- return {type,host,path,named_person:namedPerson,role_context:roleContext,identity_status:identityStatus,individual_candidate:type==='individual_profile'||(type==='aggregator'&&namedPerson)||(type==='named_result'&&namedPerson&&roleContext)};
+ const namedIndividualInOrg=type==='organization'&&namedPerson&&roleContext;
+ const identityStatus=type==='individual_profile'?'parziale':(type==='aggregator'&&namedPerson&&roleContext)||(type==='organization'&&namedIndividualInOrg)||(type==='named_result'&&namedPerson&&roleContext)?'parziale':'non_confermata';
+ const individualCandidate=type==='individual_profile'||(type==='aggregator'&&namedPerson&&roleContext)||(type==='organization'&&namedIndividualInOrg)||(type==='named_result'&&namedPerson&&roleContext);
+ return {type,host,path,named_person:namedPerson,person_name:personName,role_context:roleContext,identity_status:identityStatus,individual_candidate:individualCandidate,named_individual_in_org:namedIndividualInOrg,content_kind:videoUrl?'video':type==='article'?'editorial':'web'};
 }
 function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  const aliases={health_wellness:'wellness_pro',wellness_professionals:'wellness',entrepreneurs:'entrepreneur',networkers:'networker',ex_networkers:'exnetworker',second_income:'side_income'};segment=aliases[segment]||segment;
@@ -1347,8 +1370,7 @@ function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  const organizationTitle=/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio|hotel|ristorante)\b/i.test(t)||linkedinCompanyPage;
  const organizationEvidence=/\b(srl|s\.r\.l|spa|s\.p\.a|azienda|società|company|centro|studio associato|team ufficiale|contatti|chi siamo|poliambulatori|studio professionale)\b/i.test(t);
  const directoryEvidence=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro|articolo|blog|news|magazine/i.test(t+' '+host);
- const sourceIsNonPerson=['organization','directory','article'].includes(sourceAssessment.type);
- const individual=!sourceIsNonPerson&&(sourceAssessment.individual_candidate||(!['aggregator','unknown'].includes(sourceAssessment.type)&&selfIdentification&&!directoryEvidence&&!organizationTitle&&!organizationEvidence));
+ const individual=sourceAssessment.individual_candidate===true||(!['aggregator','unknown','organization','directory','article'].includes(sourceAssessment.type)&&selfIdentification&&!directoryEvidence&&!organizationTitle&&!organizationEvidence);
  const entityType=sourceAssessment.type==='aggregator'?'Aggregatore / fonte terza':sourceAssessment.type==='directory'||directoryEvidence?'Directory / articolo / annuncio':sourceAssessment.type==='article'?'Directory / articolo / annuncio':sourceAssessment.type==='organization'||organizationTitle||organizationEvidence?'Azienda o organizzazione':individual?'Possibile profilo individuale':'Identità individuale non confermata';
  const segmentSignals={
   wellness_pro:/\b(nutrizionist\w*|dietist\w*|naturopat\w*|osteopat\w*|fisioterapist\w*|personal trainer|farmacist\w*|medic\w*|biolog\w+ nutrizionist\w*)\b/i,
@@ -1361,7 +1383,7 @@ function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
   entrepreneur:/\b(imprenditor|titolare|founder|business owner|amministratore delegato)\b/i,
   side_income:/(cerco un lavoro extra|cerco un secondo lavoro|cerco un part.?time|valuto un lavoro part.?time|disponibile per un secondo lavoro|attività da affiancare al lavoro|entrata aggiuntiva|reddito integrativo|seconda entrata)/i,
   business_seeking:/(cerco un’attività imprenditoriale|cerco un'attività imprenditoriale|cerco un’opportunità imprenditoriale|cerco un'opportunità imprenditoriale|cerco un progetto di business|voglio mettermi in proprio|vorrei avviare un’attività|vorrei avviare un'attività|sto cercando un business|cerco un progetto imprenditoriale|business da avviare)/i,
-  exnetworker:/(ex[- ]?networker|ex distributore|ex incaricato|ho lasciato il network marketing|esperienza precedente nel network marketing|former network marketer)/i,
+  exnetworker:/(ex[- ]?networker|ex distributore|ex incaricato|ho lasciato il network marketing|esperienza precedente nel network marketing|ho lavorato (?:come )?networker|ho lavorato nel network marketing|esperienza (?:passata )?nel network marketing|former network marketer)/i,
   customers:/(cerco consigli|qualcuno può consigliarmi|avete suggerimenti|cerco informazioni|cerco un professionista|cerco un nutrizionista|cerco un dietista|consigli su integratori|informazioni sull’integrazione|cerco un percorso benessere|vorrei migliorare il mio stile di vita|cerco supporto per il benessere)/i
  };
  const segmentEvidenceMatches={
@@ -1415,7 +1437,7 @@ function assessSearchEvidence(title,snippet,pageContent,url,contacts,segment){
  if(directoryEvidence)addEvidence('Tipo di fonte','Titolo o dominio',t||host,'Possibile directory, articolo o annuncio: non equivale a un profilo individuale.');
  if(organizationEvidence&&!individual)addEvidence('Contesto organizzativo','Titolo o testo della fonte',t+' '+body,'Sono presenti riferimenti aziendali o organizzativi; non attribuire i nomi citati all’organizzazione come prospect.');
  if(opportunityIntent.status!=='none')addEvidence('Dichiarazione di ricerca di opportunità',opportunityIntent.source,opportunityIntent.excerpt,opportunityIntent.disclaimer);
- const professionalRelevance=explicitSegmentSignal&&roleEvidence?'coerente':broadIndustrySignal?'da_verificare':'non_coerente';
+ const professionalRelevance=individual&&explicitSegmentSignal&&roleEvidence?'coerente':individual&&broadIndustrySignal?'da_verificare':'non_coerente';
  const explicitCollaborationIntent=/\b(?:cerco collaborazioni|cerco una collaborazione|cerco partnership|valuto collaborazioni|disponibile a collaborare|interessat[oa] a collaborazioni)\b/i.test(text);
  const commercialInterest=['side_income','business_seeking'].includes(opportunityIntent.status)||explicitCollaborationIntent?'dichiarato':opportunityIntent.status==='negated'?'non_dichiarato':sourceAssessment.type==='aggregator'||body.length<80?'sconosciuto':'non_dichiarato';
  const dimensions={source_type:sourceAssessment.type,identity:sourceAssessment.identity_status,professional_relevance:professionalRelevance,commercial_interest:commercialInterest};
@@ -1427,9 +1449,12 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
  const hasPerson=assessment?.individual===true;
  const hasSegmentSignal=!!targetAssessment?.kind&&targetAssessment.kind!=='unknown'&&targetAssessment.confidence!=='bassa';
  const sourceType=assessment?.source_assessment?.type||'unknown';
- const isDirectory=['directory','article'].includes(sourceType)||/Directory \/ articolo \/ annuncio/.test(assessment?.entityType||'');
- const isOrganization=sourceType==='organization'||(/Azienda o organizzazione/.test(assessment?.entityType||'')&&!hasPerson);
+ const sourceAssessment=assessment?.source_assessment||{};
+ const isDirectory=sourceType==='directory'||/Directory \/ articolo \/ annuncio/.test(assessment?.entityType||'');
+ const namedIndividualInOrg=sourceType==='organization'&&sourceAssessment.named_individual_in_org===true&&hasPerson&&hasSegmentSignal;
+ const isOrganization=sourceType==='organization'&&!namedIndividualInOrg;
  const isAggregator=sourceType==='aggregator';
+ const isVideoCandidate=sourceType==='article'&&sourceAssessment.content_kind==='video'&&sourceAssessment.named_person&&sourceAssessment.role_context&&hasSegmentSignal;
  const opportunity=assessOpportunityIntent(title,snippet,pageContent);
  const explicitPartner=['side_income','business_seeking'].includes(opportunity.status)||
   /\b(?:cerco collaborazioni|cerco una collaborazione|cerco partnership|valuto collaborazioni|disponibile a collaborare|interessat[oa] a collaborazioni)\b/i.test([title,snippet,pageContent].join(' '));
@@ -1437,7 +1462,7 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
  const explicitInterest=explicitPartner||explicitCustomer;
  let status='Da approfondire',action='Aprire la fonte originale e verificare identità, ruolo, attualità e corrispondenza con il segmento.';
  const reasons=[];
- if(isDirectory||isOrganization||(!isAggregator&&!hasPerson&&!hasSegmentSignal&&!directContacts&&!socialContacts&&Number(assessment?.score||0)<20)){
+ if(isDirectory||isOrganization||(sourceType==='article'&&!isVideoCandidate)||(!isAggregator&&!namedIndividualInOrg&&!isVideoCandidate&&!hasPerson&&!hasSegmentSignal&&!directContacts&&!socialContacts&&Number(assessment?.score||0)<20)){
   status='Non adatto · da scartare';
   action='Non acquisire come prospect individuale. Conservare eventualmente la fonte solo come riferimento di ricerca.';
   reasons.push(isDirectory?'La fonte sembra una directory, un articolo o un annuncio, non un profilo individuale.':isOrganization?'Il risultato descrive un’organizzazione e non identifica una persona.':'Non emergono identità, segnali di segmento o canali di contatto sufficienti.');
@@ -1446,6 +1471,14 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
   action='Usare l’aggregatore solo come indizio: individuare e aprire la fonte originale prima di confermare identità, ruolo o acquisizione.';
   reasons.push('Il risultato nomina una persona e un ruolo potenzialmente coerente, ma proviene da una fonte terza/aggregatore. Identità e attribuzione restano parziali.');
   reasons.push('L’interesse commerciale non viene dedotto dal ruolo né dal contenuto aggregato.');
+ }else if(namedIndividualInOrg){
+  status='Da qualificare · persona citata in pagina professionale';
+  action='La pagina rappresenta un’attività o un’organizzazione: verificare la fonte personale originale della professionista prima di considerarla un prospect individuale.';
+  reasons.push('La pagina organizzativa nomina una persona e un ruolo professionale coerente, ma non è un profilo personale. Serve conferma su una fonte individuale.');
+ }else if(isVideoCandidate){
+  status='Da qualificare · autore o relatore da verificare';
+  action='Verificare il canale originale e l’attribuzione del contenuto alla persona prima di inserirla tra i prospect individuali.';
+  reasons.push('Il contenuto video nomina una persona e tratta un’attività potenzialmente pertinente, ma non conferma identità, ruolo attuale o titolarità del canale.');
  }else if(hasPerson&&hasSegmentSignal&&explicitInterest&&directContacts>0){
   status='Dichiarazione esplicita · recapito pubblico da verificare';
   action='Aprire la fonte, confermare che la dichiarazione appartenga alla persona e verificare titolarità e attualità del recapito prima di valutare un contatto.';
@@ -1525,7 +1558,8 @@ function assessCommercialFit(title,snippet,pageContent,selectedSegment,targetAss
  const segmentStatus=segmentMatch?'Corrisponde al segmento selezionato':type==='da qualificare'?'Segmento non confermato':'Fuori dal segmento selezionato';
  if(!segmentMatch)reasons.push('Il risultato non dimostra una corrispondenza con il segmento selezionato: viene declassato nella lista.');
  let commercialOutcome='generic_result',commercialOutcomeLabel='Risultato pertinente · interesse non dichiarato';
- if(/Directory \/ articolo \/ annuncio|Azienda o organizzazione/.test(assessment?.entityType||'')){commercialOutcome='not_suitable';commercialOutcomeLabel='Non adatto come prospect individuale';}
+ const namedIndividualInOrg=assessment?.source_assessment?.named_individual_in_org===true;
+ if(/Directory \/ articolo \/ annuncio/.test(assessment?.entityType||'')||(/Azienda o organizzazione/.test(assessment?.entityType||'')&&!namedIndividualInOrg)){commercialOutcome='not_suitable';commercialOutcomeLabel='Non adatto come prospect individuale';}
  else if(assessment?.individual!==true){commercialOutcome='insufficient_evidence';commercialOutcomeLabel='Prove insufficienti · identità individuale non confermata';}
  else if(type==='cliente'&&explicitCustomer){commercialOutcome='customer_potential';commercialOutcomeLabel='Potenziale cliente · richiesta esplicita da verificare';}
  else if(type==='partner'&&explicitPartner){commercialOutcome='partner_potential';commercialOutcomeLabel='Potenziale partner · ricerca di opportunità dichiarata';}
@@ -1764,6 +1798,7 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const titleHeadRaw=titleText.split(/\s+[|–—]\s+|\s+-\s+/)[0].replace(/^(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
  const titleHead=titleHeadRaw.replace(/\s+(?:Email\s*&\s*Phone\s*Number|Email|Phone\s*Number)\b.*$/i,'').trim();
  let name=validPersonName(titleHead),nameSource=name?'Titolo della pagina':'';
+ if(!name&&assessment?.source_assessment?.person_name){name=validPersonName(assessment.source_assessment.person_name);if(name)nameSource='Nominativo esplicito nella fonte · identità da verificare';}
  if(!name){
   const heading=pageText.match(/(?:^|\n)\s*#\s+([^\n]+)/);
   if(heading){name=validPersonName(heading[1]);if(name)nameSource='Intestazione nominativa della fonte';}
@@ -1847,15 +1882,15 @@ function classifyProspectTarget(title,snippet,pageContent,selectedSegment){
  const titleStartsWithProfession=/^(?:biolog[oa] nutrizionist[ai]?|nutrizionist[ai]?|dietist[ai]?|naturopat[ai]?|osteopat[ai]?|fisioterapist[ai]?|personal trainer|farmacist[ai]?|medic[io]?|estetist[ai]?|massaggiator[ei]|wellness coach|networker|imprenditor[ei]|founder|co-founder|CEO|titolare|amministratore(?: delegato)?|professionist[ai]?)\b/i.test(titleNamePart);
  const pageHeading=String(pageContent||'').match(/(?:^|\n)\s*#\s+([^\n]+)/)?.[1]||'';
  const headingNamePart=pageHeading.split(/[|–—]/)[0].split(' - ')[0].trim().replace(/^(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'').trim();
- const personNamePattern=/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2}$/i;
- const personNamedTitle=(!titleStartsWithProfession&&personNamePattern.test(titleNamePart))||personNamePattern.test(headingNamePart);
+ const sourceIdentity=classifyProspectSource(title,snippet,pageContent,'');
+ const personNamedTitle=sourceIdentity.named_person===true;
  const networkerActivity=assessNetworkerActivity(title,snippet,pageContent);
  const networkerDeclared=networkerActivity.status==='dichiarazione_attivita_attuale';
  const networkerMentioned=/\b(network marketing|networker|vendita diretta|brand partner|distributore indipendente|social selling)\b/i.test(text);
  const wellnessContext=/\b(wellness|benessere|nutrizione|fitness|salute|integrator[ei])\b/i.test(text);
  const isNew=/(ho iniziato da poco|sono all[’']inizio|primi passi nel network|nuov[oa] incaricat[oa]|nuov[oa] distributore|sto imparando|new to network marketing|just started network marketing)/i.test(text);
  const newNetworkerDeclared=isNew&&networkerMentioned;
- const isEx=/(ex[- ]?networker|ex distributore|ex incaricato|ho lasciato il network marketing|esperienza precedente nel network marketing|former network marketer)/i.test(text);
+ const isEx=/(ex[- ]?networker|ex distributore|ex incaricato|ho lasciato il network marketing|esperienza precedente nel network marketing|ho lavorato (?:come )?networker|ho lavorato nel network marketing|esperienza (?:passata )?nel network marketing|former network marketer)/i.test(text);
  const opportunityIntent=assessOpportunityIntent(title,snippet,pageContent);
  const explicitSide=opportunityIntent.status==='side_income';
  const explicitBusiness=opportunityIntent.status==='business_seeking';
@@ -1868,7 +1903,7 @@ function classifyProspectTarget(title,snippet,pageContent,selectedSegment){
  const entrepreneurSelected=selected==='entrepreneur'&&((personNamedTitle&&entrepreneurRole.test(text))||roleSelfDeclared);
  if(professionalSelected){primary='Professionista coerente · interesse non dichiarato';kind='partner';segment=canonicalSelected==='health_wellness'?'health_wellness':'wellness_pro';confidence='media';role='Professionista salute e benessere';reason='Ruolo professionale rilevato nella fonte; verificare qualifica, persona e attività attuale. Non è una dichiarazione di interesse commerciale.';}
   else if(wellnessSelected){primary='Potenziale partner';kind='partner';segment='wellness_professionals';confidence='media';role='Professionista wellness';reason='La fonte dichiara un’attività professionale nel wellness o nei servizi collegati; verificare ruolo e attività attuale.';}
-  else if(selected==='networker'&&(networkerDeclared||(networkerMentioned&&personNamedTitle&&!directoryEvidence&&!organizationEvidence))){primary='Networker da approfondire · interesse non dichiarato';kind='partner';segment=selected;confidence='media';role='Networker · attività da verificare';reason=networkerDeclared?'La fonte dichiara un’attività attuale nel network marketing o nella vendita diretta; verificare settore e continuità.':'Il risultato associa un nominativo individuale a contenuti sul network marketing o sulla vendita diretta; verificare fonte originale, attribuzione e attività attuale. Non è una dichiarazione di interesse commerciale.';}
+  else if(selected==='networker'&&(networkerDeclared||(networkerMentioned&&personNamedTitle&&!isEx&&!directoryEvidence&&!organizationEvidence))){primary='Networker da approfondire · interesse non dichiarato';kind='partner';segment=selected;confidence='media';role='Networker · attività da verificare';reason=networkerDeclared?'La fonte dichiara un’attività attuale nel network marketing o nella vendita diretta; verificare settore e continuità.':'Il risultato associa un nominativo individuale a contenuti sul network marketing o sulla vendita diretta; verificare fonte originale, attribuzione e attività attuale. Non è una dichiarazione di interesse commerciale.';}
  else if(selected==='wellness_networker'&&networkerDeclared&&wellnessContext){primary='Potenziale partner';kind='partner';segment='wellness_networker';confidence='media';role='Networker del settore wellness';reason='La fonte contiene una dichiarazione di attività nel network marketing e riferimenti al settore wellness; verificare continuità e ruolo.';}
  else if(selected==='new_networker'&&newNetworkerDeclared){primary='Potenziale partner';kind='partner';segment='new_networker';confidence='media';role='Networker alle prime armi';reason='La fonte contiene una dichiarazione esplicita di inizio attività o di primi passi.';}
  else if(selected==='other_networker'&&networkerDeclared&&!wellnessContext){primary='Potenziale partner';kind='partner';segment='other_networker';confidence='media';role='Networker di altro settore';reason='La fonte dichiara network marketing o vendita diretta senza segnali wellness nel testo disponibile; settore da confermare.';}
