@@ -80,6 +80,7 @@ on:
       - "scripts/test-nextway-lead-public-evidence.mjs"
       - "nextway-dashboard.html"
       - "scripts/test-nextway-dashboard-cloud.mjs"
+      - "scripts/test-nextway-calendar-cross-area.mjs"
       - "scripts/test-nextway-dashboard-followup-deeplink.mjs"
       - "nextway-analisi.html"
       - "scripts/test-nextway-analysis-central-archive.mjs"
@@ -342,6 +343,8 @@ jobs:
         run: node scripts/test-nextway-lead-management-restyle.mjs
       - name: Validate NEXTWAY dashboard central cloud archive
         run: node scripts/test-nextway-dashboard-cloud.mjs
+      - name: Validate NEXTWAY cross-area calendar integration
+        run: node scripts/test-nextway-calendar-cross-area.mjs
       - name: Validate NEXTWAY dashboard-to-CRM follow-up deep link
         run: node scripts/test-nextway-dashboard-followup-deeplink.mjs
       - name: Validate NEXTWAY audit
