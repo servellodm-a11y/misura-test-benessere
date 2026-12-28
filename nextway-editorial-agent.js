@@ -72,7 +72,7 @@
         const {data,error}=await activeContext.c.from("nextway_editorial_settings").select("*").eq("owner_profile_id",activeContext.s.user.id).maybeSingle();
         if(error)throw error;
         if(!data){status("Configurazione approvata pronta da salvare nel database TEST.");return;}
-        const matches=data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&data.additional_budget_eur===0&&channels.every(c=>data.selected_channels.includes(c));
+        const matches=data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&Number(data.additional_budget_eur)===0&&channels.every(c=>data.selected_channels.includes(c));
         status(matches?"Configurazione TEST caricata e coerente con le decisioni approvate.":"Configurazione TEST caricata: verifica i parametri prima di procedere.");
       }catch(error){status("Lettura non riuscita: "+(error.message||"errore"));}
     }
@@ -87,17 +87,21 @@
       }catch(error){status("Salvataggio non riuscito: "+(error.message||"errore"));}
       finally{$("nwe-save").disabled=false;}
     }
-    function preview(format){
+    async function preview(format){
       const title=$("nwe-preview-title").value.trim();
-      const svg=window.NEXTWAYEditorialRenderer.renderSvg({format,title,pillar:"NEXTWAY AI · METODO E INNOVAZIONE",brand:"NEXTWAY AI"});
-      const url=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml;charset=utf-8"}));
       const output=$("nwe-preview-output");
-      output.replaceChildren();
-      const image=document.createElement("img");
-      image.alt="Anteprima grafica NEXTWAY AI";
-      image.src=url;
-      image.onload=()=>URL.revokeObjectURL(url);
-      output.append(image);
+      output.textContent="Generazione grafica locale in corso…";
+      try{
+        const blob=await window.NEXTWAYEditorialRenderer.renderPngBlob({format,title,pillar:"NEXTWAY AI · METODO E INNOVAZIONE",brand:"NEXTWAY AI"});
+        const url=URL.createObjectURL(blob);
+        output.replaceChildren();
+        const image=document.createElement("img");
+        image.alt="Anteprima grafica PNG NEXTWAY AI";
+        image.onload=()=>URL.revokeObjectURL(url);
+        image.onerror=()=>{URL.revokeObjectURL(url);output.textContent="Impossibile visualizzare l'anteprima PNG.";};
+        image.src=url;
+        output.append(image);
+      }catch(error){output.textContent="Anteprima non disponibile: "+(error.message||"errore");}
     }
     $("nwe-save").addEventListener("click",save);
     $("nwe-preview-square").addEventListener("click",()=>preview("square"));
