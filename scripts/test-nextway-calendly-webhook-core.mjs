@@ -8,7 +8,10 @@ const bookingUri = "https://api.calendly.com/scheduled_events/event-1/invitees/i
 const eventUri = "https://api.calendly.com/scheduled_events/event-1";
 
 function sign(body, signedAt = timestamp) {
-  const digest = createHmac("sha256", key).update(signedAt + "." + body).digest("hex");
+  const bytes = body instanceof Uint8Array ? body : new TextEncoder().encode(body);
+  const digest = createHmac("sha256", key)
+    .update(Buffer.concat([Buffer.from(signedAt + "."), Buffer.from(bytes)]))
+    .digest("hex");
   return `t=${signedAt},v1=${digest}`;
 }
 
@@ -33,15 +36,17 @@ const created = {
   },
 };
 const raw = JSON.stringify(created);
-assert.equal(await verifyCalendlySignature(raw, sign(raw), key, webcrypto), true);
-assert.equal(await verifyCalendlySignature(raw + " ", sign(raw), key, webcrypto), false);
-assert.equal(await verifyCalendlySignature(raw, "t=1,v1=bad", key, webcrypto), false);
-assert.equal(await verifyCalendlySignature(raw, "", key, webcrypto), false);
+const rawBytes = new TextEncoder().encode(raw);
+assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes), key, webcrypto), true);
+assert.equal(await verifyCalendlySignature(new TextEncoder().encode(raw + " "), sign(rawBytes), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(raw, sign(raw), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(rawBytes, "t=1,v1=bad", key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(rawBytes, "", key, webcrypto), false);
 const staleTimestamp = String(Number(timestamp) - 181);
 const futureTimestamp = String(Number(timestamp) + 181);
-assert.equal(await verifyCalendlySignature(raw, sign(raw, staleTimestamp), key, webcrypto), false);
-assert.equal(await verifyCalendlySignature(raw, sign(raw, futureTimestamp), key, webcrypto), false);
-assert.equal(await verifyCalendlySignature(raw, sign(raw, staleTimestamp), key, webcrypto, Number(timestamp), 180), false);
+assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes, staleTimestamp), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes, futureTimestamp), key, webcrypto), false);
+assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes, staleTimestamp), key, webcrypto, Number(timestamp), 180), false);
 
 const normalized = normalizeCalendlyWebhook(created);
 assert.equal(normalized.event_type, "invitee.created");
