@@ -1314,7 +1314,7 @@ function classifyProspectSource(title,snippet,pageContent,url){
  const linkedinPerson=/linkedin\.com\/in\//i.test(url||'');
  const linkedinOrganization=/linkedin\.com\/(?:company|school)\//i.test(url||'');
  const socialProfile=/(?:instagram|facebook|tiktok|youtube)\.com\/(?:@|[a-z0-9._-]+\/?$)/i.test(url||'');
- const orgTitle=/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio|hotel|ristorante|srl|spa)\b/i.test(t);
+ const orgTitle=/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio|hotel|ristorante|srl|spa)\b|\b(?:poliambulatori|studio associato|centro medico|clinica|azienda|società|srl|spa)\b/i.test(t);
  const directoryText=/directory|elenco professionisti|trova un professionista|portale|catalogo|annuario|pagine gialle|job board|offerte di lavoro|annunci di lavoro/i.test(t);
  const articleText=/^(?:articolo|news|blog|magazine|podcast|intervista|comunicato)\b|\b(?:articolo|blog|news|magazine|podcast|intervista)\b/i.test(t);
  const namedPerson=/^(?:(?:dott(?:ore|oressa)?\.?\s*ssa?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+)?[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’-]+){1,2}(?:\s*[|–—-].*)?$/i.test(t);
