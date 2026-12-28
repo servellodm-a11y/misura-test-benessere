@@ -8,7 +8,7 @@ assert.ok(files.length > 0, "No versioned SQL migrations found");
 const byVersion = new Map();
 const byName = new Map();
 for (const file of files) {
-  const match = file.match(/^(\\d{14})_([a-z0-9_]+)\\.sql$/);
+  const match = file.match(/^(\d{14})_([a-z0-9_]+)\.sql$/);
   assert.ok(match, "Invalid migration filename: " + file);
   const [, version, name] = match;
   const previousVersion = byVersion.get(version);
