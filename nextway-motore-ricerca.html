@@ -1805,7 +1805,7 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const validPersonName=value=>{
   const candidate=clean(value).replace(/^(?:dott(?:ore|oressa)?\.?(?:\s*ssa)?|dr\.?|prof(?:essore|essoressa|\.)?|ing\.?|avv\.?)\s+/i,'');
   const tokens=candidate.split(/\s+/);
-  const blockedName=/^(?:lavoro online come|sempre stato in|biblioteche dove puoi|cerco lavoro|offro lavoro|opportunità di lavoro|contatti|chi siamo)$/iu;
+  const blockedName=/^(?:lavoro online come|sempre stato in|biblioteche dove puoi|cerco lavoro|offro lavoro|opportunità di lavoro|contatti|chi siamo|profilo professionale|articolo senza nominativo)$/iu;
   return tokens.length>=2&&tokens.length<=4&&tokens.every(token=>/^[A-ZÀ-ÖØ-Þ][a-zà-öø-ÿ'’.-]*$/u.test(token))&&!blockedName.test(candidate)&&!/^(?:centro|studio|azienda|società|associazione|fondazione|clinica|palestra|farmacia|gruppo|team|network|servizi|agenzia|istituto|ospedale|poliambulatorio|laboratorio)\b/i.test(candidate)&&
    !/^(?:una|un|lavoro|cerco|sono|profilo|esperienza|attività|servizi|consulente|sempre|biblioteche)$/iu.test(tokens[0])?candidate:'';
  };
@@ -1813,7 +1813,9 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const titleHead=titleHeadRaw.replace(/\s+(?:Email\s*&\s*Phone\s*Number|Email|Phone\s*Number)\b.*$/i,'').trim();
  const sourceType=assessment?.source_assessment?.type||'unknown';
  const sourcePersonName=assessment?.source_assessment?.person_name||'';
- let name=sourcePersonName&&assessment?.individual===true?validPersonName(sourcePersonName):(['individual_profile','named_result','aggregator'].includes(sourceType)?validPersonName(titleHead):''),nameSource=name?(sourcePersonName?'Nominativo esplicito nella fonte':'Titolo della pagina'):'';
+ const organizationPage=assessment?.entityType==='Azienda o organizzazione';
+ const titleNameCandidate=organizationPage?'':validPersonName(titleHead);
+ let name=sourcePersonName&&assessment?.individual===true?validPersonName(sourcePersonName):titleNameCandidate,nameSource=name?(sourcePersonName?'Nominativo esplicito nella fonte':'Titolo della pagina'):'';
  if(!name&&assessment?.source_assessment?.person_name){name=validPersonName(assessment.source_assessment.person_name);if(name)nameSource='Nominativo esplicito nella fonte · identità da verificare';}
  if(!name){
   const heading=pageText.match(/(?:^|\n)\s*#\s+([^\n]+)/);
@@ -1841,7 +1843,6 @@ function buildProspectProfile(title,snippet,pageContent,url,contacts,assessment,
  const usableIdentity=personConfirmed&&!!name;
  const confirmedName=usableIdentity?candidateName:'';
  const priority=usableIdentity&&assessment?.score>=80?'Alta · verifica prioritaria':usableIdentity&&assessment?.score>=50?'Media · verifica necessaria':'Da approfondire';
- const organizationPage=assessment?.entityType==='Azienda o organizzazione';
  const identityStatus=usableIdentity?'Possibile profilo individuale · nominativo estratto da una fonte nominativa, da confermare':organizationPage?'Pagina aziendale/organizzazione · persona non confermata':'Identità individuale non confermata · nominativo non attribuito al prospect';
  return {name:confirmedName||'Non rilevato con certezza',name_candidate:!usableIdentity&&candidateName?candidateName:'',name_source:usableIdentity?nameSource:candidateName?'Nome presente nella fonte · non attribuito a un prospect individuale':'Nominativo non rilevato',identity_status:identityStatus,entity_type:assessment?.entityType||'Identità individuale non confermata',profession:profession||'Non confermata',organization:safeOrganization||'Non rilevata',location:location||'Non rilevata',source_url:safeUrl(url),source_domain:(()=>{try{return new URL(url).hostname.replace(/^www\./,'')}catch{return ''}})(),public_contact_count:['emails','phones','whatsapp','socials'].reduce((n,k)=>n+(contacts?.[k]?.length||0),0),category:targetAssessment?.primary||'Da qualificare',segment:targetAssessment?.segment||'unclassified',confidence:targetAssessment?.confidence||'bassa',priority,priority_reason:personConfirmed?'Priorità documentale: il nominativo è stato estratto da un campo nominativo esplicito; identità e attualità restano da verificare.':organizationPage?'La fonte rappresenta un’organizzazione: non attribuire automaticamente i nomi citati a un prospect.':'Identità personale o prove insufficienti: verificare la fonte prima di acquisire.',activity_status:assessment?.activity_status||{status:'non_documentata',label:'Attività attuale non documentata',verified:false},networker_activity_status:assessment?.networker_activity_status||{status:'non_documentata',label:'Attività nel network marketing non documentata',verified:false},evidence_summary:String(snippet||'').slice(0,500)};
 }
