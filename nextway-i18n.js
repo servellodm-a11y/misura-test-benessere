@@ -951,7 +951,11 @@
     "Bozza copiata. Nessun messaggio è stato inviato.": "Draft copied. No message was sent.",
     "Copia non disponibile: seleziona il testo della bozza e copialo manualmente.": "Copy unavailable: select the draft text and copy it manually.",
     "Invio manuale registrato. NEXTWAY non ha trasmesso il messaggio.": "Manual sending recorded. NEXTWAY did not transmit the message.",
-    "Conferma non registrata: ": "Confirmation was not recorded: "
+    "Conferma non registrata: ": "Confirmation was not recorded: ",
+    "Invio manuale registrato. Follow-up di controllo a 48 ore programmato come attività interna. NEXTWAY non ha trasmesso il messaggio.": "Manual sending recorded. A 48-hour check follow-up has been scheduled as an internal task. NEXTWAY did not transmit the message.",
+    "Confermi che non è arrivata una risposta e vuoi programmare il controllo successivo? Nessun messaggio sarà inviato.": "Confirm that no reply has arrived and that you want to schedule the next check? No message will be sent.",
+    "Programmazione non riuscita: ": "Scheduling failed: ",
+    "Aggiornamento follow-up non riuscito: ": "Follow-up update failed: "
   };
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
