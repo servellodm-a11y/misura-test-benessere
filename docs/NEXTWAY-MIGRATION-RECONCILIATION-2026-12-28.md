@@ -27,7 +27,9 @@ La lettura SQL read-only dei due database ha rilevato lo stesso stato:
 
 **Collaudo isolato:** il workflow GitHub `NEXTWAY messaging contract` ha superato il test PostgreSQL dedicato: le due migration sono state applicate a un database CI usa-e-getta e sono state verificate quattro notifiche (due appuntamenti, due follow-up), owner e deep link. Questo prova il contratto SQL in un database isolato, non lo stato dei database remoti.
 
-**Azione necessaria:** applicare questa migration prima in TEST, verificare il vincolo e il normale salvataggio di appuntamento/follow-up, quindi pianificare l'applicazione ufficiale solo con autorizzazione esplicita separata. Nessuna migration è stata applicata durante questa rilevazione.
+**Stato aggiornato 28/12/2026:** migration applicata in TEST con successo tramite Supabase. Il ledger registra `20261228125234 / nextway_setter_notification_sources_20261228`. Verifica post-applicazione: il CHECK include entrambe le nuove sorgenti e la query di controllo restituisce `new_sources_allowed = true`.
+
+**Azione residua:** completare il test funzionale tramite il flusso applicativo reale di appuntamento/follow-up in TEST. L'applicazione nell'ambiente ufficiale resta esclusa e richiederà autorizzazione esplicita separata. Nessuna riga applicativa è stata inserita o modificata durante questa operazione.
 
 ## Differenze da preservare
 
