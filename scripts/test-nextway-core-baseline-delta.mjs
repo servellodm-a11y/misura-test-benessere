@@ -59,11 +59,11 @@ const migrationsWithoutApprovedSetterDelta = [...migrations.entries()]
   .map(([, sql]) => sql)
   .join("\n");
 for (const table of ["profiles", "nextway_setter_messages"]) {
-  const directAlter = new RegExp(\`alter\\s+table\\s+(?:only\\s+)?public\\.\${table}\\b\`, "i");
+  const directAlter = new RegExp("alter\\s+table\\s+(?:only\\s+)?public\\." + table + "\\b", "i");
   assert.doesNotMatch(
     table === "nextway_setter_messages" ? migrationsWithoutApprovedSetterDelta : all,
     directAlter,
-    \`Unexpected direct ALTER TABLE on core table \${table}; update the delta map.\`,
+    "Unexpected direct ALTER TABLE on core table " + table + "; update the delta map.",
   );
 }
 
