@@ -27,5 +27,7 @@ jobs:
         run: node --check nextway-editorial-renderer.js
       - name: Test deterministic zero-cost image renderer
         run: node scripts/test-nextway-editorial-renderer.mjs
+      - name: Test multichannel editorial engine
+        run: node scripts/test-nextway-editorial-engine.mjs
       - name: Test editorial agent configuration and no-publish contract
         run: node scripts/test-nextway-editorial-agent-contract.mjs
