@@ -1511,14 +1511,10 @@ function qualifyCommercialProspect(title,snippet,pageContent,url,contacts,assess
   status='Profilo professionale coerente · interesse non dichiarato';
   action='Verificare identità, qualifica e attività attuale. Mantenere il profilo tra quelli da approfondire; non presumere interesse o disponibilità commerciale.';
   reasons.push('La professione è coerente con il segmento cercato. L’assenza di una dichiarazione pubblica di interesse non è un motivo di esclusione.');
- }else if(hasPerson&&!hasSegmentSignal){
-  status='Non adatto · nessuna pertinenza documentata';
-  action='Non acquisire come prospect. Scartare dalla selezione operativa finché non emerge un ruolo o un segnale pubblico coerente con uno dei filoni di ricerca.';
-  reasons.push('È possibile identificare una persona, ma la fonte non documenta un ruolo, un’attività o un segnale coerente con la collaborazione o con una richiesta da potenziale cliente.');
  }else if(hasPerson){
   status='Persona identificabile · segmento da confermare';
-  action='Aprire la fonte e verificare ruolo e coerenza con il segmento prima di acquisire.';
-  reasons.push('Il risultato può riferirsi a una persona, ma non dimostra una corrispondenza sufficiente con il segmento selezionato.');
+  action='Aprire la fonte e verificare ruolo e coerenza con il segmento prima di acquisire. Non inserire automaticamente nel CRM.';
+  reasons.push('Il risultato identifica una persona, ma la corrispondenza con il segmento non è ancora documentata. Mantenerla in revisione senza presumere interesse commerciale.');
  }else{
   status='Da approfondire · identità non confermata';
   action='Non acquisire come prospect individuale finché la fonte non consente di confermare una persona e il relativo ruolo.';
