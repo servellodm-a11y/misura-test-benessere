@@ -159,8 +159,64 @@ async function processInboundEvent(admin: ReturnType<typeof createClient>, event
     opt_out_at: classification.opt_out ? new Date().toISOString() : null,
   };
 
-  const { error: messageInsertError } = await admin.from("nextway_setter_messages").insert(messageRow);
+  const { data: insertedMessage, error: messageInsertError } = await admin
+    .from("nextway_setter_messages")
+    .insert(messageRow)
+    .select("id")
+    .maybeSingle();
   if (messageInsertError && messageInsertError.code !== "23505") throw new Error("crm_message_insert_failed");
+
+  let inboundMessageId = insertedMessage?.id ?? null;
+  if (!inboundMessageId) {
+    const { data: existingMessage, error: existingMessageError } = await admin
+      .from("nextway_setter_messages")
+      .select("id")
+      .eq("provider", "meta")
+      .eq("provider_account_id", accountId)
+      .eq("provider_message_id", messageId)
+      .maybeSingle();
+    if (existingMessageError || !existingMessage) throw new Error("crm_message_recovery_failed");
+    inboundMessageId = existingMessage.id;
+  }
+
+  if (classification.opt_out) {
+    const { error: suppressError } = await admin
+      .from("nextway_setter_messages")
+      .update({
+        ai_draft_status: "suppressed",
+        opt_out_at: new Date().toISOString(),
+      })
+      .eq("conversation_id", conversation.id)
+      .eq("owner_profile_id", conversation.owner_profile_id)
+      .eq("direction", "outgoing")
+      .is("sent_at", null)
+      .is("approved_by", null);
+    if (suppressError) throw new Error("pending_draft_suppression_failed");
+  } else if (classification.draft_message) {
+    const draftRow = {
+      conversation_id: conversation.id,
+      owner_profile_id: conversation.owner_profile_id,
+      direction: "outgoing",
+      content: classification.draft_message,
+      message_type: "text",
+      ai_generated: false,
+      setter_channel: channel,
+      setter_approach: classification.intent === "interest" ? "collaboration" : "curiosity",
+      source_inbound_message_id: inboundMessageId,
+      intent_classification: classification.intent,
+      intent_confidence: classification.confidence,
+      ai_analysis: {
+        source: "deterministic_rules",
+        suggested_action: classification.suggested_action,
+        human_review_required: true,
+      },
+      ai_draft_status: "awaiting_human_approval",
+    };
+    const { error: draftInsertError } = await admin
+      .from("nextway_setter_messages")
+      .insert(draftRow);
+    if (draftInsertError && draftInsertError.code !== "23505") throw new Error("followup_draft_insert_failed");
+  }
 
   const { error: conversationUpdateError } = await admin
     .from("nextway_setter_conversations")
