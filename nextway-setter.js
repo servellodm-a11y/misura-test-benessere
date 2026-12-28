@@ -255,7 +255,7 @@
           heading.textContent = 'Promemoria follow-up';
           followupHost.append(heading);
           const { data: followups, error: followupReadError } = await c.from('nextway_setter_followups')
-            .select('id,followup_type,due_at,status,instructions')
+            .select('id,followup_type,due_at,status,instructions,notified_at')
             .eq('conversation_id', conversationId)
             .order('due_at', { ascending: true })
             .limit(20);
@@ -272,9 +272,13 @@
               title.textContent = (followup.followup_type === 'follow_up' ? 'Controllo follow-up' : 'Attività') + ' · ' + followup.status;
               const due = document.createElement('p');
               due.textContent = 'Scadenza: ' + new Date(followup.due_at).toLocaleString('it-IT');
+              const notice = document.createElement('p');
+              notice.textContent = followup.notified_at
+                ? 'Notifica di scadenza inviata il ' + new Date(followup.notified_at).toLocaleString('it-IT')
+                : (followup.status === 'pending' ? 'Notifica alla scadenza in attesa.' : 'Nessuna notifica di scadenza.');
               const note = document.createElement('p');
               note.textContent = followup.instructions || '';
-              card.append(title, due, note);
+              card.append(title, due, notice, note);
               if (followup.status === 'pending') {
                 ['completed', 'cancelled'].forEach(nextStatus => {
                   const action = document.createElement('button');
