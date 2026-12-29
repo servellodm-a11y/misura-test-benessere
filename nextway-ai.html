@@ -475,7 +475,7 @@ function renderLeadProspectAssessment(lead){
     if(!api?.getVerifiedLeadPublicEvidence)throw new Error('Registro evidenze non disponibile');
     const evidence=await api.getVerifiedLeadPublicEvidence(lead.workspace_id,lead.cloud_id);
     const rows=Array.isArray(evidence)?evidence:[];
-    const sources=[...new Set(rows.map(item=>{try{return new URL(item.url).hostname.replace(/^www\\./,'')}catch{return String(item.title||'Fonte pubblica')}}))];
+    const sources=[...new Set(rows.map(item=>{try{return new URL(item.url).hostname.replace(/^www\./,'')}catch{return String(item.title||'Fonte pubblica')}}))];
     const quality=getProspectQuality(lead);
     const qualityStatus=quality
      ? 'Punteggio documentale: '+quality.score+'/100 (recuperato dalle evidenze testuali storiche; non equivale a verifica delle fonti).'
