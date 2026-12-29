@@ -339,3 +339,11 @@ assert.match(uiSource, /Il calendario salva le bozze e le programmazioni nell'ar
 assert.doesNotMatch(uiSource, /Autorizzazione Gmail per invio non attiva in TEST|Bozza salvata in TEST|calendario salva i post in TEST|calendario TEST/i);
 assert.match(pageSource, /function formatProspectQuality/);
 assert.match(pageSource, /notePriority/);
+
+const setterSource = await readFile(new URL("../nextway-setter.js", import.meta.url), "utf8");
+assert.match(setterSource, /let startupStage = 'authentication'/);
+assert.match(setterSource, /startupStage = 'conversations'/);
+assert.match(setterSource, /Account connesso, ma caricamento delle conversazioni non riuscito/);
+assert.match(setterSource, /Connessione centrale non disponibile per AI Setter/);
+assert.doesNotMatch(setterSource, /\.catch\(\(\) => \{\s*say\(pendingCreatedConversationId[\s\S]*?Accedi dalla sezione Connessione centrale per usare AI Setter/);
+console.log("NEXTWAY AI Setter startup diagnostics: PASS (5 assertions)");
