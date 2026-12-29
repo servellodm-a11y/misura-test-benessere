@@ -277,3 +277,14 @@ begin
   return new;
 end;
 $function$;
+
+
+-- Trigger-only SECURITY DEFINER functions are not public RPC endpoints.
+-- PostgreSQL invokes them through their attached triggers; callers must not
+-- be able to invoke them directly through the Supabase Data API.
+revoke all on function public.nextway_notify_conversion_request() from public, anon, authenticated;
+revoke all on function public.nextway_resolve_calendly_inbox_notification() from public, anon, authenticated;
+revoke all on function public.nextway_notify_facebook_personal_post_scheduled() from public, anon, authenticated;
+revoke all on function public.nextway_notify_linkedin_post_scheduled() from public, anon, authenticated;
+revoke all on function public.nextway_notify_calendly_inbox_event() from public, anon, authenticated;
+revoke all on function public.nextway_notify_scheduled_branding_post() from public, anon, authenticated;
