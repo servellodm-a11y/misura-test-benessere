@@ -190,13 +190,13 @@
             actions.append(approve, reject);
             item.append(actions);
           }
+          target.append(item);
           if (request.id === requestedId) {
             requestedFound = true;
             item.style.outline = "3px solid #2457d6";
             item.style.outlineOffset = "3px";
             item.scrollIntoView({ behavior: "smooth", block: "center" });
           }
-          target.append(item);
         });
         if (requestedId && !requestedFound) {
           target.prepend(node("p", "La richiesta indicata dalla notifica non è presente tra le ultime 200 richieste visibili.", "muted"));
