@@ -19,6 +19,8 @@ on:
       - "scripts/test-nextway-editorial-renderer.mjs"
       - "scripts/test-nextway-editorial-engine.mjs"
       - "scripts/test-nextway-editorial-agent-contract.mjs"
+      - "scripts/test-nextway-editorial-review-reminder.mjs"
+      - "supabase/migrations/20261229110000_nextway_editorial_cycle_review_notifications.sql"
       - "scripts/test-nextway-meta-webhook-core.mjs"
       - "scripts/test-nextway-social-inbox-contract.mjs"
       - "scripts/test-nextway-calendly-inbox-contract.mjs"
@@ -65,6 +67,8 @@ jobs:
         run: node scripts/test-nextway-editorial-engine.mjs
       - name: Test editorial agent configuration and no-publish contract
         run: node scripts/test-nextway-editorial-agent-contract.mjs
+      - name: Test scheduled editorial review reminder contract
+        run: node scripts/test-nextway-editorial-review-reminder.mjs
       - name: Test Meta webhook security and intent rules
         run: node scripts/test-nextway-meta-webhook-core.mjs
       - name: Test social inbox human-review contract
