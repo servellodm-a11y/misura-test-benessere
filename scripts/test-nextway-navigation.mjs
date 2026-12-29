@@ -57,6 +57,12 @@ assert.ok(conversionMigration.includes("nextway_is_platform_admin"), "conversion
 assert.ok(conversionMigration.includes("reviewed_by = v_actor"), "conversion review must record the authenticated administrator");
 assert.ok(conversionMigration.includes("public.nextway_notify_conversion_request()"), "conversion notifications must be reassigned to the administrative recipient");
 assert.ok(conversionMigration.includes("p.role::text = 'platform_admin'") && conversionMigration.includes("p.active is true"), "conversion notifications must target active platform administrators");
+assert.ok(conversionMigration.includes("nextway_resolve_calendly_inbox_notification"), "handled Calendly events must resolve their inbox notification");
+assert.ok(conversionMigration.includes("processing_status in ('matched', 'processed', 'ignored')"), "Calendly notification resolution must preserve failed events for attention");
+assert.ok(conversionMigration.includes("nextway_notify_facebook_personal_post_scheduled"), "Facebook manual schedule reminders must be connected to Personal Branding");
+assert.ok(conversionMigration.includes("La pubblicazione resta manuale"), "Facebook reminders must never imply automatic publication");
+assert.ok(conversionMigration.includes("nextway_notify_linkedin_post_scheduled"), "LinkedIn scheduled posts must create Personal Branding reminders");
+assert.ok(conversionMigration.includes("non avvia la pubblicazione"), "LinkedIn reminder must not initiate publication");
 assert.ok(conversionMigration.includes("'/nextway-admin.html'"), "conversion notification fallback target must be the administration area");
 
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
