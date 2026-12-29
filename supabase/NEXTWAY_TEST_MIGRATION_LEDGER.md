@@ -33,11 +33,13 @@ For promotion to the official project:
 | `20261229110000_nextway_editorial_cycle_review_notifications.sql` | `20261229085713` | `nextway_editorial_cycle_review_notifications` |
 | `20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql` | `20261229094120` | `nextway_notification_read_scope_and_crm_activity_due` |
 | `20261229130000_nextway_inbound_calendar_notifications.sql` | `20261229094804` | `nextway_inbound_calendar_notifications` |
+| `20261229140000_nextway_inbound_calendar_notification_reconciliation.sql` | `20261229095237` | `nextway_inbound_calendar_notification_reconciliation` |
 
 ## Current TEST verification
 
-- All 16 migration names above are present in the TEST migration history.
-- The latest inbound/Calendar migration is applied and its two database triggers are present.
+- All 17 migration names above are present in the TEST migration history.
+- The inbound/Calendar notification migrations are applied. The final state uses the existing single AI Setter inbound trigger (no duplicate trigger), and the Calendly trigger is present.
+- The notification source allowlist includes `nextway_calendly_webhook_events`.
 - The authenticated and anonymous browser roles cannot execute either trigger function directly.
 - The notification category constraint accepts `calendar`.
 - GitHub validation for the latest branch commit includes the inbound Setter, Calendly, and Personal Branding notification contract test.
