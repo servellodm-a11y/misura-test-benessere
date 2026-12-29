@@ -10,6 +10,18 @@
     "Formazione","Crescita e seconda attività","Innovazione e sviluppo",
     "Fare impresa evoluta","Digitale","Dietro le quinte di NEXTWAY AI","Domande frequenti"
   ]);
+  const EDITORIAL_TEMPLATES=Object.freeze([
+    Object.freeze({id:"metodo-quotidiano",pillar:"Formazione",title:"Il metodo nelle azioni quotidiane",master:"Un obiettivo diventa concreto quando lo trasformiamo in azioni semplici e ripetibili. Prima si chiarisce il risultato che vogliamo raggiungere, poi si individuano le competenze da sviluppare e infine si organizza il lavoro in piccoli passi. La costanza non nasce dalla fretta: nasce da un metodo che possiamo seguire, osservare e migliorare nel tempo. Anche una revisione settimanale di ciò che ha funzionato e di ciò che va corretto può fare una grande differenza."}),
+    Object.freeze({id:"relazioni-professionali",pillar:"Network marketing professionale",title:"Le relazioni prima dei risultati",master:"Nel lavoro in rete, una relazione professionale non si costruisce con messaggi copiati o pressioni. Si costruisce ascoltando, facendo domande pertinenti e rispettando tempi e scelte delle persone. La fiducia cresce quando ciò che proponiamo è chiaro e quando sappiamo anche riconoscere che una collaborazione potrebbe non essere adatta. La qualità delle relazioni è una responsabilità quotidiana, non una tecnica da applicare in fretta."}),
+    Object.freeze({id:"agenti-ai",pillar:"Agent AI",title:"La tecnologia libera tempo",master:"Un agente digitale è utile quando svolge un compito preciso, segue regole verificabili e lascia alle persone le decisioni che richiedono giudizio. Può aiutare a ordinare informazioni, preparare una prima bozza o ricordare un'attività. Non sostituisce la responsabilità, l'ascolto e la verifica umana. Prima di introdurre uno strumento conviene quindi definire il processo, i limiti e il risultato concreto che vogliamo ottenere."}),
+    Object.freeze({id:"competenze",pillar:"Crescita e seconda attività",title:"Competenze che aprono possibilità",master:"Valutare un nuovo percorso professionale richiede curiosità e concretezza. È utile partire dalle competenze che già possediamo, capire quali possiamo trasferire in un contesto diverso e individuare ciò che dobbiamo ancora imparare. Non servono promesse o scorciatoie: servono informazioni comprensibili, aspettative realistiche e la possibilità di valutare con calma se un progetto è coerente con i propri obiettivi e con il tempo disponibile."}),
+    Object.freeze({id:"organizzazione",pillar:"Fare impresa evoluta",title:"Organizzare prima di accelerare",master:"Quando le attività aumentano, lavorare di più non è sempre la risposta. Spesso serve rendere visibili priorità, responsabilità e passaggi operativi. Una procedura semplice, un archivio ordinato e un momento fisso di revisione riducono le dispersioni e aiutano il gruppo a collaborare meglio. L'organizzazione non toglie autonomia: crea condizioni più chiare perché ogni persona possa contribuire con consapevolezza."}),
+    Object.freeze({id:"strumenti-digitali",pillar:"Digitale",title:"Scegliere strumenti con criterio",master:"Uno strumento digitale non è un risultato in sé. Prima di adottarlo è bene chiedersi quale attività deve semplificare, quali dati utilizza, chi può accedervi e come si misura il beneficio. Se introduce passaggi inutili o rende meno chiaro il lavoro, non sta aiutando. La scelta migliore è spesso quella che risolve un'esigenza concreta, protegge le informazioni e può essere utilizzata con continuità da tutto il gruppo."}),
+    Object.freeze({id:"leadership",pillar:"Formazione",title:"Leadership significa chiarezza",master:"Guidare un gruppo significa rendere comprensibili la direzione, le priorità e le responsabilità. Significa anche ascoltare le difficoltà, dare un riscontro utile e creare occasioni per imparare. La leadership non si misura soltanto nelle decisioni importanti, ma nella coerenza dei comportamenti quotidiani. Quando le persone comprendono il perché delle attività e ricevono strumenti adeguati, possono assumersi responsabilità in modo più autonomo."}),
+    Object.freeze({id:"duplicazione",pillar:"Network marketing professionale",title:"Un metodo che si può condividere",master:"Un processo professionale deve essere abbastanza chiaro da poter essere spiegato e condiviso. Questo non significa rendere tutti uguali: significa definire alcuni passaggi essenziali, mostrare come applicarli e lasciare spazio allo stile personale. Documentare ciò che funziona, correggere ciò che crea confusione e accompagnare le persone nella pratica rende la formazione più concreta e il lavoro di squadra più sostenibile."}),
+    Object.freeze({id:"innovazione",pillar:"Innovazione e sviluppo",title:"Innovare partendo dalle persone",master:"Innovare non significa aggiungere tecnologia a ogni attività. Significa osservare un'esigenza reale, mettere alla prova una soluzione e capire se migliora davvero l'esperienza delle persone. Un cambiamento utile è comprensibile, misurabile e sostenibile. Per questo ogni innovazione dovrebbe partire dall'ascolto, essere introdotta con gradualità e lasciare spazio alla valutazione dei risultati prima di diventare una nuova abitudine."}),
+    Object.freeze({id:"visione",pillar:"Opportunità imprenditoriale",title:"Valutare un progetto con lucidità",master:"Un progetto imprenditoriale merita una valutazione lucida, non un entusiasmo imposto. Prima di scegliere è importante comprendere il modello operativo, le attività richieste, le competenze necessarie, i costi e il tempo da dedicare. Fare domande, confrontare le informazioni e prendersi il tempo per decidere sono comportamenti professionali. Una scelta consapevole parte sempre dalla possibilità di capire davvero ciò che si sta valutando."})
+  ]);
   const CTAS=Object.freeze([
     "Quale aspetto approfondiresti? Scrivilo nei commenti.",
     "Se questo tema ti è utile, salva il post per ritrovarlo.",
@@ -34,6 +46,10 @@
   function choosePillar(history=[]){
     const recent=history.slice(0,2).map(x=>typeof x==="string"?x:x.pillar);
     return PILLARS.find(p=>recent.filter(x=>x===p).length<2)||PILLARS[0];
+  }
+  function chooseEditorialTemplate(history=[]){
+    const recent=history.slice(0,4).map(x=>String(x.theme||"").toLowerCase());
+    return EDITORIAL_TEMPLATES.find(item=>!recent.includes(item.title.toLowerCase()))||EDITORIAL_TEMPLATES[0];
   }
   function chooseCta(history=[]){
     const previous=history.slice(0,1).map(x=>typeof x==="string"?x:x.cta)[0];
@@ -106,5 +122,5 @@
     }
     return guess.toISOString();
   }
-  return Object.freeze({CHANNELS,PILLARS,CTAS,clean,hash,choosePillar,chooseCta,validateMaster,buildVariants,nextLocalNoon});
+  return Object.freeze({CHANNELS,PILLARS,CTAS,EDITORIAL_TEMPLATES,clean,hash,choosePillar,chooseCta,chooseEditorialTemplate,validateMaster,buildVariants,nextLocalNoon});
 });
