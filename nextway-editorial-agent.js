@@ -120,7 +120,7 @@
         await loadHistory();
         const settingsMatch=data&&data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&data.human_approval_required===true&&Number(data.additional_budget_eur)===0&&channels.every(c=>Array.isArray(data.selected_channels)&&data.selected_channels.includes(c));
         const latest=history[0]?.cycle_scheduled_at;
-        if(settingsMatch&&latest&&new Date(latest).getTime()<=Date.now()){
+        if(settingsMatch&&(!latest||new Date(latest).getTime()<=Date.now())){
           cycleStatus("Scadenza editoriale raggiunta: preparo automaticamente il nuovo ciclo con contenuti locali e senza costi. È richiesta la tua approvazione prima di qualsiasi pubblicazione.");
           prepareEditorialSuggestion();
           const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
