@@ -1,4 +1,8 @@
-/* NEXTWAY public runtime configuration. Publishable keys are intended for browser use. */
+/* NEXTWAY public runtime configuration.
+ * Single operational environment: the official Supabase project.
+ * Preview hosts may render visual previews, but they never connect to a separate TEST backend.
+ * Only publishable credentials are exposed to the browser.
+ */
 (function(){
  const host=String(window.location.hostname||'').toLowerCase();
  const isCloudflarePreview=host.endsWith('.misura-test-benessere.pages.dev')&&host!=='misura-test-benessere.pages.dev';
@@ -9,10 +13,10 @@
   supabasePublishableKey:"sb_publishable_rMZ05DVr4Dh_FlxFv2DcwQ_JfJyHvUE"
  };
  const preview={
-  // Deploy previews are isolated and may connect only to the dedicated TEST project.
+  // A preview deployment is not a separate data environment.
   environment:'preview',
-  supabaseUrl:'https://kwpnigyjwjmiijaaatzr.supabase.co',
-  supabasePublishableKey:"sb_publishable_H7I_r4f9fk2MtCg2U6C28w_vb0Ly2qM"
+  supabaseUrl:"https://obqwbtlltxjfeirstsya.supabase.co",
+  supabasePublishableKey:"sb_publishable_rMZ05DVr4Dh_FlxFv2DcwQ_JfJyHvUE"
  };
  window.NEXTWAY_PUBLIC_CONFIG=Object.freeze(isCloudflarePreview||isNetlifyDeployPreview?preview:production);
 })();
