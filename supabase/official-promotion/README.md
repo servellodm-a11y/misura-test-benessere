@@ -70,7 +70,7 @@ Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completa
 
 ## Stato
 
-<badge>COMPLETATO E VERIFICATO — DATABASE UFFICIALE</badge>
+**COMPLETATO E VERIFICATO — DATABASE UFFICIALE**
 
 - Fasi A, B, C ed E completate sul progetto ufficiale `obqwbtlltxjfeirstsya`.
 - Tutte le sei tabelle mancanti, le 18 colonne Setter e i due marcatori di scadenza sono presenti.
