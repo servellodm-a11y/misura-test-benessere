@@ -35,3 +35,6 @@ const rendererIndex=html.indexOf('{src:"/nextway-editorial-renderer.js"}');
 const agentIndex=html.indexOf('{src:"/nextway-editorial-agent.js"}');
 assert.ok(rendererIndex>=0&&agentIndex>rendererIndex,"renderer must load before editorial agent");
 console.log("NEXTWAY editorial agent contract: PASS");
+
+assert.doesNotMatch(agent,/configurazione TEST|database TEST|archivio TEST|salvato in TEST/i);
+assert.match(agent,/configurazione ufficiale/i);
