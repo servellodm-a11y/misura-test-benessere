@@ -321,3 +321,21 @@ assert.match(personalBrandingMigration, /excluded_social_topics jsonb/);
 assert.match(personalBrandingMigration, /nextway_personal_branding_posts/);
 console.log("NEXTWAY Personal Branding separation contract: PASS (11 assertions)");
 
+
+const officialCorsPaths = [
+  "../supabase/functions/nextway-linkedin-oauth-status/index.ts",
+  "../supabase/functions/nextway-linkedin-schedule/index.ts",
+  "../supabase/functions/nextway-gmail-read/index.ts",
+  "../supabase/functions/nextway-gmail-contacts/index.ts",
+  "../supabase/functions/nextway-linkedin-oauth-start/index.ts",
+  "../supabase/functions/nextway-gmail-oauth-start/index.ts"
+];
+for (const path of officialCorsPaths) {
+  const source = await readFile(new URL(path, import.meta.url), "utf8");
+  assert.ok(source.includes('const officialOrigin = "https://misura-test-benessere.pages.dev";'));
+  assert.match(source, /origin === officialOrigin/);
+}
+assert.match(uiSource, /Il calendario salva le bozze e le programmazioni nell'archivio ufficiale/);
+assert.doesNotMatch(uiSource, /Autorizzazione Gmail per invio non attiva in TEST|Bozza salvata in TEST|calendario salva i post in TEST|calendario TEST/i);
+assert.match(pageSource, /function formatProspectQuality/);
+assert.match(pageSource, /notePriority/);
