@@ -88,13 +88,20 @@ const additionalCorsFunctions = [
   ["Public Search", sources.search]
 ];
 for (const [name, source] of additionalCorsFunctions) {
-  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
-  assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
-  assert.match(source, /origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
-  assert.match(source, /previewOriginAllowed = \(origin: string\) => !productionMode/, name + " must allow Pages preview only in explicit non-production mode");
-  assert.match(source, /if \(!isAllowedOrigin\(origin\)\)/, name + " must reject origins outside the environment policy");
-  assert.doesNotMatch(source, /https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev"/i, name + " must not hardcode a Pages preview hostname");
-  assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, name + " may allow localhost only outside production mode");
+  if (name === "AI Setter") {
+    assert.match(source, /const canonicalOrigin = "https:\/\/misura-test-benessere\.pages\.dev"/, "AI Setter must pin the canonical official origin");
+    assert.match(source, /return origin === canonicalOrigin/, "AI Setter must allow only the canonical official origin");
+    assert.doesNotMatch(source, /NEXTWAY_CANONICAL_APP_ORIGIN|previewOriginAllowed|localhost|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS/,
+      "AI Setter must not accept environment-configured, local or preview origins");
+  } else {
+    assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
+    assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
+    assert.match(source, /origin === canonicalOrigin && allowedOrigins\.includes\(canonicalOrigin\)/, name + " must require exact canonical origin in production");
+    assert.match(source, /previewOriginAllowed = \(origin: string\) => !productionMode/, name + " must allow Pages preview only in explicit non-production mode");
+    assert.match(source, /if \(!isAllowedOrigin\(origin\)\)/, name + " must reject origins outside the environment policy");
+    assert.doesNotMatch(source, /https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev"/i, name + " must not hardcode a Pages preview hostname");
+    assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, name + " may allow localhost only outside production mode");
+  }
 }
 
 

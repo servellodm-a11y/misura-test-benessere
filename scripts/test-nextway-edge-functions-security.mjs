@@ -16,8 +16,10 @@ function ordered(source, labels) {
 }
 
 // AI Setter: origin, method, bearer authentication and JWT validation precede data access.
-assert.match(setter, /NEXTWAY_ALLOWED_ORIGINS/);
-assert.match(setter, /allowedOrigins\.includes\(origin\)/);
+assert.match(setter, /const canonicalOrigin = "https:\/\/misura-test-benessere\.pages\.dev"/);
+assert.match(setter, /const allowedOrigins = \[canonicalOrigin\]/);
+assert.match(setter, /return origin === canonicalOrigin/);
+assert.doesNotMatch(setter, /NEXTWAY_ALLOWED_ORIGINS/);
 assert.doesNotMatch(setter, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
 assert.match(setter, /req\.method !== "POST"/);
 assert.match(setter, /authorization\?\.startsWith\("Bearer "\)/);
