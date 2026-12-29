@@ -48,6 +48,8 @@ assert.ok(adminScript.includes('action: "list_conversion_requests"'), "administr
 assert.ok(adminScript.includes('action: "review_conversion_request"'), "administration must submit manual decisions through the protected review endpoint");
 assert.ok(conversionAdmin.includes('action === "list_conversion_requests"'), "dedicated endpoint must expose the protected conversion queue");
 assert.ok(conversionAdmin.includes('action === "review_conversion_request"'), "dedicated endpoint must expose manual review");
+assert.ok(conversionAdmin.includes('query.eq("id", requestId).maybeSingle()'), "notification links must retrieve the exact conversion request");
+assert.ok(adminScript.includes("request_id: requestedId || null"), "administration must pass the exact notification request ID to the review endpoint");
 assert.ok(conversionAdmin.includes('profile?.role !== "platform_admin"') && conversionAdmin.includes("profile.active !== true"), "conversion review endpoint must enforce active platform_admin authorization");
 assert.ok(supabaseConfig.includes("[functions.nextway-conversion-review-admin]") && supabaseConfig.includes("verify_jwt = true"), "conversion review endpoint must require JWT verification at the gateway");
 assert.ok(conversionMigration.includes("nextway_review_lead_conversion_request"), "conversion review RPC migration must be included");
