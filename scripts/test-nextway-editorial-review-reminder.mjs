@@ -8,6 +8,8 @@ const migration = await readFile(
 
 assert.match(migration, /add column if not exists review_notified_at timestamptz/i);
 assert.match(migration, /nextway_emit_due_editorial_cycle_review_notifications/);
+assert.match(migration, /security invoker/i);
+assert.doesNotMatch(migration, /security definer/i);
 assert.match(migration, /cycle_scheduled_at <= now\(\) \+ interval '1 hour'/i);
 assert.match(migration, /for update of c skip locked/i);
 assert.match(migration, /count\(\*\)[\s\S]*?\) = 4/i);
