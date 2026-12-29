@@ -16,7 +16,7 @@ assert.match(agent,/async function deterministicCycleId/);
 assert.match(agent,/crypto\.subtle\.digest\("SHA-256"/);
 assert.match(agent,/cycleId=await deterministicCycleId\(owner,scheduledAt\)/);
 assert.match(agent,/Il ciclo previsto per questa scadenza è già presente/);
-assert.match(agent,/settingsMatch&&latest&&new Date\(latest\)\.getTime\(\)<=Date\.now\(\)/);
+assert.match(agent,/settingsMatch&&\(!latest\|\|new Date\(latest\)\.getTime\(\)<=Date\.now\(\)\)/);
 assert.match(agent,/await buildPreview\(\);\s*if\(currentDraft\)await saveCycle\(\)/);
 assert.match(agent,/const candidates=engine\.CTAS\.filter/);
 assert.match(agent,/candidateResult\.variants\.some\(variant=>seen\.has\(variant\.content_hash\)\)/);
