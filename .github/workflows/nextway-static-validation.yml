@@ -43,6 +43,8 @@ on:
       - "scripts/test-nextway-partner-invite-lifecycle.mjs"
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
+      - "supabase/functions/nextway-conversion-review-admin/**"
+      - "supabase/config.toml"
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-interaction-signals/**"
       - "nextway-evidenze.html"
@@ -581,6 +583,8 @@ jobs:
         run: deno check supabase/functions/nextway-conversion-provisioning/index.ts
       - name: Type-check workspace admin Edge Function
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
+      - name: Type-check conversion review admin Edge Function
+        run: deno check supabase/functions/nextway-conversion-review-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
       - name: Type-check interaction signals Edge Function
