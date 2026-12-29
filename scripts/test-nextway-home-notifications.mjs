@@ -7,8 +7,9 @@ assert.match(source, /if\(open\)load\(\)/, "opening the notification panel must 
 assert.match(source, /const requestedArea=new URLSearchParams\(location.search\)\.get\('area'\)/, "notification center must accept an area filter from shared navigation");
 assert.match(source, /const allowedAreas=\[[^\]]*'calendar'[^\]]*\]/, "calendar must be a supported notification filter");
 assert.match(source, /calendar:'Calendario'/, "calendar notifications must have a visible area label");
-assert.match(source, /if\(selectedArea\)notificationQuery=notificationQuery\.eq\('area',selectedArea\)/, "notification list query must filter by area at source");
-assert.match(source, /if\(selectedArea\)countQuery=countQuery\.eq\('area',selectedArea\)/, "area-specific unread count must use the same area filter");
+assert.match(source, /crm:'Gestione Lead'/, "legacy CRM notifications must have a visible Lead area label");
+assert.match(source, /selectedArea==='lead'\?notificationQuery\.in\('area',\['lead','crm'\]\):notificationQuery\.eq\('area',selectedArea\)/, "Lead filter must include legacy CRM notification records");
+assert.match(source, /selectedArea==='lead'\?countQuery\.in\('area',\['lead','crm'\]\):countQuery\.eq\('area',selectedArea\)/, "Lead unread count must include legacy CRM notification records");
 assert.match(source, /if\(selectedArea\)\{panel\.hidden=false;button\.setAttribute\('aria-expanded','true'\);\}/, "opening an area bell must automatically show its filtered notification panel");
 assert.match(source, /if\(!notifications\.length\)[\s\S]*?else notifications\.forEach/, "empty state must not exit before rendering panel controls");
 const emptyState = source.indexOf("if(!notifications.length)");
