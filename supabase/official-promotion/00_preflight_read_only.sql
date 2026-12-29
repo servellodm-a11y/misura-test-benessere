@@ -78,3 +78,23 @@ from pg_constraint
 where conrelid='public.nextway_notifications'::regclass
   and conname in ('nextway_notifications_area_check','nextway_notifications_source_table_check')
 order by conname;
+
+select c.relname as table_name, c.relrowsecurity as rls_enabled
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname='nextway_meta_assets';
+
+select grantee, privilege_type, column_name
+from information_schema.column_privileges
+where table_schema='public' and table_name='nextway_meta_assets'
+  and grantee in ('anon','authenticated')
+order by grantee,column_name,privilege_type;
+
+select policyname,cmd,roles,qual,with_check
+from pg_policies
+where schemaname='public' and tablename='nextway_meta_assets'
+order by policyname;
+
+select policyname,cmd,roles,qual,with_check
+from pg_policies
+where schemaname='public' and tablename='nextway_notifications'
+order by policyname;
