@@ -151,6 +151,19 @@ Stati consigliati: draft, generated, quality_review, ready_for_human_approval, s
 - Bozze AI Setter da messaggi inbound di test simulati, senza chiamate a modelli e senza invio.
 - Test di contratto, RLS, idempotenza, opt-out e audit.
 
+
+### Promemoria automatico di revisione editoriale — predisposto in TEST
+
+La migration `20261229110000_nextway_editorial_cycle_review_notifications.sql` aggiunge un promemoria interno un'ora prima dell'orario pianificato del ciclo. Il job Cron controlla le scadenze ogni minuto, ma crea una notifica soltanto quando il ciclo:
+- è in stato `ready_for_human_approval`;
+- contiene tutte e quattro le varianti nello stesso stato;
+- ha una configurazione proprietario attiva a 48 ore / Europe/Rome;
+- mantiene `publishing_enabled=false` e `human_approval_required=true`.
+
+La notifica apre l'area Editorial Agent. Un campo `review_notified_at`, il blocco `FOR UPDATE SKIP LOCKED` e la chiave evento univoca evitano duplicati. La funzione è eseguibile soltanto dal job database, non dai ruoli anonimi o autenticati.
+
+Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi e non pubblica post**. La preparazione del contenuto master e il salvataggio del ciclo restano manuali: l'automazione ricorda la revisione e l'approvazione umana, non inventa contenuti senza una base editoriale approvata. La migration è nel branch TEST; l'applicazione al database TEST resta in attesa di autorizzazione esplicita.
+
 ### Fase B — connettori ufficiali, solo dopo autorizzazioni
 - Meta Page/Instagram webhook e inbox con scope approvati.
 - LinkedIn publishing Page solo dopo scope e ruolo.
