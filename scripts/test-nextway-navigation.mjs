@@ -72,7 +72,7 @@ assert.ok(notificationScheduler.includes("*/5 * * * *"), "due activity notificat
 assert.ok(notificationScheduler.includes("nextway_emit_due_lead_activity_notifications"), "scheduler must invoke the due Lead activity notification function");
 assert.ok(notificationScheduler.includes("nextway_emit_due_setter_followup_notifications"), "scheduler must invoke the due Setter follow-up notification function");
 assert.ok(notificationScheduler.includes("intentionally NOT part of supabase/migrations"), "scheduler activation must remain separate from normal migrations");
-assert.ok(conversionMigration.includes("'/nextway-admin.html'"), "conversion notification fallback target must be the administration area");
+assert.ok(conversionMigration.includes("'/nextway-admin.html?conversionRequestId='"), "conversion notification fallback target must be the administration area");
 
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
 const profile = fs.readFileSync("nextway-profile.js", "utf8");
