@@ -113,7 +113,7 @@ console.log("NEXTWAY Search Edge Function: authenticated boundary, query limits,
 // to an active platform administrator with a verified user JWT.
 assert.match(conversionReview, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development/);
 assert.match(conversionReview, /allowedOrigins\.includes\(origin\)/);
-assert.doesNotMatch(conversionReview, /Access-Control-Allow-Origin["']?\\s*:\\s*["']\\*["']/i);
+assert.doesNotMatch(conversionReview, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
 assert.match(conversionReview, /req\.method === "OPTIONS"/);
 assert.match(conversionReview, /req\.method !== "POST"/);
 assert.match(conversionReview, /caller\.auth\.getUser\(token\)/);
