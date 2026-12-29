@@ -4,13 +4,15 @@ import assert from "node:assert/strict";
 const edge = readFileSync(new URL("../supabase/functions/nextway-workspace-admin/index.ts", import.meta.url), "utf8");
 const sql = readFileSync(new URL("../supabase/migrations/20261111200000_nextway_workspace_activation_rpc.sql", import.meta.url), "utf8");
 
-// CORS regression guard: local admin development must receive an explicit origin
-// on both the OPTIONS preflight and the authenticated POST response.
-assert.ok(edge.includes('"http://localhost:8000"'), "Local NEXTWAY admin origin must be allow-listed");
-assert.match(edge, /\.\.\.configuredOrigins/);
+// CORS regression guard: production admin browser access is restricted to
+// the canonical Pages origin and does not depend on runtime environment secrets.
+assert.ok(edge.includes('const canonicalOrigin = "https://misura-test-benessere.pages.dev"'));
+assert.match(edge, /const allowedOrigins = \[canonicalOrigin\]/);
+assert.match(edge, /return !origin \|\| origin === canonicalOrigin/);
+assert.doesNotMatch(edge, /localhost|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_CANONICAL_APP_ORIGIN|previewOriginAllowed/);
 assert.match(edge, /req\.method === "OPTIONS"[\s\S]*?respond\(\{\}, 200, origin\)/);
 assert.match(edge, /Access-Control-Allow-Origin/);
-assert.match(edge, /allowedOrigins\.includes\(origin\)/);
+assert.match(edge, /origin && isAllowedOrigin\(origin\)/);
 
 assert.match(edge, /Deno\.serve\(async \(req\)/);
 assert.match(edge, /auth\.getUser\(token\)/);
