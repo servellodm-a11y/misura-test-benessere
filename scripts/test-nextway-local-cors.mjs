@@ -12,11 +12,17 @@ const files = [
 
 for (const relativePath of files) {
   const source = readFileSync(new URL(relativePath, import.meta.url), "utf8");
-  assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, relativePath + ": localhost must be allowed only outside production");
-  assert.match(source, /\.\.\.configuredOrigins/, relativePath + ": configured origins must be preserved");
-  assert.match(source, /allowedOrigins\.includes\(origin\)/, relativePath + ": explicit origin allow-list check missing");
-  assert.match(source, /previewOriginAllowed[\s\S]*?\.pages\\?\.dev/, relativePath + ": Pages preview must be matched dynamically only outside production");
-  assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, relativePath + ": production mode must fail closed by default");
+  if (relativePath === "../supabase/functions/nextway-ai-setter/index.ts") {
+    assert.match(source, /const canonicalOrigin = "https:\/\/misura-test-benessere\.pages\.dev"/, relativePath + ": canonical production origin must be explicit");
+    assert.match(source, /return origin === canonicalOrigin/, relativePath + ": only the canonical production origin may pass");
+    assert.doesNotMatch(source, /localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS/, relativePath + ": local, preview and configurable origins are forbidden for production AI Setter");
+  } else {
+    assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, relativePath + ": localhost must be allowed only outside production");
+    assert.match(source, /\.\.\.configuredOrigins/, relativePath + ": configured origins must be preserved");
+    assert.match(source, /allowedOrigins\.includes\(origin\)/, relativePath + ": explicit origin allow-list check missing");
+    assert.match(source, /previewOriginAllowed[\s\S]*?\.pages\\?\.dev/, relativePath + ": Pages preview must be matched dynamically only outside production");
+    assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, relativePath + ": production mode must fail closed by default");
+  }
   assert.match(source, /Access-Control-Allow-Origin/, relativePath + ": CORS allow-origin response missing");
   assert.match(source, /req\.method === "OPTIONS"/, relativePath + ": OPTIONS preflight handling missing");
   assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i, relativePath + ": wildcard CORS is forbidden");
