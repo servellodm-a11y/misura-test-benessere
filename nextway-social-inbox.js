@@ -39,7 +39,7 @@
         const owner=active.s.user.id;
         const [eventResult,assetResult,conversationResult]=await Promise.all([
           active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
-          active.c.from("nextway_meta_assets").select("external_id,name,asset_type").eq("owner_profile_id",owner),
+          active.c.from("nextway_meta_assets_public").select("external_id,name,asset_type").eq("owner_profile_id",owner),
           active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,lead:nextway_leads(display_name)").eq("owner_profile_id",owner).in("channel",["facebook","instagram"]).order("created_at",{ascending:false}).limit(100)
         ]);
         if(eventResult.error)throw eventResult.error;
