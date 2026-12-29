@@ -26,7 +26,7 @@
       </style>
       <div class="nwe-card">
         <h2 style="margin-top:0">Editorial Agent · configurazione TEST</h2>
-        <p class="nwe-muted">Pianificazione ogni 48 ore alle 12:30 (Europe/Rome). Budget aggiuntivo 0 €. Immagini generate localmente. Tutti i contenuti restano bozze: nessuna pubblicazione o invio automatico.</p>
+        <p class="nwe-muted">Cadenza ogni 48 ore alle 12:30 (Europe/Rome). Dopo il primo ciclo salvato, NEXTWAY prepara il ciclo successivo alla prima apertura utile dopo la scadenza, usando template locali e immagini senza costi. Ogni ciclo resta in attesa di approvazione umana: nessuna pubblicazione o invio automatico.</p>
         <div class="nwe-grid">
           <div><strong>Frequenza</strong><p>Ogni 48 ore</p></div>
           <div><strong>Orario</strong><p>12:30 · Europe/Rome</p></div>
@@ -118,6 +118,14 @@
           status(matches?"Configurazione TEST caricata e coerente con le decisioni approvate.":"Configurazione TEST caricata: verifica i parametri prima di procedere.");
         }
         await loadHistory();
+        const settingsMatch=data&&data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&data.human_approval_required===true&&Number(data.additional_budget_eur)===0&&channels.every(c=>Array.isArray(data.selected_channels)&&data.selected_channels.includes(c));
+        const latest=history[0]?.cycle_scheduled_at;
+        if(settingsMatch&&latest&&new Date(latest).getTime()<=Date.now()){
+          cycleStatus("Scadenza editoriale raggiunta: preparo automaticamente il nuovo ciclo con contenuti locali e senza costi. È richiesta la tua approvazione prima di qualsiasi pubblicazione.");
+          prepareEditorialSuggestion();
+          await buildPreview();
+          if(currentDraft)await saveCycle();
+        }
       }catch(error){status("Lettura non riuscita: "+(error.message||"errore"));}
     }
     async function saveSettings(){
@@ -188,6 +196,13 @@
       }catch(error){clearPreviewObjectUrls();$("nwe-preview-output").replaceChildren();cycleStatus("Generazione immagine non riuscita: "+(error.message||"errore"));}
       finally{$("nwe-build").disabled=false;}
     }
+    async function deterministicCycleId(owner,scheduledAt){
+      const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("nextway-editorial-cycle|"+owner+"|"+scheduledAt));
+      const hex=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,"0")).join("").slice(0,32).split("");
+      hex[12]="5";hex[16]="8";
+      const raw=hex.join("");
+      return raw.slice(0,8)+"-"+raw.slice(8,12)+"-"+raw.slice(12,16)+"-"+raw.slice(16,20)+"-"+raw.slice(20);
+    }
     async function saveCycle(){
       if(!currentDraft){cycleStatus("Prima genera le quattro bozze.");return;}
       $("nwe-save-cycle").disabled=true;
@@ -204,7 +219,15 @@
         if(duplicate)throw new Error("Contenuto duplicato negli ultimi 30 giorni: modifica il testo prima di salvare.");
         const last=history[0]?.cycle_scheduled_at||new Date().toISOString();
         const scheduledAt=engine.nextLocalNoon(last,"Europe/Rome",2);
-        cycleId=crypto.randomUUID();
+        cycleId=await deterministicCycleId(owner,scheduledAt);
+        const {data:existingCycle,error:existingError}=await activeContext.c.from("nextway_editorial_cycles").select("id,status").eq("id",cycleId).eq("owner_profile_id",owner).maybeSingle();
+        if(existingError)throw existingError;
+        if(existingCycle){
+          currentDraft=null;
+          cycleStatus("Il ciclo previsto per questa scadenza è già presente nell'archivio TEST. Nessun duplicato creato.");
+          await loadHistory();
+          return;
+        }
         const day=scheduledAt.slice(0,10),slug=currentDraft.pillar.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
         const imagePaths={};
         for(let i=0;i<currentDraft.variants.length;i++){
