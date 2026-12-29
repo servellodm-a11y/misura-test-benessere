@@ -122,6 +122,14 @@ Deno.serve(async (req) => {
     }
 
     const action = body.action;
+    if (action === "list_conversion_requests") {
+      const { data, error } = await admin.from("nextway_lead_conversion_requests")
+        .select("id,lead_id,owner_profile_id,workspace_id,conversion_type,full_name,email,phone,status,review_notes,reviewed_at,created_at,updated_at")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      return respond({ success: true, requests: data ?? [] }, 200, origin);
+    }
     if (action === "set_profile_active") {
       if (typeof body.user_id !== "string" || !uuidPattern.test(body.user_id) ||
           typeof body.active !== "boolean") {
