@@ -67,3 +67,40 @@ $function$;
 revoke all on function public.nextway_review_lead_conversion_request(uuid, text, text) from public;
 revoke all on function public.nextway_review_lead_conversion_request(uuid, text, text) from anon;
 grant execute on function public.nextway_review_lead_conversion_request(uuid, text, text) to authenticated;
+
+-- Conversion review alerts belong to active platform administrators, not the
+-- Lead owner, who may be a workspace member without administrative access.
+create or replace function public.nextway_notify_conversion_request()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  v_admin_id uuid;
+begin
+  if new.status <> 'pending' then
+    return new;
+  end if;
+
+  for v_admin_id in
+    select p.id
+    from public.profiles p
+    where p.role::text = 'platform_admin'
+      and p.active is true
+  loop
+    perform public.nextway_emit_notification(
+      v_admin_id,
+      'admin',
+      'lead_conversion_pending',
+      'Richiesta di conversione da esaminare',
+      'Una richiesta di conversione Lead è in attesa di verifica amministrativa.',
+      '/nextway-admin.html',
+      'nextway_lead_conversion_requests',
+      new.id
+    );
+  end loop;
+
+  return new;
+end;
+$function$;
