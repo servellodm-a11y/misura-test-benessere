@@ -107,7 +107,7 @@ The incremental bundle is now in `supabase/official-promotion/`:
 - consolidated notification trigger/worker definitions without cron activation;
 - a separate transactional scheduler script that stops unless `pg_cron` is already available and no duplicate NEXTWAY jobs exist.
 
-The bundle is statically contract-tested by `scripts/test-nextway-official-promotion-package.mjs`. Its GitHub Actions validation passed on the current PR head at the time of this document update. No script has been executed in the official database.
+The bundle has a dedicated static contract test in `scripts/test-nextway-official-promotion-package.mjs`, included in the NEXTWAY Editorial Agent GitHub Actions workflow. This test checks file presence, safe Meta grants, the no-duplicate-Setter-trigger rule, separation of scheduler activation, and read-only pre/postflight scripts. It does not execute SQL. No script has been executed in the official database.
 
 
 - TEST: active development and migration validation.
