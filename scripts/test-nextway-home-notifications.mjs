@@ -5,6 +5,8 @@ const source = fs.readFileSync("nextway-home.js", "utf8");
 
 assert.match(source, /if\(open\)load\(\)/, "opening the notification panel must refresh its contents");
 assert.match(source, /const requestedArea=new URLSearchParams\(location.search\)\.get\('area'\)/, "notification center must accept an area filter from shared navigation");
+assert.match(source, /const allowedAreas=\[[^\]]*'calendar'[^\]]*\]/, "calendar must be a supported notification filter");
+assert.match(source, /calendar:'Calendario'/, "calendar notifications must have a visible area label");
 assert.match(source, /if\(selectedArea\)notificationQuery=notificationQuery\.eq\('area',selectedArea\)/, "notification list query must filter by area at source");
 assert.match(source, /if\(selectedArea\)countQuery=countQuery\.eq\('area',selectedArea\)/, "area-specific unread count must use the same area filter");
 assert.match(source, /if\(selectedArea\)\{panel\.hidden=false;button\.setAttribute\('aria-expanded','true'\);\}/, "opening an area bell must automatically show its filtered notification panel");
