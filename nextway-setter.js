@@ -647,6 +647,7 @@
     }
 
     async function loadConversations() {
+      const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId');
       const { c } = await cloud.active();
       const { data, error } = await c.from('nextway_setter_conversations')
         .select('id,lead_id,status,objective,channel,lead:nextway_leads(display_name,source_name,source_url,public_evidence)')
@@ -696,7 +697,6 @@
         : excludedCount
           ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
           : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
-      const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId');
       if (requestedConversationId) {
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedConversationId);
         const requested = isUuid && available.find(row => row.id === requestedConversationId);
