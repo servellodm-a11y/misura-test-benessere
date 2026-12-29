@@ -30,7 +30,7 @@ Nessuno script di questa cartella è stato eseguito sull'ambiente ufficiale. Non
 
 **Fase A — preflight.** Eseguire `00_preflight_read_only.sql` sul progetto ufficiale e fermarsi se mancano prerequisiti o se i nomi dei vincoli non corrispondono.
 
-**Fase B — schema base.** Applicare in ordine le migrazioni canoniche del branch:
+**Fase B — schema base.** Applicare in ordine soltanto queste migrazioni canoniche del branch:
 - `20261228144500_nextway_conversation_editorial_foundation.sql`
 - `20261228153000_nextway_editorial_private_assets.sql`
 - `20261228160000_nextway_editorial_authenticated_grants.sql`
@@ -39,19 +39,21 @@ Nessuno script di questa cartella è stato eseguito sull'ambiente ufficiale. Non
 - `20261228170000_nextway_setter_inbound_draft_link.sql`
 - `20261228172000_harden_editorial_rls_roles.sql`
 - `20261228174000_allow_zero_ai_budget_and_disable.sql`
-- `20261228180000_nextway_setter_followup_deep_links.sql`
-- `20261228181000_nextway_setter_due_followup_notifications.sql` **senza eseguire il blocco `cron.schedule`**
-- `20261228182000_nextway_defer_followup_notifications_until_due.sql`
 - `20261228183000_nextway_calendly_webhook_inbox.sql`
-- `20261229100000_nextway_meta_assets_safe_read_view.sql` **sostituita per l'ufficiale dal file 20, che include RLS e permessi a livello di colonna**
-- `20261229110000_nextway_editorial_cycle_review_notifications.sql` **senza eseguire il blocco `cron.schedule`**
-- `20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql` **senza eseguire il blocco `cron.schedule`**
-- `20261229130000_nextway_inbound_calendar_notifications.sql` **non applicare il trigger Setter duplicato**
-- `20261229140000_nextway_inbound_calendar_notification_reconciliation.sql` **usare il file 30 come implementazione consolidata ufficiale**
 
-Prima di usare i file canonici, applicare `10_schema_compatibility.sql` per completare anche i tre campi Setter preesistenti in TEST ma assenti nell'ufficiale. Le aggiunte `IF NOT EXISTS` delle migrazioni canoniche non li sovrascrivono.
+Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completare anche i tre campi Setter preesistenti in TEST ma assenti nell'ufficiale e i marcatori di scadenza su follow-up/attività. Le aggiunte `IF NOT EXISTS` delle migrazioni canoniche non li sovrascrivono.
 
-**Fase C — sicurezza e comportamento.** Applicare `20_security_compatibility.sql` e poi `30_notification_reconciliation.sql`. Questi file sono adattamenti specifici dell'ufficiale: preservano le funzioni già presenti e non creano un secondo trigger Setter.
+**Fase C — sicurezza e comportamento.** Dopo le migrazioni canoniche, applicare `20_security_compatibility.sql` e poi `30_notification_reconciliation.sql`. Il file 30 aggiunge anche `review_notified_at` e il relativo indice, oltre alle funzioni di notifica consolidate. Questi due file sostituiscono le parti sovrapposte delle migrazioni TEST elencate qui sotto.
+
+**Non applicare separatamente** queste migrazioni TEST nell'ufficiale, perché le loro funzioni sono già consolidate nei file 10/20/30 oppure contengono cron non disponibile:
+- `20261228180000_nextway_setter_followup_deep_links.sql`
+- `20261228181000_nextway_setter_due_followup_notifications.sql`
+- `20261228182000_nextway_defer_followup_notifications_until_due.sql`
+- `20261229100000_nextway_meta_assets_safe_read_view.sql`
+- `20261229110000_nextway_editorial_cycle_review_notifications.sql`
+- `20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql`
+- `20261229130000_nextway_inbound_calendar_notifications.sql`
+- `20261229140000_nextway_inbound_calendar_notification_reconciliation.sql`
 
 **Fase D — scheduler.** Separata e facoltativa. Il confronto read-only ha rilevato che nell'ufficiale non sono presenti `pg_cron`, `pg_net` o `cron.job`. Le funzioni di notifica possono essere installate senza scheduler; le notifiche automatiche a scadenza non partiranno finché uno scheduler approvato non sarà disponibile. Non installare estensioni in questa fase.
 
