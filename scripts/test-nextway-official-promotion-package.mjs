@@ -47,6 +47,7 @@ assert.ok(!notifications.includes("create trigger nextway_setter_inbound_notific
 assert.ok(notifications.includes("nextway_emit_due_setter_followup_notifications"), "due Setter notifications must be included");
 assert.ok(notifications.includes("nextway_emit_due_lead_activity_notifications"), "due CRM notifications must be included");
 assert.ok(notifications.includes("nextway_emit_due_editorial_cycle_review_notifications"), "editorial review notifications must be included");
+assert.ok(notifications.includes("review_notified_at"), "editorial review due marker must be included");
 assert.ok(notifications.includes("nextway_notify_calendly_inbox_event"), "Calendly inbox notifications must be included");
 assert.ok(!notifications.includes("cron.schedule") && !notifications.includes("create extension"), "core notification package must not activate/install a scheduler");
 
