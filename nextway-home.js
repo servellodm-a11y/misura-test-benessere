@@ -7,7 +7,7 @@ function init(){
  const content=document.getElementById('notificationContent');
  const countLabel=document.getElementById('notificationCount');
  const requestedArea=new URLSearchParams(location.search).get('area');
- const allowedAreas=['evidence','setter','admin','lead','personal_branding'];
+ const allowedAreas=['evidence','setter','admin','lead','personal_branding','calendar'];
  const selectedArea=allowedAreas.includes(requestedArea)?requestedArea:'';
  if(!button||!panel||!content)return;
  const setMessage=value=>{content.replaceChildren();const p=document.createElement('p');p.textContent=value;content.append(p);};
@@ -18,7 +18,7 @@ function init(){
  }
  const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const safeTarget=value=>typeof value==='string'&&(/^\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(value)||value==='/area-personal-branding/')?value:'/nextway-ai.html';
- const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding'};
+ const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding',calendar:'Calendario'};
  const panelTitle=panel.querySelector('strong');
  if(panelTitle&&selectedArea)panelTitle.textContent='Centro notifiche · '+areaNames[selectedArea];
  const badgeFor=(area,count)=>{
