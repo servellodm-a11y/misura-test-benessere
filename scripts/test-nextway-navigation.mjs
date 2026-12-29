@@ -54,6 +54,9 @@ assert.ok(adminScript.includes("request_id: requestedId || null"), "administrati
 assert.ok(conversionAdmin.includes('profile?.role !== "platform_admin"') && conversionAdmin.includes("profile.active !== true"), "conversion review endpoint must enforce active platform_admin authorization");
 assert.ok(supabaseConfig.includes("[functions.nextway-conversion-review-admin]") && supabaseConfig.includes("verify_jwt = true"), "conversion review endpoint must require JWT verification at the gateway");
 assert.ok(conversionMigration.includes("nextway_review_lead_conversion_request"), "conversion review RPC migration must be included");
+assert.ok(conversionMigration.includes("conversionRequestId=' || new.id::text"), "conversion notification must open the exact request");
+assert.ok(conversionMigration.includes("calendlyEventId=' || new.id::text"), "Calendly notification must open the exact calendar event");
+assert.ok(conversionMigration.includes("postId=' || new.id::text"), "editorial notification must open the exact Personal Branding post");
 assert.ok(conversionMigration.includes("nextway_is_platform_admin"), "conversion review RPC must enforce platform_admin");
 assert.ok(conversionMigration.includes("reviewed_by = v_actor"), "conversion review must record the authenticated administrator");
 assert.ok(conversionMigration.includes("public.nextway_notify_conversion_request()"), "conversion notifications must be reassigned to the administrative recipient");
