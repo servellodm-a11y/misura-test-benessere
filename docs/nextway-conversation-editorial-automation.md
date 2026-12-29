@@ -162,7 +162,19 @@ La migration `20261229110000_nextway_editorial_cycle_review_notifications.sql` a
 
 La notifica apre l'area Editorial Agent. Un campo `review_notified_at`, il blocco `FOR UPDATE SKIP LOCKED` e la chiave evento univoca evitano duplicati. La funzione è eseguibile soltanto dal job database, non dai ruoli anonimi o autenticati.
 
-Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi e non pubblica post**. La preparazione del contenuto master e il salvataggio del ciclo restano manuali: l'automazione ricorda la revisione e l'approvazione umana, non inventa contenuti senza una base editoriale approvata. La migration è nel branch TEST; l'applicazione al database TEST resta in attesa di autorizzazione esplicita.
+Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi e non pubblica post**. La generazione dei cicli è gestita dal browser NEXTWAY, non dal job Cron.
+
+### Preparazione automatica alla prima apertura utile
+
+Dopo che il primo ciclo è stato creato e salvato, il browser controlla la scadenza quando l'utente apre NEXTWAY:
+- se l'ultimo ciclo è arrivato alla data pianificata e le impostazioni sono esattamente 48 ore / 12:30 / Europe/Rome, budget 0, pubblicazione disabilitata e approvazione umana obbligatoria, prepara il ciclo successivo;
+- seleziona un template locale non usato nei quattro temi recenti;
+- genera le quattro varianti e le quattro immagini PNG localmente, senza servizi AI o chiamate esterne;
+- archivia il ciclo con stato `ready_for_human_approval`;
+- usa un ID deterministico per proprietario e scadenza, così aperture ripetute non creano due cicli per lo stesso slot;
+- non approva, non invia e non pubblica nulla.
+
+**Limite operativo:** non è un processo background sempre attivo. Se NEXTWAY resta chiusa all'orario previsto, il ciclo viene preparato alla prima apertura successiva. Il promemoria Cron resta separato e segnala soltanto i cicli già presenti in revisione.
 
 ### Fase B — connettori ufficiali, solo dopo autorizzazioni
 - Meta Page/Instagram webhook e inbox con scope approvati.
@@ -213,4 +225,4 @@ Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi
 
 
 ### Proposte editoriali locali
-L'Editorial Agent include un catalogo di 10 proposte originali e deterministiche. La funzione compila titolo, pilastro e contenuto master senza crediti AI. L'utente rivede il testo, genera le varianti e salva manualmente il ciclo; non esiste generazione o pubblicazione autonoma.
+L'Editorial Agent include un catalogo di 10 proposte originali e deterministiche. Il primo ciclo resta avviato manualmente dall'utente; dopo il primo salvataggio, i cicli successivi vengono preparati automaticamente alla prima apertura utile dopo la rispettiva scadenza. Tutti restano in attesa di approvazione umana. Non esiste pubblicazione autonoma.
