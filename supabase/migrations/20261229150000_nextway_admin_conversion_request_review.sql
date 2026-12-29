@@ -24,7 +24,7 @@ begin
   if p_request_id is null then
     raise exception 'Identificativo richiesta mancante.';
   end if;
-  if p_decision not in ('approve', 'reject') then
+  if p_decision is null or p_decision not in ('approve', 'reject') then
     raise exception 'Decisione non valida.';
   end if;
   if p_decision = 'reject' and (v_notes is null or char_length(v_notes) > 1000) then
