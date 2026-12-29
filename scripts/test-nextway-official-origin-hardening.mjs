@@ -98,7 +98,7 @@ for (const [name, source] of additionalCorsFunctions) {
     assert.ok(source.includes("return !origin || origin === canonicalOrigin"), "Workspace Admin must allow only the canonical official origin");
     assert.doesNotMatch(source, /NEXTWAY_CANONICAL_APP_ORIGIN|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_ENVIRONMENT|localhost|previewOriginAllowed/,
       "Workspace Admin must not accept environment-configured, local or preview origins");
-    assert.match(source, /if \\(!isAllowedOrigin\\(origin\\)\\)/, "Workspace Admin must reject origins outside the canonical policy");
+    assert.ok(source.includes("if (!isAllowedOrigin(origin))"), "Workspace Admin must reject origins outside the canonical policy");
   } else {
     assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, name + " must default to fail-closed outside explicit TEST/development mode");
     assert.match(source, /NEXTWAY_CANONICAL_APP_ORIGIN/, name + " must require a canonical official origin");
