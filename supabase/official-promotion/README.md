@@ -64,6 +64,7 @@ Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completa
 - Non cancellare, ricreare o sostituire `nextway_gmail_*` o altre funzioni ufficiali non pertinenti.
 - Non concedere SELECT generale su `nextway_meta_assets`: contiene token cifrati.
 - Nessun invio Gmail, messaggio, pubblicazione social o azione Calendly viene abilitato.
+- La migrazione canonica `20261228174000_allow_zero_ai_budget_and_disable.sql` porta a zero e disabilita il budget AI con `id=1`; è una protezione intenzionale da includere solo nel passaggio ufficiale autorizzato.
 - Nessuna migration, script o scheduler va eseguito in ufficiale senza autorizzazione esplicita separata.
 - La cronologia migrazioni ufficiale ha nomi/versioni diversi. La registrazione della storia va riconciliata con un piano dedicato; non usare `db push` alla cieca.
 
