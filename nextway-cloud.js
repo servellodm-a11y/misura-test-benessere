@@ -452,7 +452,35 @@ async function getLeadForConflict(cloudId){
   const record=fromCloud(saved);record.manual_review_confirmed=false;
   return {record,updated_at:saved.updated_at};
  }
- window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
+ async function getNotifications(limit=50){
+  const {c}=await active();
+  const safeLimit=Math.max(1,Math.min(100,Number(limit)||50));
+  const {data,error}=await c.from('nextway_notifications')
+   .select('id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at')
+   .order('created_at',{ascending:false}).limit(safeLimit);
+  if(error)throw error;
+  return data||[];
+ }
+ async function markNotificationRead(notificationId){
+  if(typeof notificationId!=='string'||!notificationId.trim())throw new Error('Notifica non valida.');
+  const {c,s}=await active();
+  const {data,error}=await c.from('nextway_notifications')
+   .update({read_at:new Date().toISOString()})
+   .eq('id',notificationId).eq('owner_profile_id',s.user.id).is('read_at',null)
+   .select('id,read_at').maybeSingle();
+  if(error)throw error;
+  return data;
+ }
+ async function markAllNotificationsRead(){
+  const {c,s}=await active();
+  const {data,error}=await c.from('nextway_notifications')
+   .update({read_at:new Date().toISOString()})
+   .eq('owner_profile_id',s.user.id).is('read_at',null)
+   .select('id');
+  if(error)throw error;
+  return data||[];
+ }
+ window.NEXTWAY_CLOUD={active,getNotifications,markNotificationRead,markAllNotificationsRead,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,getConfig,getLocalSearchArchiveIndex,addSearchLeadToLocalArchive,createLeadConversionRequest,getLeadConversionRequest,getLeadConversionQueue,reviewLeadConversionRequest,archiveLead:(id,reason,updatedAt)=>setLeadArchived(id,true,reason,updatedAt),restoreLead:(id,updatedAt)=>setLeadArchived(id,false,'',updatedAt),getLeadForConflict,getLeadById,getLeadHistory,getLeadActivities,getOpenLeadActivities,getLeadActivitySummary,addLeadActivity,setLeadActivityStatus,getVerifiedLeadPublicEvidence,resolveLeadConflict};
  function fromCloud(r){return {id:r.id,cloud_id:r.id,owner_profile_id:r.owner_profile_id,workspace_id:r.workspace_id||null,is_test:isTechnicalTestLead(r),name:r.display_name,profession:r.profession||'',company_brand:r.company_brand||'',location:r.location||'',category:r.category,category_manual_confirmed:CRM_LEAD_CATEGORIES.includes(r.category)&&r.identity_check==='confirmed'&&hasValidVerificationDate(r.verified_at),commercial_audience:r.commercial_audience||'',partner_type:r.partner_type||'',mode:r.discovery_mode||'',signal_type:r.public_signal||'',source:r.source_name,url:r.source_url,evidence:r.public_evidence,verified_at:r.verified_at||'',identity_check:r.identity_check,qualification:r.qualification,manual_reviewed_at:r.manual_reviewed_at||null,manual_reviewed_by:r.manual_reviewed_by||null,fit:r.score_fit,activity:r.score_activity,presence:r.score_presence,interest:r.score_interest,approach:r.score_approach,status:r.status,notes:r.notes||'',created:r.created_at,archived_at:r.archived_at||null,archive_reason:r.archive_reason||'',cloud_updated_at:r.updated_at,local_dirty:false};}
  function canonicalMemoryUrl(value){try{const u=new URL(String(value||''));if(!['http:','https:'].includes(u.protocol)||u.username||u.password)return '';u.hash='';u.hostname=u.hostname.toLowerCase().replace(/^www\./,'');['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref','source'].forEach(k=>u.searchParams.delete(k));u.searchParams.sort();u.pathname=u.pathname.replace(/\/+$/,'')||'/';return u.toString().replace(/\/$/,'')}catch{return ''}}
  function updateLocalAcquisitionHistory(userId,sourceUrl,acquiredAt){
