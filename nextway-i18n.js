@@ -1045,9 +1045,7 @@
     "Agenda Personal Branding": "Personal Branding agenda",
     "Caricamento contenuti e campagne…": "Loading content and campaigns…",
     "Qui trovi contenuti programmati e avvii di campagne. La pianificazione non comporta pubblicazione automatica.": "Scheduled content and campaign launches appear here. Scheduling does not automatically publish anything.",
-  };
-
-      "Bozza copiata. Nessun messaggio è stato inviato.": "Draft copied. No message was sent.",
+"Bozza copiata. Nessun messaggio è stato inviato.": "Draft copied. No message was sent.",
     "Copia non disponibile: seleziona il testo della bozza e copialo manualmente.": "Copy unavailable: select the draft text and copy it manually.",
     "Invio manuale registrato. NEXTWAY non ha trasmesso il messaggio.": "Manual sending recorded. NEXTWAY did not transmit the message.",
     "Conferma non registrata: ": "Confirmation was not recorded: ",
@@ -1055,6 +1053,9 @@
     "Confermi che non è arrivata una risposta e vuoi programmare il controllo successivo? Nessun messaggio sarà inviato.": "Confirm that no reply has arrived and that you want to schedule the next check? No message will be sent.",
     "Programmazione non riuscita: ": "Scheduling failed: ",
     "Aggiornamento follow-up non riuscito: ": "Follow-up update failed: "
+  };
+
+
 
   const reverse = Object.fromEntries(Object.entries(translations).map(([it, en]) => [en, it]));
   let currentLanguage = "it";
