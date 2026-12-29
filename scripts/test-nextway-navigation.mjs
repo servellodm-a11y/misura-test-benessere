@@ -53,6 +53,7 @@ assert.ok(cloud.includes("async function markAllNotificationsRead()"), "cloud AP
 assert.ok(cloud.includes("getNotifications,markNotificationRead,markAllNotificationsRead"), "notification methods must be exported to the shared UI");
 const notificationMigration = fs.readFileSync("supabase/migrations/20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql", "utf8");
 assert.ok(notificationMigration.includes("grant update (read_at) on public.nextway_notifications to authenticated"), "only notification read state may be updated by authenticated users");
+assert.ok(notificationMigration.includes("'editorial'::text") && notificationMigration.includes("'crm'::text"), "notification area constraint must include editorial and CRM reminders");
 assert.ok(notificationMigration.includes("nextway_emit_due_lead_activity_notifications"), "due CRM activities must emit internal notifications");
 assert.ok(notificationMigration.includes("next_action_notified_at is null"), "due activity notifications must be idempotent");
 assert.ok(notificationMigration.includes("nextway_reset_lead_activity_due_notification"), "rescheduling an open activity must reset its reminder");
