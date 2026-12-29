@@ -54,6 +54,17 @@ Official already has the existing Setter trigger/function, so promotion must upd
 - TEST has `pg_cron` and `pg_net` extensions and four NEXTWAY cron jobs.
 - Official has neither `pg_cron` nor `pg_net`, and `cron.job` is absent. Any migration that schedules due notifications or editorial reminders is blocked until scheduler prerequisites are deliberately provisioned and validated in the official environment.
 
+## Official-only capabilities to preserve
+
+The official database also contains Gmail send OAuth/preflight functions that are absent from TEST:
+- `nextway_gmail_claim_send_attempt`
+- `nextway_gmail_consume_send_oauth_state`
+- `nextway_gmail_create_send_oauth_state`
+- `nextway_gmail_send_preflight`
+- `nextway_gmail_store_send_connection`
+
+These are official-only capabilities and must not be dropped or replaced during any schema alignment. The official project also has migration-history entries for Gmail send persistence and OAuth that do not appear in TEST's migration history. This reinforces that promotion must be additive and object-aware, not a full schema replacement.
+
 ## Safe promotion sequence (not executed)
 
 1. Reconcile the official migration history with the repository's canonical source files; identify equivalent migrations already applied under different names.
