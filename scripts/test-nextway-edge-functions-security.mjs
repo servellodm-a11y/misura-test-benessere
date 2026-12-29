@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const setter = read("../supabase/functions/nextway-ai-setter/index.ts");
 const search = read("../supabase/functions/nextway-search/index.ts");
+const conversionReview = read("../supabase/functions/nextway-conversion-review-admin/index.ts");
 
 function ordered(source, labels) {
   let previous = -1;
@@ -107,3 +108,25 @@ assert.match(search, /trustedWriter\.rpc\("nextway_store_search_query_cache"/);
 assert.doesNotMatch(search, /trustedWriter\.from\(/,
   "the service-role client must be restricted to protected write RPCs");
 console.log("NEXTWAY Search Edge Function: authenticated boundary, query limits, distributed quota and provider resilience contract: PASS");
+
+// Conversion review: private request data and manual decisions are exposed only
+// to an active platform administrator with a verified user JWT.
+assert.match(conversionReview, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development/);
+assert.match(conversionReview, /allowedOrigins\.includes\(origin\)/);
+assert.ok(conversionReview.includes('const canonicalOrigin = "https://misura-test-benessere.pages.dev"'));
+assert.match(conversionReview, /const configuredOrigins = \[canonicalOrigin\]/);
+assert.doesNotMatch(conversionReview, /NEXTWAY_CANONICAL_APP_ORIGIN|NEXTWAY_ALLOWED_ORIGINS/);
+assert.doesNotMatch(conversionReview, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i);
+assert.match(conversionReview, /req\.method === "OPTIONS"/);
+assert.match(conversionReview, /req\.method !== "POST"/);
+assert.match(conversionReview, /caller\.auth\.getUser\(token\)/);
+assert.match(conversionReview, /profile\?\.role !== "platform_admin"/);
+assert.match(conversionReview, /profile\.active !== true/);
+assert.match(conversionReview, /action === "list_conversion_requests"/);
+assert.match(conversionReview, /action === "review_conversion_request"/);
+assert.match(conversionReview, /admin\.from\("nextway_lead_conversion_requests"\)/);
+assert.match(conversionReview, /caller\.rpc\("nextway_review_lead_conversion_request"/);
+assert.match(conversionReview, /uuidPattern\.test\(requestId\)/);
+assert.match(conversionReview, /decision === "reject" && !notes/);
+assert.doesNotMatch(conversionReview, /console\.(log|error)\([^\n]*(email|phone|token|serviceKey)/i);
+console.log("NEXTWAY conversion review Edge Function: active platform_admin gate, JWT, strict CORS, private queue and manual-only RPC: PASS");

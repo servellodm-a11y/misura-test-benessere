@@ -124,3 +124,7 @@ verify_jwt = false
 # The handler performs its own user-token validation and profile authorization.
 [functions.nextway-ai-setter]
 verify_jwt = false
+
+# Conversion request queue and manual review are restricted to authenticated platform administrators.
+[functions.nextway-conversion-review-admin]
+verify_jwt = true

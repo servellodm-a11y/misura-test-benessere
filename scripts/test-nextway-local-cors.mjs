@@ -8,6 +8,7 @@ const files = [
   "../supabase/functions/nextway-knowledge-ingest/index.ts",
   "../supabase/functions/nextway-knowledge-upload/index.ts",
   "../supabase/functions/nextway-conversion-provisioning/index.ts",
+  "../supabase/functions/nextway-conversion-review-admin/index.ts",
 ];
 
 for (const relativePath of files) {
@@ -28,4 +29,4 @@ for (const relativePath of files) {
   assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\s*:\s*["']\*["']/i, relativePath + ": wildcard CORS is forbidden");
 }
 
-console.log("NEXTWAY CORS: all six functions restrict localhost and Pages previews to explicit non-production mode; production origin is fail-closed without wildcard CORS: PASS");
+console.log("NEXTWAY CORS: all seven functions restrict localhost and Pages previews to explicit non-production mode; production origin is fail-closed without wildcard CORS: PASS");

@@ -8,6 +8,10 @@ name: NEXTWAY static validation
 # Regression test verifies both the generated source text and cloud-restored original.
 # Revalidate the complete feature-branch suite after the latest assertion correction.
 # Validate the localized AI Setter draft editor messages in both supported languages.
+# Validate the complete notification, calendar, conversion-review and opt-in scheduler branch.
+# Re-run after the final exact-record notification deep-link assertions.
+# Re-run after tightening direct RPC permissions on trigger-only notification functions.
+# Re-run after making conversion-review production CORS independent of optional secrets.
 
 on:
   push:
@@ -43,6 +47,8 @@ on:
       - "scripts/test-nextway-partner-invite-lifecycle.mjs"
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
+      - "supabase/functions/nextway-conversion-review-admin/**"
+      - "supabase/config.toml"
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-interaction-signals/**"
       - "nextway-evidenze.html"
@@ -227,6 +233,15 @@ on:
       - "nextway-reset-password.html"
       - "scripts/test-nextway-localization.mjs"
       - "nextway-motore-ricerca.html"
+      - "nextway-admin.html"
+      - "nextway-admin.js"
+      - "nextway-i18n.js"
+      - "scripts/test-nextway-navigation.mjs"
+      - "scripts/test-nextway-local-cors.mjs"
+      - "scripts/test-nextway-edge-functions-security.mjs"
+      - "supabase/migrations/20261229150000_nextway_admin_conversion_request_review.sql"
+      - "supabase/operations/nextway-notification-scheduler.sql"
+      - "supabase/functions/nextway-conversion-review-admin/**"
       - "nextway-company-config.js"
       - "nextway-workspace-commercial-config.js"
       - "docs/NEXTWAY-WORKSPACE-COMMERCIAL-CONFIG.md"
@@ -278,6 +293,7 @@ on:
       - "supabase/diagnostics/nextway_conversion_workspace_preflight_readonly.sql"
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
+      - "supabase/functions/nextway-conversion-review-admin/**"
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-interaction-signals/**"
       - "scripts/test-nextway-interaction-opportunity-monitoring.mjs"
@@ -581,6 +597,8 @@ jobs:
         run: deno check supabase/functions/nextway-conversion-provisioning/index.ts
       - name: Type-check workspace admin Edge Function
         run: deno check supabase/functions/nextway-workspace-admin/index.ts
+      - name: Type-check conversion review admin Edge Function
+        run: deno check supabase/functions/nextway-conversion-review-admin/index.ts
       - name: Type-check public search Edge Function
         run: deno check supabase/functions/nextway-search/index.ts
       - name: Type-check interaction signals Edge Function
