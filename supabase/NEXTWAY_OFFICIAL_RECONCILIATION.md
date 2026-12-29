@@ -38,6 +38,28 @@ The official project also lacks the following columns found in TEST:
 
 These are schema prerequisites for the current inbound conversation, Calendly, and due-notification workflows.
 
+## Exact Setter message-schema gap
+
+The official `nextway_setter_messages` table has the same 13 base columns as TEST, but is missing these 18 columns:
+- `setter_audience`, `setter_approach`, `setter_channel`
+- `provider`, `provider_account_id`, `provider_conversation_id`, `provider_message_id`, `provider_event_id`
+- `occurred_at`, `payload_type`, `attachment_metadata`
+- `intent_classification`, `intent_confidence`, `ai_analysis`
+- `ai_draft_message`, `ai_draft_status`, `opt_out_at`
+- `source_inbound_message_id`
+
+The additive schema file in `supabase/official-promotion/10_schema_compatibility.sql` defines these fields, the three existing Setter taxonomy checks, the inbound-draft self-reference, and the supporting indexes. It also prepares `nextway_setter_followups.notified_at` and `nextway_lead_activities.next_action_notified_at`.
+
+## Notification behavior that needs reconciliation
+
+The official `nextway_notify_lead_task()` currently emits an internal CRM notification immediately when a task is inserted with a future due date. The due-time worker is intended to notify only when the task is actually due. The official package replaces the trigger behavior so the due worker is the sole creator of open-task due notifications and stale reminders are marked read on reschedule, completion, or deletion.
+
+The official `nextway_notify_setter_followup()` currently emits a notification for a newly inserted pending follow-up. The official package changes this to notify pending follow-ups only at due time, while retaining completion/cancellation notifications.
+
+## Meta asset read-path security
+
+The official Meta asset table contains encrypted access-token fields and currently has no owner-scoped RLS policy. A `security_invoker` view alone is insufficient if the authenticated role has no SELECT permission on the underlying table. The official package enables owner RLS, grants column-level SELECT only for `owner_profile_id, external_id, name, asset_type`, and then exposes the matching security-invoker view. Token ciphertext and IV remain inaccessible to browser roles.
+
 ## Existing behavior that must be preserved
 
 Both databases already have an inbound Setter trigger named `nextway_setter_incoming_notification` using `nextway_notify_incoming_setter_message()`.
@@ -76,6 +98,17 @@ These are official-only capabilities and must not be dropped or replaced during 
 7. Migrate only intentionally approved profile/configuration data. Never copy TEST accounts, technical fixtures, test Leads, tokens, OAuth credentials, or test events into official.
 
 ## Current decision
+## Prepared promotion bundle
+
+The incremental bundle is now in `supabase/official-promotion/`:
+- read-only preflight and postflight;
+- additive schema compatibility for the 18 Setter columns and due-notification markers;
+- Meta asset RLS and column-level grants;
+- consolidated notification trigger/worker definitions without cron activation;
+- a separate transactional scheduler script that stops unless `pg_cron` is already available and no duplicate NEXTWAY jobs exist.
+
+The bundle is statically contract-tested by `scripts/test-nextway-official-promotion-package.mjs`. Its GitHub Actions validation passed on the current PR head at the time of this document update. No script has been executed in the official database.
+
 
 - TEST: active development and migration validation.
 - Official: read-only comparison only; unchanged.
