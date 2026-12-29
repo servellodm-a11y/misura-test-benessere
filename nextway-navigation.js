@@ -55,6 +55,14 @@ function init(){
  const count=nav.querySelector('#nw-notification-count');
  const noteStatus=nav.querySelector('#nw-notification-status');
  const readAll=nav.querySelector('#nw-notification-read-all');
+ const demoMode=new URLSearchParams(window.location.search).get('nextway_demo')==='1';
+ if(demoMode){
+  toggle.disabled=true;
+  readAll.disabled=true;
+  noteStatus.textContent='Centro notifiche disattivato nella demo isolata.';
+  header.insertAdjacentElement('afterend',nav);
+  return;
+ }
  let notificationRows=[],activeNotificationApi=null,notificationClient=null;
  const areaNames={setter:'AI Setter',editorial:'Personal Branding',personal_branding:'Personal Branding',lead:'Gestione Lead',crm:'Attività CRM',evidence:'Evidenze',admin:'Amministrazione',calendar:'Calendario',system:'Sistema'};
  function loadDependency(src,ready){
