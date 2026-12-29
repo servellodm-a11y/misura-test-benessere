@@ -2,6 +2,21 @@
 -- No outbound communication or social publishing is performed.
 
 -- RLS already limits notification rows to their owner. Grant only the read timestamp column.
+alter table public.nextway_notifications
+  drop constraint if exists nextway_notifications_area_check;
+
+alter table public.nextway_notifications
+  add constraint nextway_notifications_area_check
+  check (area = any (array[
+    'evidence'::text,
+    'setter'::text,
+    'admin'::text,
+    'lead'::text,
+    'personal_branding'::text,
+    'editorial'::text,
+    'crm'::text
+  ]));
+
 grant update (read_at) on public.nextway_notifications to authenticated;
 
 alter table public.nextway_lead_activities
