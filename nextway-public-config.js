@@ -9,5 +9,5 @@
   supabaseUrl:"https://obqwbtlltxjfeirstsya.supabase.co",
   supabasePublishableKey:"sb_publishable_rMZ05DVr4Dh_FlxFv2DcwQ_JfJyHvUE"
  };
- window.NEXTWAY_PUBLIC_CONFIG=Object.freeze(production);
+ window.NEXTWAY_PUBLIC_CONFIG=Object.freeze(isCloudflarePreview||isNetlifyDeployPreview?preview:production);
 })();
