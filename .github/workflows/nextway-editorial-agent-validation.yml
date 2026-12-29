@@ -46,6 +46,8 @@ on:
       - "scripts/test-nextway-editorial-engine.mjs"
       - "scripts/test-nextway-editorial-agent-contract.mjs"
       - "supabase/migrations/20261229110000_nextway_editorial_cycle_review_notifications.sql"
+      - "supabase/migrations/20261229130000_nextway_inbound_calendar_notifications.sql"
+      - "scripts/test-nextway-inbound-calendar-notifications.mjs"
       - "scripts/test-nextway-editorial-review-reminder.mjs"
       - "scripts/test-nextway-meta-webhook-core.mjs"
       - "scripts/test-nextway-social-inbox-contract.mjs"
