@@ -104,3 +104,110 @@ begin
   return new;
 end;
 $function$;
+
+-- Resolve the Calendly inbox alert as soon as the event is explicitly handled.
+create or replace function public.nextway_resolve_calendly_inbox_notification()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+begin
+  if new.processing_status in ('matched', 'processed', 'ignored')
+     and old.processing_status is distinct from new.processing_status then
+    update public.nextway_notifications
+    set read_at = coalesce(read_at, now())
+    where owner_profile_id = new.owner_profile_id
+      and source_table = 'nextway_calendly_webhook_events'
+      and source_id = new.id
+      and event_type = 'calendly_event_unmatched'
+      and read_at is null;
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists nextway_calendly_resolve_inbox_notification
+  on public.nextway_calendly_webhook_events;
+create trigger nextway_calendly_resolve_inbox_notification
+after update of processing_status on public.nextway_calendly_webhook_events
+for each row execute function public.nextway_resolve_calendly_inbox_notification();
+
+-- Social scheduling notifications are reminders only. They never publish content.
+create or replace function public.nextway_notify_facebook_personal_post_scheduled()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  should_notify boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    should_notify := new.status = 'scheduled' and new.scheduled_at is not null;
+  elsif tg_op = 'UPDATE' then
+    should_notify := new.status = 'scheduled' and new.scheduled_at is not null
+      and (old.status is distinct from new.status or old.scheduled_at is distinct from new.scheduled_at);
+    if old.status = 'scheduled' and new.status <> 'scheduled' then
+      update public.nextway_notifications set read_at = coalesce(read_at, now())
+      where owner_profile_id = new.owner_profile_id
+        and source_table = 'nextway_facebook_personal_posts' and source_id = new.id
+        and event_type = 'facebook_post_scheduled' and read_at is null;
+    end if;
+  end if;
+  if should_notify then
+    perform public.nextway_emit_notification(
+      new.owner_profile_id, 'personal_branding', 'facebook_post_scheduled',
+      'Promemoria contenuto Facebook',
+      'Hai un contenuto Facebook inserito nel calendario. La pubblicazione resta manuale: NEXTWAY non pubblica sul tuo profilo.',
+      '/area-personal-branding/', 'nextway_facebook_personal_posts', new.id
+    );
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists nextway_facebook_personal_post_notification
+  on public.nextway_facebook_personal_posts;
+create trigger nextway_facebook_personal_post_notification
+after insert or update of status, scheduled_at on public.nextway_facebook_personal_posts
+for each row execute function public.nextway_notify_facebook_personal_post_scheduled();
+
+create or replace function public.nextway_notify_linkedin_post_scheduled()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public, pg_temp
+as $function$
+declare
+  should_notify boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    should_notify := new.status = 'scheduled' and new.scheduled_at is not null;
+  elsif tg_op = 'UPDATE' then
+    should_notify := new.status = 'scheduled' and new.scheduled_at is not null
+      and (old.status is distinct from new.status or old.scheduled_at is distinct from new.scheduled_at);
+    if old.status = 'scheduled' and new.status <> 'scheduled' then
+      update public.nextway_notifications set read_at = coalesce(read_at, now())
+      where owner_profile_id = new.owner_profile_id
+        and source_table = 'nextway_linkedin_scheduled_posts' and source_id = new.id
+        and event_type = 'linkedin_post_scheduled' and read_at is null;
+    end if;
+  end if;
+  if should_notify then
+    perform public.nextway_emit_notification(
+      new.owner_profile_id, 'personal_branding', 'linkedin_post_scheduled',
+      'Promemoria contenuto LinkedIn',
+      'Hai un contenuto LinkedIn autorizzato e inserito nel calendario. Questa notifica non avvia la pubblicazione.',
+      '/area-personal-branding/', 'nextway_linkedin_scheduled_posts', new.id
+    );
+  end if;
+  return new;
+end;
+$function$;
+
+drop trigger if exists nextway_linkedin_post_notification
+  on public.nextway_linkedin_scheduled_posts;
+create trigger nextway_linkedin_post_notification
+after insert or update of status, scheduled_at on public.nextway_linkedin_scheduled_posts
+for each row execute function public.nextway_notify_linkedin_post_scheduled();
