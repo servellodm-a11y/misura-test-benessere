@@ -5,8 +5,8 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const environment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
-const productionMode = environment !== "test" && environment !== "development";
+const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
+const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
 const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
 const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",").map((value) => value.trim().replace(/\/$/, "")).filter(Boolean);
@@ -14,7 +14,7 @@ const previewOriginAllowed = (origin: string) => !productionMode &&
   /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
 const allowedOrigins = productionMode
   ? (canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin) ? [canonicalOrigin] : [])
-  : [...new Set([...configuredOrigins, "http://localhost:8000"])];
+  : [...new Set([...configuredOrigins, ...(!productionMode ? ["http://localhost:8000"] : [])])];
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function respond(body: unknown, status: number, origin: string) {
