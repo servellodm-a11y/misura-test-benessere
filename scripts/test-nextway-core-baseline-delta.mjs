@@ -59,7 +59,7 @@ assert.match(inboundDraftLink, /nextway_setter_messages_source_inbound_uidx/i);
 assert.match(inboundDraftLink, /references public\.nextway_setter_messages\(id\)/i);
 
 const migrationsWithoutApprovedSetterDelta = [...migrations.entries()]
-  .filter(([name]) => !name.startsWith("20261228144500") && !name.startsWith("20261228170000"))
+  .filter(([name]) => !name.includes("20261228144500") && !name.includes("20261228170000"))
   .map(([, sql]) => sql)
   .join("\n");
 for (const table of ["profiles", "nextway_setter_messages"]) {

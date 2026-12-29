@@ -6,6 +6,7 @@ function currentArea(){
  if(path==='/nextway-evidenze.html')return 'evidence';
  if(path==='/nextway-admin.html')return 'admin';
  if(path==='/nextway-ai.html'&&location.hash==='#nw-setter')return 'setter';
+ if(path==='/nextway-calendar.html')return 'calendar';
  if(['/nextway-ai.html','/nextway-dashboard.html','/nextway-calendar.html','/nextway-analisi.html','/nextway-ricerca.html','/nextway-motore-ricerca.html'].includes(path))return 'lead';
  return '';
 }
@@ -34,7 +35,7 @@ function init(){
  <a href="/nextway-analisi.html" data-notification-area="lead">Analisi Lead</a>
  <a href="/nextway-evidenze.html" data-notification-area="evidence">Evidenze</a>
  <a href="/nextway-dashboard.html" data-notification-area="lead">Dashboard</a>
- <a href="/nextway-calendar.html" data-notification-area="lead">Calendario</a>
+ <a href="/nextway-calendar.html" data-notification-area="calendar">Calendario</a>
  <a href="/area-personal-branding/" data-notification-area="personal_branding">Personal Branding</a>
  <a href="/area-profilo/">Profilo e recapiti</a>
  <a href="/nextway-ai.html#nw-setter" data-notification-area="setter">Comunicazioni / AI Setter</a>
@@ -61,7 +62,7 @@ function init(){
   else if(!currentHash)link.setAttribute('aria-current','page');
  });
  header.insertAdjacentElement('afterend',nav);
- const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding'};
+ const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding',calendar:'Calendario'};
  const badgeFor=(key,total)=>{
   nav.querySelectorAll('[data-notification-area="'+key+'"]').forEach(link=>{
    let badge=link.querySelector('.nextway-area-count');
