@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import engine from "../nextway-editorial-engine.js";
 
 assert.equal(engine.CHANNELS.length,4);
+assert.equal(engine.EDITORIAL_TEMPLATES.length,10);
+const firstSuggestion=engine.chooseEditorialTemplate([]);
+assert.equal(engine.validateMaster(firstSuggestion.master,firstSuggestion.pillar).ok,true);
+assert.notEqual(engine.chooseEditorialTemplate([{theme:firstSuggestion.title}]).title,firstSuggestion.title);
+assert.equal(new Set(engine.EDITORIAL_TEMPLATES.map(x=>x.title)).size,10);
 assert.deepEqual(engine.CHANNELS,["facebook_page","linkedin_personal","linkedin_page","facebook_personal"]);
 assert.equal(engine.choosePillar([{pillar:"Opportunità imprenditoriale"},{pillar:"Opportunità imprenditoriale"}]),"Network marketing professionale");
 assert.notEqual(engine.chooseCta(["Quale aspetto approfondiresti? Scrivilo nei commenti."]),"Quale aspetto approfondiresti? Scrivilo nei commenti.");
