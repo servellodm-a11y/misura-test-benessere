@@ -79,7 +79,7 @@ function init(){
      }else if(item.source_table==='nextway_calendly_webhook_events'&&item.source_id){
       params.set('calendlyEventId',item.source_id);destination='/nextway-calendar.html';
      }else if(item.source_table==='nextway_lead_conversion_requests'&&item.source_id){
-      params.set('conversionRequestId',item.source_id);destination='/nextway-ai.html';
+      params.set('conversionRequestId',item.source_id);destination='/nextway-admin.html';
      }else if(item.source_table==='nextway_personal_branding_posts'&&item.source_id){
       params.set('postId',item.source_id);destination='/area-personal-branding/';
      }else if(['nextway_setter_messages','nextway_setter_appointments','nextway_setter_followups'].includes(item.source_table)&&item.source_id){
