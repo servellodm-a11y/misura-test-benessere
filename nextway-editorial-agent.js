@@ -26,7 +26,7 @@
       </style>
       <div class="nwe-card">
         <h2 style="margin-top:0">Editorial Agent · configurazione TEST</h2>
-        <p class="nwe-muted">Cadenza ogni 48 ore alle 12:30 (Europe/Rome). Dopo il primo ciclo salvato, NEXTWAY prepara il ciclo successivo alla prima apertura utile dopo la scadenza, usando template locali e immagini senza costi. Ogni ciclo resta in attesa di approvazione umana: nessuna pubblicazione o invio automatico.</p>
+        <p class="nwe-muted">Cadenza ogni 48 ore alle 12:30 (Europe/Rome). Con la configurazione TEST salvata, NEXTWAY avvia il primo ciclo e prepara i successivi alla prima apertura utile dopo ogni scadenza, usando template locali e immagini senza costi. Ogni ciclo resta in attesa di approvazione umana: nessuna pubblicazione o invio automatico.</p>
         <div class="nwe-grid">
           <div><strong>Frequenza</strong><p>Ogni 48 ore</p></div>
           <div><strong>Orario</strong><p>12:30 · Europe/Rome</p></div>
