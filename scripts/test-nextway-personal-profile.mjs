@@ -26,6 +26,7 @@ has(contactsMigration, "char_length(professional_whatsapp) <= 40");
 has(contactsMigration, "non abilita invii automatici");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
+has(cloud, "async function getNotifications(limit=50)");
 has(cloud, "async function getPersonalProfile()");
 has(cloud, "_exists:Boolean(data)");
 has(cloud, "async function savePersonalProfile(input)");

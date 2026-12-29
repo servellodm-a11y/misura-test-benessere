@@ -1,0 +1,174 @@
+(function(){
+  "use strict";
+  function init(){
+    if(document.getElementById("nw-social-inbox")||window.NEXTWAY_DEMO_MODE)return;
+    const anchor=document.getElementById("nw-setter")||document.getElementById("nw-cloud");
+    if(!anchor||!window.NEXTWAY_CLOUD||!window.NEXTWAYMetaWebhookCore)return;
+    const panel=document.createElement("section");
+    panel.id="nw-social-inbox";
+    panel.style.cssText="max-width:1160px;margin:18px auto;padding:0 18px;font:14px system-ui;color:#172033";
+    panel.innerHTML=`
+      <style>
+        #nw-social-inbox .nws-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
+        #nw-social-inbox .nws-muted{font-size:12px;color:#657187;line-height:1.55}
+        #nw-social-inbox .nws-event{border:1px solid #dce4ef;border-radius:10px;padding:12px;margin:10px 0}
+        #nw-social-inbox select{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit}
+        #nw-social-inbox button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
+        #nw-social-inbox button.secondary{background:#edf1f8;color:#263650}
+        #nw-social-inbox button:disabled{opacity:.55;cursor:not-allowed}
+        #nw-social-inbox input[type=checkbox]{margin-right:8px}
+        #nw-social-inbox .nws-status{background:#f4f7fb;padding:10px;border-radius:8px;white-space:pre-wrap;margin-top:10px}
+      </style>
+      <div class="nws-card">
+        <h3 style="margin-top:0">Inbox social · collegamento verificato al CRM</h3>
+        <p class="nws-muted">I messaggi Meta ricevuti senza una conversazione già collegata vengono messi in attesa. Prima di importarli, verifica manualmente che il mittente corrisponda al Lead selezionato. NEXTWAY prepara soltanto bozze: non invia messaggi.</p>
+        <button id="nws-refresh" class="secondary" type="button">Aggiorna messaggi in attesa</button>
+        <div id="nws-events">Caricamento inbox…</div>
+        <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account TEST.</p>
+      </div>`;
+    if(anchor.id==="nw-setter")anchor.insertAdjacentElement("afterend",panel);else anchor.insertAdjacentElement("afterend",panel);
+    const $=id=>panel.querySelector("#"+id);
+    let active=null,assets=[],conversations=[];
+    const core=window.NEXTWAYMetaWebhookCore;
+    function status(message){$("nws-status").textContent=message;}
+    function getLeadName(row){const lead=Array.isArray(row.lead)?row.lead[0]:row.lead;return lead?.display_name||"Lead senza nome";}
+    async function load(){
+      try{
+        active=await window.NEXTWAY_CLOUD.active();
+        if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con l'account TEST.");
+        const owner=active.s.user.id;
+        const [eventResult,assetResult,conversationResult]=await Promise.all([
+          active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
+          active.c.from("nextway_meta_assets_public").select("external_id,name,asset_type").eq("owner_profile_id",owner),
+          active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,lead:nextway_leads(display_name)").eq("owner_profile_id",owner).in("channel",["facebook","instagram"]).order("created_at",{ascending:false}).limit(100)
+        ]);
+        if(eventResult.error)throw eventResult.error;
+        if(assetResult.error)throw assetResult.error;
+        if(conversationResult.error)throw conversationResult.error;
+        assets=assetResult.data||[];conversations=conversationResult.data||[];
+        renderEvents(eventResult.data||[]);
+        status("Inbox aggiornata. Messaggi in attesa: "+(eventResult.data||[]).length+".");
+      }catch(error){status("Caricamento non riuscito: "+(error.message||"errore"));}
+    }
+    function renderEvents(events){
+      const host=$("nws-events");host.replaceChildren();
+      if(!events.length){host.textContent="Nessun messaggio Meta in attesa di associazione. La ricezione automatica sarà disponibile dopo l'attivazione dei permessi e del webhook.";return;}
+      for(const event of events){
+        const asset=assets.find(x=>x.external_id===event.provider_account_id);
+        const channel=String(asset?.asset_type||"").toLowerCase().includes("instagram")?"instagram":"facebook";
+        const options=conversations.filter(c=>c.channel===channel&&!["closed","archived"].includes(String(c.status||"").toLowerCase()));
+        const card=document.createElement("article");card.className="nws-event";
+        const title=document.createElement("strong");title.textContent=(asset?.name||"Account Meta")+" · "+channel;
+        const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT");
+        const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";message.textContent=event.message_content||"Messaggio con allegato non testuale.";
+        const select=document.createElement("select");select.setAttribute("aria-label","Seleziona la conversazione CRM da associare");
+        select.add(new Option(options.length?"Seleziona il Lead verificato":"Nessuna conversazione aperta sul canale",""));
+        for(const conversation of options)select.add(new Option(getLeadName(conversation)+" · "+(conversation.objective||"Conversazione"),conversation.id));
+        const checkLabel=document.createElement("label");checkLabel.className="nws-muted";
+        const checkbox=document.createElement("input");checkbox.type="checkbox";
+        checkLabel.append(checkbox,document.createTextNode("Ho verificato personalmente che questo mittente corrisponde al Lead selezionato."));
+        const button=document.createElement("button");button.type="button";button.textContent="Associa e importa risposte";
+        button.disabled=!options.length;
+        button.addEventListener("click",()=>linkAndImport(event,channel,select.value,checkbox.checked,button));
+        card.append(title,meta,message,select,checkLabel,button);host.append(card);
+      }
+    }
+    async function linkAndImport(event,channel,conversationId,identityVerified,button){
+      if(!conversationId){status("Seleziona prima la conversazione corretta.");return;}
+      if(!identityVerified){status("Conferma la verifica umana dell'identità prima di associare il mittente.");return;}
+      button.disabled=true;
+      try{
+        const owner=active.s.user.id;
+        const conversation=conversations.find(x=>x.id===conversationId);
+        if(!conversation||conversation.channel!==channel)throw new Error("La conversazione selezionata non corrisponde al canale del mittente.");
+        const {error:linkError}=await active.c.from("nextway_social_conversation_links").upsert({
+          owner_profile_id:owner,provider:"meta",provider_account_id:event.provider_account_id,
+          provider_conversation_id:event.provider_conversation_id,conversation_id:conversationId,linked_by:owner,updated_at:new Date().toISOString()
+        },{onConflict:"provider,provider_account_id,provider_conversation_id"});
+        if(linkError)throw linkError;
+        const {data:pending,error:pendingError}=await active.c.from("nextway_social_inbound_events").select("*")
+          .eq("owner_profile_id",owner).eq("provider","meta")
+          .eq("provider_account_id",event.provider_account_id)
+          .eq("provider_conversation_id",event.provider_conversation_id)
+          .eq("processing_status","unmatched").order("occurred_at",{ascending:true});
+        if(pendingError)throw pendingError;
+        const [priorResult,profileResult]=await Promise.all([
+          active.c.from("nextway_setter_messages").select("ai_analysis")
+            .eq("conversation_id",conversationId).eq("owner_profile_id",owner)
+            .eq("direction","outgoing").not("source_inbound_message_id","is",null)
+            .not("sent_at","is",null).order("created_at",{ascending:false}).limit(10),
+          active.c.from("nextway_personal_profile").select("calendly_url").eq("owner_profile_id",owner).maybeSingle()
+        ]);
+        if(priorResult.error)throw priorResult.error;
+        if(profileResult.error)throw profileResult.error;
+        const hasSentQualificationQuestion=(priorResult.data||[]).some(x=>x.ai_analysis?.suggested_action==="ask_one_qualifying_question_then_offer_calendly");
+        const calendlyUrl=profileResult.data?.calendly_url||"";
+        let imported=0;
+        for(const item of pending||[]){
+          const classification=core.resolveReplyIntent(item.message_content,hasSentQualificationQuestion,calendlyUrl);
+          const content=item.message_content||"Il contatto ha inviato un allegato. Apri il canale originale per visualizzarlo.";
+          const inboundRow={
+            conversation_id:conversationId,owner_profile_id:owner,direction:"incoming",content,
+            message_type:item.payload_type==="attachment"?"attachment":"text",ai_generated:false,
+            setter_channel:channel,provider:"meta",provider_account_id:item.provider_account_id,
+            provider_conversation_id:item.provider_conversation_id,provider_message_id:item.provider_message_id,
+            provider_event_id:item.provider_message_id,occurred_at:item.occurred_at||item.received_at,
+            payload_type:item.payload_type,attachment_metadata:item.attachment_metadata||[],
+            intent_classification:classification.intent,intent_confidence:classification.confidence,
+            ai_analysis:{source:"deterministic_rules",suggested_action:classification.suggested_action,human_review_required:true},
+            ai_draft_message:classification.draft_message,
+            ai_draft_status:classification.opt_out?"suppressed":"awaiting_human_approval",
+            opt_out_at:classification.opt_out?new Date().toISOString():null
+          };
+          let inboundId=null;
+          const {data:inserted,error:insertError}=await active.c.from("nextway_setter_messages").insert(inboundRow).select("id").maybeSingle();
+          if(insertError&&insertError.code!=="23505")throw insertError;
+          inboundId=inserted?.id||null;
+          const {error:cancelFollowupsError}=await active.c.from("nextway_setter_followups").update({status:"cancelled"})
+            .eq("conversation_id",conversationId).eq("owner_profile_id",owner).eq("status","pending");
+          if(cancelFollowupsError)throw cancelFollowupsError;
+          if(!inboundId){
+            const {data:existing,error:existingError}=await active.c.from("nextway_setter_messages").select("id")
+              .eq("provider","meta").eq("provider_account_id",item.provider_account_id)
+              .eq("provider_message_id",item.provider_message_id).maybeSingle();
+            if(existingError||!existing)throw new Error("Non è stato possibile recuperare il messaggio già importato.");
+            inboundId=existing.id;
+          }
+          if(classification.opt_out){
+            const {error:suppressError}=await active.c.from("nextway_setter_messages").update({ai_draft_status:"suppressed",opt_out_at:new Date().toISOString()})
+              .eq("conversation_id",conversationId).eq("owner_profile_id",owner).eq("direction","outgoing").is("sent_at",null).is("approved_by",null);
+            if(suppressError)throw suppressError;
+            await active.c.from("nextway_setter_conversations").update({status:"closed"}).eq("id",conversationId).eq("owner_profile_id",owner);
+          }else if(classification.draft_message){
+            const {error:draftError}=await active.c.from("nextway_setter_messages").insert({
+              conversation_id:conversationId,owner_profile_id:owner,direction:"outgoing",
+              content:classification.draft_message,message_type:"text",ai_generated:false,
+              setter_channel:channel,setter_approach:classification.intent==="interest"?"collaboration":"curiosity",
+              source_inbound_message_id:inboundId,intent_classification:classification.intent,
+              intent_confidence:classification.confidence,
+              ai_analysis:{source:"deterministic_rules",suggested_action:classification.suggested_action,human_review_required:true},
+              ai_draft_status:"awaiting_human_approval"
+            });
+            if(draftError&&draftError.code!=="23505")throw draftError;
+          }
+          const {error:eventUpdateError}=await active.c.from("nextway_social_inbound_events").update({
+            processing_status:"processed",matched_conversation_id:conversationId,processed_at:new Date().toISOString(),error_code:null
+          }).eq("id",item.id).eq("owner_profile_id",owner);
+          if(eventUpdateError)throw eventUpdateError;
+          const {error:conversationUpdateError}=await active.c.from("nextway_setter_conversations").update({
+            last_message_at:item.occurred_at||item.received_at,status:classification.opt_out?"closed":"open",updated_at:new Date().toISOString()
+          }).eq("id",conversationId).eq("owner_profile_id",owner);
+          if(conversationUpdateError)throw conversationUpdateError;
+          imported++;
+        }
+        status("Associazione completata. Messaggi importati: "+imported+". Le bozze restano in attesa di approvazione umana; nessun invio effettuato.");
+        await load();
+        const setter=document.getElementById("nwst-conversation");
+        if(setter){setter.value=conversationId;setter.dispatchEvent(new Event("change"));}
+      }catch(error){status("Associazione non completata: "+(error.message||"errore"));button.disabled=false;}
+    }
+    $("nws-refresh").addEventListener("click",load);
+    load();
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
