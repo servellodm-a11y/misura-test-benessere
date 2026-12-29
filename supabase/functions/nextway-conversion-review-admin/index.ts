@@ -7,9 +7,8 @@ const corsHeaders = {
 };
 const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
 const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
-const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
-const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
-  .split(",").map((value) => value.trim().replace(/\/$/, "")).filter(Boolean);
+const canonicalOrigin = "https://misura-test-benessere.pages.dev";
+const configuredOrigins = [canonicalOrigin];
 const previewOriginAllowed = (origin: string) => !productionMode &&
   /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
 const allowedOrigins = productionMode
