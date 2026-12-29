@@ -43,6 +43,7 @@ const adminScript = fs.readFileSync("nextway-admin.js", "utf8");
 const conversionAdmin = fs.readFileSync("supabase/functions/nextway-conversion-review-admin/index.ts", "utf8");
 const supabaseConfig = fs.readFileSync("supabase/config.toml", "utf8");
 const conversionMigration = fs.readFileSync("supabase/migrations/20261229150000_nextway_admin_conversion_request_review.sql", "utf8");
+const notificationScheduler = fs.readFileSync("supabase/operations/nextway-notification-scheduler.sql", "utf8");
 assert.ok(adminPage.includes('id="conversion-review-panel"'), "administration must expose the conversion review panel");
 assert.ok(adminScript.includes('action: "list_conversion_requests"'), "administration must load conversion requests through the protected review endpoint");
 assert.ok(adminScript.includes('action: "review_conversion_request"'), "administration must submit manual decisions through the protected review endpoint");
@@ -63,6 +64,11 @@ assert.ok(conversionMigration.includes("nextway_notify_facebook_personal_post_sc
 assert.ok(conversionMigration.includes("La pubblicazione resta manuale"), "Facebook reminders must never imply automatic publication");
 assert.ok(conversionMigration.includes("nextway_notify_linkedin_post_scheduled"), "LinkedIn scheduled posts must create Personal Branding reminders");
 assert.ok(conversionMigration.includes("non avvia la pubblicazione"), "LinkedIn reminder must not initiate publication");
+assert.ok(notificationScheduler.includes("pg_cron extension"), "notification scheduler must declare its pg_cron prerequisite");
+assert.ok(notificationScheduler.includes("*/5 * * * *"), "due activity notifications must be checked every five minutes");
+assert.ok(notificationScheduler.includes("nextway_emit_due_lead_activity_notifications"), "scheduler must invoke the due Lead activity notification function");
+assert.ok(notificationScheduler.includes("nextway_emit_due_setter_followup_notifications"), "scheduler must invoke the due Setter follow-up notification function");
+assert.ok(notificationScheduler.includes("intentionally NOT part of supabase/migrations"), "scheduler activation must remain separate from normal migrations");
 assert.ok(conversionMigration.includes("'/nextway-admin.html'"), "conversion notification fallback target must be the administration area");
 
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
