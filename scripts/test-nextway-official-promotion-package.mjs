@@ -21,7 +21,7 @@ for (const name of [
   "90_postflight_read_only.sql"
 ]) assert.ok(fs.existsSync(root + name), `missing promotion file: ${name}`);
 
-assert.ok(readme.includes("Non applicato all'ambiente ufficiale"), "README must state official is unchanged");
+assert.ok(readme.includes("applicato in modo incrementale al database ufficiale") && readme.includes("12 registrazioni migration ufficiali dedicate"), "README must document the completed official database promotion");
 assert.ok(readme.includes("nextway_gmail_*"), "README must preserve official Gmail-only capabilities");
 assert.ok(preflight.includes("pg_cron") && preflight.includes("cron.job"), "preflight must inspect scheduler availability");
 assert.ok(preflight.includes("nextway_gmail_send_preflight"), "preflight must inspect official Gmail send functions");
