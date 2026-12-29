@@ -49,6 +49,9 @@ assert.ok(workspaceAdmin.includes('action === "list_conversion_requests"'), "wor
 assert.ok(conversionMigration.includes("nextway_review_lead_conversion_request"), "conversion review RPC migration must be included");
 assert.ok(conversionMigration.includes("nextway_is_platform_admin"), "conversion review RPC must enforce platform_admin");
 assert.ok(conversionMigration.includes("reviewed_by = v_actor"), "conversion review must record the authenticated administrator");
+assert.ok(conversionMigration.includes("public.nextway_notify_conversion_request()"), "conversion notifications must be reassigned to the administrative recipient");
+assert.ok(conversionMigration.includes("p.role::text = 'platform_admin'") && conversionMigration.includes("p.active is true"), "conversion notifications must target active platform administrators");
+assert.ok(conversionMigration.includes("'/nextway-admin.html'"), "conversion notification fallback target must be the administration area");
 
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
 const profile = fs.readFileSync("nextway-profile.js", "utf8");
