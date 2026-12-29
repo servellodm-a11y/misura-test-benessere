@@ -132,6 +132,108 @@
       return outcome.result;
     }
 
+    async function loadConversionRequests() {
+      const target = $("conversion-review-list");
+      const button = $("conversion-review-refresh");
+      if (!target) return;
+      if (button) button.disabled = true;
+      target.replaceChildren(node("p", "Caricamento richieste di conversione…", "muted"));
+      try {
+        const result = await adminAction({ action: "list_conversion_requests" });
+        const requests = Array.isArray(result.requests) ? result.requests : [];
+        target.replaceChildren();
+        if (!requests.length) {
+          target.append(node("p", "Nessuna richiesta di conversione registrata.", "muted"));
+          return;
+        }
+        const requestedId = new URLSearchParams(location.search).get("conversionRequestId");
+        const labels = {
+          pending: "In attesa di revisione",
+          ready_for_activation: "Approvata · attesa attivazione",
+          rejected: "Respinta",
+          provisioning: "Attivazione in corso",
+          activated: "Attivata",
+          cancelled: "Annullata"
+        };
+        let requestedFound = false;
+        requests.forEach((request) => {
+          const item = node("article", undefined, "item");
+          item.dataset.conversionRequestId = request.id;
+          const heading = node("div", undefined, "row");
+          const title = node("strong", request.full_name || "Richiesta senza nominativo");
+          title.append(node("span", labels[request.status] || request.status, "pill"));
+          heading.append(title);
+          item.append(heading);
+          const details = [
+            "Tipo: " + (request.conversion_type === "partner" ? "Partner" : "Cliente"),
+            "Email: " + (request.email || "non indicata"),
+            request.phone ? "Telefono: " + request.phone : "",
+            "Ricevuta: " + (request.created_at ? new Date(request.created_at).toLocaleString("it-IT") : "data non disponibile"),
+            "ID richiesta: " + request.id
+          ].filter(Boolean);
+          item.append(node("p", details.join(" · "), "muted"));
+          if (request.review_notes) item.append(node("p", "Nota revisione: " + request.review_notes, "muted"));
+          if (request.status === "pending") {
+            const note = document.createElement("textarea");
+            note.maxLength = 1000;
+            note.rows = 2;
+            note.placeholder = "Nota per la revisione (obbligatoria in caso di rifiuto)";
+            note.setAttribute("aria-label", "Nota per la revisione");
+            item.append(note);
+            const actions = node("div", undefined, "row");
+            const approve = node("button", "Approva richiesta", "btn");
+            approve.type = "button";
+            approve.addEventListener("click", () => reviewConversionRequest(request.id, "approve", note.value, approve));
+            const reject = node("button", "Respingi richiesta", "btn warn");
+            reject.type = "button";
+            reject.addEventListener("click", () => reviewConversionRequest(request.id, "reject", note.value, reject));
+            actions.append(approve, reject);
+            item.append(actions);
+          }
+          if (request.id === requestedId) {
+            requestedFound = true;
+            item.style.outline = "3px solid #2457d6";
+            item.style.outlineOffset = "3px";
+            item.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          target.append(item);
+        });
+        if (requestedId && !requestedFound) {
+          target.prepend(node("p", "La richiesta indicata dalla notifica non è presente tra le ultime 200 richieste visibili.", "muted"));
+        }
+      } catch (error) {
+        target.replaceChildren(node("p", "Impossibile caricare le richieste: " + error.message, "muted"));
+      } finally {
+        if (button) button.disabled = false;
+      }
+    }
+
+    async function reviewConversionRequest(requestId, decision, notes, button) {
+      if (decision === "reject" && !String(notes || "").trim()) {
+        status("Per respingere una richiesta devi indicare la motivazione.");
+        return;
+      }
+      if (button) button.disabled = true;
+      try {
+        const { c } = await session();
+        const { data, error } = await c.rpc("nextway_review_lead_conversion_request", {
+          p_request_id: requestId,
+          p_decision: decision,
+          p_review_notes: String(notes || "").trim() || null
+        });
+        if (error) throw error;
+        status(decision === "approve"
+          ? "Richiesta approvata. L'attivazione resta una fase separata e non è stata avviata."
+          : "Richiesta respinta. La motivazione è stata registrata.");
+        await loadConversionRequests();
+      } catch (error) {
+        status("Revisione non completata: " + error.message);
+        if (button) button.disabled = false;
+      }
+    }
+
+    $("conversion-review-refresh")?.addEventListener("click", loadConversionRequests);
+
     function selectedWorkspace() {
       const id = $("selected-workspace").value;
       return state.workspaces.find((workspace) => workspace.id === id) || null;
@@ -1274,6 +1376,7 @@
         await session();
         await loadProfiles();
         await loadWorkspaces();
+        await loadConversionRequests();
         status("Area amministrativa collegata. Le operazioni vengono autorizzate dal server.");
       } catch (error) {
         status("Accesso o servizio amministrativo non disponibile: " + error.message);
