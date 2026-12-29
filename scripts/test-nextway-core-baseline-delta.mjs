@@ -49,6 +49,16 @@ assert.match(isolation, /create or replace function public\.nextway_begin_setter
 const createdCore = [...all.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(profiles|nextway_leads|nextway_setter_conversations|nextway_setter_messages|partner_details|clients)\b/gi)];
 assert.equal(createdCore.length, 0, "A versioned migration unexpectedly creates a table classified as pre-existing core.");
 
+const draftPersonalization = get("20261223170000");
+assert.match(draftPersonalization, /add column if not exists original_content text/i);
+assert.match(draftPersonalization, /add column if not exists last_edited_by uuid/i);
+assert.match(draftPersonalization, /add column if not exists last_edited_at timestamptz/i);
+
+const draftContext = get("20261227110000");
+assert.match(draftContext, /add column if not exists setter_audience text/i);
+assert.match(draftContext, /add column if not exists setter_approach text/i);
+assert.match(draftContext, /add column if not exists setter_channel text/i);
+
 const inboundFoundation = get("20261228144500");
 assert.match(inboundFoundation, /alter table public\.nextway_setter_messages[\s\S]*add column if not exists provider text/i);
 assert.match(inboundFoundation, /nextway_setter_messages_provider_message_uidx/i);
@@ -59,7 +69,7 @@ assert.match(inboundDraftLink, /nextway_setter_messages_source_inbound_uidx/i);
 assert.match(inboundDraftLink, /references public\.nextway_setter_messages\(id\)/i);
 
 const migrationsWithoutApprovedSetterDelta = [...migrations.entries()]
-  .filter(([name]) => !name.includes("20261228144500") && !name.includes("20261228170000"))
+  .filter(([name]) => !["20261223170000","20261227110000","20261228144500","20261228170000"].some(prefix=>name.startsWith(prefix)))
   .map(([, sql]) => sql)
   .join("\n");
 for (const table of ["profiles", "nextway_setter_messages"]) {

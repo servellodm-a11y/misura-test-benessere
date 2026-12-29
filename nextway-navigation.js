@@ -62,7 +62,7 @@ function init(){
   else if(!currentHash)link.setAttribute('aria-current','page');
  });
  header.insertAdjacentElement('afterend',nav);
- const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding',calendar:'Calendario'};
+ const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding',editorial:'Personal Branding',calendar:'Calendario'};
  const badgeFor=(key,total)=>{
   nav.querySelectorAll('[data-notification-area="'+key+'"]').forEach(link=>{
    let badge=link.querySelector('.nextway-area-count');
@@ -86,7 +86,7 @@ function init(){
    const {data:rows,error}=await client.from('nextway_notifications').select('area').eq('owner_profile_id',session.user.id).is('read_at',null).limit(500);
    if(error)throw error;
    const totals={};(rows||[]).forEach(item=>{totals[item.area]=(totals[item.area]||0)+1;});
-   Object.keys(areaNames).forEach(key=>badgeFor(key,totals[key]||0));
+   Object.keys(areaNames).filter(key=>key!=='editorial').forEach(key=>badgeFor(key,key==='personal_branding'?(totals.personal_branding||0)+(totals.editorial||0):(totals[key]||0)));
   }catch(error){
    const bell=nav.querySelector('.nextway-area-bell');
    if(bell){bell.title='Conteggio notifiche temporaneamente non disponibile';}
