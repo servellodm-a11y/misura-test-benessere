@@ -1,11 +1,11 @@
 # NEXTWAY — pacchetto di promozione verso l'ambiente ufficiale
 
-Questo pacchetto è una preparazione controllata, non un comando di pubblicazione.
+Questo pacchetto è stato applicato in modo incrementale al database ufficiale il 29 dicembre 2026, dopo autorizzazione esplicita. Non è un comando di pubblicazione del frontend.
 
 **Ambiente ufficiale:** progetto Supabase `obqwbtlltxjfeirstsya`.
 **Ambiente TEST:** progetto Supabase `kwpnigyjwjmiijaaatzr`.
 
-Nessuno script di questa cartella è stato eseguito sull'ambiente ufficiale. Non usare `db push` in blocco e non riallineare la cronologia con una riparazione automatica.
+Le operazioni SQL previste nelle fasi B e C sono state applicate con 12 registrazioni migration ufficiali dedicate. Le verifiche postflight sono state eseguite. Non usare `db push` in blocco e non riallineare la cronologia con una riparazione automatica.
 
 ## Esito del confronto
 
@@ -26,7 +26,7 @@ Nessuno script di questa cartella è stato eseguito sull'ambiente ufficiale. Non
 5. `40_scheduler_optional.sql` — soltanto pianificazione cron; non applicare finché `pg_cron` non è disponibile e non è stata autorizzata l'attivazione.
 6. `90_postflight_read_only.sql` — verifiche finali read-only.
 
-## Sequenza prevista
+## Sequenza applicata il 29 dicembre 2026
 
 **Fase A — preflight.** Eseguire `00_preflight_read_only.sql` sul progetto ufficiale e fermarsi se mancano prerequisiti o se i nomi dei vincoli non corrispondono.
 
@@ -70,4 +70,14 @@ Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completa
 
 ## Stato
 
-Pacchetto preparato nel branch TEST. Non applicato all'ambiente ufficiale. L'attivazione resta bloccata fino a una futura autorizzazione esplicita.
+<badge>COMPLETATO E VERIFICATO — DATABASE UFFICIALE</badge>
+
+- Fasi A, B, C ed E completate sul progetto ufficiale `obqwbtlltxjfeirstsya`.
+- Tutte le sei tabelle mancanti, le 18 colonne Setter e i due marcatori di scadenza sono presenti.
+- RLS Meta, grants per sole quattro colonne, vista `security_invoker`, trigger e funzioni di notifica verificati.
+- Budget AI impostato a zero e disabilitato.
+- Scheduler escluso: `pg_cron`, `pg_net` e `cron.job` restano assenti.
+- Funzioni Gmail Send ufficiali preservate.
+- Nessun merge, deploy, invio, pubblicazione o trasferimento di dati/credenziali TEST è stato eseguito.
+
+La mappatura delle 12 versioni migration ufficiali è registrata in `supabase/NEXTWAY_OFFICIAL_RECONCILIATION.md`.
