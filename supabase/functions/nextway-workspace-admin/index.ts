@@ -5,25 +5,10 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
-const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
-const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
-const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
-const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/$/, ""))
-  .filter(Boolean);
-const previewOriginAllowed = (origin: string) => !productionMode &&
-  /^https:\/\/[a-z0-9-]+\.misura-test-benessere\.pages\.dev$/i.test(origin);
-const allowedOrigins = productionMode
-  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
-    ? [canonicalOrigin]
-    : [])
-  : [...new Set([...configuredOrigins, ...(!productionMode ? ["http://localhost:8000"] : [])])];
+const canonicalOrigin = "https://misura-test-benessere.pages.dev";
+const allowedOrigins = [canonicalOrigin];
 function isAllowedOrigin(origin: string) {
-  if (!origin) return true;
-  return productionMode
-    ? !!canonicalOrigin && origin === canonicalOrigin && allowedOrigins.includes(canonicalOrigin)
-    : allowedOrigins.includes(origin) || previewOriginAllowed(origin);
+  return !origin || origin === canonicalOrigin;
 }
 
 const keyPattern = /^[a-z0-9][a-z0-9_-]{1,79}$/;
