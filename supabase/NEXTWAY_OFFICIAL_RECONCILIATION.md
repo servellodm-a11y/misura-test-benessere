@@ -114,3 +114,43 @@ The bundle has a dedicated static contract test in `scripts/test-nextway-officia
 - TEST: active development and migration validation.
 - Official: read-only comparison only; unchanged.
 - Production promotion: blocked pending schema reconciliation and a separate explicit authorization.
+
+
+## Official controlled promotion — completed 29 December 2026
+
+Following explicit authorization, the incremental bundle was applied to official project `obqwbtlltxjfeirstsya`. All 12 migration operations returned success. The official migration history now records:
+
+| Official version | Migration name |
+| --- | --- |
+| `20261229102300` | `official_schema_compatibility` |
+| `20261229102303` | `nextway_conversation_editorial_foundation_20261228` |
+| `20261229102306` | `nextway_editorial_private_assets_20261228` |
+| `20261229102311` | `nextway_editorial_authenticated_grants_20261228` |
+| `20261229102313` | `nextway_meta_inbound_foundation_20261228` |
+| `20261229102316` | `fix_meta_inbound_conversation_fk_20261228` |
+| `20261229102319` | `nextway_setter_inbound_draft_link_20261228` |
+| `20261229102321` | `harden_editorial_rls_roles_20261228` |
+| `20261229102324` | `allow_zero_ai_budget_and_disable_20261228` |
+| `20261229102327` | `nextway_calendly_webhook_inbox_20261228` |
+| `20261229102331` | `official_security_compatibility` |
+| `20261229102334` | `official_notification_reconciliation` |
+
+### Postflight verification
+
+- All six previously missing Editorial, Meta inbox, and Calendly tables exist.
+- All 18 required Setter message columns exist; both due-notification marker columns exist.
+- Meta assets RLS is enabled. Authenticated access is limited to `owner_profile_id, external_id, name, asset_type`; anonymous SELECT is denied. The `nextway_meta_assets_public` view is both `security_barrier` and `security_invoker`.
+- The existing Setter inbound trigger remains single; the Calendly trigger exists; CRM and Setter follow-up triggers were reconciled in place.
+- Due-worker and notification trigger functions are not executable by `PUBLIC`, `anon`, or `authenticated`.
+- Authenticated users can update only `nextway_notifications.read_at`, not other notification columns.
+- All five pre-existing Gmail send functions remain present and unchanged by this package.
+- AI budget row `id=1` is confirmed at `monthly_budget_usd=0`, `reservation_usd=0`, `enabled=false`.
+- `pg_cron`, `pg_net`, and `cron.job` remain absent. No scheduler was installed or activated.
+- No inbound messages, Calendly events, Leads, TEST identities, OAuth credentials, or tokens were copied or generated.
+
+The Supabase security advisor still reports pre-existing findings elsewhere in the official project (including RLS-without-policy and callable SECURITY DEFINER findings). The new package's five notification/worker functions were separately checked and are not executable by browser roles. Those broader pre-existing findings were not changed as part of this narrowly scoped promotion.
+
+### Remaining release boundary
+
+Database schema promotion is complete, but this does not publish or deploy the NEXTWAY frontend. PR #217 remains a separate code-review/integration step. No merge, Cloudflare Pages deployment, social publication, outbound message, email send, or scheduler activation was performed.
+
