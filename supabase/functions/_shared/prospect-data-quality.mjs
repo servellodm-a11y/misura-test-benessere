@@ -13,16 +13,48 @@ export function isLikelyPersonName(value) {
     .some((fragment) => normalized.includes(fragment));
 }
 
+const ORGANIZATION_NAME_TOKENS = new Set([
+  "studio", "centro", "centri", "associazione", "fondazione", "poliambulatorio",
+  "percorso", "alimentare", "azienda", "societa", "società", "academy",
+  "network", "group", "foundation", "clinic", "clinica", "italia", "italy",
+  "servizi", "solutions", "consulting", "community", "team",
+]);
+const PROFESSIONAL_CONTEXT = /\b(nutrizionista|dietista|naturopata|biologo|personal trainer|fisioterapista|osteopata|network marketing|networker|vendita diretta|direct selling|team leader|imprenditor[ea]|entrepreneur|founder|titolare|consulente|coach|trainer|professionista|libero professionista)\b/i;
+
+function candidateFromTitle(value) {
+  let title = cleanString(value, 240).replace(/\s+/g, " ");
+  title = title.replace(/^(?:(?:dott(?:\.ssa|\.sse|\.|ore|oressa)?|dr\.?|prof\.?|ssa|sig(?:\.ra)?|mr|mrs)\s+)/i, "");
+  const separator = title.search(/\s+(?:[-–—|·:•]|\u2013)\s+/);
+  if (separator >= 0) title = title.slice(0, separator);
+  return title.trim();
+}
+
+function isContextualPersonName(candidate, context, url) {
+  if (!isLikelyPersonName(candidate)) return false;
+  const tokens = candidate.toLocaleLowerCase("it").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").split(/\s+/);
+  if (tokens.some((token) => ORGANIZATION_NAME_TOKENS.has(token))) return false;
+  const hasPersonalProfileUrl = /(?:^|\.)linkedin\.com\/in\//i.test(url);
+  return hasPersonalProfileUrl || PROFESSIONAL_CONTEXT.test(context);
+}
+
 export function extractPersonName(value) {
   if (!Array.isArray(value)) return "";
-  for (const item of value.slice(0, 3)) {
+  for (const item of value.slice(0, 5)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
     const source = item;
+    const url = cleanString(source.url, 1000).toLowerCase();
+    const title = cleanString(source.title, 240);
+    const snippet = cleanString(source.snippet, 1200);
+    const evidence = cleanString(source.evidence, 1200);
+    const context = [title, snippet, evidence].join(" ");
     for (const field of ["snippet", "evidence", "title"]) {
       const text = cleanString(source[field], 1200);
-      const match = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þa-zà-öø-ÿ'’-]+){1,3})(?=\s*(?:\*\*|(?:Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description)\s*:|$))/im);
-      if (match && isLikelyPersonName(match[1])) return match[1];
+      const heading = text.match(/^\s*#\s*([A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÿ'’-]+(?:\s+[A-ZÀ-ÖØ-Þ][A-Za-zÀ-ÖØ-Þa-zà-öø-ÿ'’-]+){1,3})(?=\s*(?:\*\*|(?:Headline|Current role|Current company|Seniority|Location|Experience|LinkedIn|Description)\s*:|$))/im);
+      if (heading && isContextualPersonName(heading[1], context, url)) return heading[1];
     }
+    const candidate = candidateFromTitle(title);
+    if (isContextualPersonName(candidate, context, url)) return candidate;
   }
   return "";
 }

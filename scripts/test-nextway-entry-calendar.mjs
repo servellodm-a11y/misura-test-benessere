@@ -48,7 +48,7 @@ assert.match(calendar, /display_name,archived_at,is_test/);
 assert.match(calendar, /lead\?\.archived_at\|\|lead\?\.is_test/);
 assert.match(calendar, /start_date/);
 assert.match(calendar, /nextway-accesso\.html/);
-assert.match(navigation, /href="\/nextway-calendar\.html">Calendario/);
+assert.match(navigation, /href="\/nextway-calendar\.html"[^>]*>Calendario/);
 const setter = read('nextway-setter.js');
 assert.match(setter, /requestedConversationId/);
 assert.match(setter, /loadSavedDraft\(requested\.id\)/);

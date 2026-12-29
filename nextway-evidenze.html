@@ -20,6 +20,26 @@
 <div class="field"><label for="workspace">Workspace per feed e inbox</label><select id="workspace" disabled><option value="">Caricamento workspace autorizzati...</option></select></div>
 <p class="small">Il feed e la coda delle evidenze non associate sono sempre limitati al workspace selezionato. Puoi cambiare workspace senza dover selezionare un Lead.</p>
 </section>
+<section class="panel" id="interactionSignalsPanel">
+<h2>Segnalazioni da commenti pubblici</h2>
+<p class="muted">Registra manualmente un commento pubblico collegato a un prospect già verificato nell'archivio centrale. Nessuna lettura automatica dei commenti, scraping, risposta o contatto.</p>
+<div class="notice">Prima di registrare, apri la fonte originale e verifica che il commento sia pubblico, pertinente e privo di dati sanitari o informazioni sensibili. L'identità del commentatore resta non verificata finché un operatore non la controlla.</div>
+<div class="grid">
+ <div class="field"><label for="signalProspectUrl">URL canonico del prospect verificato *</label><input id="signalProspectUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalPlatform">Piattaforma *</label><select id="signalPlatform"><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="linkedin">LinkedIn</option><option value="other_public">Altra fonte pubblica</option></select></div>
+ <div class="field"><label for="signalPostUrl">URL del post pubblico *</label><input id="signalPostUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalCommentUrl">URL del commento pubblico *</label><input id="signalCommentUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+ <div class="field"><label for="signalCommenter">Nome pubblico del commentatore (facoltativo)</label><input id="signalCommenter" maxlength="240"></div>
+ <div class="field"><label for="signalProfileUrl">Profilo pubblico del commentatore (facoltativo)</label><input id="signalProfileUrl" type="url" maxlength="2048" placeholder="https://..."></div>
+</div>
+<div class="field"><label for="signalExcerpt">Estratto minimo del commento pubblico *</label><textarea id="signalExcerpt" maxlength="1200" placeholder="Solo il passaggio strettamente pertinente. Massimo 1.200 caratteri."></textarea></div>
+<div class="grid">
+ <div class="field"><label for="signalType">Tipo di segnale *</label><select id="signalType"><option value="collaboration_interest">Richiesta/interesse esplicito di collaborazione</option><option value="customer_information_request">Richiesta esplicita di informazioni</option><option value="not_relevant">Non pertinente</option><option value="uncertain">Incerto</option></select></div>
+ <div class="field"><label for="signalCommentedAt">Data del commento (se nota)</label><input id="signalCommentedAt" type="datetime-local"></div>
+</div>
+<div class="row"><button class="btn" id="saveInteractionSignal" disabled>Registra segnalazione in revisione</button><button class="btn alt" id="refreshInteractionSignals" disabled>Aggiorna coda</button><span class="small" id="interactionSignalStatus" role="status">Disponibile dopo l'accesso e la selezione del workspace.</span></div>
+<div id="interactionSignalsList" class="empty" style="margin-top:12px">Nessuna segnalazione caricata.</div>
+</section>
 <section class="panel">
 <h2>Importa contenuti da un feed pubblico</h2>
 <p class="muted">NEXTWAY legge il feed tramite una funzione autenticata, anche quando il sito sorgente non consente richieste CORS dal browser. La lettura parte solo quando premi il pulsante; ogni elemento resta in revisione.</p>
@@ -77,6 +97,70 @@ function renderWorkspaceLeadOptions(){
 }
 const safeUrl=value=>{if(!value)return null;try{const u=new URL(value),host=u.hostname.toLowerCase(),ip=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(':'),blocked=['.localhost','.local','.internal','.test','.invalid','.example','.onion','.nip.io','.sslip.io','.xip.io','.localtest.me','.lvh.me','.vcap.me','.localhost.direct'];return ['http:','https:'].includes(u.protocol)&&!u.username&&!u.password&&!ip&&host!=='localhost'&&!blocked.some(s=>host.endsWith(s))?u.href:null}catch{return null}};
 function node(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el}
+
+async function loadInteractionSignals(){
+ const list=$('interactionSignalsList'),statusEl=$('interactionSignalStatus');
+ if(!client||!activeWorkspaceId){list.className='empty';list.textContent='Seleziona un workspace autorizzato.';return}
+ $('refreshInteractionSignals').disabled=true;$('saveInteractionSignal').disabled=true;statusEl.textContent='Caricamento segnalazioni...';
+ try{
+  const {data,error}=await client.functions.invoke('nextway-interaction-signals',{body:{action:'list',workspace_id:activeWorkspaceId}});
+  if(error)throw error;
+  if(!data||!Array.isArray(data.signals))throw new Error(data?.error||'Risposta non valida.');
+  list.replaceChildren();list.className='';
+  if(!data.signals.length){list.className='empty';list.textContent='Nessuna segnalazione nel workspace.'}
+  for(const item of data.signals){
+   const card=node('article',undefined,'item');card.dataset.interactionSignalId=item.id;
+   card.append(node('h3',item.commenter_display_name||'Commentatore non identificato'));
+   const meta=node('p',undefined,'small');meta.append(node('span',item.signal_type,'tag'),node('span',item.review_status,'tag'),node('span',item.identity_verification_status,'tag'));card.append(meta);
+   card.append(node('p',item.comment_excerpt));
+   const source=node('a','Apri post originale');source.href=item.source_post_url;source.target='_blank';source.rel='noopener noreferrer';card.append(source);
+   if(item.comment_url){const comment=node('a',' · Apri commento');comment.href=item.comment_url;comment.target='_blank';comment.rel='noopener noreferrer';card.append(comment)}
+   card.append(node('p','Prospect sorgente: '+item.source_prospect_url,'small'));
+   if(item.review_status==='pending'){
+    const identity=node('select');identity.append(new Option('Identità non ancora verificata','unverified'),new Option('Identità verificata','verified'),new Option('Identità non identificabile','not_identifiable'),new Option('Identità respinta','rejected'));
+    const approve=node('button','Approva dopo verifica','btn');approve.type='button';
+    const reject=node('button','Rifiuta segnalazione','btn alt');reject.type='button';
+    const review=async(reviewStatus,identityStatus)=>{
+     approve.disabled=true;reject.disabled=true;
+     try{const result=await client.functions.invoke('nextway-interaction-signals',{body:{action:'review',workspace_id:activeWorkspaceId,signal_id:item.id,review_status:reviewStatus,identity_verification_status:identityStatus}});
+      if(result.error)throw result.error;if(result.data?.reviewed!==true)throw new Error(result.data?.error||'Revisione non confermata.');
+      statusEl.textContent=reviewStatus==='approved'?'Segnalazione approvata; nessun Lead è stato creato.':'Segnalazione rifiutata.';await loadInteractionSignals();
+     }catch(error){statusEl.textContent='Revisione non riuscita: '+error.message;approve.disabled=false;reject.disabled=false}
+    };
+    approve.addEventListener('click',()=>{if(identity.value!=='verified'){statusEl.textContent='Per approvare devi selezionare Identità verificata.';return}if(!confirm('Confermi la verifica dell’identità e l’approvazione della segnalazione?'))return;review('approved','verified')});
+    reject.addEventListener('click',()=>{if(!confirm('Confermi il rifiuto della segnalazione?'))return;review('rejected',identity.value==='unverified'?'rejected':identity.value)});
+    const controls=node('div',undefined,'row');controls.append(identity,approve,reject);card.append(controls);
+   }
+   if(item.review_status==='approved'&&item.identity_verification_status==='verified'&&['collaboration_interest','customer_information_request'].includes(item.signal_type)&&!item.crm_lead_id){
+    const select=node('select');select.append(new Option('Collega a un Lead (facoltativo)',''));
+    for(const lead of workspaceLeads.get(activeWorkspaceId)||[])select.append(new Option([lead.display_name,lead.profession].filter(Boolean).join(' · ')||'Lead senza nome',lead.id));
+    const attach=node('button','Collega al CRM','btn alt');attach.type='button';attach.disabled=true;select.addEventListener('change',()=>attach.disabled=!select.value);
+    attach.addEventListener('click',async()=>{if(!select.value||!confirm('Confermi il collegamento manuale di questa segnalazione al Lead selezionato?'))return;attach.disabled=true;try{const result=await client.functions.invoke('nextway-interaction-signals',{body:{action:'attach_lead',workspace_id:activeWorkspaceId,signal_id:item.id,lead_id:select.value}});if(result.error)throw result.error;if(result.data?.attached!==true)throw new Error(result.data?.error||'Collegamento non confermato.');statusEl.textContent='Segnalazione collegata manualmente al Lead. Nessun contatto è stato avviato.';await loadInteractionSignals()}catch(error){statusEl.textContent='Collegamento non riuscito: '+error.message;attach.disabled=false}});
+    const controls=node('div',undefined,'row');controls.append(select,attach);card.append(controls);
+   }
+   if(item.crm_lead_id)card.append(node('p','Collegata al Lead CRM: '+item.crm_lead_id,'small'));
+   list.append(card);
+  }
+  statusEl.textContent='Coda aggiornata: '+data.signals.length+' segnalazioni.';
+ }catch(error){list.className='empty';list.textContent='Coda non disponibile: '+error.message;statusEl.textContent='La funzione richiede migration applicata e Edge Function distribuita nell’ambiente TEST.'}
+ finally{$('refreshInteractionSignals').disabled=false;$('saveInteractionSignal').disabled=false}
+}
+async function saveInteractionSignal(){
+ const button=$('saveInteractionSignal'),statusEl=$('interactionSignalStatus');
+ const prospectUrl=safeUrl($('signalProspectUrl').value.trim()),postUrl=safeUrl($('signalPostUrl').value.trim()),commentUrl=$('signalCommentUrl').value.trim()?safeUrl($('signalCommentUrl').value.trim()):null,profileUrl=$('signalProfileUrl').value.trim()?safeUrl($('signalProfileUrl').value.trim()):null,excerpt=$('signalExcerpt').value.trim();
+ if(!activeWorkspaceId||!prospectUrl||!postUrl||!excerpt){statusEl.textContent='Compila workspace, URL prospect, URL post ed estratto.';return}
+ if(!commentUrl||!profileUrl&&$('signalProfileUrl').value.trim()){statusEl.textContent='Gli URL facoltativi devono essere link pubblici http/https validi.';return}
+ if(/\b(diagnosi|patologia|terapia|referto|sintomo|malattia|farmaco)\b/i.test(excerpt)){statusEl.textContent='Estratto non registrato: rimuovi riferimenti a dati sanitari o sensibili.';return}
+ button.disabled=true;statusEl.textContent='Registrazione della segnalazione...';
+ try{
+  const payload={action:'create',workspace_id:activeWorkspaceId,source_prospect_url:prospectUrl,platform:$('signalPlatform').value,source_post_url:postUrl,comment_url:commentUrl,commenter_display_name:$('signalCommenter').value.trim()||null,commenter_profile_url:profileUrl,comment_excerpt:excerpt,signal_type:$('signalType').value,collection_method:'manual_public_review',commented_at:$('signalCommentedAt').value?new Date($('signalCommentedAt').value).toISOString():null};
+  const {data,error}=await client.functions.invoke('nextway-interaction-signals',{body:payload});if(error)throw error;if(data?.created!==true)throw new Error(data?.error||'Segnalazione non salvata.');
+  $('signalCommenter').value='';$('signalProfileUrl').value='';$('signalCommentUrl').value='';$('signalExcerpt').value='';$('signalCommentedAt').value='';
+  statusEl.textContent='Segnalazione registrata in attesa di revisione. Nessun Lead creato.';await loadInteractionSignals();
+ }catch(error){statusEl.textContent='Registrazione non riuscita: '+(error.message||'servizio non disponibile')}
+ finally{button.disabled=false}
+}
+
 async function boot(){
  try{
   const cfg=window.NEXTWAY_PUBLIC_CONFIG||{};
@@ -122,8 +206,13 @@ async function boot(){
    clearFeedPreview('Workspace modificato: esegui una nuova anteprima.');
    $('feedStatus').textContent='Workspace selezionato: '+(accessibleWorkspaces.find(w=>w.workspace_id===next)?.workspace_name||'Workspace')+'.';
    await loadUnassignedEvidence();
+   await loadInteractionSignals();
   });
   await loadEvidence();await loadUnassignedEvidence();
+  $('saveInteractionSignal').disabled=false;$('refreshInteractionSignals').disabled=false;
+  $('saveInteractionSignal').addEventListener('click',saveInteractionSignal);
+  $('refreshInteractionSignals').addEventListener('click',loadInteractionSignals);
+  await loadInteractionSignals();
  }catch(error){status(error.message);$('save').disabled=true}
 }
 function safeFeedUrl(value){

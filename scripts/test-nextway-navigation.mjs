@@ -23,6 +23,14 @@ const links = [...navigation.matchAll(/href="([^"]+)"/g)]
   .map(match => match[1].split("#")[0])
   .filter(path => path.startsWith("/"));
 assert.ok(links.length >= 8, "shared navigation must expose the operational sections");
+assert.ok(navigation.includes('data-notification-area="lead"'), "Lead links must expose their notification area");
+assert.ok(navigation.includes('data-notification-area="evidence"'), "Evidence link must expose its notification area");
+assert.ok(navigation.includes('data-notification-area="setter"'), "AI Setter link must expose its notification area");
+assert.ok(navigation.includes('data-notification-area="personal_branding"'), "Personal Branding link must expose its notification area");
+assert.ok(navigation.includes('data-notification-area="admin"'), "Administration link must expose its notification area");
+assert.ok(navigation.includes("nextway-area-notifications"), "operational pages must expose their area notification bell");
+assert.ok(navigation.includes("/nextway-home.html?area="), "area bell must open the notification center filtered to its area");
+assert.ok(navigation.includes(".from('nextway_notifications').select('area')"), "shared navigation must load unread notification counts by area");
 for (const path of links) {
   assert.ok(fs.existsSync("." + path), "navigation target does not exist: " + path);
 }
@@ -45,4 +53,4 @@ assert.ok(homePage.includes('href="/area-personal-branding/"'), "Home Personal B
 assert.ok(fs.existsSync("area-personal-branding/index.html"), "standalone Personal Branding route must exist");
 assert.ok(fs.existsSync("area-profilo/index.html"), "standalone central profile route must exist");
 
-console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
+console.log("NEXTWAY shared navigation and area-specific notification bells: PASS.");

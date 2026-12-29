@@ -13,7 +13,7 @@ assert.ok(page.includes("createCentralCalendlyAction('Apri Calendly'"), "schedul
 assert.ok(page.includes("Link Calendly letto dal profilo centrale"), "Zoom draft must use the centrally configured Calendly URL");
 assert.ok(!page.includes("NEXTWAY_CALENDLY_URL"), "no hard-coded Calendly URL may bypass the central profile");
 assert.ok(page.includes("/^https:\\/\\/(?:www\\.)?calendly\\.com\\//i.test(link)"), "only a Calendly HTTPS URL may be added");
-assert.ok(page.includes("Link Calendly aggiunto alla bozza su richiesta"), "the UI must confirm that the link was added only to the draft");
+assert.ok(page.includes("Link Calendly letto dal profilo centrale e inserito nella bozza"), "the UI must confirm that the link was added only to the draft");
 assert.ok(page.includes("Nessun invio effettuato"), "the feature must not send messages");
 assert.ok(profile.includes("https://calendly.com/mimmo_servello"), "the confirmed Calendly URL must remain the profile default");
 assert.ok(!page.includes("Calendly automaticamente"), "Calendly must not be added automatically to every Lead");
@@ -21,7 +21,7 @@ assert.ok(page.includes("Il Lead ha chiesto informazioni o approfondimenti"), "p
 assert.ok(page.includes("websiteInterest.checked=false"), "website link must default to off");
 assert.ok(page.includes("if(meetingInterest.checked||websiteInterest.checked)"), "central profile must be loaded once for the selected links");
 assert.ok(page.includes("profile?.website_url"), "website URL must be read from the central profile");
-assert.ok(page.includes("Sito web aggiunto alla bozza su richiesta"), "website must be added to the draft only on request");
+assert.ok(page.includes("I collegamenti selezionati sono aggiunti solo a questa copia visualizzata."), "website must be added to the draft only on request");
 assert.ok(page.includes("può consultare il mio sito web"), "website must be proposed as an informational resource");
 
 

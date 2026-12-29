@@ -1,12 +1,14 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEXTWAY AI | Dashboard</title><style>
 :root{font-family:system-ui,sans-serif;color:#172033;background:#f4f6fa}*{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:18px max(18px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}header a{color:#fff}.wrap{max-width:1120px;margin:26px auto;padding:0 18px}.muted,.small{color:#657187}.small{font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.card,.panel{background:#fff;border:1px solid #dfe5ee;border-radius:13px;padding:17px}.card strong{display:block;font-size:29px;color:#2457d6}.panel{margin-top:14px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{margin:13px 0}.rowtop{display:flex;justify-content:space-between;gap:10px;font-size:14px}.track{height:9px;background:#e8edf4;border-radius:10px;overflow:hidden;margin-top:5px}.fill{height:100%;background:#315ed2;border-radius:10px}.btn{display:inline-block;text-decoration:none;background:#2457d6;color:#fff;padding:10px 13px;border-radius:8px;font-weight:700}.empty{padding:18px;background:#fff7e6;border:1px solid #efdba9;border-radius:10px;margin:14px 0}table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:9px;border-bottom:1px solid #e8edf4}.right{text-align:right}@media(max-width:760px){.grid{grid-template-columns:1fr 1fr}.cols{grid-template-columns:1fr}table{font-size:12px}}@media(max-width:430px){.grid{grid-template-columns:1fr 1fr}.card strong{font-size:24px}}
 </style></head><body><header><div><b>NEXTWAY AI</b><div class="small" style="color:#cbd5e1">Dashboard operativa</div></div><nav><a href="/nextway-ai.html">Archivio</a>　<a href="/nextway-analisi.html">Analisi Lead</a>　<a href="/nextway-ricerca.html">Ricerca</a></nav></header>
-<main class="wrap"><h1>Dashboard Lead</h1><p class="muted" id="dashboard-status">Connessione all’archivio centrale in corso…</p><button id="dashboard-refresh" class="btn" type="button">Aggiorna dati</button><div id="empty" class="empty" hidden>Non ci sono ancora Lead archiviati. Inserisci il primo nominativo dall'area <a href="/nextway-analisi.html">Analisi e prequalificazione</a>.</div>
+<main class="wrap"><h1>Dashboard operativa</h1><p class="muted" id="dashboard-status">Connessione all’archivio centrale in corso…</p><button id="dashboard-refresh" class="btn" type="button">Aggiorna dati</button><div id="empty" class="empty" hidden>Non ci sono ancora Lead archiviati. Inserisci il primo nominativo dall'area <a href="/nextway-analisi.html">Analisi e prequalificazione</a>.</div>
 <div class="grid"><div class="card"><span class="small">Lead totali</span><strong id="total">0</strong><span class="small">Record in archivio</span></div><div class="card"><span class="small">Identità confermate</span><strong id="verified">0</strong><span class="small">Dati identificativi confermati</span></div><div class="card"><span class="small">Priorità A</span><strong id="priority">0</strong><span class="small">Punteggio da 80 a 100</span></div><div class="card"><span class="small">Da verificare</span><strong id="todo">0</strong><span class="small">Stato operativo</span></div></div>
 <div class="cols"><section class="panel"><h2>Distribuzione per categoria</h2><div id="categories"></div></section><section class="panel"><h2>Distribuzione per stato</h2><div id="states"></div></section></div>
 <div class="cols"><section class="panel"><h2>Fasce di pertinenza</h2><div id="bands"></div><p class="small">A: 80–100 · B: 65–79 · C: 50–64 · Sotto soglia: meno di 50.</p></section><section class="panel"><h2>Fonti più utilizzate</h2><div id="sources"></div></section></div>
 <section class="panel"><h2>Attività recente</h2><div id="recent"></div><p class="small">La data si riferisce all'inserimento del record nel browser, non alla data in cui la fonte è stata pubblicata.</p></section> 
 <section class="panel"><h2>Agenda follow-up CRM</h2><div class="grid"><div class="card"><span class="small">Scaduti</span><strong id="followup-overdue">0</strong><span class="small">Da recuperare</span></div><div class="card"><span class="small">Oggi</span><strong id="followup-today">0</strong><span class="small">In scadenza oggi</span></div><div class="card"><span class="small">Prossimi 7 giorni</span><strong id="followup-week">0</strong><span class="small">Da pianificare</span></div></div><p class="small" id="followup-status" aria-live="polite">Caricamento attività CRM…</p><div id="followups"></div><p class="small">Sono mostrate solo le prossime azioni aperte associate ai Lead del tuo account. Per modificarle, apri Gestione Lead.</p></section>
+<section class="panel"><h2>Agenda AI Setter</h2><p class="small" id="setter-agenda-status" aria-live="polite">Caricamento appuntamenti e follow-up…</p><div id="setter-agenda"></div><p class="small">Appuntamenti e promemoria provengono dalle conversazioni del tuo account. Apri la conversazione per gestirli; nessun messaggio viene inviato automaticamente.</p></section>
+<section class="panel"><h2>Agenda Personal Branding</h2><p class="small" id="branding-agenda-status" aria-live="polite">Caricamento contenuti e campagne…</p><div id="branding-agenda"></div><p class="small">Qui trovi contenuti programmati e avvii di campagne. La pianificazione non comporta pubblicazione automatica.</p></section>
 <p style="margin-top:18px"><a class="btn" href="/nextway-ai.html">Apri archivio Lead</a>　<a class="btn" href="/nextway-analisi.html">Analizza un nuovo Lead</a></p></main>
 <script>
 (function(){
@@ -34,9 +36,41 @@ function renderFollowups(rows){
   const date=document.createElement('b');date.textContent=item.due.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
   top.append(name,date);
   const detail=document.createElement('p');detail.className='small';detail.textContent=(labels[item.activity_type]||'Follow-up')+' · '+String(item.subject||'Senza oggetto')+' · '+(item.due<todayStart?'Scaduto':item.due<tomorrowStart?'Oggi':'Programmato');
-  wrap.append(top,detail);if(item.lead_id){const openLead=document.createElement('a');openLead.href='/nextway-ai.html?openLead='+encodeURIComponent(String(item.lead_id));openLead.textContent='Apri scheda Lead';openLead.className='small';openLead.setAttribute('aria-label','Apri la scheda CRM di '+String(lead?.display_name||'Lead senza nome'));wrap.append(openLead);}root.append(wrap);
+  wrap.append(top,detail);if(item.lead_id){const openLead=document.createElement('a');openLead.href='/nextway-ai.html?openLead='+encodeURIComponent(String(item.lead_id))+'&openActivity='+encodeURIComponent(String(item.id));openLead.textContent='Apri attività';openLead.className='small';openLead.setAttribute('aria-label','Apri le attività CRM di '+String(lead?.display_name||'Lead senza nome'));wrap.append(openLead);}root.append(wrap);
  });
  if(items.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(items.length-12)+' follow-up aperti non mostrati.';root.append(more);}
+}
+function renderSetterAgenda(rows){
+ const root=$('setter-agenda');root.replaceChildren();
+ const items=(rows||[]).filter(x=>x&&x.when instanceof Date&&!Number.isNaN(x.when.getTime())).sort((a,b)=>a.when-b.when).slice(0,12);
+ if(!items.length){root.textContent='Nessun appuntamento o follow-up AI Setter in programma.';return;}
+ items.forEach(item=>{
+  const wrap=document.createElement('div');wrap.className='row';wrap.style.cssText='padding:10px 0;border-bottom:1px solid #e5eaf2';
+  const top=document.createElement('div');top.className='rowtop';
+  const name=document.createElement('strong');name.textContent=String(item.name||'Conversazione AI Setter');
+  const date=document.createElement('b');date.textContent=item.when.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+  top.append(name,date);
+  const detail=document.createElement('p');detail.className='small';detail.textContent=item.kind+' · '+String(item.detail||'Promemoria operativo');
+  const open=document.createElement('a');open.href='/nextway-ai.html?setterConversationId='+encodeURIComponent(String(item.conversationId))+'#nw-setter';open.textContent='Apri conversazione';open.className='small';
+  wrap.append(top,detail,open);root.append(wrap);
+ });
+ if(rows.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(rows.length-12)+' impegni AI Setter non mostrati.';root.append(more);}
+}
+function renderBrandingAgenda(rows){
+ const root=$('branding-agenda');root.replaceChildren();
+ const items=(rows||[]).filter(x=>x&&x.when instanceof Date&&!Number.isNaN(x.when.getTime())).sort((a,b)=>a.when-b.when).slice(0,12);
+ if(!items.length){root.textContent='Nessun contenuto o avvio campagna programmato.';return;}
+ items.forEach(item=>{
+  const wrap=document.createElement('div');wrap.className='row';wrap.style.cssText='padding:10px 0;border-bottom:1px solid #e5eaf2';
+  const top=document.createElement('div');top.className='rowtop';
+  const name=document.createElement('strong');name.textContent=String(item.title||'Contenuto Personal Branding');
+  const date=document.createElement('b');date.textContent=item.when.toLocaleString('it-IT',{dateStyle:'short',timeStyle:'short'});
+  top.append(name,date);
+  const detail=document.createElement('p');detail.className='small';detail.textContent=item.kind+' · '+String(item.detail||'Pianificazione editoriale');
+  const open=document.createElement('a');open.href=item.href;open.textContent=item.action;open.className='small';
+  wrap.append(top,detail,open);root.append(wrap);
+ });
+ if(rows.length>12){const more=document.createElement('p');more.className='small';more.textContent='Altri '+(rows.length-12)+' elementi editoriali non mostrati.';root.append(more);}
 }
 function render(records,activities=[]){
  renderFollowups(activities);
@@ -61,7 +95,7 @@ async function load(){
   if(!config?.supabaseUrl||!config?.supabasePublishableKey||!window.supabase?.createClient)throw new Error('Configurazione centrale non disponibile.');
   const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
   const {data:{session},error:sessionError}=await client.auth.getSession();if(sessionError)throw sessionError;
-  if(!session){status.textContent='Accesso NEXTWAY necessario. Accedi da Gestione Lead, poi torna qui.';render([],[]);$('followup-status').textContent='Accedi a NEXTWAY per consultare i follow-up.';return;}
+  if(!session){status.textContent='Accesso NEXTWAY necessario. Accedi da Gestione Lead, poi torna qui.';render([],[]);$('followup-status').textContent='Accedi a NEXTWAY per consultare i follow-up.';renderSetterAgenda([]);$('setter-agenda-status').textContent='Accedi a NEXTWAY per consultare l’agenda AI Setter.';renderBrandingAgenda([]);$('branding-agenda-status').textContent='Accedi a NEXTWAY per consultare il calendario Personal Branding.';return;}
   const {data:profile,error:profileError}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
   if(profileError)throw profileError;if(profile?.active!==true)throw new Error('Profilo non abilitato alle funzioni operative.');
   let records=[],offset=0;const pageSize=500;
@@ -69,8 +103,48 @@ async function load(){
   let activities=[];let activityMessage='Agenda aggiornata dal CRM centrale.';
   const {data:activityRows,error:activityError}=await client.from('nextway_lead_activities').select('id,lead_id,owner_profile_id,activity_type,subject,next_action_at,next_action_status,lead:nextway_leads(display_name,archived_at)').eq('owner_profile_id',session.user.id).eq('next_action_status','open').not('next_action_at','is',null).order('next_action_at',{ascending:true}).limit(200);
   if(activityError){activityMessage='Agenda non disponibile: '+activityError.message;}else activities=activityRows||[];
-  render(records,activities);$('followup-status').textContent=activityMessage;status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. I record tecnici sono esclusi.';
- }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);}
+  const [appointments,followups]=await Promise.all([
+   client.from('nextway_setter_appointments').select('id,conversation_id,scheduled_at,duration_minutes,meeting_type,status').eq('owner_profile_id',session.user.id).in('status',['proposed','confirmed']).gte('scheduled_at',new Date().toISOString()).order('scheduled_at',{ascending:true}).limit(100),
+   client.from('nextway_setter_followups').select('id,conversation_id,due_at,followup_type,status,instructions').eq('owner_profile_id',session.user.id).eq('status','pending').gte('due_at',new Date().toISOString()).order('due_at',{ascending:true}).limit(100)
+  ]);
+  let setterItems=[],setterMessage='Agenda AI Setter aggiornata.';
+  const setterErrors=[appointments.error,followups.error].filter(Boolean);
+  if(setterErrors.length){setterMessage='Agenda AI Setter non disponibile: '+setterErrors.map(e=>e.message).join(' · ');}
+  else{
+   const sourceRows=[...(appointments.data||[]).map(x=>({...x,whenValue:x.scheduled_at,kind:'Appuntamento AI Setter',detail:[x.meeting_type||'Incontro',x.duration_minutes?x.duration_minutes+' min':'',x.status||''].filter(Boolean).join(' · ')})),...(followups.data||[]).map(x=>({...x,whenValue:x.due_at,kind:'Follow-up AI Setter',detail:x.instructions||x.followup_type||'Promemoria'}))];
+   const conversationIds=[...new Set(sourceRows.map(x=>x.conversation_id).filter(Boolean))];
+   if(conversationIds.length){
+    const {data:conversations,error:conversationError}=await client.from('nextway_setter_conversations').select('id,lead_id,objective,status,lead:nextway_leads(display_name,archived_at,is_test)').eq('owner_profile_id',session.user.id).in('id',conversationIds);
+    if(conversationError)setterMessage='Agenda AI Setter non disponibile: '+conversationError.message;
+    else{
+     const byId=new Map((conversations||[]).map(x=>[x.id,x]));
+     setterItems=sourceRows.flatMap(x=>{
+      const conversation=byId.get(x.conversation_id),lead=Array.isArray(conversation?.lead)?conversation.lead[0]:conversation?.lead;
+      if(!conversation||['closed','archived'].includes(String(conversation.status||'').toLowerCase())||lead?.archived_at||lead?.is_test)return [];
+      const when=new Date(x.whenValue);if(Number.isNaN(when.getTime()))return [];
+      return [{conversationId:conversation.id,name:lead?.display_name||conversation.objective||'Conversazione AI Setter',when,kind:x.kind,detail:x.detail}];
+     });
+    }
+   }
+  }
+  render(records,activities);$('followup-status').textContent=activityMessage;
+  renderSetterAgenda(setterItems);$('setter-agenda-status').textContent=setterMessage;
+  const [posts,campaigns]=await Promise.all([
+   client.from('nextway_personal_branding_posts').select('id,title,destination_label,destination,scheduled_at,status').eq('owner_profile_id',session.user.id).eq('status','scheduled').not('scheduled_at','is',null).gte('scheduled_at',new Date().toISOString()).order('scheduled_at',{ascending:true}).limit(100),
+   client.from('nextway_personal_branding_campaigns').select('id,title,status,central_theme,start_date').eq('owner_profile_id',session.user.id).gte('start_date',new Date().toISOString().slice(0,10)).in('status',['planned','active']).order('start_date',{ascending:true}).limit(100)
+  ]);
+  let brandingItems=[],brandingMessage='Agenda Personal Branding aggiornata.';
+  const brandingErrors=[posts.error,campaigns.error].filter(Boolean);
+  if(brandingErrors.length)brandingMessage='Agenda Personal Branding non disponibile: '+brandingErrors.map(e=>e.message).join(' · ');
+  else{
+   brandingItems=[
+    ...(posts.data||[]).flatMap(x=>{const when=new Date(x.scheduled_at);return Number.isNaN(when.getTime())?[]:[{title:x.title||x.destination_label||x.destination||'Contenuto',when,kind:'Contenuto programmato',detail:x.destination_label||x.destination||x.status,href:'/area-personal-branding/?postId='+encodeURIComponent(String(x.id)),action:'Apri contenuto'}];}),
+    ...(campaigns.data||[]).flatMap(x=>{const when=new Date(String(x.start_date)+'T12:00:00');return Number.isNaN(when.getTime())?[]:[{title:x.title||'Campagna Personal Branding',when,kind:'Avvio campagna',detail:x.central_theme||x.status,href:'/area-personal-branding/',action:'Apri Personal Branding'}];})
+   ];
+  }
+  renderBrandingAgenda(brandingItems);$('branding-agenda-status').textContent=brandingMessage;
+  status.textContent='Archivio centrale consultato: '+records.length+' Lead operativi. CRM, AI Setter e Personal Branding caricati in sola lettura; i record tecnici sono esclusi.';
+ }catch(error){status.textContent='Dashboard non disponibile: '+(error?.message||String(error));render([],[]);renderSetterAgenda([]);$('setter-agenda-status').textContent='Agenda AI Setter non disponibile: '+(error?.message||String(error));renderBrandingAgenda([]);$('branding-agenda-status').textContent='Agenda Personal Branding non disponibile: '+(error?.message||String(error));}
  finally{refresh.disabled=false;}
 }
 refresh.addEventListener('click',load);
