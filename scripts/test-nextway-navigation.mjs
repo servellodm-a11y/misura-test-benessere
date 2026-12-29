@@ -63,6 +63,13 @@ assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be create
 assert.ok(setter.includes("if (window.location.hash === '#nw-setter')"), "AI Setter must handle navigation after its dynamic section is inserted");
 assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'start' })"), "AI Setter must scroll into view after dynamic insertion");
 
+const personalBrandingScript = fs.readFileSync("nextway-personal-branding.js", "utf8");
+const evidencePage = fs.readFileSync("nextway-evidenze.html", "utf8");
+assert.ok(personalBrandingScript.includes("get('postId')"), "Personal Branding must open the exact post from its notification");
+assert.ok(personalBrandingScript.includes("Contenuto aperto dalla notifica NEXTWAY."), "Personal Branding must identify the post opened from a notification");
+assert.ok(evidencePage.includes("get('evidenceId')"), "Evidence area must open the exact evidence from its notification");
+assert.ok(evidencePage.includes("get('workspaceId')"), "Evidence notification must select the authorized workspace before focusing the evidence");
+
 const calendarPage = fs.readFileSync("nextway-calendar.html", "utf8");
 assert.ok(calendarPage.includes("nextway_calendly_webhook_events"), "central calendar must load unmatched Calendly webhook events");
 assert.ok(calendarPage.includes("calendlyEventId"), "central calendar must open the exact Calendly event from its notification");
