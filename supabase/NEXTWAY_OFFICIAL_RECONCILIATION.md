@@ -98,7 +98,8 @@ These are official-only capabilities and must not be dropped or replaced during 
 7. Migrate only intentionally approved profile/configuration data. Never copy TEST accounts, technical fixtures, test Leads, tokens, OAuth credentials, or test events into official.
 
 ## Current decision
-## Prepared promotion bundle
+
+### Prepared promotion bundle
 
 The incremental bundle is now in `supabase/official-promotion/`:
 - read-only preflight and postflight;
