@@ -5,10 +5,11 @@ const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment
 const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
 const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").split(",").map(x => x.trim().replace(/\/$/, "")).filter(Boolean))];
 const previewOriginAllowed = (origin: string) => /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
+const officialOrigin = "https://misura-test-benessere.pages.dev";
 const originAllowed = (origin: string) => productionMode
-  ? !!canonicalOrigin && origin === canonicalOrigin && allowed.includes(canonicalOrigin)
+  ? origin === officialOrigin || (!!canonicalOrigin && origin === canonicalOrigin && allowed.includes(canonicalOrigin))
   : (!origin || allowed.includes(origin) || previewOriginAllowed(origin));
-const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || allowed[0] || "") : (canonicalOrigin && allowed.includes(canonicalOrigin) ? canonicalOrigin : allowed[0] || "");
+const responseOrigin = (origin: string) => originAllowed(origin) ? (origin || canonicalOrigin || officialOrigin || allowed[0] || "") : (canonicalOrigin && allowed.includes(canonicalOrigin) ? canonicalOrigin : allowed[0] || "");
 const configuredWorkspaceId = (Deno.env.get("NEXTWAY_GMAIL_CONTACTS_WORKSPACE_ID") ?? "").trim();
 const testMode = deploymentEnvironment === "test" || deploymentEnvironment === "development";
 const validUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
