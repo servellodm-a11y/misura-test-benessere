@@ -93,7 +93,7 @@ function init(){
  }catch(e){$('nw-url').value=isIsolatedPreview?'':(publicConfig.supabaseUrl||'');$('nw-key').value=isIsolatedPreview?'':(publicConfig.supabasePublishableKey||'');}
  if(isIsolatedPreview){
   $('nw-url').readOnly=true;$('nw-key').readOnly=true;$('nw-config').disabled=true;
-  $('nw-message').textContent=publicConfig.environment==='preview'?'Preview isolata: connessione consentita esclusivamente al progetto Supabase di test. Le configurazioni locali precedenti vengono ignorate.':'Preview bloccata: configurazione Supabase di test assente o non valida.';
+  $('nw-message').textContent=publicConfig.environment==='preview'?'Anteprima isolata: connessione consentita esclusivamente al progetto Supabase ufficiale. Le configurazioni locali precedenti vengono ignorate.':'Anteprima bloccata: configurazione Supabase ufficiale assente o non valida.';
  }
  function getConfig(){
   if(isIsolatedPreview){
