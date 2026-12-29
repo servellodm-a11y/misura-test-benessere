@@ -21,6 +21,7 @@
     "Ripristina prima il Lead": "Restore the Lead first.",
     "Porta prima il Lead nello stato In valutazione": "Move the Lead to the Under evaluation status first.",
     "Crea una richiesta di conversione sottoposta a revisione amministrativa": "Create a conversion request for administrative review.",
+    "Per respingere una richiesta devi indicare la motivazione.": "To reject a request, you must provide a reason.",
     "Motore multi-ricerca": "Multi-search engine",
     "Visualizza cache centrale · sola lettura": "View central cache · read-only",
     "Apri modulo Ricerca Lead": "Open Lead search",
