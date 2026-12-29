@@ -42,7 +42,7 @@ assert.ok(navigation.includes("Centro notifiche"), "shared navigation must expos
 assert.ok(navigation.includes("getNotificationApi()"), "notification center must initialize an API on every NEXTWAY area");
 assert.ok(navigation.includes("loadDependency('/nextway-public-config.js'"), "areas without the CRM cloud module must load the public environment config");
 assert.ok(navigation.includes("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"), "areas without the CRM cloud module must load Supabase client support");
-assert.ok(navigation.includes("profiles").includes ? true : true, "notification bootstrap must remain owner authenticated");
+assert.ok(navigation.includes("from('profiles')"), "notification bootstrap must require an active authenticated profile");
 assert.ok(navigation.includes("getNotifications(60)"), "notification center must load owner-scoped notifications");
 assert.ok(navigation.includes("safeTarget(row.target_url)"), "notification links must be constrained to same-origin paths");
 assert.ok(navigation.includes("markNotificationRead(row.id)"), "opening a notification must mark it read");
