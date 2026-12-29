@@ -96,9 +96,16 @@ Deno.serve(async (req) => {
     }
 
     if (body.action === "list_conversion_requests") {
-      const { data, error } = await admin.from("nextway_lead_conversion_requests")
-        .select("id,lead_id,owner_profile_id,workspace_id,conversion_type,full_name,email,phone,status,review_notes,reviewed_at,created_at,updated_at")
-        .order("created_at", { ascending: false }).limit(200);
+      const requestId = typeof body.request_id === "string" ? body.request_id : "";
+      const query = admin.from("nextway_lead_conversion_requests")
+        .select("id,lead_id,owner_profile_id,workspace_id,conversion_type,full_name,email,phone,status,review_notes,reviewed_at,created_at,updated_at");
+      if (requestId) {
+        if (!uuidPattern.test(requestId)) return respond({ error: "request_id non valido" }, 400, origin);
+        const { data, error } = await query.eq("id", requestId).maybeSingle();
+        if (error) throw error;
+        return respond({ success: true, requests: data ? [data] : [] }, 200, origin);
+      }
+      const { data, error } = await query.order("created_at", { ascending: false }).limit(200);
       if (error) throw error;
       return respond({ success: true, requests: data ?? [] }, 200, origin);
     }
