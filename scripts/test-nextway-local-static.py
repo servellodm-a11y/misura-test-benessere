@@ -56,6 +56,15 @@ def test_local_cors():
                      path + ": allow-list CORS deve ammettere solo l'origine ufficiale")
             excludes(source, r"localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS",
                      path + ": AI Setter ufficiale non deve ammettere origini locali, preview o configurabili")
+        elif path == "supabase/functions/nextway-workspace-admin/index.ts":
+            contains(source, 'const canonicalOrigin = "https://misura-test-benessere.pages.dev"',
+                     path + ": origine ufficiale canonica assente")
+            contains(source, "const allowedOrigins = [canonicalOrigin]",
+                     path + ": allow-list deve contenere solo l'origine ufficiale")
+            contains(source, "return !origin || origin === canonicalOrigin",
+                     path + ": controllo origine canonica assente")
+            excludes(source, r"localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_CANONICAL_APP_ORIGIN",
+                     path + ": origini locali, preview o configurabili non consentite")
         else:
             contains(source, '"http://localhost:8000"', path + ": origine localhost assente")
             matches(source, r"\.\.\.configuredOrigins", path + ": origini configurate non preservate")
@@ -71,12 +80,18 @@ def test_workspace_admin_security():
     edge = read("supabase/functions/nextway-workspace-admin/index.ts")
     sql = read("supabase/migrations/20261111200000_nextway_workspace_activation_rpc.sql")
 
-    contains(edge, '"http://localhost:8000"', "Origine locale non autorizzata")
-    matches(edge, r"\.\.\.configuredOrigins", "Origini configurate non preservate")
+    contains(edge, 'const canonicalOrigin = "https://misura-test-benessere.pages.dev"',
+             "Origine ufficiale canonica assente")
+    contains(edge, "const allowedOrigins = [canonicalOrigin]",
+             "Allow-list deve contenere solo l'origine ufficiale")
+    contains(edge, "return !origin || origin === canonicalOrigin",
+             "Controllo origine canonica assente")
+    excludes(edge, r"localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_CANONICAL_APP_ORIGIN",
+             "Origini locali, preview o configurabili non consentite")
     matches(edge, r'req\.method === "OPTIONS"[\s\S]*?respond\(\{\}, 200, origin\)',
             "Preflight OPTIONS non risponde con CORS")
     contains(edge, "Access-Control-Allow-Origin", "Header CORS allow-origin assente")
-    matches(edge, r"allowedOrigins\.includes\(origin\)", "Controllo allow-list assente")
+    matches(edge, r"origin && isAllowedOrigin\(origin\)", "Controllo allow-list assente")
 
     matches(edge, r"Deno\.serve\(async \(req\)", "Handler Edge Function assente")
     matches(edge, r"auth\.getUser\(token\)", "Verifica token autenticazione assente")
