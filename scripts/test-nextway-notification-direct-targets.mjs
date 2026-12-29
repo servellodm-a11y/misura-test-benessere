@@ -28,7 +28,7 @@ assert.match(evidence,/\$\('lead'\)\.value=assigned\.data\.lead_id;[\s\S]*?await
 
 assert.match(crm,/item\.dataset\.activityId=String\(ev\.id\)/,'CRM activity rows must expose their id');
 assert.match(crm,/get\('openActivity'\)/,'CRM activity view must read the notification target');
-assert.match(crm,/Attività aperta dalla notifica NEXTWAY/,'CRM activity view must visibly identify the selected activity');
+assert.match(crm,/Attività selezionata tramite collegamento NEXTWAY/,'CRM activity view must visibly identify the selected activity');
 assert.match(crm,/params\.get\('openLead'\)/,'CRM must open the associated Lead before focusing its activity');
 assert.match(crm,/const requestedActivity=params\.get\('openActivity'\);if\(requestedActivity\)\{const activityButton=Array\.from\(card\.querySelectorAll\('button'\)\)\.find\(node=>node\.textContent\.trim\(\)==='Attività e follow-up'\);if\(activityButton&&!activityButton\.disabled\)activityButton\.click\(\);\}/,'CRM must open the activity and follow-up panel automatically for a notification deep link');
 
@@ -47,4 +47,12 @@ for(const [name,source] of [['evidence',evidence],['crm',crm]]){
  assert.ok(scripts.length>0,name+' inline script must exist');
  scripts.forEach((script,index)=>new vm.Script(script,{filename:name+'-inline-'+index+'.js'}));
 }
+
+const setterNotificationMigration = fs.readFileSync('supabase/migrations/20261228120000_nextway_setter_notification_sources.sql', 'utf8');
+assert.match(setterNotificationMigration, /'nextway_setter_appointments'/, 'Notification source allowlist must accept AI Setter appointments');
+assert.match(setterNotificationMigration, /'nextway_setter_followups'/, 'Notification source allowlist must accept AI Setter follow-ups');
+assert.match(home,/\['nextway_setter_messages','nextway_setter_appointments','nextway_setter_followups'\]/,'All AI Setter notification sources must resolve through one owner-scoped conversation lookup');
+assert.match(home,/from\(sourceTable\)\.select\('conversation_id'\)[\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)/,'AI Setter notification targets must be resolved only within the authenticated owner scope');
+assert.match(home,/params\.set\('setterConversationId',source\.data\.conversation_id\)/,'AI Setter notifications must open the exact conversation');
+
 console.log('NEXTWAY notification direct-target checks passed.');

@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+const root=process.cwd();
+const edge=fs.readFileSync(path.join(root,"supabase/functions/nextway-ai-setter/index.ts"),"utf8");
+const cloud=fs.readFileSync(path.join(root,"nextway-cloud.js"),"utf8");
+const ui=fs.readFileSync(path.join(root,"nextway-ai.html"),"utf8");
+const diagnosticsStart=edge.indexOf("if (body.diagnostics === true)");
+const diagnosticsEnd=edge.indexOf("const conversationId = body.conversation_id",diagnosticsStart);
+assert.ok(diagnosticsStart>=0 && diagnosticsEnd>diagnosticsStart,"diagnostic branch must exist before conversation validation");
+const diagnostics=edge.slice(diagnosticsStart,diagnosticsEnd);
+assert.match(diagnostics,/api\.openai\.com\/v1\/models\//,"diagnostics must use the read-only model endpoint");
+assert.doesNotMatch(diagnostics,/\/v1\/responses|nextway_reserve_ai_budget|nextway_consume_api_rate_limit/,"diagnostics must not generate text or reserve budget");
+assert.match(diagnostics,/missing_api_key/,"missing secret must have a distinct diagnostic result");
+assert.match(diagnostics,/invalid_api_key/,"invalid secret must have a distinct diagnostic result");
+assert.match(cloud,/async function checkSetterConnection\(/,"cloud client must expose a diagnostic action");
+assert.match(cloud,/checkSetterConnection,prepareSetterDraft/,"diagnostic action must be exported");
+assert.match(ui,/Verifica collegamento AI \(senza generare\)/,"UI must expose a non-generative diagnostic button");
+assert.match(ui,/api\.checkSetterConnection\(\)/,"diagnostic button must call the safe check");
+console.log("NEXTWAY AI Setter non-generative diagnostics: OK");
+
+const migration = fs.readFileSync(path.join(root,"supabase/migrations/20261227110000_nextway_setter_draft_context.sql"),"utf8");
+assert.match(migration,/create or replace function public\.nextway_complete_setter_generation/i,"setter completion RPC migration must be safely re-runnable");
+assert.match(migration,/p_audience is null or p_audience not in/,"audience must reject null");
+assert.match(migration,/p_approach is null or p_approach not in/,"approach must reject null");
+assert.match(migration,/p_channel is null or p_channel not in/,"channel must reject null");
+assert.match(migration,/revoke all on function public\.nextway_complete_setter_generation/i,"setter completion RPC must revoke default public execution");
+assert.match(migration,/grant execute on function public\.nextway_complete_setter_generation[^;]+to authenticated/i,"setter completion RPC must be granted only to authenticated users");

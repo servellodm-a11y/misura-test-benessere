@@ -54,7 +54,7 @@ assert.ok(multiSearch.includes('health_wellness:"wellness_pro"') && multiSearch.
 assert.ok(multiSearch.includes('networkers:"networker"') && multiSearch.includes('ex_networkers:"exnetworker"'), "Multi-search must preserve networker and ex-networker query compatibility");
 assert.ok(multiSearch.includes("templates.online_work=[") && multiSearch.includes("online_work:[") && multiSearch.includes('second_income:"side_income"'), "Online work and second income must use distinct query strategies");
 assert.ok(multiSearch.includes("selected==='online_work'&&explicitOnline") && multiSearch.includes("segment='online_work'"), "Online work classification must require an explicit signal");
-assert.ok(multiSearch.includes("selected==='networker'&&networkerDeclared") && multiSearch.includes("segment='networkers'"), "Networker classification must require declared current activity");
+assert.ok(multiSearch.includes("selected==='networker'&&(networkerDeclared||(networkerMentioned&&personNamedTitle&&!isEx&&!directoryEvidence&&!organizationEvidence))") && multiSearch.includes("segment=selected") && multiSearch.includes("Networker da approfondire · interesse non dichiarato"), "Networker classification must retain identifiable relevant profiles for human review even when current activity or commercial interest is not explicitly declared");
 const multiSearchScripts = [...multiSearch.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.ok(multiSearchScripts.length >= 1, "Expected inline multi-search script");
 multiSearchScripts.forEach((script) => assert.doesNotThrow(() => new Function(script[1]), "Inline multi-search script must parse"));

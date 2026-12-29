@@ -5,9 +5,9 @@ const page = readFileSync('nextway-motore-ricerca.html', 'utf8');
 
 assert.match(page, /id="runsearch"[^>]*>Esegui 1 ricerca · fino a 10 risultati/,
   'the single-search button must communicate its ten-result limit');
-assert.match(page, /id="runallsearch"[^>]*>Esegui tutte le 5 ricerche · fino a 50 risultati/,
+assert.match(page, /id="runallsearch"[^>]*>Esegui 5 ricerche per volta · fino a 50 risultati/,
   'the batch button must communicate five queries and up to fifty results');
-assert.match(page, /può consumare fino a 5 unità Tavily/,
+assert.match(page, /ogni query non presente in cache può consumare un’unità Tavily/i,
   'the user must be told the maximum possible provider usage for the full batch');
 assert.match(page, /query già presenti nella cache centrale non vengono inviate/,
   'central cache hits must be disclosed as not consuming provider units');
