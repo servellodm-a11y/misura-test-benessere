@@ -119,3 +119,8 @@ verify_jwt = true
 # Calendly webhook: public callback protected by Calendly HMAC signature validation.
 [functions.nextway-calendly-webhook]
 verify_jwt = false
+
+# AI Setter: CORS restricted to the canonical production origin in the function handler.
+# The handler performs its own user-token validation and profile authorization.
+[functions.nextway-ai-setter]
+verify_jwt = false
