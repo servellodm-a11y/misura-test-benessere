@@ -1105,3 +1105,14 @@ assert.ok(
   archiveHtml.includes('Le modifiche ai selettori non consumano token'),
   'Changing message selectors must not trigger paid AI generation.'
 );
+
+
+// Lead dashboard consistency: commercial grade and verification priority are distinct.
+assert.ok(archiveHtml.includes('<span class="muted">Punteggio commerciale A</span>'),
+  'The top commercial A counter must be labeled as a commercial score, not verification priority.');
+assert.ok(!archiveHtml.includes('<span class="muted">Priorità A</span>'),
+  'The ambiguous Priorità A label must not remain.');
+assert.ok(archiveHtml.includes('Punteggio documentale: '+quality.score+'/100 (recuperato dalle evidenze testuali storiche; non equivale a verifica delle fonti).'),
+  'The evidence panel must preserve the recovered historical document score while distinguishing it from verified central evidence.');
+assert.ok(archiveHtml.includes('Nessuna evidenza pubblica verificata presente nel registro centrale. '+qualityStatus),
+  'An empty central evidence register must not erase the separately recovered historical document score.');
