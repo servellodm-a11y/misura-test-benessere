@@ -52,6 +52,7 @@
           <div><strong>Prossima pianificazione</strong><p id="nwe-next-slot">Calcolo dopo il caricamento dello storico.</p></div>
         </div>
         <button id="nwe-suggest-pillar" class="secondary" type="button">Proponi prossimo pilastro</button>
+        <button id="nwe-prepare-suggestion" class="secondary" type="button">Prepara proposta editoriale pronta</button>
         <button id="nwe-build" type="button">Genera 4 bozze e immagini</button>
         <button id="nwe-save-cycle" type="button" disabled>Salva ciclo in TEST</button>
         <p id="nwe-cycle-status" class="nwe-status" role="status" aria-live="polite">Nessun ciclo creato.</p>
@@ -129,6 +130,15 @@
         status("Configurazione salvata in Supabase TEST. Pubblicazione disabilitata; nessun contenuto inviato.");
       }catch(error){status("Salvataggio non riuscito: "+(error.message||"errore"));}
       finally{$("nwe-save-settings").disabled=false;}
+    }
+    function prepareEditorialSuggestion(){
+      const suggestion=engine.chooseEditorialTemplate(history);
+      $("nwe-pillar").value=suggestion.pillar;
+      $("nwe-title").value=suggestion.title;
+      $("nwe-master").value=suggestion.master;
+      $("nwe-cta").value="";
+      cycleStatus("Proposta editoriale pronta: "+suggestion.title+". Rivedi e modifica il testo, poi genera le quattro bozze e le immagini. Nulla viene salvato o pubblicato automaticamente.");
+      $("nwe-master").focus();
     }
     function suggestPillar(){
       $("nwe-pillar").value=engine.choosePillar(history);
@@ -236,6 +246,7 @@
     }
     $("nwe-save-settings").addEventListener("click",saveSettings);
     $("nwe-suggest-pillar").addEventListener("click",suggestPillar);
+    $("nwe-prepare-suggestion").addEventListener("click",prepareEditorialSuggestion);
     $("nwe-build").addEventListener("click",buildPreview);
     $("nwe-save-cycle").addEventListener("click",saveCycle);
     load();
