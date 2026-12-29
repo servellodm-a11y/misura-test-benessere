@@ -280,6 +280,7 @@ on:
       - "supabase/diagnostics/nextway_conversion_workspace_preflight_readonly.sql"
       - "supabase/functions/nextway-conversion-provisioning/invite-lifecycle.mjs"
       - "supabase/functions/nextway-workspace-admin/**"
+      - "supabase/functions/nextway-conversion-review-admin/**"
       - "supabase/functions/nextway-search/**"
       - "supabase/functions/nextway-interaction-signals/**"
       - "scripts/test-nextway-interaction-opportunity-monitoring.mjs"
