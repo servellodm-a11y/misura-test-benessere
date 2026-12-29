@@ -11,6 +11,7 @@ name: NEXTWAY static validation
 # Validate the complete notification, calendar, conversion-review and opt-in scheduler branch.
 # Re-run after the final exact-record notification deep-link assertions.
 # Re-run after tightening direct RPC permissions on trigger-only notification functions.
+# Re-run after making conversion-review production CORS independent of optional secrets.
 
 on:
   push:
