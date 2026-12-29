@@ -38,6 +38,18 @@ for (const path of links) {
   assert.ok(fs.existsSync("." + path), "navigation target does not exist: " + path);
 }
 
+const adminPage = fs.readFileSync("nextway-admin.html", "utf8");
+const adminScript = fs.readFileSync("nextway-admin.js", "utf8");
+const workspaceAdmin = fs.readFileSync("supabase/functions/nextway-workspace-admin/index.ts", "utf8");
+const conversionMigration = fs.readFileSync("supabase/migrations/20261229150000_nextway_admin_conversion_request_review.sql", "utf8");
+assert.ok(adminPage.includes('id="conversion-review-panel"'), "administration must expose the conversion review panel");
+assert.ok(adminScript.includes('action: "list_conversion_requests"'), "administration must load conversion requests through the protected server action");
+assert.ok(adminScript.includes('nextway_review_lead_conversion_request'), "administration must review conversions through the authenticated RPC");
+assert.ok(workspaceAdmin.includes('action === "list_conversion_requests"'), "workspace admin endpoint must expose the protected conversion queue");
+assert.ok(conversionMigration.includes("nextway_review_lead_conversion_request"), "conversion review RPC migration must be included");
+assert.ok(conversionMigration.includes("nextway_is_platform_admin"), "conversion review RPC must enforce platform_admin");
+assert.ok(conversionMigration.includes("reviewed_by = v_actor"), "conversion review must record the authenticated administrator");
+
 const leadPage = fs.readFileSync("nextway-ai.html", "utf8");
 const profile = fs.readFileSync("nextway-profile.js", "utf8");
 assert.ok(!leadPage.includes('/nextway-profile.js'), "central profile must be independent from the Lead workspace");
