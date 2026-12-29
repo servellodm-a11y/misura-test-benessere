@@ -1,7 +1,7 @@
 -- Expose only non-secret Meta asset metadata to the authenticated owner's browser.
 -- The underlying table remains service_role-only; encrypted tokens never reach PostgREST clients.
 create or replace view public.nextway_meta_assets_public
-with (security_barrier = true)
+with (security_barrier = true, security_invoker = true)
 as
 select
   owner_profile_id,
