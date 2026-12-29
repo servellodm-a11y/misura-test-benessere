@@ -1,3 +1,5 @@
+begin;
+
 -- OPTIONAL AND SEPARATELY AUTHORIZED.
 -- This script does not install pg_cron. It stops unless the extension/table already exist.
 -- Run only after explicit approval to activate automatic due notifications in official.
@@ -33,3 +35,5 @@ select cron.schedule(
   'nextway-editorial-cycle-review-notifications','* * * * *',
   'select public.nextway_emit_due_editorial_cycle_review_notifications();'
 );
+
+commit;
