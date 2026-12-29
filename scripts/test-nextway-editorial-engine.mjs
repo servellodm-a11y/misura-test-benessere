@@ -9,7 +9,7 @@ assert.notEqual(engine.chooseEditorialTemplate([{theme:firstSuggestion.title}]).
 assert.equal(new Set(engine.EDITORIAL_TEMPLATES.map(x=>x.title)).size,10);
 const recentFour=engine.EDITORIAL_TEMPLATES.slice(0,4).map(x=>({theme:x.title}));
 assert.equal(engine.EDITORIAL_TEMPLATES.slice(0,4).some(x=>x.title===engine.chooseEditorialTemplate(recentFour).title),false);
-assert.equal(engine.chooseEditorialTemplate(engine.EDITORIAL_TEMPLATES.map(x=>({theme:x.title}))).title,engine.EDITORIAL_TEMPLATES[0].title);
+assert.equal(engine.chooseEditorialTemplate([...engine.EDITORIAL_TEMPLATES].reverse().map(x=>({theme:x.title}))).title,engine.EDITORIAL_TEMPLATES[0].title);
 assert.deepEqual(engine.CHANNELS,["facebook_page","linkedin_personal","linkedin_page","facebook_personal"]);
 assert.equal(engine.choosePillar([{pillar:"Opportunità imprenditoriale"},{pillar:"Opportunità imprenditoriale"}]),"Network marketing professionale");
 assert.notEqual(engine.chooseCta(["Quale aspetto approfondiresti? Scrivilo nei commenti."]),"Quale aspetto approfondiresti? Scrivilo nei commenti.");
