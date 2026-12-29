@@ -51,6 +51,11 @@ assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be create
 assert.ok(setter.includes("if (window.location.hash === '#nw-setter')"), "AI Setter must handle navigation after its dynamic section is inserted");
 assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'start' })"), "AI Setter must scroll into view after dynamic insertion");
 
+const calendarPage = fs.readFileSync("nextway-calendar.html", "utf8");
+assert.ok(calendarPage.includes("nextway_calendly_webhook_events"), "central calendar must load unmatched Calendly webhook events");
+assert.ok(calendarPage.includes("calendlyEventId"), "central calendar must open the exact Calendly event from its notification");
+assert.ok(calendarPage.includes("['calendly','Calendly']"), "central calendar must show Calendly events in the month grid");
+
 const homePage = fs.readFileSync("nextway-home.html", "utf8");
 assert.ok(homePage.includes('href="/area-personal-branding/"'), "Home Personal Branding tile must use the standalone area route");
 assert.ok(homePage.includes('data-notification-area="calendar" href="/nextway-calendar.html"'), "Home calendar tile must expose its notification area");
