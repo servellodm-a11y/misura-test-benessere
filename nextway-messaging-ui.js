@@ -190,7 +190,7 @@
           <div class="nwm-row">
             <strong>Gmail · autorizzazione separata per invio approvato</strong>
             <p class="nwm-muted">Questa autorizzazione è distinta dalla sola lettura e richiede il permesso Gmail di invio. Serve a predisporre l'account mittente: non attiva l'invio, non crea bozze e non trasmette messaggi. Ogni futura email continuerà a richiedere approvazione umana e controlli server-side.</p>
-            <button id="nwm-gmail-send-connect" type="button" disabled>Autorizzazione Gmail per invio non attiva in TEST</button>
+            <button id="nwm-gmail-send-connect" type="button" disabled>Autorizzazione Gmail per invio non attiva</button>
             <div id="nwm-gmail-send-status" class="nwm-muted" role="status" aria-live="polite">Invio Gmail non abilitato: il relativo flusso OAuth e i controlli server-side non sono ancora attivi. Gmail resta in sola lettura.</div>
           </div>
         </div>
@@ -433,7 +433,7 @@
         const row=document.createElement("div");row.className="nwm-row";
         const title=document.createElement("strong");title.textContent=new Date(post.scheduled_at).toLocaleString("it-IT",{dateStyle:"medium",timeStyle:"short"})+" · "+String(post.status||"");row.append(title);
         const body=document.createElement("p");body.className="nwm-muted";body.textContent=String(post.content||"").slice(0,240);row.append(body);
-        if(post.status==="scheduled") {const note=document.createElement("p");note.className="nwm-muted";note.textContent="Approvazione registrata. Pubblicazione automatica ancora sospesa durante il collaudo TEST.";row.append(note);}
+        if(post.status==="scheduled") {const note=document.createElement("p");note.className="nwm-muted";note.textContent="Approvazione registrata. Dispatcher disattivato. Nessuna pubblicazione automatica verrà eseguita.";row.append(note);}
         if(["draft","scheduled","failed"].includes(post.status)){
           const cancel=document.createElement("button");cancel.type="button";cancel.className="secondary";cancel.textContent="Annulla";
           cancel.addEventListener("click",async()=>{cancel.disabled=true;try{await linkedinScheduleRequest({action:"cancel",id:post.id});await loadLinkedInSchedule();}catch(error){$("nwm-linkedin-schedule-status").textContent="Annullamento non completato: "+String(error.message||error);cancel.disabled=false;}});
@@ -451,7 +451,7 @@
       const button=$("nwm-linkedin-save-draft"),feedback=$("nwm-linkedin-schedule-status"),text=$("nwm-linkedin-post-text").value.trim();
       if(!text){feedback.textContent="Inserisci il testo da salvare.";return;}
       button.disabled=true;feedback.textContent="Salvataggio bozza…";
-      try{await linkedinScheduleRequest({action:"save_draft",content:text,timezone:"Europe/Rome",idempotency_key:crypto.randomUUID()});feedback.textContent="Bozza salvata in TEST. Non è stata pubblicata.";await loadLinkedInSchedule();}
+      try{await linkedinScheduleRequest({action:"save_draft",content:text,timezone:"Europe/Rome",idempotency_key:crypto.randomUUID()});feedback.textContent="Bozza salvata nell'archivio ufficiale. Non è stata pubblicata.";await loadLinkedInSchedule();}
       catch(error){feedback.textContent="Salvataggio non completato: "+String(error.message||error);}
       finally{button.disabled=false;}
     });
@@ -460,11 +460,11 @@
       if(!text){feedback.textContent="Inserisci il testo del post.";return;}
       if(!$("nwm-linkedin-approve-content").checked||!$("nwm-linkedin-authorize-schedule").checked){feedback.textContent="Per programmare devi confermare entrambe le autorizzazioni per questo post.";return;}
       if(!dateValue||!Number.isFinite(Date.parse(dateValue))){feedback.textContent="Indica data e ora future.";return;}
-      if(!window.confirm("Confermi la programmazione e la pubblicazione automatica di questo specifico testo sul tuo profilo LinkedIn? Durante il collaudo TEST il dispatcher resta comunque disattivato."))return;
+      if(!window.confirm("Confermi la programmazione e la pubblicazione automatica di questo specifico testo sul tuo profilo LinkedIn? Il dispatcher resta disattivato: la programmazione non pubblicherà automaticamente il post."))return;
       button.disabled=true;feedback.textContent="Registrazione del post programmato…";
       try{
         const result=await linkedinScheduleRequest({action:"schedule",content:text,scheduled_at:new Date(dateValue).toISOString(),timezone:"Europe/Rome",confirm_content_approval:true,confirm_scheduled_publish:true,idempotency_key:crypto.randomUUID()});
-        feedback.textContent="Post registrato nel calendario TEST per "+new Date(result.post.scheduled_at).toLocaleString("it-IT")+". Il dispatcher è disattivato: nessuna pubblicazione automatica partirà durante il collaudo.";
+        feedback.textContent="Post registrato nel calendario ufficiale per "+new Date(result.post.scheduled_at).toLocaleString("it-IT")+". Il dispatcher è disattivato: nessuna pubblicazione automatica partirà durante il collaudo.";
         $("nwm-linkedin-approve-content").checked=false;$("nwm-linkedin-authorize-schedule").checked=false;await loadLinkedInSchedule();
       }catch(error){feedback.textContent="Programmazione non completata: "+String(error.message||error);}
       finally{button.disabled=false;}
