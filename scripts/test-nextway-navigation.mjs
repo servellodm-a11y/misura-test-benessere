@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const navigation = fs.readFileSync("nextway-navigation.js", "utf8");
+const cloud = fs.readFileSync("nextway-cloud.js", "utf8");
 const pages = [
   "nextway-ai.html",
   "nextway-motore-ricerca.html",
@@ -37,5 +38,20 @@ const setter = fs.readFileSync("nextway-setter.js", "utf8");
 assert.ok(setter.includes("nw-setter"), "AI Setter section anchor must be created by its module");
 assert.ok(setter.includes("if (window.location.hash === '#nw-setter')"), "AI Setter must handle navigation after its dynamic section is inserted");
 assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'start' })"), "AI Setter must scroll into view after dynamic insertion");
+assert.ok(navigation.includes("Centro notifiche"), "shared navigation must expose the notification center");
+assert.ok(navigation.includes("getNotifications(60)"), "notification center must load owner-scoped notifications");
+assert.ok(navigation.includes("safeTarget(row.target_url)"), "notification links must be constrained to same-origin paths");
+assert.ok(navigation.includes("markNotificationRead(row.id)"), "opening a notification must mark it read");
+assert.ok(navigation.includes("markAllNotificationsRead()"), "notification center must support marking all notifications read");
+assert.ok(cloud.includes("async function getNotifications(limit=50)"), "cloud API must expose notification reads");
+assert.ok(cloud.includes("async function markNotificationRead(notificationId)"), "cloud API must expose single notification read state");
+assert.ok(cloud.includes("async function markAllNotificationsRead()"), "cloud API must expose bulk notification read state");
+assert.ok(cloud.includes("getNotifications,markNotificationRead,markAllNotificationsRead"), "notification methods must be exported to the shared UI");
+const notificationMigration = fs.readFileSync("supabase/migrations/20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql", "utf8");
+assert.ok(notificationMigration.includes("grant update (read_at) on public.nextway_notifications to authenticated"), "only notification read state may be updated by authenticated users");
+assert.ok(notificationMigration.includes("nextway_emit_due_lead_activity_notifications"), "due CRM activities must emit internal notifications");
+assert.ok(notificationMigration.includes("next_action_notified_at is null"), "due activity notifications must be idempotent");
+assert.ok(notificationMigration.includes("nextway_reset_lead_activity_due_notification"), "rescheduling an open activity must reset its reminder");
+assert.ok(notificationMigration.includes("'/nextway-ai.html#centralProspectsPanel'"), "CRM activity reminders must deep-link to the Lead activity area");
 
 console.log("NEXTWAY shared navigation: all operational links and central profile entry points verified.");
