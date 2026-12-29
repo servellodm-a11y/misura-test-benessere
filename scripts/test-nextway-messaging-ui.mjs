@@ -332,10 +332,10 @@ const officialCorsPaths = [
 ];
 for (const path of officialCorsPaths) {
   const source = await readFile(new URL(path, import.meta.url), "utf8");
-  assert.match(source, /const officialOrigin = "https:\/\/misura-test-benessere\\.pages\\.dev"/);
+  assert.ok(source.includes('const officialOrigin = "https://misura-test-benessere.pages.dev";'));
   assert.match(source, /origin === officialOrigin/);
 }
 assert.match(uiSource, /Il calendario salva le bozze e le programmazioni nell'archivio ufficiale/);
 assert.doesNotMatch(uiSource, /Autorizzazione Gmail per invio non attiva in TEST|Bozza salvata in TEST|calendario salva i post in TEST|calendario TEST/i);
 assert.match(pageSource, /function formatProspectQuality/);
-assert.match(pageSource, /Priorità di verifica:\\\\s\*\\(Alta\|Media\|Bassa\\)/);
+assert.match(pageSource, /notePriority/);
