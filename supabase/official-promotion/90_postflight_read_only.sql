@@ -49,5 +49,24 @@ where pronamespace='public'::regnamespace
   )
 order by proname;
 
+select c.relname as table_name,c.relrowsecurity as rls_enabled
+from pg_class c join pg_namespace n on n.oid=c.relnamespace
+where n.nspname='public' and c.relname='nextway_meta_assets';
+
+select grantee,privilege_type,column_name
+from information_schema.column_privileges
+where table_schema='public' and table_name='nextway_meta_assets'
+  and grantee in ('anon','authenticated')
+order by grantee,column_name,privilege_type;
+
+select policyname,cmd,roles,qual,with_check
+from pg_policies
+where schemaname='public' and tablename='nextway_meta_assets'
+order by policyname;
+
+select table_name
+from information_schema.views
+where table_schema='public' and table_name='nextway_meta_assets_public';
+
 select extname,extversion from pg_extension where extname in ('pg_cron','pg_net') order by extname;
 select to_regclass('cron.job') as cron_job_table;
