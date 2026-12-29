@@ -55,8 +55,35 @@ function init(){
  const count=nav.querySelector('#nw-notification-count');
  const noteStatus=nav.querySelector('#nw-notification-status');
  const readAll=nav.querySelector('#nw-notification-read-all');
- let notificationRows=[];
+ let notificationRows=[],activeNotificationApi=null,notificationClient=null;
  const areaNames={setter:'AI Setter',editorial:'Personal Branding',lead:'Gestione Lead',crm:'Attività CRM',calendar:'Calendario',system:'Sistema'};
+ function loadDependency(src,ready){
+  if(ready())return Promise.resolve();
+  const existing=[...document.scripts].find(script=>script.src===new URL(src,location.href).href);
+  if(existing)return new Promise((resolve,reject)=>{existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',reject,{once:true});});
+  return new Promise((resolve,reject)=>{const script=document.createElement('script');script.src=src;script.async=false;script.onload=resolve;script.onerror=()=>reject(new Error('Caricamento dipendenza notifiche non riuscito: '+src));document.head.append(script);});
+ }
+ async function getNotificationApi(){
+  const cloud=window.NEXTWAY_CLOUD;
+  if(cloud?.getNotifications&&cloud?.markNotificationRead&&cloud?.markAllNotificationsRead)return cloud;
+  if(!window.NEXTWAY_PUBLIC_CONFIG)await loadDependency('/nextway-public-config.js',()=>Boolean(window.NEXTWAY_PUBLIC_CONFIG));
+  if(!window.supabase?.createClient)await loadDependency('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',()=>Boolean(window.supabase?.createClient));
+  const cfg=window.NEXTWAY_PUBLIC_CONFIG||{};
+  if(!cfg.supabaseUrl||!cfg.supabasePublishableKey)throw new Error('Configurazione Supabase non disponibile per questa area.');
+  if(!notificationClient)notificationClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey);
+  const {data:sessionData,error:sessionError}=await notificationClient.auth.getSession();
+  if(sessionError)throw sessionError;
+  const user=sessionData?.session?.user;
+  if(!user)throw new Error('Accedi con il tuo account NEXTWAY per consultare le notifiche.');
+  const {data:profile,error:profileError}=await notificationClient.from('profiles').select('active').eq('id',user.id).maybeSingle();
+  if(profileError)throw profileError;
+  if(profile?.active!==true)throw new Error('Account NEXTWAY non attivo.');
+  return {
+   getNotifications:async(limit=50)=>{const {data,error}=await notificationClient.from('nextway_notifications').select('id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').order('created_at',{ascending:false}).limit(Math.max(1,Math.min(100,Number(limit)||50)));if(error)throw error;return data||[];},
+   markNotificationRead:async(id)=>{const {data,error}=await notificationClient.from('nextway_notifications').update({read_at:new Date().toISOString()}).eq('id',id).eq('owner_profile_id',user.id).is('read_at',null).select('id,read_at').maybeSingle();if(error)throw error;return data;},
+   markAllNotificationsRead:async()=>{const {data,error}=await notificationClient.from('nextway_notifications').update({read_at:new Date().toISOString()}).eq('owner_profile_id',user.id).is('read_at',null).select('id');if(error)throw error;return data||[];}
+  };
+ }
  const safeTarget=value=>{const raw=String(value||'').trim();if(!raw.startsWith('/')||raw.startsWith('//')||raw.includes('\\'))return '/nextway-ai.html';try{const url=new URL(raw,location.origin);return url.origin===location.origin?url.pathname+url.search+url.hash:'/nextway-ai.html';}catch{return '/nextway-ai.html';}};
  function refreshCount(){const unread=notificationRows.filter(row=>!row.read_at).length;count.textContent=String(unread);count.setAttribute('aria-label',unread+' notifiche non lette');}
  function renderNotifications(){
@@ -69,7 +96,7 @@ function init(){
    const date=document.createElement('small');date.textContent=row.created_at?new Date(row.created_at).toLocaleString('it-IT'):'';
    button.append(title,body,date);
    button.addEventListener('click',async()=>{
-    try{if(!row.read_at){const api=window.NEXTWAY_CLOUD;if(!api?.markNotificationRead)throw new Error('Servizio notifiche non ancora pronto.');await api.markNotificationRead(row.id);row.read_at=new Date().toISOString();refreshCount();}
+    try{if(!row.read_at){const api=activeNotificationApi||await getNotificationApi();await api.markNotificationRead(row.id);row.read_at=new Date().toISOString();refreshCount();}
      location.href=safeTarget(row.target_url);
     }catch(error){noteStatus.textContent='Apertura non riuscita: '+error.message;}
    });
@@ -77,17 +104,16 @@ function init(){
   });
  }
  async function loadNotifications(){
-  const api=window.NEXTWAY_CLOUD;
-  if(!api?.getNotifications){noteStatus.textContent='Connessione NEXTWAY non ancora pronta. Riprova tra qualche secondo.';return;}
   noteStatus.textContent='Caricamento notifiche…';
-  try{notificationRows=await api.getNotifications(60);renderNotifications();noteStatus.textContent=notificationRows.length+' notifiche caricate.';}
+  try{const api=await getNotificationApi();activeNotificationApi=api;notificationRows=await api.getNotifications(60);renderNotifications();noteStatus.textContent=notificationRows.length+' notifiche caricate.';}
   catch(error){noteStatus.textContent='Notifiche non disponibili: '+error.message;list.replaceChildren();}
  }
  window.addEventListener('nextway:session-ready',()=>loadNotifications());
  toggle.addEventListener('click',async()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)await loadNotifications();});
- readAll.addEventListener('click',async()=>{try{const api=window.NEXTWAY_CLOUD;if(!api?.markAllNotificationsRead)throw new Error('Servizio notifiche non ancora pronto.');await api.markAllNotificationsRead();notificationRows.forEach(row=>{if(!row.read_at)row.read_at=new Date().toISOString();});renderNotifications();noteStatus.textContent='Tutte le notifiche sono state segnate come lette.';}catch(error){noteStatus.textContent='Aggiornamento non riuscito: '+error.message;}});
+ readAll.addEventListener('click',async()=>{try{const api=activeNotificationApi||await getNotificationApi();await api.markAllNotificationsRead();notificationRows.forEach(row=>{if(!row.read_at)row.read_at=new Date().toISOString();});renderNotifications();noteStatus.textContent='Tutte le notifiche sono state segnate come lette.';}catch(error){noteStatus.textContent='Aggiornamento non riuscito: '+error.message;}});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}});
  header.insertAdjacentElement('afterend',nav);
+ loadNotifications();
 
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
