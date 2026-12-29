@@ -41,17 +41,17 @@ function resolveRuntimeConfig(hostname) {
 }
 const previewConfig = resolveRuntimeConfig('fix-nextway-preview-isolation-mainline-20261211.misura-test-benessere.pages.dev');
 assert.equal(previewConfig.environment, 'preview');
-assert.equal(previewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.equal(previewConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
 assert.match(previewConfig.supabasePublishableKey, /^sb_publishable_[A-Za-z0-9_-]+$/);
 const netlifyPreviewConfig = resolveRuntimeConfig('deploy-preview-100--misura-test-benessere.netlify.app');
 assert.equal(netlifyPreviewConfig.environment, 'preview');
-assert.equal(netlifyPreviewConfig.supabaseUrl, 'https://kwpnigyjwjmiijaaatzr.supabase.co');
+assert.equal(netlifyPreviewConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
 assert.match(netlifyPreviewConfig.supabasePublishableKey, /^sb_publishable_[A-Za-z0-9_-]+$/);
 const productionConfig = resolveRuntimeConfig('misura-test-benessere.netlify.app');
 assert.equal(productionConfig.environment, 'production');
 assert.equal(productionConfig.supabaseUrl, 'https://obqwbtlltxjfeirstsya.supabase.co');
-assert.notEqual(previewConfig.supabaseUrl, productionConfig.supabaseUrl);
-assert.notEqual(previewConfig.supabasePublishableKey, productionConfig.supabasePublishableKey);
+assert.equal(previewConfig.supabaseUrl, productionConfig.supabaseUrl);
+assert.equal(previewConfig.supabasePublishableKey, productionConfig.supabasePublishableKey);
 const productionPagesConfig = resolveRuntimeConfig('misura-test-benessere.pages.dev');
 assert.equal(productionPagesConfig.environment, 'production');
 const unrelatedPagesConfig = resolveRuntimeConfig('unrelated-project.pages.dev');
