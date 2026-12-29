@@ -139,14 +139,14 @@
       if (button) button.disabled = true;
       target.replaceChildren(node("p", "Caricamento richieste di conversione…", "muted"));
       try {
-        const result = await conversionReviewAction({ action: "list_conversion_requests" });
+        const requestedId = new URLSearchParams(location.search).get("conversionRequestId");
+        const result = await conversionReviewAction({ action: "list_conversion_requests", request_id: requestedId || null });
         const requests = Array.isArray(result.requests) ? result.requests : [];
         target.replaceChildren();
         if (!requests.length) {
           target.append(node("p", "Nessuna richiesta di conversione registrata.", "muted"));
           return;
         }
-        const requestedId = new URLSearchParams(location.search).get("conversionRequestId");
         const labels = {
           pending: "In attesa di revisione",
           ready_for_activation: "Approvata · attesa attivazione",
