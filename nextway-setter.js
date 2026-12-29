@@ -661,7 +661,7 @@
         const url = String(lead?.source_url || '').trim();
         const evidence = String(lead?.public_evidence || '');
         const technicalTest = source === 'TEST TECNICO NEXTWAY' && url === 'https://example.com/nextway-test' && evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.");
-        return !technicalTest && !['closed', 'archived'].includes(String(row.status || '').toLowerCase());
+        return !technicalTest && (row.id === requestedConversationId || !['closed', 'archived'].includes(String(row.status || '').toLowerCase()));
       });
       select.replaceChildren(new Option('Seleziona una conversazione', ''));
       available.forEach(row => {
