@@ -49,9 +49,17 @@ def test_local_cors():
     ]
     for path in paths:
         source = read(path)
-        contains(source, '"http://localhost:8000"', path + ": origine localhost assente")
-        matches(source, r"\.\.\.configuredOrigins", path + ": origini configurate non preservate")
-        matches(source, r"allowedOrigins\.includes\(origin\)", path + ": controllo allow-list assente")
+        if path == "supabase/functions/nextway-ai-setter/index.ts":
+            contains(source, 'const canonicalOrigin = "https://misura-test-benessere.pages.dev"',
+                     path + ": origine ufficiale canonica assente")
+            contains(source, "return origin === canonicalOrigin",
+                     path + ": allow-list CORS deve ammettere solo l'origine ufficiale")
+            excludes(source, r"localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS",
+                     path + ": AI Setter ufficiale non deve ammettere origini locali, preview o configurabili")
+        else:
+            contains(source, '"http://localhost:8000"', path + ": origine localhost assente")
+            matches(source, r"\.\.\.configuredOrigins", path + ": origini configurate non preservate")
+            matches(source, r"allowedOrigins\.includes\(origin\)", path + ": controllo allow-list assente")
         contains(source, "Access-Control-Allow-Origin", path + ": header CORS assente")
         contains(source, 'req.method === "OPTIONS"', path + ": gestione preflight OPTIONS assente")
         excludes(source, r'Access-Control-Allow-Origin["\']?\s*:\s*["\']\*["\']',
