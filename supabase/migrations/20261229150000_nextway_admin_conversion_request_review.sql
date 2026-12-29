@@ -95,7 +95,7 @@ begin
       'lead_conversion_pending',
       'Richiesta di conversione da esaminare',
       'Una richiesta di conversione Lead è in attesa di verifica amministrativa.',
-      '/nextway-admin.html',
+      '/nextway-admin.html?conversionRequestId=' || new.id::text,
       'nextway_lead_conversion_requests',
       new.id
     );
@@ -211,3 +211,69 @@ drop trigger if exists nextway_linkedin_post_notification
 create trigger nextway_linkedin_post_notification
 after insert or update of status, scheduled_at on public.nextway_linkedin_scheduled_posts
 for each row execute function public.nextway_notify_linkedin_post_scheduled();
+
+-- Deep-link Calendly notifications to the exact event in the central calendar.
+create or replace function public.nextway_notify_calendly_inbox_event()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'pg_temp'
+as $function$
+declare
+  v_title text;
+  v_body text;
+begin
+  if new.processing_status <> 'unmatched' then return new; end if;
+  v_title := case new.event_type
+    when 'invitee.created' then 'Nuovo appuntamento Calendly'
+    when 'invitee.canceled' then 'Appuntamento Calendly cancellato'
+    when 'invitee_no_show.created' then 'No-show Calendly registrato'
+    when 'invitee_no_show.deleted' then 'No-show Calendly rimosso'
+    else 'Nuovo evento Calendly' end;
+  v_body := case when new.scheduled_start_time is not null then
+    'È arrivato un evento Calendly da verificare. Appuntamento: ' ||
+    to_char(new.scheduled_start_time at time zone 'Europe/Rome','DD/MM/YYYY HH24:MI') ||
+    '. Associa manualmente l''evento alla conversazione corretta. Nessuna conferma o messaggio è stato inviato.'
+    else 'È arrivato un evento Calendly da verificare. Associa manualmente l''evento alla conversazione corretta. Nessuna conferma o messaggio è stato inviato.'
+    end;
+  perform public.nextway_emit_notification(
+    new.owner_profile_id,'calendar','calendly_event_unmatched',
+    v_title,v_body,
+    '/nextway-calendar.html?calendlyEventId=' || new.id::text,
+    'nextway_calendly_webhook_events',new.id
+  );
+  return new;
+end;
+$function$;
+
+-- Deep-link scheduled editorial content to its exact post in Personal Branding.
+create or replace function public.nextway_notify_scheduled_branding_post()
+returns trigger
+language plpgsql
+security definer
+set search_path = 'public', 'pg_temp'
+as $function$
+declare
+  should_notify boolean := false;
+begin
+  if tg_op = 'INSERT' then
+    should_notify := (new.status = 'scheduled' and new.scheduled_at is not null);
+  elsif tg_op = 'UPDATE' then
+    should_notify := (
+      new.status = 'scheduled'
+      and new.scheduled_at is not null
+      and (old.status is distinct from new.status or old.scheduled_at is distinct from new.scheduled_at)
+    );
+  end if;
+  if should_notify then
+    perform public.nextway_emit_notification(
+      new.owner_profile_id,'personal_branding','branding_post_scheduled',
+      'Contenuto inserito nel calendario editoriale',
+      'Un contenuto è stato programmato nel calendario editoriale. Nessuna pubblicazione automatica è stata avviata.',
+      '/area-personal-branding/?postId=' || new.id::text,
+      'nextway_personal_branding_posts',new.id
+    );
+  end if;
+  return new;
+end;
+$function$;
