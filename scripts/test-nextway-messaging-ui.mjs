@@ -346,4 +346,11 @@ assert.match(setterSource, /startupStage = 'conversations'/);
 assert.match(setterSource, /Account connesso, ma caricamento delle conversazioni non riuscito/);
 assert.match(setterSource, /Connessione centrale non disponibile per AI Setter/);
 assert.doesNotMatch(setterSource, /\.catch\(\(\) => \{\s*say\(pendingCreatedConversationId[\s\S]*?Accedi dalla sezione Connessione centrale per usare AI Setter/);
-console.log("NEXTWAY AI Setter startup diagnostics: PASS (5 assertions)");
+const loadConversationsSource = setterSource.slice(
+  setterSource.indexOf('async function loadConversations()'),
+  setterSource.indexOf('function clearDraftEditor')
+);
+assert.ok(loadConversationsSource.indexOf("const requestedConversationId =") >= 0);
+assert.ok(loadConversationsSource.indexOf("const requestedConversationId =") < loadConversationsSource.indexOf("(data || []).filter"));
+assert.equal((loadConversationsSource.match(/const requestedConversationId =/g) || []).length, 1);
+console.log("NEXTWAY AI Setter startup diagnostics: PASS (8 assertions)");
