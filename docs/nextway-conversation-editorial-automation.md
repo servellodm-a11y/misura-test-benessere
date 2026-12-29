@@ -166,7 +166,7 @@ Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi
 
 ### Preparazione automatica alla prima apertura utile
 
-Dopo che il primo ciclo è stato creato e salvato, il browser controlla la scadenza quando l'utente apre NEXTWAY:
+Quando la configurazione approvata è presente in TEST, il browser avvia il primo ciclo se l'archivio è vuoto e controlla le scadenze successive a ogni apertura di NEXTWAY:
 - se l'ultimo ciclo è arrivato alla data pianificata e le impostazioni sono esattamente 48 ore / 12:30 / Europe/Rome, budget 0, pubblicazione disabilitata e approvazione umana obbligatoria, prepara il ciclo successivo;
 - seleziona un template locale non usato nei quattro temi recenti;
 - genera le quattro varianti e le quattro immagini PNG localmente, senza servizi AI o chiamate esterne;
@@ -225,4 +225,4 @@ Dopo che il primo ciclo è stato creato e salvato, il browser controlla la scade
 
 
 ### Proposte editoriali locali
-L'Editorial Agent include un catalogo di 10 proposte originali e deterministiche. Il primo ciclo resta avviato manualmente dall'utente; dopo il primo salvataggio, i cicli successivi vengono preparati automaticamente alla prima apertura utile dopo la rispettiva scadenza. Tutti restano in attesa di approvazione umana. Non esiste pubblicazione autonoma.
+L'Editorial Agent include un catalogo di 10 proposte originali e deterministiche. Quando le impostazioni TEST approvate sono già salvate, il primo ciclo viene creato alla prima apertura utile; i cicli successivi vengono preparati automaticamente dopo ogni scadenza. Tutti restano in attesa di approvazione umana. Non esiste pubblicazione autonoma.
