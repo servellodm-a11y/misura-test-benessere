@@ -57,7 +57,7 @@ function init(){
  const readAll=nav.querySelector('#nw-notification-read-all');
  let notificationRows=[];
  const areaNames={setter:'AI Setter',editorial:'Personal Branding',lead:'Gestione Lead',crm:'Attività CRM',calendar:'Calendario',system:'Sistema'};
- const safeTarget=value=>{const raw=String(value||'').trim();if(!raw.startsWith('/')||raw.startsWith('//')||raw.includes('\\\\'))return '/nextway-ai.html';try{const url=new URL(raw,location.origin);return url.origin===location.origin?url.pathname+url.search+url.hash:'/nextway-ai.html';}catch{return '/nextway-ai.html';}};
+ const safeTarget=value=>{const raw=String(value||'').trim();if(!raw.startsWith('/')||raw.startsWith('//')||raw.includes('\\'))return '/nextway-ai.html';try{const url=new URL(raw,location.origin);return url.origin===location.origin?url.pathname+url.search+url.hash:'/nextway-ai.html';}catch{return '/nextway-ai.html';}};
  function refreshCount(){const unread=notificationRows.filter(row=>!row.read_at).length;count.textContent=String(unread);count.setAttribute('aria-label',unread+' notifiche non lette');}
  function renderNotifications(){
   list.replaceChildren();refreshCount();
@@ -83,6 +83,7 @@ function init(){
   try{notificationRows=await api.getNotifications(60);renderNotifications();noteStatus.textContent=notificationRows.length+' notifiche caricate.';}
   catch(error){noteStatus.textContent='Notifiche non disponibili: '+error.message;list.replaceChildren();}
  }
+ window.addEventListener('nextway:session-ready',()=>{if(!panel.hidden)loadNotifications();});
  toggle.addEventListener('click',async()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)await loadNotifications();});
  readAll.addEventListener('click',async()=>{try{const api=window.NEXTWAY_CLOUD;if(!api?.markAllNotificationsRead)throw new Error('Servizio notifiche non ancora pronto.');await api.markAllNotificationsRead();notificationRows.forEach(row=>{if(!row.read_at)row.read_at=new Date().toISOString();});renderNotifications();noteStatus.textContent='Tutte le notifiche sono state segnate come lette.';}catch(error){noteStatus.textContent='Aggiornamento non riuscito: '+error.message;}});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}});
