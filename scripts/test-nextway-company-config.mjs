@@ -440,6 +440,25 @@ assert.equal(verificationContext.getVerificationPriority(verificationLead(25)),'
 assert.equal(verificationContext.getVerificationPriority(verificationLead(95,'Azienda o organizzazione')),'low');
 assert.equal(verificationContext.getVerificationPriority({}),'missing');
 
+const legacyEvidenceText = [
+  'SCHEDA PROSPECT · revisione umana obbligatoria',
+  'Punteggio documentale: 90/100 — Indice interno di ordinamento, non misura interesse o idoneità.',
+  'Identità: Possibile profilo individuale · nominativo estratto, da confermare',
+  'Priorità di verifica: Alta · verifica prioritaria'
+].join('\\n');
+const legacyLead = { notes: '', evidence: legacyEvidenceText };
+const legacyContext = { Date, getProspectQuality: null };
+const qualityStart = archiveHtml.indexOf('function getProspectQuality(x)');
+const qualityEnd = archiveHtml.indexOf('function isPlausiblePersonName', qualityStart);
+vm.runInNewContext(archiveHtml.slice(qualityStart, qualityEnd) + ';this.getProspectQuality=getProspectQuality;', legacyContext);
+const priorityStart = archiveHtml.indexOf('function getVerificationPriority(x)');
+const priorityEnd = archiveHtml.indexOf('function getLeadPublicContacts(lead)', priorityStart);
+legacyContext.getProspectQuality = legacyContext.getProspectQuality;
+vm.runInNewContext(archiveHtml.slice(priorityStart, priorityEnd) + ';this.getVerificationPriority=getVerificationPriority;', legacyContext);
+assert.equal(legacyContext.getProspectQuality(legacyLead).score, 90, 'Legacy document score stored in evidence must remain visible.');
+assert.equal(legacyContext.getVerificationPriority(legacyLead), 'high', 'Legacy high verification priority stored in evidence must match the summary counter.');
+
+
 const commercialStart=archiveHtml.indexOf('function getCommercialQualification(x)');
 const commercialEnd=archiveHtml.indexOf('function getVerificationPriority(x)',commercialStart);
 const commercialContext={readProspectMetadata:()=>({}),getLeadPublicContacts:()=>({emails:[],phones:['+39 333 123 4567'],whatsapp:[],socials:[]})};
