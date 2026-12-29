@@ -123,6 +123,23 @@
         if(settingsMatch&&latest&&new Date(latest).getTime()<=Date.now()){
           cycleStatus("Scadenza editoriale raggiunta: preparo automaticamente il nuovo ciclo con contenuti locali e senza costi. È richiesta la tua approvazione prima di qualsiasi pubblicazione.");
           prepareEditorialSuggestion();
+          const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
+          const {data:recent,error:recentError}=await activeContext.c.from("nextway_editorial_variants").select("content_hash").eq("owner_profile_id",activeContext.s.user.id).gte("created_at",since).limit(300);
+          if(recentError)throw recentError;
+          const seen=new Set((recent||[]).map(x=>x.content_hash).filter(Boolean));
+          const candidates=engine.CTAS.filter(value=>value!==ctaHistory[0]?.cta);
+          let selectedCta=null;
+          for(const candidate of candidates){
+            const candidateResult=engine.buildVariants({pillar:$("nwe-pillar").value,master_content:$("nwe-master").value,cta:candidate});
+            if(candidateResult.ok&&!candidateResult.variants.some(variant=>seen.has(variant.content_hash))){
+              selectedCta=candidate;break;
+            }
+          }
+          if(!selectedCta){
+            cycleStatus("La proposta automatica coincide con contenuti recenti. Nessun duplicato creato: è necessaria una nuova revisione del testo.");
+            return;
+          }
+          $("nwe-cta").value=selectedCta;
           await buildPreview();
           if(currentDraft)await saveCycle();
         }
