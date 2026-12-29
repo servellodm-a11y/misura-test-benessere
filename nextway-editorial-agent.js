@@ -25,8 +25,8 @@
         @media(max-width:700px){#nw-editorial-agent .nwe-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwe-card">
-        <h2 style="margin-top:0">Editorial Agent · configurazione TEST</h2>
-        <p class="nwe-muted">Cadenza ogni 48 ore alle 12:30 (Europe/Rome). Con la configurazione TEST salvata, NEXTWAY avvia il primo ciclo e prepara i successivi alla prima apertura utile dopo ogni scadenza, usando template locali e immagini senza costi. Ogni ciclo resta in attesa di approvazione umana: nessuna pubblicazione o invio automatico.</p>
+        <h2 style="margin-top:0">Editorial Agent · configurazione ufficiale</h2>
+        <p class="nwe-muted">Cadenza ogni 48 ore alle 12:30 (Europe/Rome). Con la configurazione ufficiale salvata, NEXTWAY avvia il primo ciclo e prepara i successivi alla prima apertura utile dopo ogni scadenza, usando template locali e immagini senza costi. Ogni ciclo resta in attesa di approvazione umana: nessuna pubblicazione o invio automatico.</p>
         <div class="nwe-grid">
           <div><strong>Frequenza</strong><p>Ogni 48 ore</p></div>
           <div><strong>Orario</strong><p>12:30 · Europe/Rome</p></div>
@@ -36,7 +36,7 @@
         <p><strong>Canali confermati</strong></p>
         <ul><li>Facebook Page NEXTWAY AI</li><li>LinkedIn personale</li><li>LinkedIn Page NEXTWAY AI</li><li>Facebook personale · bozza/manuale</li></ul>
         <p class="nwe-muted">Instagram non fa parte dei quattro canali editoriali attualmente approvati. La pubblicazione è disabilitata su tutti i canali.</p>
-        <button id="nwe-save-settings" type="button" class="secondary">Salva configurazione in TEST</button>
+        <button id="nwe-save-settings" type="button" class="secondary">Salva configurazione</button>
         <p id="nwe-settings-status" class="nwe-status" role="status" aria-live="polite">Caricamento configurazione…</p>
       </div>
       <div class="nwe-card">
@@ -54,13 +54,13 @@
         <button id="nwe-suggest-pillar" class="secondary" type="button">Proponi prossimo pilastro</button>
         <button id="nwe-prepare-suggestion" class="secondary" type="button">Prepara proposta editoriale pronta</button>
         <button id="nwe-build" type="button">Genera 4 bozze e immagini</button>
-        <button id="nwe-save-cycle" type="button" disabled>Salva ciclo in TEST</button>
+        <button id="nwe-save-cycle" type="button" disabled>Salva ciclo</button>
         <p id="nwe-cycle-status" class="nwe-status" role="status" aria-live="polite">Nessun ciclo creato.</p>
         <div id="nwe-preview-output"></div>
       </div>
       <div class="nwe-card">
         <h3 style="margin-top:0">Calendario e archivio editoriale</h3>
-        <p class="nwe-muted">Mostra i cicli salvati in TEST e il loro stato. Non esegue pubblicazioni.</p>
+        <p class="nwe-muted">Mostra i cicli salvati nell'archivio ufficiale e il loro stato. Non esegue pubblicazioni.</p>
         <div id="nwe-history" aria-live="polite">Caricamento archivio…</div>
       </div>`;
     anchor.appendChild(section);
@@ -112,10 +112,10 @@
         activeContext=await getContext();
         const {data,error}=await activeContext.c.from("nextway_editorial_settings").select("*").eq("owner_profile_id",activeContext.s.user.id).maybeSingle();
         if(error)throw error;
-        if(!data){status("Configurazione approvata pronta da salvare nel database TEST.");}
+        if(!data){status("Configurazione approvata pronta da salvare nel database ufficiale.");}
         else{
           const matches=data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&Number(data.additional_budget_eur)===0&&channels.every(c=>data.selected_channels.includes(c));
-          status(matches?"Configurazione TEST caricata e coerente con le decisioni approvate.":"Configurazione TEST caricata: verifica i parametri prima di procedere.");
+          status(matches?"Configurazione ufficiale caricata e coerente con le decisioni approvate.":"Configurazione ufficiale caricata: verifica i parametri prima di procedere.");
         }
         await loadHistory();
         const settingsMatch=data&&data.cadence_hours===48&&String(data.local_time).slice(0,5)==="12:30"&&data.timezone==="Europe/Rome"&&data.publishing_enabled===false&&data.human_approval_required===true&&Number(data.additional_budget_eur)===0&&channels.every(c=>Array.isArray(data.selected_channels)&&data.selected_channels.includes(c));
@@ -152,7 +152,7 @@
         const row=Object.assign({},defaults,{owner_profile_id:activeContext.s.user.id,updated_at:new Date().toISOString()});
         const {error}=await activeContext.c.from("nextway_editorial_settings").upsert(row,{onConflict:"owner_profile_id"});
         if(error)throw error;
-        status("Configurazione salvata in Supabase TEST. Pubblicazione disabilitata; nessun contenuto inviato.");
+        status("Configurazione salvata in Supabase ufficiale. Pubblicazione disabilitata; nessun contenuto inviato.");
       }catch(error){status("Salvataggio non riuscito: "+(error.message||"errore"));}
       finally{$("nwe-save-settings").disabled=false;}
     }
@@ -208,7 +208,7 @@
         }
         output.append(grid);
         currentDraft={...result,title,pillar:$("nwe-pillar").value,master:engine.clean($("nwe-master").value),cta:result.variants[0].cta};
-        cycleStatus("Quattro bozze e quattro immagini generate localmente. Nessuna chiamata AI, nessun invio. Puoi salvare il ciclo nell'archivio TEST.");
+        cycleStatus("Quattro bozze e quattro immagini generate localmente. Nessuna chiamata AI, nessun invio. Puoi salvare il ciclo nell'archivio ufficiale.");
         $("nwe-save-cycle").disabled=false;
       }catch(error){clearPreviewObjectUrls();$("nwe-preview-output").replaceChildren();cycleStatus("Generazione immagine non riuscita: "+(error.message||"errore"));}
       finally{$("nwe-build").disabled=false;}
@@ -241,7 +241,7 @@
         if(existingError)throw existingError;
         if(existingCycle){
           currentDraft=null;
-          cycleStatus("Il ciclo previsto per questa scadenza è già presente nell'archivio TEST. Nessun duplicato creato.");
+          cycleStatus("Il ciclo previsto per questa scadenza è già presente nell'archivio ufficiale. Nessun duplicato creato.");
           await loadHistory();
           return;
         }
@@ -274,7 +274,7 @@
         }));
         const {error:variantError}=await activeContext.c.from("nextway_editorial_variants").insert(rows);
         if(variantError)throw variantError;
-        cycleStatus("Ciclo salvato in TEST per "+new Date(scheduledAt).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+". Quattro varianti e immagini archiviate. Pubblicazione ancora disabilitata.");
+        cycleStatus("Ciclo salvato nell'archivio ufficiale per "+new Date(scheduledAt).toLocaleString("it-IT",{timeZone:"Europe/Rome"})+". Quattro varianti e immagini archiviate. Pubblicazione ancora disabilitata.");
         currentDraft=null;
         await loadHistory();
       }catch(error){
