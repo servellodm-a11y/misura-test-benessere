@@ -1,0 +1,70 @@
+# NEXTWAY — pacchetto di promozione verso l'ambiente ufficiale
+
+Questo pacchetto è una preparazione controllata, non un comando di pubblicazione.
+
+**Ambiente ufficiale:** progetto Supabase `obqwbtlltxjfeirstsya`.
+**Ambiente TEST:** progetto Supabase `kwpnigyjwjmiijaaatzr`.
+
+Nessuno script di questa cartella è stato eseguito sull'ambiente ufficiale. Non usare `db push` in blocco e non riallineare la cronologia con una riparazione automatica.
+
+## Esito del confronto
+
+- TEST: 141 migrazioni registrate, 68 tabelle pubbliche.
+- Ufficiale: 59 migrazioni registrate, 60 tabelle pubbliche.
+- Sei tabelle mancanti nell'ufficiale sono direttamente necessarie al perimetro PR #217: tre editoriali, due per l'inbox Meta e una per Calendly.
+- Due ulteriori tabelle TEST-only (`nextway_linkedin_dispatch_settings`, `nextway_interaction_opportunity_signals`) appartengono ad altre linee di lavoro e sono fuori da questo pacchetto.
+- `nextway_setter_messages` nell'ufficiale ha 13 colonne contro 31 in TEST: mancano 18 colonne.
+- Mancano inoltre `nextway_setter_followups.notified_at` e `nextway_lead_activities.next_action_notified_at`.
+- L'ufficiale possiede funzioni Gmail Send non presenti in TEST. Devono rimanere intatte.
+
+## File
+
+1. `00_preflight_read_only.sql` — inventario read-only e condizioni di ingresso.
+2. `10_schema_compatibility.sql` — aggiunte additive per le 18 colonne Setter e i due timestamp CRM/Follow-up.
+3. `20_security_compatibility.sql` — accesso Meta sicuro per la vista pubblica e policy di collegamento account.
+4. `30_notification_reconciliation.sql` — categorie, notifiche inbound e funzioni di scadenza senza pianificare cron.
+5. `40_scheduler_optional.sql` — soltanto pianificazione cron; non applicare finché `pg_cron` non è disponibile e non è stata autorizzata l'attivazione.
+6. `90_postflight_read_only.sql` — verifiche finali read-only.
+
+## Sequenza prevista
+
+**Fase A — preflight.** Eseguire `00_preflight_read_only.sql` sul progetto ufficiale e fermarsi se mancano prerequisiti o se i nomi dei vincoli non corrispondono.
+
+**Fase B — schema base.** Applicare in ordine le migrazioni canoniche del branch:
+- `20261228144500_nextway_conversation_editorial_foundation.sql`
+- `20261228153000_nextway_editorial_private_assets.sql`
+- `20261228160000_nextway_editorial_authenticated_grants.sql`
+- `20261228163000_nextway_meta_inbound_foundation.sql`
+- `20261228164000_fix_meta_inbound_conversation_fk.sql`
+- `20261228170000_nextway_setter_inbound_draft_link.sql`
+- `20261228172000_harden_editorial_rls_roles.sql`
+- `20261228174000_allow_zero_ai_budget_and_disable.sql`
+- `20261228180000_nextway_setter_followup_deep_links.sql`
+- `20261228181000_nextway_setter_due_followup_notifications.sql` **senza eseguire il blocco `cron.schedule`**
+- `20261228182000_nextway_defer_followup_notifications_until_due.sql`
+- `20261228183000_nextway_calendly_webhook_inbox.sql`
+- `20261229100000_nextway_meta_assets_safe_read_view.sql` **sostituita per l'ufficiale dal file 20, che include RLS e permessi a livello di colonna**
+- `20261229110000_nextway_editorial_cycle_review_notifications.sql` **senza eseguire il blocco `cron.schedule`**
+- `20261229120000_nextway_notification_read_scope_and_crm_activity_due.sql` **senza eseguire il blocco `cron.schedule`**
+- `20261229130000_nextway_inbound_calendar_notifications.sql` **non applicare il trigger Setter duplicato**
+- `20261229140000_nextway_inbound_calendar_notification_reconciliation.sql` **usare il file 30 come implementazione consolidata ufficiale**
+
+Prima di usare i file canonici, applicare `10_schema_compatibility.sql` per completare anche i tre campi Setter preesistenti in TEST ma assenti nell'ufficiale. Le aggiunte `IF NOT EXISTS` delle migrazioni canoniche non li sovrascrivono.
+
+**Fase C — sicurezza e comportamento.** Applicare `20_security_compatibility.sql` e poi `30_notification_reconciliation.sql`. Questi file sono adattamenti specifici dell'ufficiale: preservano le funzioni già presenti e non creano un secondo trigger Setter.
+
+**Fase D — scheduler.** Separata e facoltativa. Il confronto read-only ha rilevato che nell'ufficiale non sono presenti `pg_cron`, `pg_net` o `cron.job`. Le funzioni di notifica possono essere installate senza scheduler; le notifiche automatiche a scadenza non partiranno finché uno scheduler approvato non sarà disponibile. Non installare estensioni in questa fase.
+
+**Fase E — postflight.** Eseguire `90_postflight_read_only.sql` e confrontare permessi, RLS, trigger e funzioni. Non trasferire dati di test, fixture, identità, token o credenziali.
+
+## Protezioni obbligatorie
+
+- Non cancellare, ricreare o sostituire `nextway_gmail_*` o altre funzioni ufficiali non pertinenti.
+- Non concedere SELECT generale su `nextway_meta_assets`: contiene token cifrati.
+- Nessun invio Gmail, messaggio, pubblicazione social o azione Calendly viene abilitato.
+- Nessuna migration, script o scheduler va eseguito in ufficiale senza autorizzazione esplicita separata.
+- La cronologia migrazioni ufficiale ha nomi/versioni diversi. La registrazione della storia va riconciliata con un piano dedicato; non usare `db push` alla cieca.
+
+## Stato
+
+Pacchetto preparato nel branch TEST. Non applicato all'ambiente ufficiale. L'attivazione resta bloccata fino a una futura autorizzazione esplicita.
