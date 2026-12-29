@@ -210,3 +210,7 @@ Questo scheduler **non scrive contenuti, non genera immagini, non invia messaggi
 - Nessuna modifica al progetto Supabase ufficiale `obqwbtlltxjfeirstsya`.
 - Nessun invio, nessuna pubblicazione e nessuna interazione con Lead reali.
 - Nessun credito AI o servizio a pagamento.
+
+
+### Proposte editoriali locali
+L'Editorial Agent include un catalogo di 10 proposte originali e deterministiche. La funzione compila titolo, pilastro e contenuto master senza crediti AI. L'utente rivede il testo, genera le varianti e salva manualmente il ciclo; non esiste generazione o pubblicazione autonoma.
