@@ -28,6 +28,7 @@ assert.ok(navigation.includes('data-notification-area="evidence"'), "Evidence li
 assert.ok(navigation.includes('data-notification-area="setter"'), "AI Setter link must expose its notification area");
 assert.ok(navigation.includes('data-notification-area="personal_branding"'), "Personal Branding link must expose its notification area");
 assert.ok(navigation.includes('data-notification-area="admin"'), "Administration link must expose its notification area");
+assert.ok(navigation.includes('data-notification-area="calendar"'), "Calendar link must expose its notification area");
 assert.ok(navigation.includes("nextway-area-notifications"), "operational pages must expose their area notification bell");
 assert.ok(navigation.includes("/nextway-home.html?area="), "area bell must open the notification center filtered to its area");
 assert.ok(navigation.includes(".from('nextway_notifications').select('area')"), "shared navigation must load unread notification counts by area");
@@ -50,6 +51,7 @@ assert.ok(setter.includes("panel.scrollIntoView({ behavior: 'auto', block: 'star
 
 const homePage = fs.readFileSync("nextway-home.html", "utf8");
 assert.ok(homePage.includes('href="/area-personal-branding/"'), "Home Personal Branding tile must use the standalone area route");
+assert.ok(homePage.includes('data-notification-area="calendar" href="/nextway-calendar.html"'), "Home calendar tile must expose its notification area");
 assert.ok(fs.existsSync("area-personal-branding/index.html"), "standalone Personal Branding route must exist");
 assert.ok(fs.existsSync("area-profilo/index.html"), "standalone central profile route must exist");
 
