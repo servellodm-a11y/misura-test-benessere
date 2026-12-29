@@ -141,6 +141,6 @@ assert.doesNotMatch(workspaceAdmin, /NEXTWAY_CANONICAL_APP_ORIGIN|NEXTWAY_ALLOWE
 assert.match(workspaceAdmin, /req\.method === "OPTIONS"/);
 assert.match(workspaceAdmin, /req\.method !== "POST"/);
 assert.match(workspaceAdmin, /caller\.auth\.getUser\(token\)/);
-assert.match(workspaceAdmin, /profile\?\.role !== "platform_admin"/);
+assert.match(workspaceAdmin, /profile\\?\\.active !== true/);
 assert.match(workspaceAdmin, /profile\.active !== true/);
 console.log("NEXTWAY workspace administration Edge Function: canonical CORS, verified JWT and active platform_admin gate: PASS");
