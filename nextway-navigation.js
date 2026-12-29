@@ -56,7 +56,7 @@ function init(){
  const noteStatus=nav.querySelector('#nw-notification-status');
  const readAll=nav.querySelector('#nw-notification-read-all');
  let notificationRows=[],activeNotificationApi=null,notificationClient=null;
- const areaNames={setter:'AI Setter',editorial:'Personal Branding',lead:'Gestione Lead',crm:'Attività CRM',calendar:'Calendario',system:'Sistema'};
+ const areaNames={setter:'AI Setter',editorial:'Personal Branding',personal_branding:'Personal Branding',lead:'Gestione Lead',crm:'Attività CRM',evidence:'Evidenze',admin:'Amministrazione',calendar:'Calendario',system:'Sistema'};
  function loadDependency(src,ready){
   if(ready())return Promise.resolve();
   const existing=[...document.scripts].find(script=>script.src===new URL(src,location.href).href);
