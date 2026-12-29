@@ -122,7 +122,7 @@ assert.match(conversionReview, /req\.method === "OPTIONS"/);
 assert.match(conversionReview, /req\.method !== "POST"/);
 assert.match(conversionReview, /caller\.auth\.getUser\(token\)/);
 assert.match(conversionReview, /profile\?\.role !== "platform_admin"/);
-assert.match(conversionReview, /profile\.active !== true/);
+assert.match(conversionReview, /profile\?\.active !== true/);
 assert.match(conversionReview, /action === "list_conversion_requests"/);
 assert.match(conversionReview, /action === "review_conversion_request"/);
 assert.match(conversionReview, /admin\.from\("nextway_lead_conversion_requests"\)/);
