@@ -18,7 +18,7 @@ function init(){
  }
  const client=window.supabase.createClient(config.supabaseUrl,config.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const safeTarget=value=>typeof value==='string'&&(/^\/[a-z0-9._-]+\.html(?:#[a-z0-9_-]+)?$/i.test(value)||value==='/area-personal-branding/')?value:'/nextway-ai.html';
- const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',personal_branding:'Personal Branding',calendar:'Calendario'};
+ const areaNames={evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',lead:'Gestione Lead',crm:'Gestione Lead',personal_branding:'Personal Branding',calendar:'Calendario'};
  const panelTitle=panel.querySelector('strong');
  if(panelTitle&&selectedArea)panelTitle.textContent='Centro notifiche · '+areaNames[selectedArea];
  const badgeFor=(area,count)=>{
@@ -39,20 +39,20 @@ function init(){
    if(profileError)throw profileError;
    if(profile?.active!==true){countLabel.textContent='0';setMessage('Il profilo non è ancora abilitato alle funzioni operative.');return;}
    let notificationQuery=client.from('nextway_notifications').select('id,owner_profile_id,area,event_type,title,body,target_url,source_table,source_id,created_at,read_at').eq('owner_profile_id',session.user.id);
-   if(selectedArea)notificationQuery=notificationQuery.eq('area',selectedArea);
+   if(selectedArea)notificationQuery=selectedArea==='lead'?notificationQuery.in('area',['lead','crm']):notificationQuery.eq('area',selectedArea);
    const {data:rows,error}=await notificationQuery.order('created_at',{ascending:false}).limit(30);
    if(error)throw error;
    const notifications=rows||[];
    const {data:unreadRows,error:unreadError}=await client.from('nextway_notifications').select('area').eq('owner_profile_id',session.user.id).is('read_at',null).limit(500);
    if(unreadError)throw unreadError;
    let countQuery=client.from('nextway_notifications').select('id',{count:'exact',head:true}).eq('owner_profile_id',session.user.id).is('read_at',null);
-   if(selectedArea)countQuery=countQuery.eq('area',selectedArea);
+   if(selectedArea)countQuery=selectedArea==='lead'?countQuery.in('area',['lead','crm']):countQuery.eq('area',selectedArea);
    const {count,error:countError}=await countQuery;
    if(countError)throw countError;
    countLabel.textContent=String(count||0);
    countLabel.setAttribute('aria-label',(count||0)+' notifiche non lette');
    const areas={};(unreadRows||[]).forEach(item=>{areas[item.area]=(areas[item.area]||0)+1;});
-   Object.keys(areaNames).forEach(area=>badgeFor(area,areas[area]||0));
+   Object.keys(areaNames).filter(area=>area!=='crm').forEach(area=>badgeFor(area,area==='lead'?(areas.lead||0)+(areas.crm||0):(areas[area]||0)));
    content.replaceChildren();
    if(!notifications.length){const empty=document.createElement('p');empty.textContent=selectedArea?'Non ci sono notifiche per quest’area.':'Non ci sono ancora notifiche. Le nuove attività reali compariranno qui.';content.append(empty);}
    else notifications.forEach(item=>{
