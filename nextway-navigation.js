@@ -83,7 +83,7 @@ function init(){
   try{notificationRows=await api.getNotifications(60);renderNotifications();noteStatus.textContent=notificationRows.length+' notifiche caricate.';}
   catch(error){noteStatus.textContent='Notifiche non disponibili: '+error.message;list.replaceChildren();}
  }
- window.addEventListener('nextway:session-ready',()=>{if(!panel.hidden)loadNotifications();});
+ window.addEventListener('nextway:session-ready',()=>loadNotifications());
  toggle.addEventListener('click',async()=>{const open=panel.hidden;panel.hidden=!open;toggle.setAttribute('aria-expanded',String(open));if(open)await loadNotifications();});
  readAll.addEventListener('click',async()=>{try{const api=window.NEXTWAY_CLOUD;if(!api?.markAllNotificationsRead)throw new Error('Servizio notifiche non ancora pronto.');await api.markAllNotificationsRead();notificationRows.forEach(row=>{if(!row.read_at)row.read_at=new Date().toISOString();});renderNotifications();noteStatus.textContent='Tutte le notifiche sono state segnate come lette.';}catch(error){noteStatus.textContent='Aggiornamento non riuscito: '+error.message;}});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!panel.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');toggle.focus();}});
