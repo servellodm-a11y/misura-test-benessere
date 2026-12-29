@@ -35,7 +35,7 @@ assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\)/);
 assert.match(crm, /let rows=visible\.filter\(x=>/);
 assert.match(setter, /lead:nextway_leads\(source_name,source_url,public_evidence\)/);
 assert.ok(setter.includes(marker));
-assert.match(setter, /return !technicalTest && !\['closed', 'archived'\]/);
+assert.match(setter, /return !technicalTest && \(row\.id === requestedConversationId \|\| !\['closed', 'archived'\]\.includes\(String\(row\.status \|\| ''\)\.toLowerCase\(\)\)\);/);
 
 assert.match(edge, /source_name,\s*source_url,\s*is_test,/);
 const testGate = edge.indexOf("const technicalTestLead = lead.is_test === true");
