@@ -1,4 +1,13 @@
 -- Consolidated official notification behavior.
+alter table public.nextway_editorial_cycles
+  add column if not exists review_notified_at timestamptz;
+
+create index if not exists nextway_editorial_cycles_review_due_idx
+  on public.nextway_editorial_cycles(cycle_scheduled_at)
+  where status='ready_for_human_approval'
+    and review_notified_at is null
+    and cycle_scheduled_at is not null;
+
 -- Requires the canonical editorial, social inbox and Calendly tables to exist.
 -- No cron scheduling, outbound messages, emails, calendar writes or publishing.
 
