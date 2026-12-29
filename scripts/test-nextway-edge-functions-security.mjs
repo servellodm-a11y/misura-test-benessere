@@ -5,6 +5,7 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const setter = read("../supabase/functions/nextway-ai-setter/index.ts");
 const search = read("../supabase/functions/nextway-search/index.ts");
 const conversionReview = read("../supabase/functions/nextway-conversion-review-admin/index.ts");
+const workspaceAdmin = read("../supabase/functions/nextway-workspace-admin/index.ts");
 
 function ordered(source, labels) {
   let previous = -1;
@@ -130,3 +131,16 @@ assert.match(conversionReview, /uuidPattern\.test\(requestId\)/);
 assert.match(conversionReview, /decision === "reject" && !notes/);
 assert.doesNotMatch(conversionReview, /console\.(log|error)\([^\n]*(email|phone|token|serviceKey)/i);
 console.log("NEXTWAY conversion review Edge Function: active platform_admin gate, JWT, strict CORS, private queue and manual-only RPC: PASS");
+
+// Workspace administration: production browser access must use the single
+// canonical Pages origin and must not depend on unset or stale environment secrets.
+assert.ok(workspaceAdmin.includes('const canonicalOrigin = "https://misura-test-benessere.pages.dev"'));
+assert.match(workspaceAdmin, /const allowedOrigins = \[canonicalOrigin\]/);
+assert.match(workspaceAdmin, /return !origin \|\| origin === canonicalOrigin/);
+assert.doesNotMatch(workspaceAdmin, /NEXTWAY_CANONICAL_APP_ORIGIN|NEXTWAY_ALLOWED_ORIGINS|previewOriginAllowed/);
+assert.match(workspaceAdmin, /req\.method === "OPTIONS"/);
+assert.match(workspaceAdmin, /req\.method !== "POST"/);
+assert.match(workspaceAdmin, /caller\.auth\.getUser\(token\)/);
+assert.match(workspaceAdmin, /profile\?\.role !== "platform_admin"/);
+assert.match(workspaceAdmin, /profile\.active !== true/);
+console.log("NEXTWAY workspace administration Edge Function: canonical CORS, verified JWT and active platform_admin gate: PASS");
