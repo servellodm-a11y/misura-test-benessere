@@ -94,8 +94,8 @@ for (const [name, source] of additionalCorsFunctions) {
     assert.doesNotMatch(source, /NEXTWAY_CANONICAL_APP_ORIGIN|previewOriginAllowed|localhost|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS/,
       "AI Setter must not accept environment-configured, local or preview origins");
   } else if (name === "Workspace Admin") {
-    assert.match(source, /const canonicalOrigin = "https:\\/\\/misura-test-benessere\\.pages\\.dev"/, "Workspace Admin must pin the canonical official origin");
-    assert.match(source, /return !origin \\|\\| origin === canonicalOrigin/, "Workspace Admin must allow only the canonical official origin");
+    assert.ok(source.includes('const canonicalOrigin = "https://misura-test-benessere.pages.dev"'), "Workspace Admin must pin the canonical official origin");
+    assert.ok(source.includes("return !origin || origin === canonicalOrigin"), "Workspace Admin must allow only the canonical official origin");
     assert.doesNotMatch(source, /NEXTWAY_CANONICAL_APP_ORIGIN|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_ENVIRONMENT|localhost|previewOriginAllowed/,
       "Workspace Admin must not accept environment-configured, local or preview origins");
     assert.match(source, /if \\(!isAllowedOrigin\\(origin\\)\\)/, "Workspace Admin must reject origins outside the canonical policy");
