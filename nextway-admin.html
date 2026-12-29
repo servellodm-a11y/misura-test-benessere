@@ -28,6 +28,15 @@
   <p class="muted">Area riservata a platform_admin. Le operazioni vengono autorizzate nuovamente dal server. Questa pagina non crea account, non invia inviti e non spedisce messaggi.</p>
   <div id="admin-status" class="status" role="status" aria-live="polite">Accedi dalla Connessione centrale per iniziare.</div>
 
+  <section class="panel" id="conversion-review-panel" aria-labelledby="conversion-review-title">
+    <div class="row">
+      <h2 id="conversion-review-title">Richieste di conversione · revisione amministrativa</h2>
+      <button class="btn alt" id="conversion-review-refresh" type="button">Aggiorna richieste</button>
+    </div>
+    <p class="muted">Consulta le richieste inviate dai Lead. L'approvazione rende la richiesta idonea alla successiva fase di attivazione, che resta separata. Il rifiuto richiede una motivazione. Nessun account o invito viene creato da questa schermata.</p>
+    <div id="conversion-review-list" aria-live="polite">Richiede una sessione platform_admin.</div>
+  </section>
+
   <section class="panel" id="ai-budget-panel" aria-labelledby="ai-budget-title">
     <h2 id="ai-budget-title">Budget AI · controllo amministrativo</h2>
     <p class="muted">Dati letti dal registro Supabase. Gli avvisi sono visualizzati qui quando apri o aggiorni il pannello; non vengono inviate email o notifiche esterne.</p>
