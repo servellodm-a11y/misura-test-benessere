@@ -23,7 +23,7 @@ function respond(body: unknown, status: number, origin: string) {
     headers: {
       ...corsHeaders,
       "Content-Type": "application/json",
-      ...(origin && allowedOrigins.includes(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
+      ...(origin && isAllowedOrigin(origin) ? { "Access-Control-Allow-Origin": origin } : {}),
     },
   });
 }
