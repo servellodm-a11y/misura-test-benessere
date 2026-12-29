@@ -647,6 +647,7 @@
     }
 
     async function loadConversations() {
+      const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId');
       const { c } = await cloud.active();
       const { data, error } = await c.from('nextway_setter_conversations')
         .select('id,lead_id,status,objective,channel,lead:nextway_leads(display_name,source_name,source_url,public_evidence)')
@@ -696,7 +697,6 @@
         : excludedCount
           ? 'Trovate ' + excludedCount + ' conversazioni, ma nessuna è utilizzabile: risultano archiviate, chiuse o appartenenti a test tecnici. Puoi creare una nuova conversazione dal modulo qui sotto.'
           : 'Nessuna conversazione presente. Puoi crearne una dal modulo qui sotto.');
-      const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId');
       if (requestedConversationId) {
         const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestedConversationId);
         const requested = isUuid && available.find(row => row.id === requestedConversationId);
@@ -1044,10 +1044,14 @@
     });
 
     updateCreateButtonLabel();
+    let startupStage = 'authentication';
     cloud.active().then(async ({ s }) => {
+      startupStage = 'workspace';
       try { await loadWorkspaces(); }
-      catch (error) { say('Impossibile caricare i workspace: ' + error.message); }
+      catch (error) { say('Impossibile caricare i workspace: ' + (error?.message || String(error))); }
+      startupStage = 'conversations';
       await loadConversations();
+      startupStage = 'session_restore';
       if ((pendingLeadCreateRequest && pendingLeadCreateRequest.owner_profile_id !== s.user.id)
         || (pendingCreatedConversationId && pendingCreatedOwnerProfileId !== s.user.id)) {
         $('nwst-create').reset();
@@ -1058,7 +1062,7 @@
       if (pendingCreatedConversationId) {
         if (!pendingCreatedLeadPayload) {
           try { await restorePendingCreatedLeadFromCloud(); }
-          catch (_) { /* Keep the existing conversation retryable; never clear its saved context. */ }
+          catch (error) { say('Conversazione conservata. Ripristino dei dati del Lead non riuscito: ' + (error?.message || String(error))); }
         } else {
           restoreLeadCreatePayload(pendingCreatedLeadPayload);
         }
@@ -1068,10 +1072,15 @@
       } else if (pendingLeadCreateRequest) {
         say('È presente una richiesta di creazione senza risposta confermata. Il modulo è stato ripristinato: premi di nuovo “Crea conversazione e genera bozza” per ripetere la stessa richiesta senza duplicare il Lead.');
       }
-    }).catch(() => {
-      say(pendingCreatedConversationId
-        ? 'È presente una conversazione da riprendere. Accedi dalla sezione Connessione centrale: l’ID è conservato nella sessione del browser.'
-        : 'Accedi dalla sezione Connessione centrale per usare AI Setter.');
+    }).catch(error => {
+      const detail = error?.message || String(error || 'errore non specificato');
+      if (startupStage === 'authentication') {
+        say('Connessione centrale non disponibile per AI Setter. Verifica l’accesso e riprova. Dettaglio: ' + detail);
+      } else if (startupStage === 'conversations') {
+        say('Account connesso, ma caricamento delle conversazioni non riuscito. I dati non sono stati modificati. Dettaglio: ' + detail);
+      } else {
+        say('Account connesso, ma ripristino della sessione AI Setter non riuscito. I dati salvati sono conservati. Dettaglio: ' + detail);
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
