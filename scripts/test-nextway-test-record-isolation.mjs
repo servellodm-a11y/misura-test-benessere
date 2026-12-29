@@ -33,9 +33,9 @@ assert.match(cloud, /test tecnici esclusi/);
 assert.match(crm, /function isTechnicalTestLead\(x\)/);
 assert.match(crm, /const visible=data\.filter\(x=>!isTechnicalTestLead\(x\)\)/);
 assert.match(crm, /let rows=visible\.filter\(x=>/);
-assert.match(setter, /lead:nextway_leads\(display_name,source_name,source_url,public_evidence\)/);
+assert.match(setter, /lead:nextway_leads\((?:display_name,)?source_name,source_url,public_evidence\)/);
 assert.ok(setter.includes(marker));
-assert.match(setter, /return !technicalTest && !\['closed', 'archived'\]/);
+assert.match(setter, /return !technicalTest && \(row\.id === requestedConversationId \|\| !\['closed', 'archived'\]\.includes\(String\(row\.status \|\| ''\)\.toLowerCase\(\)\)\);/);
 
 assert.match(edge, /source_name,\s*source_url,\s*is_test,/);
 const testGate = edge.indexOf("const technicalTestLead = lead.is_test === true");

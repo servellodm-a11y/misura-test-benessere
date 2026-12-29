@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, personalBrandingHtml, script, cloud] = await Promise.all([
+const [html, personalBrandingHtml, script, cloud, metaConnection] = await Promise.all([
   readFile(new URL("../nextway-ai.html", import.meta.url), "utf8"),
   readFile(new URL("../nextway-personal-branding.html", import.meta.url), "utf8"),
   readFile(new URL("../nextway-personal-branding.js", import.meta.url), "utf8"),
-  readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8")
+  readFile(new URL("../nextway-cloud.js", import.meta.url), "utf8"),
+  readFile(new URL("../nextway-meta-connection.js", import.meta.url), "utf8")
 ]);
 
 assert.doesNotMatch(html, /nextway-personal-branding\.js/, "Lead workspace must not load Personal Branding");
@@ -50,6 +51,10 @@ assert.match(script, /scheduled_at/);
 assert.match(script, /gte/);
 assert.match(script, /lt/);
 assert.match(script, /Nessuna pubblicazione automatica/);
+assert.match(script, /promemoria scaduto · da riprogrammare/, 'Expired reminders must be clearly labeled without being marked as published');
+assert.match(script, /Promemoria scaduto — nessuna pubblicazione effettuata/);
+assert.match(metaConnection, /pubblicazione NEXTWAY autorizzata tramite collegamento LinkedIn separato/);
+assert.doesNotMatch(metaConnection, /nessun collegamento di pubblicazione attivo/);
 assert.match(script, /Nessun contenuto o avvio campagna in questa giornata/);
 assert.match(script, /campaignCache\.filter\(row=>row\.start_date===key\)/);
 assert.match(script, /Campagna · /);

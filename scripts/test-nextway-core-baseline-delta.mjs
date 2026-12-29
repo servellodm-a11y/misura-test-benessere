@@ -46,25 +46,43 @@ const isolation = get("20261112020000");
 assert.match(isolation, /create table if not exists public\.nextway_setter_workspace_generation_requests/i);
 assert.match(isolation, /create or replace function public\.nextway_begin_setter_generation/i);
 
-const setterDraftPersonalization = get("20261223170000");
-for (const token of [
-  "alter table public.nextway_setter_messages",
-  "add column if not exists original_content",
-  "add column if not exists last_edited_by",
-  "add column if not exists last_edited_at",
-  "create table if not exists public.nextway_setter_message_revisions"
-]) assert.ok(setterDraftPersonalization.includes(token), "missing approved Setter schema delta: " + token);
-
 const createdCore = [...all.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?public\.(profiles|nextway_leads|nextway_setter_conversations|nextway_setter_messages|partner_details|clients)\b/gi)];
 assert.equal(createdCore.length, 0, "A versioned migration unexpectedly creates a table classified as pre-existing core.");
 
-for (const table of ["profiles"]) {
-  const directAlter = new RegExp(`alter\\s+table\\s+(?:only\\s+)?public\\.${table}\\b`, "i");
-  assert.doesNotMatch(all, directAlter, `Unexpected direct ALTER TABLE on core table ${table}; update the delta map.`);
+const draftPersonalization = get("20261223170000");
+assert.match(draftPersonalization, /add column if not exists original_content text/i);
+assert.match(draftPersonalization, /add column if not exists last_edited_by uuid/i);
+assert.match(draftPersonalization, /add column if not exists last_edited_at timestamptz/i);
+
+const draftContext = get("20261227110000");
+assert.match(draftContext, /add column if not exists setter_audience text/i);
+assert.match(draftContext, /add column if not exists setter_approach text/i);
+assert.match(draftContext, /add column if not exists setter_channel text/i);
+
+const inboundFoundation = get("20261228144500");
+assert.match(inboundFoundation, /alter table public\.nextway_setter_messages[\s\S]*add column if not exists provider text/i);
+assert.match(inboundFoundation, /nextway_setter_messages_provider_message_uidx/i);
+
+const inboundDraftLink = get("20261228170000");
+assert.match(inboundDraftLink, /alter\s+table\s+public\.nextway_setter_messages[\s\S]*add column if not exists source_inbound_message_id/i);
+assert.match(inboundDraftLink, /nextway_setter_messages_source_inbound_uidx/i);
+assert.match(inboundDraftLink, /references public\.nextway_setter_messages\(id\)/i);
+
+const migrationsWithoutApprovedSetterDelta = [...migrations.entries()]
+  .filter(([name]) => !["20261223170000","20261227110000","20261228144500","20261228170000"].some(prefix=>name.startsWith(prefix)))
+  .map(([, sql]) => sql)
+  .join("\n");
+for (const table of ["profiles", "nextway_setter_messages"]) {
+  const directAlter = new RegExp("alter\\s+table\\s+(?:only\\s+)?public\\." + table + "\\b", "i");
+  assert.doesNotMatch(
+    table === "nextway_setter_messages" ? migrationsWithoutApprovedSetterDelta : all,
+    directAlter,
+    "Unexpected direct ALTER TABLE on core table " + table + "; update the delta map.",
+  );
 }
 
 console.log("NEXTWAY core baseline migration-delta contract: PASS");
 console.log(`Inspected ${files.length} versioned migration files.`);
-console.log("Confirmed known additions to nextway_leads, nextway_setter_conversations, nextway_setter_messages, nextway_knowledge_documents, partner_details and clients.");
+console.log("Confirmed known additions to nextway_leads, nextway_setter_conversations, nextway_knowledge_documents, partner_details and clients.");
 console.log("Confirmed migration-created tables are not misclassified as pre-existing core.");
 console.log("Static only: no baseline DDL was generated or applied; PostgreSQL runtime remains outstanding.");

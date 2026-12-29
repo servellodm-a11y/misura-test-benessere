@@ -21,7 +21,7 @@ function init(){
   const channels=[
    {name:'Facebook · profilo personale',type:'manual',url:'https://www.facebook.com/',detail:'Non collegabile con il flusso Meta di NEXTWAY.'},
    {name:'Facebook · Pagina gestita',type:'facebook_page',url:'https://www.facebook.com/',detail:'Consultazione dei contenuti in sola lettura tramite Meta.'},
-   {name:'LinkedIn · profilo personale',type:'manual',url:'https://www.linkedin.com/',detail:'Gestione manuale; nessun collegamento di pubblicazione attivo.'},
+   {name:'LinkedIn · profilo personale',type:'manual',url:'https://www.linkedin.com/',detail:'Gestione manuale dal canale social; pubblicazione NEXTWAY autorizzata tramite collegamento LinkedIn separato, sempre con conferma manuale.'},
    {name:'Instagram · account professionale',type:'instagram_professional',url:'https://www.instagram.com/',detail:'Consultazione in sola lettura se collegato a una Pagina Facebook gestita.'},
    {name:'Instagram · account personale consumer',type:'manual',url:'https://www.instagram.com/',detail:'Gestione manuale; account consumer non supportato dal collegamento Meta.'}
   ];

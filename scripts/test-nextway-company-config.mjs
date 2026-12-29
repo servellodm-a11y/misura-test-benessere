@@ -49,7 +49,8 @@ assert.ok(searchHtml.includes("async function loadWorkspaceCommercialConfig(supa
 assert.ok(searchHtml.includes("supabaseClient.rpc('nextway_get_workspace_commercial_config'"));
 assert.ok(searchHtml.includes("const {c,s}=await window.NEXTWAY_CLOUD.active()"));
 assert.ok(searchHtml.includes("c.rpc('nextway_list_accessible_workspaces')"));
-assert.ok(searchHtml.includes('loadWorkspaceCommercialConfig(c,searchWorkspaceId)'));
+assert.ok(searchHtml.includes('await applySelectedWorkspace(c,select.value)'));
+assert.ok(searchHtml.includes('await loadWorkspaceCommercialConfig(c,workspaceId)'));
 assert.ok(!searchHtml.includes("s.rpc('nextway_list_accessible_workspaces')"));
 assert.ok(!searchHtml.includes('loadWorkspaceCommercialConfig(s,searchWorkspaceId)'));
 assert.ok(searchHtml.includes('setWorkspaceCommercialStatus'));
@@ -242,7 +243,7 @@ assert.ok(resultAssessment>=0&&resultPriority>resultAssessment,'Assessment must 
 assert.ok(searchHtml.includes('canonicalProspectUrl'));
 assert.ok(searchHtml.includes('duplicate_count'));
 assert.ok(searchHtml.includes('fonti_correlate'));
-assert.ok(searchHtml.includes('prospect unici'));
+assert.ok(searchHtml.includes('risultati unici'));
 assert.ok(searchHtml.includes('const refinedItalianQueries={'));
 assert.ok(searchHtml.includes('const refinedEnglishQueries={'));
 assert.ok(searchHtml.includes('const segmentGuidance={'));
@@ -358,9 +359,11 @@ assert.ok(searchHtml.includes('const linkedinCompanyPage='));
 assert.ok(searchHtml.includes('const organizationTitle='));
 assert.ok(searchHtml.includes('const linkedinCompanyPage='));
 assert.ok(searchHtml.includes('const organizationTitle='));
-assert.ok(searchHtml.includes('socialProfile&&((personTitle&&!organizationEvidence)'));
-assert.ok(searchHtml.includes('selfIdentification&&!directoryEvidence&&!organizationTitle&&!organizationEvidence'));
-assert.ok(searchHtml.includes("entityType=individual?'Possibile profilo individuale'"));
+assert.ok(searchHtml.includes("const socialProfile=sourceAssessment.type==='individual_profile'&&!linkedinPersonProfile;"));
+assert.ok(searchHtml.includes("const individual=!organizationTitle&&!organizationEvidence&&sourceAssessment.type!=='organization'"));
+assert.ok(searchHtml.includes('selfIdentification&&!directoryEvidence'), 'self-identification is accepted only when the source is not an organization or directory');
+assert.ok(searchHtml.includes("const entityType=sourceAssessment.type==='aggregator'"));
+assert.ok(searchHtml.includes("individual?'Possibile profilo individuale'"), 'entity type is derived from source classification and individual evidence');
 assert.ok(searchHtml.includes('identityScore,relevanceScore,evidenceScore'));
 assert.ok(searchHtml.includes('Pertinenza documentale:'));
 assert.ok(searchHtml.includes('non dimostra interesse o idoneità commerciale'));
@@ -780,15 +783,15 @@ assert.ok(noDatePriority.source_score<explicitPartnerPriority.source_score,'Miss
 assert.ok(searchHtml.includes('function classifyLeadQueue('));
 assert.ok(searchHtml.includes('Prospect organizzati per priorità operativa'));
 assert.ok(searchHtml.includes('1. Priorità alta · prospect con prove solide'));
-assert.ok(searchHtml.includes('2. Da approfondire · profili pertinenti, informazioni incomplete'));
-assert.ok(searchHtml.includes('3. Da escludere · aziende, identità non confermate o risultati non idonei'));
+assert.ok(searchHtml.includes('2. Da approfondire · profili pertinenti, interesse non dichiarato o informazioni incomplete'));
+assert.ok(searchHtml.includes('3. Esclusi · fonti non individuali, profili non pertinenti o prove insufficienti'));
 const queueStart=searchHtml.indexOf('function classifyLeadQueue(');
 const queueEnd=searchHtml.indexOf('function assessLeadPriority(',queueStart);
 assert.ok(queueStart>=0&&queueEnd>queueStart,'Operational queue classifier must exist');
 const queueContext={};
 vm.runInNewContext(searchHtml.slice(queueStart,queueEnd)+';this.classifyLeadQueue=classifyLeadQueue;',queueContext);
 const classifyLeadQueue=queueContext.classifyLeadQueue;
-const baseQueueProspect={person_confirmed:true,qualification_status:'Prospect interessante · da verificare',source_quality:{quality_score:90,published_at:'2026-11-01T00:00:00.000Z',age_days:13},commercial_fit:{commercial_outcome:'partner_potential',priority_score:85,priority_components:{eligible:true,role_documented:true}}};
+const baseQueueProspect={person_confirmed:true,qualification_status:'Prospect interessante · da verificare',source_quality:{quality_score:90,published_at:'2026-11-01T00:00:00.000Z',age_days:13},commercial_fit:{commercial_outcome:'partner_potential',professional_relevance:true,role_documented:true,segment_match:true,priority_score:85,priority_components:{eligible:true,role_documented:true}}};
 assert.equal(classifyLeadQueue(baseQueueProspect).code,'high','An explicit, evidenced, recent individual partner prospect belongs in high priority');
 assert.equal(classifyLeadQueue({...baseQueueProspect,commercial_fit:{...baseQueueProspect.commercial_fit,commercial_outcome:'generic_result'}}).code,'review','A relevant person without explicit commercial intent must be reviewed, not prioritized');
 assert.equal(classifyLeadQueue({...baseQueueProspect,source_quality:{quality_score:90,published_at:null,age_days:null}}).code,'review','A source without a publication date cannot enter high priority');
@@ -801,7 +804,7 @@ assert.ok(searchHtml.includes('function buildProspectSearchQuery('));
 assert.ok(searchHtml.includes('function getProspectSearchLane('));
 assert.ok(searchHtml.includes('4 ricerche prospect senza vincolo aziendale'));
 const queryBuilderStart=searchHtml.indexOf('function buildProspectSearchQuery(');
-const queryBuilderEnd=searchHtml.indexOf('function build(){',queryBuilderStart);
+const queryBuilderEnd=searchHtml.indexOf('function build(',queryBuilderStart);
 assert.ok(queryBuilderStart>=0&&queryBuilderEnd>queryBuilderStart,'Prospect query builder and source-lane selector must exist');
 const queryBuilderContext={segmentExclusions:{wellness_pro:' -directory -annunci'}};
 vm.runInNewContext(searchHtml.slice(queryBuilderStart,queryBuilderEnd)+';this.buildProspectSearchQuery=buildProspectSearchQuery;this.getProspectSearchLane=getProspectSearchLane;',queryBuilderContext);
@@ -860,7 +863,7 @@ assert.ok(searchHtml.includes("followupCount"));
 
 assert.ok(searchHtml.includes("function searchHistoryKey(ownerId=searchHistoryOwnerId)"), 'Search history must be scoped directly to the authenticated owner id');
 assert.ok(!searchHtml.includes("window.NEXTWAY_LOCAL_ARCHIVE?.getOwner?.()"), 'Search history must not depend on the archive page global');
-assert.ok(searchHtml.includes('async function initializeSearchHistory()'), 'Search history owner must be initialized after the cloud client loads');
+assert.ok(searchHtml.includes('async function initializeSearchHistory('), 'Search history owner must be initialized after the cloud client loads');
 assert.ok(searchHtml.includes("document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();refreshBridgeTestControls();},{once:true});"), 'Search history initialization must run after the cloud script DOMContentLoaded handler');
 assert.ok(searchHtml.indexOf('<script src="/nextway-cloud.js"></script>') < searchHtml.indexOf("document.addEventListener('DOMContentLoaded',async()=>{await initializeSearchHistory();"), 'Search history initialization must be registered after the cloud client initialization handler');
 assert.ok(searchHtml.includes('setSearchHistoryOwner(s.user.id)'), 'A completed search must set the authenticated owner before saving history');
@@ -872,7 +875,7 @@ const historyStart=searchHtml.indexOf('const SEARCH_HISTORY_LIMIT=10;');
 const historyEnd=searchHtml.indexOf('function classifyNextBestAction(',historyStart);
 assert.ok(historyStart>=0&&historyEnd>historyStart,'Search history implementation block must be extractable for regression tests');
 const historySandbox={
- window:{},
+ window:{addEventListener(){}},
  localStorage:{data:new Map(),getItem(key){return this.data.has(key)?this.data.get(key):null;},setItem(key,value){this.data.set(key,String(value));}},
  document:{getElementById(){return null;}},
  $:(id)=>id==='segment'?{value:'wellness_pro'}:id==='area'?{value:'Italia'}:['run-bridge-test','clean-bridge-test'].includes(id)?{addEventListener(){}}:null,
@@ -1038,132 +1041,48 @@ vm.runInNewContext(
   audienceSandbox
 );
 const resolveAudience=audienceSandbox.resolveMessageAudience;
-const partnerSource=['network marketing','sviluppo delle relazioni e attività commerciale'];
 assert.equal(
-  resolveAudience('professional',{profession:'Professionista del network marketing',category:'wellness_professional'},'Professionista del network marketing',partnerSource),
-  'partner',
-  'A network marketing professional must receive the Partner path, not the wellness-professional path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Networker',category:'wellness_professional'},'Networker',[]),
-  'partner',
-  'An explicit networker profile must override a generic wellness-professional CRM category.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Ex-networker',category:'research_result'},'Ex-networker',[]),
-  'partner',
-  'An ex-networker must be classified on the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Imprenditore',category:'research_result'},'Imprenditore',[]),
-  'partner',
-  'An entrepreneur must be classified on the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'',category:'research_result',public_evidence:'Sta cercando una seconda entrata'},'seconda entrata',[]),
-  'partner',
-  'A documented interest in a second income must use the Partner path.'
-);
-assert.equal(
-  resolveAudience('professional',{profession:'Medico',category:'wellness_professional',public_evidence:'Interesse per il network marketing'},'Medico network marketing',[]),
+  resolveAudience('professional',{profession:'Professionista del network marketing',category:'wellness_professional'},'Professionista del network marketing',['network marketing']),
   'professional',
-  'A healthcare professional who also has network-marketing context must retain the option to use the professional path.'
+  'The explicitly selected Professional recipient must never be overwritten by profile evidence.'
 );
 assert.equal(
-  resolveAudience('partner',{profession:'Medico',category:'wellness_professional'},'Medico',[]),
+  resolveAudience('partner',{profession:'Dietista',category:'wellness_professional'},'Dietista',[]),
   'partner',
-  'A dual-profile healthcare professional must still be able to choose the Partner path.'
+  'A professional with a dual profile must be able to explicitly select Partner.'
 );
 assert.equal(
   resolveAudience('customer',{profession:'Networker',category:'potential_partner'},'Networker',[]),
   'customer',
-  'An explicit customer message choice must remain available.'
+  'An explicitly selected Customer recipient must remain selected even when profile data suggests Partner.'
 );
 assert.equal(
-  resolveAudience('professional',{profession:'Consulente commerciale',category:'research_result'},'Consulente commerciale',[]),
+  resolveAudience('invalid',{profession:'Networker',category:'potential_partner'},'Networker',[]),
   'professional',
-  'Generic commercial experience alone must not trigger automatic Partner classification.'
+  'Unknown recipient values must fall back safely to Professional.'
 );
-assert.ok(archiveHtml.includes("const audience=['customer','professional','partner'].includes(mode)?mode:'professional'"),'Generated drafts must respect the audience explicitly selected by the user.');
-assert.ok(archiveHtml.includes("approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});"),'Changing the recipient must not be overridden by automatic Partner classification.');
-assert.ok(archiveHtml.includes('Percorso Partner selezionato automaticamente'),'The UI must explain automatic Partner-path classification.');
+assert.ok(archiveHtml.includes("return ['customer','professional','partner'].includes(requestedAudience)?requestedAudience:'professional'"),'The explicitly selected recipient must take precedence over profile classification.');
+assert.ok(archiveHtml.includes("approach.addEventListener('change',()=>{audienceNote.textContent='';refresh();});"),'Changing the recipient must preserve the manual choice.');
+
 assert.ok(archiveHtml.includes("const initialAudience=category==='final_customer'?'customer':category==='potential_partner'||['networkers','ex_networkers','entrepreneurs','second_income','online_work'].includes(partnerType)?'partner'"),'Explicit Partner profile types must take priority over a broad wellness-professional CRM category.');
 
 
-// Commercial positioning regression: distinct evidence-led hooks for each audience.
-const messageRange=(startMarker,endMarker)=>{
-  const start=archiveHtml.indexOf(startMarker);
-  const end=archiveHtml.indexOf(endMarker,start);
-  assert.ok(start>=0&&end>start,`Message generator section missing: ${startMarker}`);
-  return archiveHtml.slice(start,end);
-};
-const messageResolverSource=messageRange('function resolveMessageAudience(','\nfunction renderLeadMessageDraft(');
-const highlightsSource=messageRange(' function profileHighlights(','  function documentedCommercialProposal(');
-const proposalSource=messageRange('  function documentedCommercialProposal(','  function tailoredCore(');
-const coreSource=messageRange('  function tailoredCore(','  function drafts(mode){');
-const messageSandbox={
-  visibleLeadNotes:lead=>String(lead?.notes||''),
-  window:{NEXTWAY_COMPANY_CONFIG:{active:{knowledgeBase:{documents:[
-    {key:'balance_test',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
-    {key:'balance_oil_plus',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
-    {key:'customer_rewards',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
-    {key:'partner_program',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'IT'},
-    {key:'compensation_plan',approvalStatus:'approved',extractionStatus:'extracted',languageCode:'it',marketCode:'EU'}
-  ]}}}}
-};
-vm.runInNewContext(
-  messageResolverSource+highlightsSource+proposalSource+coreSource+
-  ';this.tailoredCore=tailoredCore;',
-  messageSandbox
+// AI Setter UI contract: the deterministic legacy copy generator has been replaced
+// by evidence-grounded generation in the Edge Function. Keep the UI contract explicit.
+assert.ok(archiveHtml.includes("['first_contact','Primo contatto']"),'The first-contact approach must be available.');
+assert.ok(archiveHtml.includes("['compare','Confronto']"),'The comparison approach must be available.');
+assert.ok(archiveHtml.includes("['client_value','Valore della soluzione']"),'The client-value approach must be available.');
+assert.ok(archiveHtml.includes("['collaboration','Collaborazione']"),'The collaboration approach must be available.');
+assert.ok(archiveHtml.includes("['curiosity','Curiosità e approfondimento']"),'The curiosity approach must be available.');
+assert.ok(
+  archiveHtml.includes("api.prepareSetterDraft(lead.cloud_id||lead.id,channel.value,approach.value,professionalAngle.value)"),
+  'The AI request must pass the selected audience and approach independently.'
 );
-const messageOutputs=(audience,role,roleFocus,raw)=>['compare','client_value','collaboration','curiosity'].map(angle=>
-  messageSandbox.tailoredCore.call(
-    {raw,role,roleFocus,partnerType:''},
-    audience,angle
-  )
+assert.ok(
+  archiveHtml.includes('La bozza AI usa le evidenze pubbliche verificate e lo storico del Lead'),
+  'The UI must explain that drafts use verified evidence and Lead history.'
 );
-// The generator functions close over renderLeadMessageDraft locals, so evaluate
-// the same function sections with a controlled lexical environment.
-const makeMessageGenerator=new Function('raw','role','roleFocus','partnerType','window','visibleLeadNotes',
-  messageResolverSource+highlightsSource+proposalSource+coreSource+
-  ';return tailoredCore;'
+assert.ok(
+  archiveHtml.includes('Le modifiche ai selettori non consumano token'),
+  'Changing message selectors must not trigger paid AI generation.'
 );
-const buildAudienceMessages=(audience,role,roleFocus,raw)=> {
-  const tailored=makeMessageGenerator(raw,role,roleFocus,'',messageSandbox.window,messageSandbox.visibleLeadNotes);
-  return ['compare','client_value','collaboration','curiosity'].map(angle=>tailored(audience,angle));
-};
-const professionalMessages=buildAudienceMessages('professional','nutrizionista','nutrizione clinica','nutrizionista');
-const professionalSelectedForNetworker=buildAudienceMessages('professional','professionista del network marketing','sviluppo delle relazioni e attività commerciale','network marketing sviluppo delle relazioni attività commerciale');
-assert.ok(professionalSelectedForNetworker.every(message=>/percorso professionale/i.test(message)&&!/network marketing|vendita diretta|opportunità imprenditoriale|Nasdaq First North|sviluppo delle relazioni e attività commerciale/i.test(message)), 'When Professional is manually selected, Partner-specific identity and commercial hooks must not leak into the professional message.');
-const customerMessages=buildAudienceMessages('customer','cliente','alimentazione e attività fisica','alimentazione attività fisica');
-const partnerMessages=buildAudienceMessages('partner','networker','network marketing e sviluppo team','network marketing team');
-for(const [audience,messages] of [['professional',professionalMessages],['customer',customerMessages],['partner',partnerMessages]]){
-  assert.equal(messages.length,4);
-  assert.equal(new Set(messages).size,4,`The four approaches must remain distinct for ${audience}.`);
-  for(const message of messages)assert.ok(message.trim()&&!/undefined|\[object Object\]/i.test(message),`Invalid ${audience} message output.`);
-  for(const message of messages)assert.ok(!/ {2,}/.test(message),`Repeated spaces must be normalized in ${audience} messages.`);
-}
-assert.ok(professionalMessages.every(message=>/innovazione tecnologica|ricerca|test scientifici/i.test(message)),
-  'Professional messages must highlight technological innovation, research and scientific testing.');
-assert.ok(customerMessages.every(message=>/integrator|misurazion|parametri|punto di partenza/i.test(message)),
-  'Customer messages must explain moving away from random supplementation and toward measurable starting points.');
-assert.ok(customerMessages.every(message=>/non stabilisce da solo ogni necessità dell’organismo|non sostituisce il parere di un professionista sanitario/i.test(message)),
-  'Every customer approach must retain the limitation that a test does not determine every individual need.');
-assert.ok(partnerMessages.every(message=>/2005|Nasdaq First North/i.test(message)),
-  'Partner messages must communicate the documented project history and company listing venue accurately.');
-assert.ok([...professionalMessages,...customerMessages,...partnerMessages].every(message=>!/\bZinzino\b/i.test(message)),
-  'The company brand name must never appear in first-contact messages for any audience.');
-assert.ok(partnerMessages.every(message=>/NEXTWAY AI|AI Agent/i.test(message)),
-  'Partner messages must communicate the NEXTWAY AI Agent architecture.');
-assert.ok(partnerMessages.every(message=>/Per il mio team|del mio team/i.test(message)),
-  'Partner messages must clearly present NEXTWAY AI as a tool made available to the sender’s own team.');
-assert.ok(partnerMessages.every(message=>/Non è un prodotto da acquistare/i.test(message)),
-  'Partner messages must clarify that NEXTWAY AI is not a separate product to purchase.');
-assert.ok(partnerMessages.every(message=>/Italia/i.test(message)&&/fase di (sviluppo|crescita)/i.test(message)),
-  'Partner messages must explain that the current development phase concerns the Italian market.');
-assert.ok(partnerMessages.every(message=>/AI Agent|strumento operativo/i.test(message)),
-  'Partner messages must describe NEXTWAY AI as practical operational support for the network.');
-assert.ok(!partnerMessages.some(message=>/mercato (italiano )?(completamente )?libero|interamente a disposizione|nessuna concorrenza/i.test(message)),
-  'Partner copy must not imply that the Italian market is entirely open or competition-free.');
-assert.ok(![...professionalMessages,...customerMessages,...partnerMessages].some(message=>/azienda senza concorrenza|nessuna concorrenza/i.test(message)),
-  'Commercial copy must not make an unsubstantiated no-competition claim.');

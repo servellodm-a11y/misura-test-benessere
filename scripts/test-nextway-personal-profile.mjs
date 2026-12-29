@@ -26,10 +26,11 @@ has(contactsMigration, "char_length(professional_whatsapp) <= 40");
 has(contactsMigration, "non abilita invii automatici");
 assert.ok(!/to anon|to public/i.test(migration), "Profile table must not be granted to anon or public");
 
+has(cloud, "async function getNotifications(limit=50)");
 has(cloud, "async function getPersonalProfile()");
 has(cloud, "_exists:Boolean(data)");
 has(cloud, "async function savePersonalProfile(input)");
-has(cloud, "window.NEXTWAY_CLOUD={active,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,");
+has(cloud, "window.NEXTWAY_CLOUD={active,checkSetterConnection,prepareSetterDraft,getNotifications,markNotificationRead,markAllNotificationsRead,syncLead:syncSingleLead,getPersonalProfile,savePersonalProfile,");
 has(cloud, "calendly.com/mimmo_servello");
 has(cloud, "Inserisci un collegamento Calendly valido");
 has(cloud, "Indirizzo email non valido");

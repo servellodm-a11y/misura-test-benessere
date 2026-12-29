@@ -25,4 +25,34 @@ assert.doesNotMatch(source, /\.insert\(|\.update\(/, "dashboard agenda must rema
 assert.match(html, /id="followups"/, "dashboard must expose the follow-up list");
 
 
+
+assert.match(html, /id="setter-agenda"/, "Dashboard must expose the AI Setter agenda");
+assert.match(html, /id="setter-agenda-status"/, "Dashboard must expose AI Setter agenda loading status");
+assert.match(source, /from\('nextway_setter_appointments'\)\.select\(/, "Dashboard must load confirmed or proposed AI Setter appointments");
+assert.match(source, /from\('nextway_setter_followups'\)\.select\(/, "Dashboard must load pending AI Setter follow-ups");
+assert.match(source, /\.eq\('owner_profile_id',session\.user\.id\)/, "AI Setter agenda must be scoped to the authenticated owner");
+assert.match(source, /from\('nextway_setter_conversations'\)\.select\(/, "Dashboard must resolve appointment and follow-up conversation context");
+assert.match(source, /setterConversationId=/, "AI Setter agenda entries must deep-link to their exact conversation");
+assert.match(source, /lead\?\.archived_at\|\|lead\?\.is_test/, "Dashboard must exclude archived and technical-test Lead records from AI Setter agenda");
+assert.match(source, /renderSetterAgenda\(setterItems\)/, "Dashboard must render the unified AI Setter agenda");
+
+
+assert.match(html, /id="branding-agenda"/, "Dashboard must expose the Personal Branding agenda");
+assert.match(html, /id="branding-agenda-status"/, "Dashboard must expose Personal Branding agenda loading status");
+assert.match(source, /from\('nextway_personal_branding_posts'\)\.select\(/, "Dashboard must load scheduled Personal Branding posts");
+assert.match(source, /from\('nextway_personal_branding_campaigns'\)\.select\(/, "Dashboard must load Personal Branding campaign start dates");
+assert.match(source, /postId=/, "Scheduled Personal Branding posts must deep-link to the exact post");
+assert.match(source, /renderBrandingAgenda\(brandingItems\)/, "Dashboard must render the Personal Branding agenda");
+
+
+assert.match(source, /from\('nextway_personal_branding_posts'\)\.select\([\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)[\s\S]*?\.eq\('status','scheduled'\)/, "Personal Branding posts must be owner-scoped and scheduled only");
+assert.match(source, /from\('nextway_personal_branding_campaigns'\)\.select\([\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)/, "Personal Branding campaigns must be owner-scoped");
+assert.match(source, /from\('nextway_setter_appointments'\)\.select\([\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)[\s\S]*?\.in\('status',\['proposed','confirmed'\]\)/, "AI Setter appointments must be owner-scoped and limited to proposed or confirmed");
+assert.match(source, /from\('nextway_setter_followups'\)\.select\([\s\S]*?\.eq\('owner_profile_id',session\.user\.id\)[\s\S]*?\.eq\('status','pending'\)/, "AI Setter follow-ups must be owner-scoped and pending only");
+assert.doesNotMatch(source, /\.insert\(|\.update\(/, "The unified dashboard must remain read-only across all connected areas");
+
+
+assert.match(source, /if\(!session\)[\s\S]*?renderSetterAgenda\(\[\]\)[\s\S]*?renderBrandingAgenda\(\[\]\)/, "Dashboard must resolve both cross-area agenda states when the user is not signed in");
+assert.match(source, /catch\(error\)[\s\S]*?renderSetterAgenda\(\[\]\)[\s\S]*?renderBrandingAgenda\(\[\]\)/, "Dashboard must resolve both cross-area agenda states after a central loading failure");
+
 console.log("NEXTWAY dashboard central cloud archive contract: PASS");

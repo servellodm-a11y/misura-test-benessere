@@ -24,6 +24,9 @@
         #nw-setter .nwst-muted{color:#657187;font-size:12px}
         #nw-setter .nwst-status{margin:10px 0;padding:10px;background:#f4f7fb;border-radius:8px;white-space:pre-wrap}
         #nw-setter .nwst-draft{display:block;width:100%;box-sizing:border-box;white-space:pre-wrap;overflow-wrap:anywhere;background:#f8faff;border:1px solid #dce4ef;padding:14px;border-radius:8px;min-height:150px;resize:vertical;font:inherit;color:#172033}#nw-setter textarea.nwst-draft{width:100%;min-height:140px;resize:vertical}
+        #nw-setter .nwst-message{border:1px solid #dce4ef;border-radius:9px;padding:12px;margin:9px 0;background:#f8fafc}
+        #nw-setter .nwst-message[data-direction="outgoing"]{background:#edf4ff}
+        #nw-setter .nwst-message p{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0}
         @media(max-width:650px){#nw-setter .nwst-grid{grid-template-columns:1fr}}
       </style>
       <div class="nwst-box">
@@ -120,6 +123,13 @@
         <button id="nwst-copy" class="secondary" type="button" disabled>Copia testo personalizzato</button>
         <button id="nwst-restore" class="secondary" type="button" disabled>Ripristina bozza originale</button>
         <p class="nwst-muted">Il partner può personalizzare la bozza. Ogni versione viene registrata nello storico. La revisione e l'invio restano manuali: NEXTWAY non invia il messaggio.</p>
+      </div>
+      <div class="nwst-box">
+        <h3 style="margin-top:0">Risposte ricevute e follow-up</h3>
+        <p class="nwst-muted">Le risposte importate vengono associate alla conversazione. Le proposte di risposta restano bozze da controllare e copiare manualmente: nessun invio automatico.</p>
+        <button id="nwst-refresh-messages" class="secondary" type="button">Aggiorna risposte</button>
+        <div id="nwst-inbound-messages" aria-live="polite">Seleziona una conversazione per consultare i messaggi.</div>
+        <div id="nwst-followups" aria-live="polite" class="nwst-muted">I promemoria di follow-up appariranno qui.</div>
       </div>`;
     anchor.insertAdjacentElement('afterend', panel);
     if (window.location.hash === '#nw-setter') {
@@ -131,7 +141,267 @@
     }
 
     const $ = id => document.getElementById(id);
+    const requestedConversationId = new URLSearchParams(window.location.search).get('setterConversationId') || '';
     const say = message => { $('nwst-status').textContent = message; };
+    async function loadInboundMessages(conversationId) {
+      const target = $('nwst-inbound-messages');
+      if (!target) return;
+      target.replaceChildren();
+      if (!conversationId) {
+        target.textContent = 'Seleziona una conversazione per consultare i messaggi.';
+        return;
+      }
+      try {
+        const { c, s } = await cloud.active();
+        const { data, error } = await c.from('nextway_setter_messages')
+          .select('id,direction,content,message_type,ai_generated,created_at,occurred_at,provider,intent_classification,intent_confidence,ai_analysis,ai_draft_status,opt_out_at,source_inbound_message_id,sent_at,approved_by')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true })
+          .limit(100);
+        if (error) throw error;
+        if (!data || !data.length) {
+          target.textContent = 'Nessuna risposta o messaggio registrato per questa conversazione.';
+          return;
+        }
+        data.forEach(item => {
+          const row = document.createElement('article');
+          row.className = 'nwst-message';
+          row.dataset.direction = item.direction || 'internal';
+          const isDraft = item.direction === 'outgoing' && !item.sent_at && !item.approved_by;
+          const heading = document.createElement('strong');
+          heading.textContent = item.direction === 'incoming'
+            ? 'Risposta ricevuta'
+            : isDraft ? 'Bozza follow-up · da approvare' : item.direction === 'outgoing' ? 'Messaggio in uscita' : 'Nota interna';
+          const meta = document.createElement('p');
+          meta.className = 'nwst-muted';
+          meta.textContent = [
+            new Date(item.occurred_at || item.created_at).toLocaleString('it-IT'),
+            item.provider ? 'Canale: ' + item.provider : '',
+            item.intent_classification ? 'Intento: ' + item.intent_classification : '',
+            item.ai_draft_status ? 'Stato bozza: ' + item.ai_draft_status : ''
+          ].filter(Boolean).join(' · ');
+          const body = document.createElement('p');
+          body.textContent = String(item.content || '');
+          row.append(heading, meta, body);
+          if (item.opt_out_at) {
+            const warning = document.createElement('p');
+            warning.className = 'nwst-muted';
+            warning.textContent = 'Richiesta di non essere ricontattato: i follow-up sono soppressi.';
+            row.append(warning);
+          } else if (isDraft && item.source_inbound_message_id) {
+            const copy = document.createElement('button');
+            copy.type = 'button';
+            copy.className = 'secondary';
+            copy.textContent = 'Copia bozza per revisione';
+            copy.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(String(item.content || ''));
+                say('Bozza copiata. Nessun messaggio è stato inviato.');
+              } catch (_) {
+                say('Copia non disponibile: seleziona il testo della bozza e copialo manualmente.');
+              }
+            });
+            row.append(copy);
+          }
+          if (item.direction === 'outgoing' && !item.sent_at && !item.approved_by && !item.opt_out_at) {
+            const sent = document.createElement('button');
+            sent.type = 'button';
+            sent.className = 'secondary';
+            sent.textContent = 'Conferma invio manuale';
+            sent.addEventListener('click', async () => {
+              if (!window.confirm('Confermi di aver inviato manualmente questo testo sul social? NEXTWAY non invierà alcun messaggio.')) return;
+              sent.disabled = true;
+              try {
+                const { c, s } = await cloud.active();
+                const sentAt = new Date().toISOString();
+                const { data: updated, error: updateError } = await c.from('nextway_setter_messages')
+                  .update({ approved_by: s.user.id, sent_at: sentAt, ai_draft_status: 'sent_manually' })
+                  .eq('id', item.id)
+                  .eq('conversation_id', conversationId)
+                  .is('sent_at', null)
+                  .is('approved_by', null)
+                  .select('id')
+                  .maybeSingle();
+                if (updateError) throw updateError;
+                if (!updated) throw new Error('Il messaggio non risulta più in attesa di conferma.');
+                const { error: conversationError } = await c.from('nextway_setter_conversations')
+                  .update({ last_message_at: sentAt, updated_at: sentAt })
+                  .eq('id', conversationId);
+                if (conversationError) throw conversationError;
+                const { data: pendingFollowups, error: pendingFollowupsError } = await c.from('nextway_setter_followups')
+                  .select('id').eq('conversation_id', conversationId).eq('owner_profile_id', s.user.id).eq('status', 'pending').limit(1);
+                if (pendingFollowupsError) throw pendingFollowupsError;
+                if (!pendingFollowups || !pendingFollowups.length) {
+                  const dueAt = new Date(new Date(sentAt).getTime() + 48 * 60 * 60 * 1000).toISOString();
+                  const { error: followupError } = await c.from('nextway_setter_followups').insert({
+                    conversation_id: conversationId, owner_profile_id: s.user.id, followup_type: 'follow_up', due_at: dueAt,
+                    status: 'pending', instructions: 'Verificare se il contatto ha risposto. Se non ha risposto, valutare un follow-up personalizzato e sottoporlo ad approvazione umana. Nessun invio automatico.'
+                  });
+                  if (followupError) throw followupError;
+                }
+                say('Invio manuale registrato. Follow-up di controllo a 48 ore programmato come attività interna. NEXTWAY non ha trasmesso il messaggio.');
+                await loadInboundMessages(conversationId);
+              } catch (error) {
+                say('Conferma non registrata: ' + (error.message || 'errore'));
+                sent.disabled = false;
+              }
+            });
+            row.append(sent);
+          }
+          if (item.ai_analysis && item.ai_analysis.suggested_action) {
+            const action = document.createElement('p');
+            action.className = 'nwst-muted';
+            action.textContent = 'Azione consigliata: ' + String(item.ai_analysis.suggested_action);
+            row.append(action);
+          }
+          target.append(row);
+        });
+        const followupHost = $('nwst-followups');
+        if (followupHost) {
+          followupHost.replaceChildren();
+          const heading = document.createElement('h4');
+          heading.textContent = 'Promemoria follow-up';
+          followupHost.append(heading);
+          const { data: followups, error: followupReadError } = await c.from('nextway_setter_followups')
+            .select('id,followup_type,due_at,status,instructions,notified_at')
+            .eq('conversation_id', conversationId)
+            .eq('owner_profile_id', s.user.id)
+            .order('due_at', { ascending: true })
+            .limit(20);
+          if (followupReadError) throw followupReadError;
+          const latestSentAt = data.reduce((latest, message) => {
+            if (message.direction !== 'outgoing' || !message.sent_at) return latest;
+            const stamp = new Date(message.sent_at).getTime();
+            return Number.isFinite(stamp) && stamp > latest ? stamp : latest;
+          }, 0);
+          const hasReplyAfterLastSent = latestSentAt > 0 && data.some(message => {
+            if (message.direction !== 'incoming') return false;
+            const stamp = new Date(message.occurred_at || message.created_at).getTime();
+            return Number.isFinite(stamp) && stamp > latestSentAt;
+          });
+          const hasOptOut = data.some(message => Boolean(message.opt_out_at));
+          const stageOf = followup => {
+            const match = String(followup.instructions || '').match(/\[NEXTWAY_FOLLOWUP_STAGE:(2|3)\]/);
+            return match ? Number(match[1]) : 1;
+          };
+          const existingStages = new Set((followups || []).map(stageOf));
+          if (!followups || !followups.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Nessun follow-up programmato.';
+            followupHost.append(empty);
+          } else {
+            followups.forEach(followup => {
+              const card = document.createElement('article');
+              card.className = 'nwst-message';
+              const title = document.createElement('strong');
+              const displayedStage = stageOf(followup);
+              const followupLabel = followup.followup_type !== 'follow_up'
+                ? 'Attività'
+                : displayedStage === 1 ? 'Primo controllo'
+                  : displayedStage === 2 ? 'Secondo controllo' : 'Terzo e ultimo controllo';
+              title.textContent = followupLabel + ' · ' + followup.status;
+              const due = document.createElement('p');
+              due.textContent = 'Scadenza: ' + new Date(followup.due_at).toLocaleString('it-IT');
+              const notice = document.createElement('p');
+              notice.textContent = followup.notified_at
+                ? 'Notifica di scadenza inviata il ' + new Date(followup.notified_at).toLocaleString('it-IT')
+                : (followup.status === 'pending' ? 'Notifica alla scadenza in attesa.' : 'Nessuna notifica di scadenza.');
+              const note = document.createElement('p');
+              note.textContent = String(followup.instructions || '').replace(/^\[NEXTWAY_FOLLOWUP_STAGE:[23]\]\s*/, '');
+              card.append(title, due, notice, note);
+              if (followup.status === 'completed' && followup.followup_type === 'follow_up'
+                && !hasReplyAfterLastSent && !hasOptOut) {
+                const currentStage = stageOf(followup);
+                const nextStage = currentStage + 1;
+                if (nextStage <= 3 && !existingStages.has(nextStage)) {
+                  const schedule = document.createElement('button');
+                  schedule.type = 'button';
+                  schedule.className = 'secondary';
+                  schedule.textContent = nextStage === 2
+                    ? 'Nessuna risposta: programma 2° controllo'
+                    : 'Nessuna risposta: programma 3° e ultimo controllo';
+                  schedule.addEventListener('click', async () => {
+                    if (!window.confirm('Confermi che non è arrivata una risposta e vuoi programmare il controllo successivo? Nessun messaggio sarà inviato.')) return;
+                    schedule.disabled = true;
+                    try {
+                      const { c, s } = await cloud.active();
+                      const { data: currentPending, error: pendingError } = await c.from('nextway_setter_followups')
+                        .select('id')
+                        .eq('conversation_id', conversationId)
+                        .eq('owner_profile_id', s.user.id)
+                        .eq('status', 'pending')
+                        .limit(1);
+                      if (pendingError) throw pendingError;
+                      if (currentPending && currentPending.length) {
+                        throw new Error('Esiste già un promemoria in attesa per questa conversazione.');
+                      }
+                      const { data: currentStages, error: stagesError } = await c.from('nextway_setter_followups')
+                        .select('id,instructions')
+                        .eq('conversation_id', conversationId)
+                        .eq('owner_profile_id', s.user.id);
+                      if (stagesError) throw stagesError;
+                      if ((currentStages || []).some(item => stageOf(item) === nextStage)) {
+                        throw new Error('Questo controllo risulta già programmato o completato.');
+                      }
+                      const hoursUntilDue = nextStage === 2 ? 72 : 120;
+                      const dueAt = new Date(Date.now() + hoursUntilDue * 60 * 60 * 1000).toISOString();
+                      const instruction = nextStage === 2
+                        ? '[NEXTWAY_FOLLOWUP_STAGE:2] Secondo controllo: verificare se il contatto ha risposto. Se non ha risposto, valutare un ultimo follow-up personalizzato. Nessun invio automatico.'
+                        : '[NEXTWAY_FOLLOWUP_STAGE:3] Terzo e ultimo controllo: verificare la situazione e decidere se archiviare o mantenere il contatto in gestione. Nessun invio automatico.';
+                      const { error: insertError } = await c.from('nextway_setter_followups').insert({
+                        conversation_id: conversationId,
+                        owner_profile_id: s.user.id,
+                        followup_type: 'follow_up',
+                        due_at: dueAt,
+                        status: 'pending',
+                        instructions: instruction
+                      });
+                      if (insertError) throw insertError;
+                      say(nextStage === 2
+                        ? 'Secondo controllo programmato tra 72 ore. Nessun messaggio è stato inviato.'
+                        : 'Terzo e ultimo controllo programmato tra 5 giorni. Nessun messaggio è stato inviato.');
+                      await loadInboundMessages(conversationId);
+                    } catch (error) {
+                      say('Programmazione non riuscita: ' + (error.message || 'errore'));
+                      schedule.disabled = false;
+                    }
+                  });
+                  card.append(schedule);
+                }
+              }
+              if (followup.status === 'pending') {
+                ['completed', 'cancelled'].forEach(nextStatus => {
+                  const action = document.createElement('button');
+                  action.type = 'button';
+                  action.className = 'secondary';
+                  action.textContent = nextStatus === 'completed' ? 'Segna completato' : 'Annulla promemoria';
+                  action.addEventListener('click', async () => {
+                    action.disabled = true;
+                    try {
+                      const { data: updated, error: updateError } = await c.from('nextway_setter_followups')
+                        .update({ status: nextStatus, completed_at: nextStatus === 'completed' ? new Date().toISOString() : null })
+                        .eq('id', followup.id).eq('conversation_id', conversationId).eq('owner_profile_id', s.user.id).eq('status', 'pending')
+                        .select('id').maybeSingle();
+                      if (updateError) throw updateError;
+                      if (!updated) throw new Error('Il promemoria è già stato aggiornato.');
+                      say(nextStatus === 'completed' ? 'Follow-up segnato come completato.' : 'Follow-up annullato.');
+                      await loadInboundMessages(conversationId);
+                    } catch (error) {
+                      say('Aggiornamento follow-up non riuscito: ' + (error.message || 'errore'));
+                      action.disabled = false;
+                    }
+                  });
+                  card.append(action);
+                });
+              }
+              followupHost.append(card);
+            });
+          }
+        }
+      } catch (error) {
+        target.textContent = 'Lettura messaggi non riuscita: ' + (error.message || 'errore');
+      }
+    }
     let lastDraft = '';
     let originalDraft = '';
     let lastDraftMessageId = '';
@@ -391,7 +661,7 @@
         const url = String(lead?.source_url || '').trim();
         const evidence = String(lead?.public_evidence || '');
         const technicalTest = source === 'TEST TECNICO NEXTWAY' && url === 'https://example.com/nextway-test' && evidence.includes("Record fittizio creato esclusivamente per verificare il funzionamento tecnico dell'AI Setter. Nessuna persona reale.");
-        return !technicalTest && !['closed', 'archived'].includes(String(row.status || '').toLowerCase());
+        return !technicalTest && (row.id === requestedConversationId || !['closed', 'archived'].includes(String(row.status || '').toLowerCase()));
       });
       select.replaceChildren(new Option('Seleziona una conversazione', ''));
       available.forEach(row => {
@@ -415,6 +685,11 @@
         window.location.href = '/nextway-ai.html?openLead=' + encodeURIComponent(selected.lead_id);
       };
       updateLeadLink();
+      if (requestedConversationId && available.some(row => row.id === requestedConversationId)) {
+        select.value = requestedConversationId;
+        updateLeadLink();
+        await loadInboundMessages(requestedConversationId);
+      }
       const excludedCount = (data || []).length - available.length;
       say(available.length
         ? 'Conversazioni utilizzabili caricate: ' + available.length + '.'
@@ -490,6 +765,9 @@
       if (error) throw error;
       displaySavedDraft(data);
     }
+
+    $('nwst-conversation').addEventListener('change', () => loadInboundMessages($('nwst-conversation').value));
+    $('nwst-refresh-messages').addEventListener('click', () => loadInboundMessages($('nwst-conversation').value));
 
     async function generateDraft(conversationId, goal) {
       if (!conversationId) throw new Error('Seleziona o crea prima una conversazione.');
