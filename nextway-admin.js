@@ -139,7 +139,7 @@
       if (button) button.disabled = true;
       target.replaceChildren(node("p", "Caricamento richieste di conversione…", "muted"));
       try {
-        const result = await adminAction({ action: "list_conversion_requests" });
+        const result = await conversionReviewAction({ action: "list_conversion_requests" });
         const requests = Array.isArray(result.requests) ? result.requests : [];
         target.replaceChildren();
         if (!requests.length) {
@@ -215,13 +215,12 @@
       }
       if (button) button.disabled = true;
       try {
-        const { c } = await session();
-        const { data, error } = await c.rpc("nextway_review_lead_conversion_request", {
-          p_request_id: requestId,
-          p_decision: decision,
-          p_review_notes: String(notes || "").trim() || null
+        await conversionReviewAction({
+          action: "review_conversion_request",
+          request_id: requestId,
+          decision,
+          review_notes: String(notes || "").trim()
         });
-        if (error) throw error;
         status(decision === "approve"
           ? "Richiesta approvata. L'attivazione resta una fase separata e non è stata avviata."
           : "Richiesta respinta. La motivazione è stata registrata.");
@@ -233,6 +232,14 @@
     }
 
     $("conversion-review-refresh")?.addEventListener("click", loadConversionRequests);
+
+    async function conversionReviewAction(payload) {
+      const { c } = await session();
+      const { data, error } = await c.functions.invoke("nextway-conversion-review-admin", { body: payload });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Operazione di revisione non completata.");
+      return data;
+    }
 
     function selectedWorkspace() {
       const id = $("selected-workspace").value;
