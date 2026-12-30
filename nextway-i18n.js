@@ -898,6 +898,7 @@
     "Connesso:": "Connected:",
     "Configurazione salvata. Ora accedi con il tuo account Supabase.": "Configuration saved. Now sign in with your Supabase account.",
     "Inserisci prima la tua email.": "Enter your email first.",
+    "Area amministrativa collegata. Sessione e ruolo platform_admin verificati.": "Administration area connected. Session and platform_admin role verified.",
     "Recupero password non riuscito:": "Password recovery failed:",
     "Accesso effettuato. Archivio personale caricato. Gli archivi legacy non associati a un profilo restano separati.": "Signed in. Personal archive loaded. Legacy archives not associated with a profile remain separate.",
     "Accesso effettuato. Archivio personale caricato. Caricamento workspace autorizzati…": "Signed in. Personal archive loaded. Loading authorized workspaces…",
