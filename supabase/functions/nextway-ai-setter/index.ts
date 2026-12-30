@@ -261,12 +261,20 @@ Deno.serve(async (req) => {
     // Controllo non generativo: autentica l'utente, verifica il secret e interroga
     // esclusivamente l'endpoint di lettura del modello. Non prenota budget e non usa Responses API.
     if (body.diagnostics === true) {
+      const { data: diagnosticProfile, error: diagnosticProfileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", auth.user.id)
+        .maybeSingle();
+      if (diagnosticProfileError || diagnosticProfile?.role !== "platform_admin") {
+        return respond({ error: "Diagnostica riservata a platform_admin." }, 403, responseOrigin);
+      }
       if (!openaiKey) {
         return respond({
           diagnostics: true,
           ok: false,
           reason: "missing_api_key",
-          message: "Secret OPENAI_API_KEY assente nell'ambiente TEST.",
+          message: "Secret OPENAI_API_KEY assente nell'ambiente ufficiale NEXTWAY.",
           model,
         }, 200, responseOrigin);
       }
@@ -282,7 +290,7 @@ Deno.serve(async (req) => {
       try {
         const modelResponse = await fetch(
           `https://api.openai.com/v1/models/${encodeURIComponent(model)}`,
-          { headers: { Authorization: `Bearer ${openaiKey}` } },
+          { headers: { Authorization: `Bearer ${openaiKey}`, "OpenAI-Project": "proj_pMgd2L1rQob6RueYuhAiOMWw" } },
         );
         if (!modelResponse.ok) {
           const reason = modelResponse.status === 401
@@ -297,6 +305,7 @@ Deno.serve(async (req) => {
             ok: false,
             reason,
             provider_status: modelResponse.status,
+            openai_project_id: "proj_pMgd2L1rQob6RueYuhAiOMWw",
             model,
             message: reason === "invalid_api_key"
               ? "OpenAI non riconosce la chiave API."
@@ -313,6 +322,8 @@ Deno.serve(async (req) => {
           reason: "model_access_confirmed",
           openai_key_present: true,
           model_accessible: true,
+          openai_project_id: "proj_pMgd2L1rQob6RueYuhAiOMWw",
+          project_access_confirmed: true,
           model,
           message: "Chiave API accettata e accesso al modello confermato. Nessun testo generato.",
         }, 200, responseOrigin);
@@ -328,7 +339,7 @@ Deno.serve(async (req) => {
     }
 
     if (!openaiKey) {
-      return respond({ error: "Secret OPENAI_API_KEY assente nell'ambiente TEST." }, 503, responseOrigin);
+      return respond({ error: "Secret OPENAI_API_KEY assente nell'ambiente ufficiale NEXTWAY." }, 503, responseOrigin);
     }
     if (model !== "gpt-6-luna") {
       return respond({ error: "Modello AI non abilitato nella configurazione del budget NEXTWAY." }, 503, responseOrigin);
