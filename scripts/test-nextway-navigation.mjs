@@ -114,3 +114,13 @@ assert.ok(fs.existsSync("area-personal-branding/index.html"), "standalone Person
 assert.ok(fs.existsSync("area-profilo/index.html"), "standalone central profile route must exist");
 
 console.log("NEXTWAY shared navigation and area-specific notification bells: PASS.");
+
+const adminPage = fs.readFileSync("nextway-admin.html", "utf8");
+const adminScript = fs.readFileSync("nextway-admin.js", "utf8");
+const setterFunction = fs.readFileSync("supabase/functions/nextway-ai-setter/index.ts", "utf8");
+assert.ok(adminPage.includes('id="openai-diagnostics-run"'), "admin page must expose the read-only OpenAI diagnostics action");
+assert.ok(adminScript.includes('body: { diagnostics: true }'), "admin action must invoke diagnostics mode only");
+assert.ok(adminScript.includes('openai-diagnostics-run'), "admin diagnostics action must be wired");
+assert.ok(setterFunction.includes('accountProfile.role !== "platform_admin"'), "OpenAI diagnostics must be restricted server-side to platform_admin");
+assert.ok(setterFunction.includes('"OpenAI-Project": "proj_pMgd2L1rQob6RueYuhAiOMWw"'), "OpenAI diagnostics must target the selected OpenAI project");
+assert.ok(setterFunction.includes('/v1/models/'), "OpenAI diagnostics must use a read-only model endpoint");
