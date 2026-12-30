@@ -30,6 +30,7 @@ assert.ok(navigation.includes('data-notification-area="personal_branding"'), "Pe
 assert.ok(navigation.includes('data-notification-area="admin"'), "Administration link must expose its notification area");
 assert.ok(navigation.includes('data-notification-area="calendar"'), "Calendar link must expose its notification area");
 assert.ok(navigation.includes("nextway-area-notifications"), "operational pages must expose their area notification bell");
+assert.ok(navigation.includes("personal_branding:'Personal Branding',calendar:'Calendario'"), "calendar notification bell must have an accessible area label");
 assert.ok(navigation.includes("/nextway-home.html?area="), "area bell must open the notification center filtered to its area");
 assert.ok(navigation.includes(".from('nextway_notifications').select('area')"), "shared navigation must load unread notification counts by area");
 assert.ok(navigation.includes("crm:'Gestione Lead'"), "legacy CRM notifications must be grouped under Lead");
