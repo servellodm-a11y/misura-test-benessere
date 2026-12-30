@@ -25,6 +25,7 @@ assert.match(source, /select\('area'\)\.eq\('owner_profile_id',session\.user\.id
 console.log("NEXTWAY notification panel refresh and read-state contract: PASS");
 
 const home = fs.readFileSync("nextway-home.html", "utf8");
+const homeTiles = [...home.matchAll(/<a class="tile"[^>]*>/g)].map(match => match[0]);
 for (const path of [
   "/nextway-ai.html",
   "/nextway-motore-ricerca.html",
@@ -32,9 +33,9 @@ for (const path of [
   "/nextway-analisi.html",
   "/nextway-dashboard.html",
 ]) {
-  const tile = home.match(new RegExp('<a class="tile"[^>]*href="' + path.replace(/[.*+?^${}()|[\]\\]/g, "\\console.log("NEXTWAY notification panel refresh and read-state contract: PASS");") + '"[^>]*>'));
+  const tile = homeTiles.find(anchor => anchor.includes(`href="${path}"`));
   assert.ok(tile, `home tile for ${path} must exist`);
-  assert.match(tile[0], /data-notification-area="lead"/, `home tile for ${path} must show the shared Lead/CRM unread count`);
+  assert.match(tile, /data-notification-area="lead"/, `home tile for ${path} must show the shared Lead/CRM unread count`);
 }
 
 console.log("NEXTWAY home Lead-area notification badge contract: PASS");
