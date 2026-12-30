@@ -10,7 +10,11 @@ const corsHeaders = {
 
 const deploymentEnvironment = (Deno.env.get("NEXTWAY_ENVIRONMENT") ?? "").trim().toLowerCase();
 const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment !== "development";
-const canonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+// The official Pages app is the production CORS fallback when the optional
+// deployment setting is absent. Keep production restricted to this exact origin.
+const officialAppOrigin = "https://misura-test-benessere.pages.dev";
+const configuredCanonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
+const canonicalOrigin = configuredCanonicalOrigin || officialAppOrigin;
 const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/$/, ""))
@@ -20,7 +24,7 @@ const previewOriginAllowed = (origin: string) => !productionMode && (
   /^https:\/\/deploy-preview-\d+--misura-test-benessere\.netlify\.app$/i.test(origin)
 );
 const allowedOrigins = productionMode
-  ? (canonicalOrigin && canonicalOrigin.startsWith("https://") && configuredOrigins.includes(canonicalOrigin)
+  ? (canonicalOrigin === officialAppOrigin && canonicalOrigin.startsWith("https://")
     ? [canonicalOrigin]
     : [])
   : [...new Set([...configuredOrigins, ...(!productionMode ? ["http://localhost:8000"] : [])])];
