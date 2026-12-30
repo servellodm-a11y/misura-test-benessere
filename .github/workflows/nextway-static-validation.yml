@@ -558,6 +558,8 @@ jobs:
         run: node scripts/test-nextway-analysis-central-archive.mjs
       - name: Validate NEXTWAY verified research central archive handoff
         run: node scripts/test-nextway-research-central-archive.mjs
+      - name: Validate NEXTWAY editable research queries and direct search links
+        run: node scripts/test-nextway-research-query-editor.mjs
       - name: Validate NEXTWAY search-to-archive review bridge
         run: node scripts/test-nextway-search-archive-bridge.mjs
       - name: Syntax-check NEXTWAY public runtime config
