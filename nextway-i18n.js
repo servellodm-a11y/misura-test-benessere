@@ -25,6 +25,8 @@
     "Richieste di conversione · revisione amministrativa": "Conversion requests · administrative review",
     "Aggiorna richieste": "Refresh requests",
     "Motore multi-ricerca": "Multi-search engine",
+    "Query pronte e modificabili": "Ready-to-edit queries",
+    "Controlla sempre la pagina originale, la data e l'identità della persona. I risultati del motore non sono Lead verificati.": "Always check the original page, date and person's identity. Search-engine results are not verified Leads.",
     "Visualizza cache centrale · sola lettura": "View central cache · read-only",
     "Apri modulo Ricerca Lead": "Open Lead search",
     "Analisi e prequalificazione": "Lead analysis and prequalification",
