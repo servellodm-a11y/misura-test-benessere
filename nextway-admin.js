@@ -47,6 +47,41 @@
       return new Intl.NumberFormat("it-IT", { style: "currency", currency: "USD" }).format(Number(value || 0));
     }
 
+    async function runOpenAiDiagnostics() {
+      const button = $("openai-diagnostics-run");
+      const output = $("openai-diagnostics-result");
+      if (!button || !output) return;
+      button.disabled = true;
+      output.textContent = "Verifica in corso: solo lettura, nessuna generazione e nessuna prenotazione.";
+      try {
+        const { c } = await session();
+        const { data, error } = await c.functions.invoke("nextway-ai-setter", {
+          body: { diagnostics: true }
+        });
+        if (error) throw error;
+        if (!data || data.diagnostics !== true) throw new Error("Risposta diagnostica non valida.");
+        const details = [
+          data.ok ? "ESITO: CONFERMATO" : "ESITO: NON CONFERMATO",
+          "Chiave API presente: " + (data.openai_key_present ? "sì" : data.reason === "missing_api_key" ? "no" : "non verificato"),
+          "Progetto OpenAI richiesto: " + String(data.openai_project_id || "proj_pMgd2L1rQob6RueYuhAiOMWw"),
+          "Accesso al progetto: " + (data.project_access_confirmed ? "confermato" : "non confermato"),
+          "Modello: " + String(data.model || "non disponibile"),
+          "Accesso al modello: " + (data.model_accessible ? "confermato" : "non confermato"),
+          String(data.message || data.reason || "Esito non disponibile."),
+          "Operazione di sola lettura: nessun testo generato e nessuna prenotazione NEXTWAY."
+        ];
+        output.textContent = details.join("\\n");
+        status(data.ok
+          ? "Diagnostica OpenAI completata: chiave, progetto e modello verificati. Le generazioni restano disabilitate."
+          : "Diagnostica OpenAI completata: accesso non confermato. Le generazioni restano disabilitate.");
+      } catch (error) {
+        output.textContent = "Verifica non completata: " + (error?.message || "errore non identificato") + ". Nessuna generazione avviata.";
+        status("Diagnostica OpenAI non completata.");
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     async function loadAiBudget() {
       const button = $("ai-budget-refresh");
       const summary = $("ai-budget-summary");
@@ -1424,7 +1459,7 @@
       } finally { button.disabled = false; }
     });
 
-    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);
+    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);\n    $("openai-diagnostics-run")?.addEventListener("click", runOpenAiDiagnostics);
 
     (async () => {
       document.body.dataset.authCheck = "pending";
