@@ -22,6 +22,12 @@ for (const relativePath of files) {
     assert.match(source, /const allowedOrigins = \[canonicalOrigin\]/, relativePath + ": allow-list must contain only the canonical origin");
     assert.match(source, /return !origin \|\| origin === canonicalOrigin/, relativePath + ": only the canonical browser origin may pass");
     assert.doesNotMatch(source, /localhost|previewOriginAllowed|configuredOrigins|NEXTWAY_ALLOWED_ORIGINS|NEXTWAY_CANONICAL_APP_ORIGIN/, relativePath + ": local, preview and configurable origins are forbidden");
+  } else if (relativePath === "../supabase/functions/nextway-search/index.ts") {
+    assert.match(source, /const canonicalOrigin = productionMode\\s*\\? officialAppOrigin\\s*: configuredCanonicalOrigin \\|\\| officialAppOrigin/, relativePath + ": production must pin canonical origin to the official app even when environment configuration is stale");
+    assert.match(source, /const allowedOrigins = productionMode[\\s\\S]*?\\[canonicalOrigin\\]/, relativePath + ": production allow-list must contain only the official origin");
+    assert.match(source, /return productionMode[\\s\\S]*?origin === canonicalOrigin && allowedOrigins\\.includes\\(canonicalOrigin\\)/, relativePath + ": production must reject every non-canonical origin");
+    assert.match(source, /const previewOriginAllowed = \\(origin: string\\) => !productionMode/, relativePath + ": preview origins must remain disabled in production");
+    assert.doesNotMatch(source, /Access-Control-Allow-Origin["']?\\s*:\\s*["']\\*/i, relativePath + ": wildcard CORS is forbidden");
   } else {
     assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, relativePath + ": localhost must be allowed only outside production");
     assert.match(source, /\.\.\.configuredOrigins/, relativePath + ": configured origins must be preserved");
