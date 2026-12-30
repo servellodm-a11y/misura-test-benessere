@@ -206,7 +206,7 @@ Deno.serve(async (req) => {
 
     const { data: accountProfile, error: accountProfileError } = await supabase
       .from("profiles")
-      .select("active,role")
+      .select("active")
       .eq("id", auth.user.id)
       .maybeSingle();
     if (accountProfileError || !accountProfile || accountProfile.active !== true) {
@@ -261,7 +261,12 @@ Deno.serve(async (req) => {
     // Controllo non generativo: autentica l'utente, verifica il secret e interroga
     // esclusivamente l'endpoint di lettura del modello. Non prenota budget e non usa Responses API.
     if (body.diagnostics === true) {
-      if (accountProfile.role !== "platform_admin") {
+      const { data: diagnosticProfile, error: diagnosticProfileError } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", auth.user.id)
+        .maybeSingle();
+      if (diagnosticProfileError || diagnosticProfile?.role !== "platform_admin") {
         return respond({ error: "Diagnostica riservata a platform_admin." }, 403, responseOrigin);
       }
       if (!openaiKey) {
