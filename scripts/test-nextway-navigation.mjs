@@ -47,6 +47,8 @@ const notificationScheduler = fs.readFileSync("supabase/operations/nextway-notif
 assert.ok(adminPage.includes('id="conversion-review-panel"'), "administration must expose the conversion review panel");
 assert.ok(adminScript.includes('action: "list_conversion_requests"'), "administration must load conversion requests through the protected review endpoint");
 assert.ok(adminScript.includes('action: "review_conversion_request"'), "administration must submit manual decisions through the protected review endpoint");
+assert.ok(adminScript.includes("loadAiBudget()") && adminScript.includes("loadConversionRequests()"), "administration must load the AI budget automatically after platform-admin authentication");
+assert.ok(adminScript.includes("Budget AI non configurato") && adminScript.includes("nessuna generazione AI è autorizzata"), "zero AI budget must be shown as disabled, not as available quota");
 assert.ok(conversionAdmin.includes('action === "list_conversion_requests"'), "dedicated endpoint must expose the protected conversion queue");
 assert.ok(conversionAdmin.includes('action === "review_conversion_request"'), "dedicated endpoint must expose manual review");
 assert.ok(conversionAdmin.includes('query.eq("id", requestId).maybeSingle()'), "notification links must retrieve the exact conversion request");

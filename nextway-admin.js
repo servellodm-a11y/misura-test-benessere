@@ -68,7 +68,21 @@
         const actual = Number(row.actual_cost_monthly_usd || 0);
         const remaining = Number(row.remaining_usd || 0);
         const generations = Number(row.generations_monthly || 0);
-        const percentage = budget > 0 ? Math.min(100, (reserved / budget) * 100) : 0;
+        if (budget <= 0) {
+          summary.textContent = "Budget AI non configurato · generazioni non autorizzate";
+          metrics.textContent = [
+            "Modello: " + String(row.model || "non disponibile"),
+            "Budget mensile: " + money(budget),
+            "Importo prenotato: " + money(reserved),
+            "Costo provider registrato: " + money(actual),
+            "Disponibilità residua: " + money(0),
+            "Tentativi registrati nel mese: " + generations,
+            "Il budget è pari a zero: nessuna generazione AI è autorizzata."
+          ].join("\n");
+          alerts.append(node("p", "Budget non configurato. Nessuna generazione AI deve essere avviata.", "muted"));
+          return;
+        }
+        const percentage = Math.min(100, (reserved / budget) * 100);
         summary.textContent = percentage >= 100 ? "Budget prenotato esaurito" : "Utilizzo del budget: " + percentage.toFixed(1) + "%";
         metrics.textContent = [
           "Modello: " + String(row.model || "non disponibile"),
@@ -1417,9 +1431,12 @@
       try {
         await requirePlatformAdmin();
         document.body.dataset.authCheck = "authorized";
-        await loadProfiles();
-        await loadWorkspaces();
-        await loadConversionRequests();
+        await Promise.all([
+          loadProfiles(),
+          loadWorkspaces(),
+          loadConversionRequests(),
+          loadAiBudget()
+        ]);
         status("Area amministrativa collegata. Sessione e ruolo platform_admin verificati.");
       } catch (error) {
         const message = error?.message || "Verifica dell'accesso non riuscita.";
