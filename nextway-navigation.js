@@ -46,7 +46,7 @@ function init(){
   bell.className='nextway-area-bell';
   bell.href='/nextway-home.html?area='+encodeURIComponent(area);
   bell.id='nextway-area-notifications';
-  bell.setAttribute('aria-label','Apri le notifiche di '+({lead:'Gestione Lead',evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',personal_branding:'Personal Branding'}[area]||'questa area'));
+  bell.setAttribute('aria-label','Apri le notifiche di '+({lead:'Gestione Lead',evidence:'Evidenze',setter:'AI Setter',admin:'Amministrazione',personal_branding:'Personal Branding',calendar:'Calendario'}[area]||'questa area'));
   bell.textContent='🔔 Notifiche ';
   const count=document.createElement('span');
   count.className='nextway-area-count';
