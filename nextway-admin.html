@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NEXTWAY | Amministrazione piattaforma</title>
   <style>
+    body[data-auth-check="pending"] .wrap{visibility:hidden}
+    body[data-auth-check="blocked"] .wrap{display:none}
     :root{font-family:system-ui,sans-serif;color:#172033;background:#f4f6fa}
     *{box-sizing:border-box}body{margin:0}header{background:#111c32;color:#fff;padding:20px max(18px,calc((100% - 1120px)/2));display:flex;justify-content:space-between;gap:12px;align-items:center}
     header a{color:#d7e1ff}.wrap{max-width:1120px;margin:24px auto;padding:0 16px}
@@ -22,7 +24,7 @@
     @media(max-width:700px){.grid{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
   </style>
 </head>
-<body>
+<body data-auth-check="pending">
 <header><div><strong>NEXTWAY · Amministrazione</strong><div class="muted" style="color:#cbd5e1">Workspace · Membership · Knowledge Base</div></div><a href="/nextway-ai.html">Torna all'area operativa</a></header>
 <main class="wrap">
   <p class="muted">Area riservata a platform_admin. Le operazioni vengono autorizzate nuovamente dal server. Questa pagina non crea account, non invia inviti e non spedisce messaggi.</p>

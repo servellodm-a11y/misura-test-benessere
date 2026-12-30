@@ -7,6 +7,40 @@
     if (!cloud) return;
 
     const $ = (id) => document.getElementById(id);
+    const accessUrl = "/nextway-accesso.html?returnTo=%2Fnextway-admin.html";
+    async function requirePlatformAdmin() {
+      const { c, s } = await cloud.active();
+      if (!s?.user?.id) throw new Error("Sessione NEXTWAY assente.");
+      const { data: profile, error } = await c.from("profiles")
+        .select("role,active")
+        .eq("id", s.user.id)
+        .maybeSingle();
+      if (error) throw new Error("Verifica del ruolo amministrativo non riuscita: " + error.message);
+      if (!profile || profile.active !== true || profile.role !== "platform_admin") {
+        throw new Error("Accesso riservato: è necessario un account platform_admin attivo.");
+      }
+      return true;
+    }
+    function showAuthGate(message) {
+      document.body.dataset.authCheck = "blocked";
+      let gate = document.getElementById("nw-admin-auth-gate");
+      if (!gate) {
+        gate = document.createElement("section");
+        gate.id = "nw-admin-auth-gate";
+        gate.setAttribute("role", "alert");
+        gate.style.cssText = "max-width:760px;margin:48px auto;padding:24px;border:1px solid #dce3ed;border-radius:12px;background:#fff;font:15px system-ui;color:#172033";
+        document.body.append(gate);
+      }
+      gate.replaceChildren();
+      const title = document.createElement("h1");
+      title.textContent = "Accesso amministrativo richiesto";
+      const detail = document.createElement("p");
+      detail.textContent = message;
+      const link = document.createElement("a");
+      link.href = accessUrl;
+      link.textContent = "Accedi a NEXTWAY";
+      gate.append(title, detail, link);
+    }
     const state = { workspaces: [], profiles: [], pendingAccounts: [], memberships: [], documents: [], prompts: [], criteria: [], partnerPermissions: [], leadAssignments: [], workspaceLeads: [], pendingZinzinoSeed: null };
     const status = (message) => { $("admin-status").textContent = message; };
     function money(value) {
@@ -1379,14 +1413,21 @@
     $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);
 
     (async () => {
+      document.body.dataset.authCheck = "pending";
       try {
-        await session();
+        await requirePlatformAdmin();
+        document.body.dataset.authCheck = "authorized";
         await loadProfiles();
         await loadWorkspaces();
         await loadConversionRequests();
-        status("Area amministrativa collegata. Le operazioni vengono autorizzate dal server.");
+        status("Area amministrativa collegata. Sessione e ruolo platform_admin verificati.");
       } catch (error) {
-        status("Accesso o servizio amministrativo non disponibile: " + error.message);
+        const message = error?.message || "Verifica dell'accesso non riuscita.";
+        if (/sessione|accedi prima|autenticaz|jwt/i.test(message)) {
+          location.replace(accessUrl);
+          return;
+        }
+        showAuthGate(message);
       }
     })();
   }
