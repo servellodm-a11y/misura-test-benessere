@@ -23,3 +23,20 @@ assert.match(source, /location\.href=destination\+/, "notification must navigate
 assert.match(source, /select\('area'\)\.eq\('owner_profile_id',session\.user\.id\)\.is\('read_at',null\)/, "area badge counts must be based on unread notifications across all areas");
 
 console.log("NEXTWAY notification panel refresh and read-state contract: PASS");
+
+const home = fs.readFileSync("nextway-home.html", "utf8");
+const homeTiles = [...home.matchAll(/<a class="tile"[^>]*>/g)].map(match => match[0]);
+for (const path of [
+  "/nextway-ai.html",
+  "/nextway-motore-ricerca.html",
+  "/nextway-ricerca.html",
+  "/nextway-analisi.html",
+  "/nextway-dashboard.html",
+]) {
+  const tile = homeTiles.find(anchor => anchor.includes(`href="${path}"`));
+  assert.ok(tile, `home tile for ${path} must exist`);
+  assert.match(tile, /data-notification-area="lead"/, `home tile for ${path} must show the shared Lead/CRM unread count`);
+}
+
+console.log("NEXTWAY home Lead-area notification badge contract: PASS");
+
