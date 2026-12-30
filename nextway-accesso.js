@@ -11,6 +11,8 @@ function init(){
  const environment=document.getElementById('environmentLabel');
  if(!form||!message)return;
  const say=(value,kind='')=>{message.textContent=value;message.dataset.kind=kind;};
+ const requestedReturnTo=new URLSearchParams(location.search).get('returnTo');
+ const returnTo=requestedReturnTo==='/nextway-admin.html'?requestedReturnTo:'/nextway-home.html';
  if(environment)environment.textContent=config?.environment==='preview'?'Ambiente TEST · accesso con account TEST':config?.environment==='production'?'Ambiente ufficiale · accesso con account NEXTWAY AI':'Ambiente non configurato';
  if(!config?.supabaseUrl||!config?.supabasePublishableKey||!window.supabase?.createClient){
   say('Il servizio di autenticazione non è disponibile. Ricarica la pagina tra poco o contatta l’amministratore.','error');
@@ -21,13 +23,17 @@ function init(){
  async function checkActiveAndEnter(session){
   if(!session?.user?.id)return false;
   if(!session.user.email_confirmed_at&&!session.user.confirmed_at){await client.auth.signOut();throw new Error('Conferma prima l’indirizzo email dal link ricevuto.');}
-  const {data:profile,error}=await client.from('profiles').select('active').eq('id',session.user.id).maybeSingle();
+  const {data:profile,error}=await client.from('profiles').select('active,role').eq('id',session.user.id).maybeSingle();
   if(error)throw error;
   if(profile?.active!==true){
    await client.auth.signOut();
    throw new Error('L’account non è ancora abilitato all’accesso alle aree operative. Contatta l’amministratore.');
   }
-  location.replace('/nextway-home.html');
+  if(returnTo==='/nextway-admin.html'&&profile.role!=='platform_admin'){
+   await client.auth.signOut();
+   throw new Error('Accesso negato: questa area è riservata a un account platform_admin.');
+  }
+  location.replace(returnTo);
   return true;
  }
  (async()=>{
