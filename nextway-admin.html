@@ -45,6 +45,11 @@
     <div class="row"><strong id="ai-budget-summary">Stato budget non ancora caricato.</strong><button class="btn alt" id="ai-budget-refresh" type="button">Aggiorna budget</button></div>
     <div id="ai-budget-metrics" class="status" aria-live="polite">Richiede una sessione platform_admin.</div>
     <div id="ai-budget-alerts" role="status" aria-live="polite"></div>
+    <div class="divider"></div>
+    <h3>Verifica collegamento OpenAI · sola lettura</h3>
+    <p class="muted">Controlla la chiave configurata nella funzione ufficiale, l'accesso al progetto OpenAI selezionato e il modello. Richiede il ruolo platform_admin. Non genera testi, non prenota budget e non modifica il saldo crediti.</p>
+    <button class="btn alt" id="openai-diagnostics-run" type="button">Verifica chiave, progetto e modello</button>
+    <div id="openai-diagnostics-result" class="status" role="status" aria-live="polite">Verifica non ancora eseguita.</div>
   </section>
 
   <section class="panel" id="workspace-readiness-panel">
