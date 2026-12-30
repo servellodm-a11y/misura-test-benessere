@@ -903,6 +903,7 @@
     "Controlla la chiave configurata nella funzione ufficiale, l'accesso al progetto OpenAI selezionato e il modello. Richiede il ruolo platform_admin. Non genera testi, non prenota budget e non modifica il saldo crediti.": "Checks the key configured in the official function, access to the selected OpenAI project, and the model. Requires the platform_admin role. It does not generate text, reserve budget, or change the credit balance.",
     "Verifica chiave, progetto e modello": "Verify key, project, and model",
     "Verifica non ancora eseguita.": "Check not yet run.",
+    "Diagnostica OpenAI non completata.": "OpenAI diagnostics not completed.",
     "Budget AI non configurato · generazioni non autorizzate": "AI budget not configured · generations not authorized",
     "Budget non configurato. Nessuna generazione AI deve essere avviata.": "Budget not configured. No AI generation may be started.",
     "Il budget è pari a zero: nessuna generazione AI è autorizzata.": "The budget is zero: no AI generation is authorized.",
