@@ -192,6 +192,8 @@ const cloudSource = await readFile(new URL("../nextway-cloud.js", import.meta.ur
 assert.match(uiSource, /Storico conversazioni del Lead/);
 assert.match(uiSource, /Centro comunicazioni/);
 assert.match(uiSource, /nwm-inbox-grid/);
+assert.match(uiSource, /id="nwm-queue"/, "persistent queue target must exist in the rendered inbox markup");
+assert.match(uiSource, /right\.append\(cards\[1\],cards\[2\],cards\[6\],cards\[7\],cards\[8\]\)/, "persistent queue card must be mounted in an inbox column");
 assert.match(uiSource, /Messaggi multicanale per questo Lead/);
 assert.match(uiSource, /nwm-multichannel-contacts/);
 assert.match(uiSource, /loadMultichannelContacts\(record\)/);
