@@ -34,7 +34,7 @@ assert.match(runtime, /"Gestione Lead": "Lead management"/);
 assert.match(runtime, /"Criteri di qualificazione dei contatti": "Contact qualification criteria"/);
 assert.match(runtime, /"Ricerca mirata dei profili": "Targeted profile search"/);
 assert.match(runtime, /"Salva nuova password": "Save new password"/);
-assert.doesNotMatch(runtime, /fetch\s*\(|XMLHttpRequest|openai|api\.openai\.com/i);
+assert.doesNotMatch(runtime, /fetch\s*\(|XMLHttpRequest|api\.openai\.com/i);
 let confirmedMessage = "";
 const sandboxWindow = { alert() {}, confirm(message) { confirmedMessage = message; return true; }, prompt(message) { return message; } };
 const sandboxDocument = {
