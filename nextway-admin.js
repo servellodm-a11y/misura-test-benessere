@@ -70,7 +70,7 @@
           String(data.message || data.reason || "Esito non disponibile."),
           "Operazione di sola lettura: nessun testo generato e nessuna prenotazione NEXTWAY."
         ];
-        output.textContent = details.join("\\n");
+        output.textContent = details.join("\n");
         status(data.ok
           ? "Diagnostica OpenAI completata: chiave, progetto e modello verificati. Le generazioni restano disabilitate."
           : "Diagnostica OpenAI completata: accesso non confermato. Le generazioni restano disabilitate.");
@@ -1459,7 +1459,8 @@
       } finally { button.disabled = false; }
     });
 
-    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);\n    $("openai-diagnostics-run")?.addEventListener("click", runOpenAiDiagnostics);
+    $("ai-budget-refresh")?.addEventListener("click", loadAiBudget);
+    $("openai-diagnostics-run")?.addEventListener("click", runOpenAiDiagnostics);
 
     (async () => {
       document.body.dataset.authCheck = "pending";
