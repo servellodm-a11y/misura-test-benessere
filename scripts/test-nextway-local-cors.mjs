@@ -32,7 +32,7 @@ for (const relativePath of files) {
     assert.match(source, /!productionMode \? \["http:\/\/localhost:8000"\] : \[\]/, relativePath + ": localhost must be allowed only outside production");
     assert.match(source, /\.\.\.configuredOrigins/, relativePath + ": configured origins must be preserved");
     assert.match(source, /allowedOrigins\.includes\(origin\)/, relativePath + ": explicit origin allow-list check missing");
-    assert.match(source, /previewOriginAllowed[\s\S]*?\.pages\?\.dev/, relativePath + ": Pages preview must be matched dynamically only outside production");
+    assert.match(source, /previewOriginAllowed[\s\S]*?\.pages\\?\.dev/, relativePath + ": Pages preview must be matched dynamically only outside production");
     assert.match(source, /deploymentEnvironment !== "test" && deploymentEnvironment !== "development"/, relativePath + ": production mode must fail closed by default");
   }
   assert.match(source, /Access-Control-Allow-Origin/, relativePath + ": CORS allow-origin response missing");
