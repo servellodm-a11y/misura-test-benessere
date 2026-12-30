@@ -119,6 +119,6 @@ const setterFunction = fs.readFileSync("supabase/functions/nextway-ai-setter/ind
 assert.ok(adminPage.includes('id="openai-diagnostics-run"'), "admin page must expose the read-only OpenAI diagnostics action");
 assert.ok(adminScript.includes('body: { diagnostics: true }'), "admin action must invoke diagnostics mode only");
 assert.ok(adminScript.includes('openai-diagnostics-run'), "admin diagnostics action must be wired");
-assert.ok(setterFunction.includes('accountProfile.role !== "platform_admin"'), "OpenAI diagnostics must be restricted server-side to platform_admin");
+assert.ok(setterFunction.includes('diagnosticProfile?.role !== "platform_admin"'), "OpenAI diagnostics must be restricted server-side to platform_admin");
 assert.ok(setterFunction.includes('"OpenAI-Project": "proj_pMgd2L1rQob6RueYuhAiOMWw"'), "OpenAI diagnostics must target the selected OpenAI project");
 assert.ok(setterFunction.includes('/v1/models/'), "OpenAI diagnostics must use a read-only model endpoint");
