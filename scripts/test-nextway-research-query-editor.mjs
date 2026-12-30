@@ -28,5 +28,5 @@ assert.match(builder, /3\. Collaboratori e responsabili commerciali/);
 assert.match(builder, /-guru -coach -formatore -corso/);
 assert.match(builder, /"incaricato alla vendita" OR "distributore indipendente"/);
 assert.match(builder, /"team commerciale" OR distributore OR incaricato OR collaboratore/);
-assert.match(builder, /value\.replace\(\/\\s\+\/g, ' '\)/, 'query whitespace must be normalized without corrupting operators');
+assert.ok(builder.includes(String.raw`value.replace(/\s+/g, ' ')`), 'query whitespace must be normalized without corrupting operators');
 console.log('NEXTWAY editable multi-query research checks passed.');
