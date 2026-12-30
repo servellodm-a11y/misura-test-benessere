@@ -51,7 +51,7 @@ function build(){
   let value=entry.query;
   if(site!=='web')value+=' site:'+site;
   if(extra)value+=' '+extra;
-  return {...entry,query:value.replace(/\\s+/g,' ').trim()};
+  return {...entry,query:value.replace(/\s+/g,' ').trim()};
  });
  renderQueries();
  $('copy').disabled=!generatedQueries.length;
