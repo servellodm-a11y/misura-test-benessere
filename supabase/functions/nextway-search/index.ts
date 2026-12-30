@@ -14,7 +14,11 @@ const productionMode = deploymentEnvironment !== "test" && deploymentEnvironment
 // deployment setting is absent. Keep production restricted to this exact origin.
 const officialAppOrigin = "https://misura-test-benessere.pages.dev";
 const configuredCanonicalOrigin = (Deno.env.get("NEXTWAY_CANONICAL_APP_ORIGIN") ?? "").trim().replace(/\/$/, "");
-const canonicalOrigin = configuredCanonicalOrigin || officialAppOrigin;
+// Production always serves the single official Pages origin. A stale or malformed
+// environment value must never disable the official app or authorize another host.
+const canonicalOrigin = productionMode
+  ? officialAppOrigin
+  : configuredCanonicalOrigin || officialAppOrigin;
 const configuredOrigins = (Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/$/, ""))
