@@ -57,6 +57,11 @@ on:
       - "supabase/functions/nextway-feed-preview/**"
       - "scripts/test-nextway-central-prospect-field-provenance.mjs"
       - "nextway-ai.html"
+      - "nextway-calendly-inbox.js"
+      - "supabase/functions/nextway-calendly-webhook/**"
+      - "scripts/test-nextway-calendly-webhook-core.mjs"
+      - "scripts/test-nextway-calendly-inbox-contract.mjs"
+      - "scripts/test-nextway-calendly-crm-attribution.mjs"
       - "nextway-meta-connection.js"
       - "supabase/functions/nextway-meta-oauth-*/**"
       - "supabase/functions/nextway-meta-content-preview/**"
@@ -218,6 +223,11 @@ on:
       - "nextway-setter.js"
       - "scripts/test-nextway-setter-form-recovery.mjs"
       - "nextway-ai.html"
+      - "nextway-calendly-inbox.js"
+      - "supabase/functions/nextway-calendly-webhook/**"
+      - "scripts/test-nextway-calendly-webhook-core.mjs"
+      - "scripts/test-nextway-calendly-inbox-contract.mjs"
+      - "scripts/test-nextway-calendly-crm-attribution.mjs"
       - "nextway-personal-branding.js"
       - "nextway-home.js"
       - "nextway-evidenze.html"
@@ -445,6 +455,14 @@ jobs:
         run: node scripts/test-nextway-entry-calendar.mjs
       - name: Validate NEXTWAY Calendly interest gate
         run: node scripts/test-nextway-calendly-interest-gate.mjs
+      - name: Validate NEXTWAY Calendly webhook signature and payload normalization
+        run: node scripts/test-nextway-calendly-webhook-core.mjs
+      - name: Validate NEXTWAY Calendly inbox CRM association controls
+        run: node scripts/test-nextway-calendly-inbox-contract.mjs
+      - name: Validate NEXTWAY Calendly CRM Lead attribution
+        run: node scripts/test-nextway-calendly-crm-attribution.mjs
+      - name: Syntax-check NEXTWAY Calendly inbox
+        run: node --check nextway-calendly-inbox.js
       - name: Validate NEXTWAY unified public-site and multichannel prospect flow
         run: node scripts/test-nextway-unified-multichannel-flow.mjs
       - name: Validate NEXTWAY communications profile integration
@@ -590,6 +608,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check AI Setter Edge Function
         run: deno check supabase/functions/nextway-ai-setter/index.ts
+      - name: Type-check Calendly webhook Edge Function
+        run: deno check supabase/functions/nextway-calendly-webhook/index.ts
       - name: Type-check Knowledge Ingest Edge Function
         run: deno check supabase/functions/nextway-knowledge-ingest/index.ts
       - name: Type-check Knowledge Upload Edge Function
