@@ -24,6 +24,7 @@ const created = {
     email: "private@example.test",
     name: "Private Test",
     status: "active",
+    tracking: { utm_source: "nextway", utm_medium: "crm", utm_campaign: "lead_zoom", utm_content: "123e4567-e89b-42d3-a456-426614174000" },
     event: eventUri,
     old_invitee: null,
     new_invitee: null,
@@ -54,8 +55,12 @@ assert.equal(normalized.invitee_uri, bookingUri);
 assert.equal(normalized.scheduled_event_uri, eventUri);
 assert.equal(normalized.scheduled_start_time, "2026-12-29T10:00:00.000Z");
 assert.equal(normalized.processing_status, "unmatched");
+assert.equal(normalized.attributed_lead_id, "123e4567-e89b-42d3-a456-426614174000");
+assert.equal("tracking" in normalized, false);
 assert.equal("email" in normalized, false);
 assert.equal("name" in normalized, false);
+const untrustedTracking = normalizeCalendlyWebhook({ ...created, payload: { ...created.payload, tracking: { ...created.payload.tracking, utm_source: "external" } } });
+assert.equal(untrustedTracking.attributed_lead_id, null);
 
 const canceledReschedule = normalizeCalendlyWebhook({
   event: "invitee.canceled",
