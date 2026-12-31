@@ -24,7 +24,7 @@
         <p class="nws-muted">I messaggi Meta ricevuti senza una conversazione già collegata vengono messi in attesa. Prima di importarli, verifica manualmente che il mittente corrisponda al Lead selezionato. NEXTWAY prepara soltanto bozze: non invia messaggi.</p>
         <button id="nws-refresh" class="secondary" type="button">Aggiorna messaggi in attesa</button>
         <div id="nws-events">Caricamento inbox…</div>
-        <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account TEST.</p>
+        <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account NEXTWAY ufficiale.</p>
       </div>`;
     if(anchor.id==="nw-setter")anchor.insertAdjacentElement("afterend",panel);else anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);
@@ -35,7 +35,7 @@
     async function load(){
       try{
         active=await window.NEXTWAY_CLOUD.active();
-        if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con l'account TEST.");
+        if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con il tuo account NEXTWAY ufficiale.");
         const owner=active.s.user.id;
         const [eventResult,assetResult,conversationResult]=await Promise.all([
           active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
