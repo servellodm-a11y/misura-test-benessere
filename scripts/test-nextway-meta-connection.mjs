@@ -83,6 +83,8 @@ assert.match(migration, /revoke all .* from public, anon, authenticated/i);
 assert.match(migration, /grant all .* to service_role/i);
 assert.match(config, /\[functions\.nextway-meta-oauth-start\]\s+verify_jwt = true/);
 assert.match(config, /\[functions\.nextway-meta-oauth-callback\]\s+verify_jwt = false/);
-assert.match(config, /\[functions\.nextway-meta-oauth-status\]\s+verify_jwt = true/);\nassert.match(config, /\[functions\.nextway-meta-webhook\]\s+verify_jwt = false/);\nassert.match(await readFile(new URL("../supabase/functions/nextway-meta-webhook/index.ts", import.meta.url), "utf8"), /verifyMetaSignature\(rawBody, signature, APP_SECRET\)/);
+assert.match(config, /\[functions\.nextway-meta-oauth-status\]\s+verify_jwt = true/);
+assert.match(config, /\[functions\.nextway-meta-webhook\]\s+verify_jwt = false/);
+assert.match(await readFile(new URL("../supabase/functions/nextway-meta-webhook/index.ts", import.meta.url), "utf8"), /verifyMetaSignature\(rawBody, signature, APP_SECRET\)/);
 
 console.log("NEXTWAY Meta: OAuth, server-only encrypted tokens, managed asset discovery and authenticated read-only content preview contract verified.");
