@@ -13,6 +13,8 @@ assert.match(inbox,/identityVerified/);
 assert.match(inbox,/source_inbound_message_id/);
 assert.match(inbox,/human_review_required:true/);
 assert.match(inbox,/processing_status:"processed"/);
+assert.match(inbox,/account NEXTWAY ufficiale/);
+assert.doesNotMatch(inbox,/account TEST/);
 assert.match(setter,/loadInboundMessages/);
 assert.match(setter,/Copia bozza per revisione/);
 assert.match(setter,/Conferma invio manuale/);
