@@ -116,6 +116,10 @@ verify_jwt = false
 [functions.nextway-instagram-unified-oauth-status]
 verify_jwt = true
 
+# Meta inbound webhook: public provider endpoint; the handler validates x-hub-signature-256 with META_APP_SECRET.
+[functions.nextway-meta-webhook]
+verify_jwt = false
+
 # Calendly webhook: public callback protected by Calendly HMAC signature validation.
 [functions.nextway-calendly-webhook]
 verify_jwt = false
