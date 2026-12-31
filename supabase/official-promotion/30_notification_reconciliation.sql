@@ -213,6 +213,7 @@ begin
     where a.next_action_status='open' and a.next_action_at is not null
       and a.next_action_at<=now() and a.next_action_notified_at is null
       and l.archived_at is null
+      and coalesce(l.is_test,false)=false
     order by a.next_action_at asc
     for update of a skip locked
   loop
