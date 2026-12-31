@@ -43,6 +43,13 @@ function normalizeCalendlyWebhook(envelope) {
       ? payload.event
       : inviteeUri.split("/invitees/")[0];
 
+  const tracking = payload.tracking && typeof payload.tracking === "object" ? payload.tracking : {};
+  const leadIdCandidate = typeof tracking.utm_content === "string" ? tracking.utm_content : "";
+  const attributedLeadId = tracking.utm_source === "nextway" && tracking.utm_medium === "crm" && tracking.utm_campaign === "lead_zoom" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadIdCandidate)
+    ? leadIdCandidate.toLowerCase()
+    : null;
+
   const oldInviteeUri = payload.old_invitee == null
     ? null
     : isCalendlyUri(payload.old_invitee, inviteePath) ? payload.old_invitee : null;
@@ -56,6 +63,7 @@ function normalizeCalendlyWebhook(envelope) {
   return {
     event_type: eventType,
     resource_uri: resourceUri,
+    attributed_lead_id: attributedLeadId,
     invitee_uri: inviteeUri,
     scheduled_event_uri: scheduledEventUri,
     scheduled_start_time: validDate(payload.scheduled_event?.start_time),
