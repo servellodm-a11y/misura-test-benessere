@@ -22,7 +22,7 @@ function init(){
  </style>
  <div class="nwc-card">
  <h3 style="margin-top:0">Calendly · appuntamenti e verifiche</h3>
- <p class="nwc-muted">Visualizza prenotazioni, cancellazioni, riprogrammazioni e no-show. Ogni evento resta separato finché non verifichi personalmente a quale conversazione appartiene. NEXTWAY non invia conferme, promemoria o messaggi.</p>
+ <p class="nwc-muted">Visualizza prenotazioni, cancellazioni, riprogrammazioni e no-show. Gli eventi con provenienza CRM valida vengono associati al Lead e, quando esiste una sola conversazione attiva, anche alla conversazione AI Setter. Gli altri restano in attesa di verifica manuale. NEXTWAY non invia conferme, promemoria o messaggi.</p>
  <label>Filtro eventi<select id="nwc-filter"><option value="unmatched">Da associare</option><option value="all">Tutti</option><option value="matched">Associati</option><option value="ignored">Ignorati</option><option value="failed">Da controllare</option></select></label>
  <button id="nwc-refresh" class="secondary" type="button">Aggiorna eventi Calendly</button>
  <div id="nwc-events">Caricamento…</div>
@@ -45,7 +45,7 @@ function init(){
    if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con il tuo account NEXTWAY ufficiale.");
    const owner=active.s.user.id;
    const [er,cr]=await Promise.all([
-    active.c.from("nextway_calendly_webhook_events").select("id,event_type,resource_uri,invitee_uri,scheduled_event_uri,scheduled_start_time,scheduled_end_time,invitee_status,rescheduled,old_invitee_uri,new_invitee_uri,event_created_at,processing_status,matched_conversation_id,received_at,error_code").eq("owner_profile_id",owner).order("received_at",{ascending:false}).limit(100),
+    active.c.from("nextway_calendly_webhook_events").select("id,event_type,resource_uri,invitee_uri,scheduled_event_uri,scheduled_start_time,scheduled_end_time,invitee_status,rescheduled,old_invitee_uri,new_invitee_uri,event_created_at,processing_status,matched_conversation_id,attributed_lead_id,lead:nextway_leads(display_name),received_at,error_code").eq("owner_profile_id",owner).order("received_at",{ascending:false}).limit(100),
     active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,created_at,lead:nextway_leads(display_name)").eq("owner_profile_id",owner).order("created_at",{ascending:false}).limit(150)
    ]);
    if(er.error)throw er.error;if(cr.error)throw cr.error;
@@ -64,12 +64,14 @@ function init(){
    const detail=document.createElement("p");detail.className="nwc-muted";detail.textContent="Ricevuto: "+date(item.received_at)+" · Appuntamento: "+date(item.scheduled_start_time)+(item.scheduled_end_time?" – "+date(item.scheduled_end_time):"");
    const ids=document.createElement("p");ids.className="nwc-muted";ids.textContent="Evento: "+tail(item.scheduled_event_uri)+" · Invito: "+tail(item.invitee_uri);
    card.append(title,detail,ids);
+   const attributedLead=Array.isArray(item.lead)?item.lead[0]:item.lead;
+   if(item.attributed_lead_id){const attribution=document.createElement("p");attribution.className="nwc-muted";attribution.textContent="Lead CRM riconosciuto automaticamente: "+(attributedLead?.display_name||item.attributed_lead_id);card.append(attribution);}
    if(item.rescheduled||item.old_invitee_uri||item.new_invitee_uri){const r=document.createElement("p");r.className="nwc-muted";r.textContent="Riprogrammazione: "+(item.old_invitee_uri?"precedente "+tail(item.old_invitee_uri):"")+(item.new_invitee_uri?" · nuova "+tail(item.new_invitee_uri):"");card.append(r);}
    if(item.invitee_status){const st=document.createElement("p");st.className="nwc-muted";st.textContent="Stato Calendly: "+item.invitee_status;card.append(st);}
    if(item.error_code){const er=document.createElement("p");er.className="nwc-muted";er.textContent="Codice da controllare: "+item.error_code;card.append(er);}
    if(["unmatched","failed"].includes(item.processing_status)){
     const select=document.createElement("select");select.setAttribute("aria-label","Conversazione CRM da associare");select.add(new Option("Seleziona la conversazione dopo aver verificato l'identità",""));
-    conversations.filter(c=>!["closed","archived"].includes(String(c.status||"").toLowerCase())).forEach(c=>select.add(new Option(name(c)+" · "+(c.objective||c.channel||"Conversazione"),c.id)));
+    conversations.filter(c=>!["closed","archived"].includes(String(c.status||"").toLowerCase())&&(!item.attributed_lead_id||c.lead_id===item.attributed_lead_id)).forEach(c=>select.add(new Option(name(c)+" · "+(c.objective||c.channel||"Conversazione"),c.id)));
     const label=document.createElement("label");label.className="nwc-muted";const check=document.createElement("input");check.type="checkbox";label.append(check,document.createTextNode("Confermo di aver verificato manualmente che la prenotazione appartiene al Lead selezionato."));
     const associate=document.createElement("button");associate.type="button";associate.textContent="Associa alla conversazione";associate.disabled=true;
     const sync=()=>associate.disabled=!(select.value&&check.checked);select.addEventListener("change",sync);check.addEventListener("change",sync);

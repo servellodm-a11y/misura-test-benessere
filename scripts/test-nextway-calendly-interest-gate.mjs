@@ -7,7 +7,7 @@ const profile = fs.readFileSync("nextway-profile.js", "utf8");
 assert.ok(page.includes("Il Lead ha manifestato interesse concreto a fissare un incontro Zoom"), "Calendly must require an explicit human interest confirmation");
 assert.ok(page.includes("meetingInterest.checked=false"), "the Calendly interest gate must default to off");
 assert.ok(page.includes("api.getPersonalProfile()"), "the invitation must read Calendly from the central profile");
-assert.ok(page.includes("async function getCentralCalendlyUrl()"), "all Calendly actions must resolve the central profile link");
+assert.ok(page.includes("async function getCentralCalendlyUrl(leadId)"), "all Calendly actions must resolve the central profile link and carry the CRM Lead reference");
 assert.ok(page.includes("createCentralCalendlyAction('Proponi Zoom · Calendly'"), "interested Lead agenda action must use the central profile");
 assert.ok(page.includes("createCentralCalendlyAction('Apri Calendly'"), "scheduled meeting agenda action must use the central profile");
 assert.ok(page.includes("Link Calendly letto dal profilo centrale"), "Zoom draft must use the centrally configured Calendly URL");

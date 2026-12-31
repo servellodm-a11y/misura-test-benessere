@@ -59,10 +59,61 @@ Deno.serve(async (req: Request) => {
   const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  const eventRecord: Record<string, unknown> = { owner_profile_id: OWNER_PROFILE_ID, ...normalized };
+  let attributedLeadId = normalized.attributed_lead_id;
+  if (!attributedLeadId) {
+    const priorInviteeUris = [normalized.invitee_uri, normalized.old_invitee_uri].filter((value): value is string => Boolean(value));
+    if (priorInviteeUris.length) {
+      const { data: prior } = await admin.from("nextway_calendly_webhook_events")
+        .select("attributed_lead_id")
+        .eq("owner_profile_id", OWNER_PROFILE_ID)
+        .in("invitee_uri", priorInviteeUris)
+        .not("attributed_lead_id", "is", null)
+        .order("received_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (typeof prior?.attributed_lead_id === "string") attributedLeadId = prior.attributed_lead_id;
+    }
+  }
+  if (attributedLeadId) {
+    const { data: lead, error: leadError } = await admin.from("nextway_leads")
+      .select("id")
+      .eq("id", attributedLeadId)
+      .eq("owner_profile_id", OWNER_PROFILE_ID)
+      .eq("is_test", false)
+      .is("archived_at", null)
+      .maybeSingle();
+    if (leadError) {
+      console.error("Calendly CRM attribution lookup failed", leadError.code ?? "database_error");
+      return json({ error: "CRM attribution lookup failed" }, 500);
+    }
+    if (lead?.id) {
+      eventRecord.attributed_lead_id = lead.id;
+      const { data: matches, error: matchError } = await admin.from("nextway_setter_conversations")
+        .select("id")
+        .eq("owner_profile_id", OWNER_PROFILE_ID)
+        .eq("lead_id", lead.id)
+        .not("status", "in", "(closed,archived)")
+        .order("created_at", { ascending: false })
+        .limit(2);
+      if (matchError) {
+        console.error("Calendly conversation attribution lookup failed", matchError.code ?? "database_error");
+        return json({ error: "CRM conversation lookup failed" }, 500);
+      }
+      if (matches?.length === 1) {
+        eventRecord.matched_conversation_id = matches[0].id;
+        eventRecord.processing_status = "matched";
+        eventRecord.processed_at = new Date().toISOString();
+      }
+    } else {
+      eventRecord.attributed_lead_id = null;
+    }
+  }
+
   const { data, error } = await admin
     .from("nextway_calendly_webhook_events")
     .upsert(
-      { owner_profile_id: OWNER_PROFILE_ID, ...normalized },
+      eventRecord,
       { onConflict: "event_type,resource_uri", ignoreDuplicates: true },
     )
     .select("id")

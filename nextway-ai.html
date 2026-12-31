@@ -61,21 +61,26 @@ function createDemoLead(){
  return lead;
 }
 
-async function getCentralCalendlyUrl(){
+async function getCentralCalendlyUrl(leadId){
  const api=window.NEXTWAY_CLOUD;
  if(!api?.getPersonalProfile)throw new Error('Profilo centrale non disponibile.');
+ if(typeof leadId!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(leadId))throw new Error('Il Lead CRM non ha un identificativo cloud valido: prenotazione non aperta.');
  const profile=await api.getPersonalProfile();
  const raw=String(profile?.calendly_url||'').trim();
  let url;try{url=new URL(raw)}catch{throw new Error('Calendly non configurato nel profilo centrale.')}
  if(url.protocol!=='https:'||!['calendly.com','www.calendly.com'].includes(url.hostname.toLowerCase())||url.username||url.password)throw new Error('Il collegamento Calendly del profilo centrale non è valido.');
+ url.searchParams.set('utm_source','nextway');
+ url.searchParams.set('utm_medium','crm');
+ url.searchParams.set('utm_campaign','lead_zoom');
+ url.searchParams.set('utm_content',leadId);
  return url.href;
 }
-function createCentralCalendlyAction(label,className){
+function createCentralCalendlyAction(label,className,leadId){
  const button=document.createElement('button');button.type='button';button.className=className;button.textContent=label;
  button.addEventListener('click',async()=>{
   const popup=window.open('about:blank','_blank');if(popup)popup.opener=null;
   button.disabled=true;button.textContent='Apro Calendly…';
-  try{const url=await getCentralCalendlyUrl();if(popup)popup.location.href=url;else window.location.assign(url);}
+  try{const url=await getCentralCalendlyUrl(leadId);if(popup)popup.location.href=url;else window.location.assign(url);}
   catch(error){if(popup)popup.close();button.textContent='Calendly non disponibile';button.title=error.message;}
   finally{button.disabled=false;}
  });
@@ -800,7 +805,7 @@ const commercial=getCommercialQualification(x);if(commercial){const panel=docume
     zoomText.value=opening+'\n\nSe le fa piacere, possiamo concordare insieme il giorno e l’orario più comodi.';
     zoomHint.textContent='Interesse esplicito selezionato: recupero il link Calendly dal profilo centrale…';
     try{
-     const link=await getCentralCalendlyUrl();
+     const link=await getCentralCalendlyUrl(x.cloud_id);
      if(revision!==zoomProposalRevision||zoomPanel.hidden)return;
      zoomText.value=opening+'\n\nSe le fa piacere, può scegliere direttamente il giorno e l’orario più comodi qui:\n'+link+'\n\nA presto!';
      zoomHint.textContent='Link Calendly letto dal profilo centrale e inserito nella bozza. Verifica il testo prima di inviarlo: nessun invio automatico.';
@@ -1057,8 +1062,8 @@ el('loadFollowups').addEventListener('click',async()=>{
    const controls=document.createElement('div');controls.className='actions';
    const open=document.createElement('button');open.type='button';open.className='btn alt';open.textContent='Apri Lead';open.addEventListener('click',()=>{el('query').value=item.lead.name;el('archiveFilter').value='all';draw();const card=Array.from(el('records').children).find(node=>node.dataset.cloudId===item.lead.cloud_id);card?.scrollIntoView({behavior:'smooth',block:'center'});});
    controls.append(open);
-   if(item.code==='interested')controls.append(createCentralCalendlyAction('Proponi Zoom · Calendly','btn'));
-   if(item.code==='meeting')controls.append(createCentralCalendlyAction('Apri Calendly','btn alt'));
+   if(item.code==='interested')controls.append(createCentralCalendlyAction('Proponi Zoom · Calendly','btn',item.lead.cloud_id));
+   if(item.code==='meeting')controls.append(createCentralCalendlyAction('Apri Calendly','btn alt',item.lead.cloud_id));
    row.append(title,detail,action,controls);panel.append(row);
   });
   const headingFollowups=document.createElement('strong');headingFollowups.textContent='Promemoria aperti · '+events.length;panel.append(headingFollowups);
