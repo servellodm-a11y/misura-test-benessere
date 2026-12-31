@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, webcrypto } from "node:crypto";
 import { normalizeCalendlyWebhook, verifyCalendlySignature } from "../supabase/functions/_shared/nextway-calendly-webhook-core.mjs";
+import { normalizeCalendlyWebhook as normalizeDeployedCalendlyWebhook, verifyCalendlySignature as verifyDeployedCalendlySignature } from "../supabase/functions/nextway-calendly-webhook/nextway-calendly-webhook-core.mjs";
 
 const key = "test-only-calendly-signing-key-with-sufficient-length";
 const timestamp = String(Math.floor(Date.now() / 1000));
@@ -50,6 +51,9 @@ assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes, futureTimest
 assert.equal(await verifyCalendlySignature(rawBytes, sign(rawBytes, staleTimestamp), key, webcrypto, Number(timestamp), 180), false);
 
 const normalized = normalizeCalendlyWebhook(created);
+const deployedNormalized = normalizeDeployedCalendlyWebhook(created);
+assert.deepEqual(deployedNormalized, normalized);
+assert.equal(await verifyDeployedCalendlySignature(rawBytes, sign(rawBytes), key, webcrypto), true);
 assert.equal(normalized.event_type, "invitee.created");
 assert.equal(normalized.invitee_uri, bookingUri);
 assert.equal(normalized.scheduled_event_uri, eventUri);
