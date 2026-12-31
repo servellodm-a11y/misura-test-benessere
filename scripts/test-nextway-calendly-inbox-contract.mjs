@@ -6,6 +6,8 @@ for(const token of ["nextway_calendly_webhook_events","invitee.created","invitee
 assert.match(ui,/\.eq\("owner_profile_id",active\.s\.user\.id\)/);
 assert.match(ui,/\.in\("processing_status",\["unmatched","failed"\]\)/);
 assert.match(ui,/window\.confirm/);
+assert.match(ui,/account NEXTWAY ufficiale/);
+assert.doesNotMatch(ui,/account TEST/);
 assert.doesNotMatch(ui,/fetch\s*\(/,"Inbox UI must not call external send APIs");
 assert.match(html,/src="\/nextway-calendly-inbox\.js"/);
 console.log("NEXTWAY Calendly inbox human-association contract: PASS");
