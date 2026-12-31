@@ -26,7 +26,7 @@ function init(){
  <label>Filtro eventi<select id="nwc-filter"><option value="unmatched">Da associare</option><option value="all">Tutti</option><option value="matched">Associati</option><option value="ignored">Ignorati</option><option value="failed">Da controllare</option></select></label>
  <button id="nwc-refresh" class="secondary" type="button">Aggiorna eventi Calendly</button>
  <div id="nwc-events">Caricamento…</div>
- <p id="nwc-status" class="nwc-status" role="status" aria-live="polite">In attesa di accesso all'account TEST.</p>
+ <p id="nwc-status" class="nwc-status" role="status" aria-live="polite">In attesa di accesso all'account NEXTWAY ufficiale.</p>
  </div>`;
  anchor.insertAdjacentElement("afterend",root);
  const $=id=>root.querySelector("#"+id);
@@ -42,7 +42,7 @@ function init(){
   const button=$("nwc-refresh");button.disabled=true;button.textContent="Aggiornamento…";
   try{
    active=await window.NEXTWAY_CLOUD.active();
-   if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con l'account TEST.");
+   if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con il tuo account NEXTWAY ufficiale.");
    const owner=active.s.user.id;
    const [er,cr]=await Promise.all([
     active.c.from("nextway_calendly_webhook_events").select("id,event_type,resource_uri,invitee_uri,scheduled_event_uri,scheduled_start_time,scheduled_end_time,invitee_status,rescheduled,old_invitee_uri,new_invitee_uri,event_created_at,processing_status,matched_conversation_id,received_at,error_code").eq("owner_profile_id",owner).order("received_at",{ascending:false}).limit(100),
