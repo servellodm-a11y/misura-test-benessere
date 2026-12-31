@@ -22,7 +22,7 @@ function init(){
  </style>
  <div class="nwc-card">
  <h3 style="margin-top:0">Calendly · appuntamenti e verifiche</h3>
- <p class="nwc-muted">Visualizza prenotazioni, cancellazioni, riprogrammazioni e no-show. Ogni evento resta separato finché non verifichi personalmente a quale conversazione appartiene. NEXTWAY non invia conferme, promemoria o messaggi.</p>
+ <p class="nwc-muted">Visualizza prenotazioni, cancellazioni, riprogrammazioni e no-show. Gli eventi con provenienza CRM valida vengono associati al Lead e, quando esiste una sola conversazione attiva, anche alla conversazione AI Setter. Gli altri restano in attesa di verifica manuale. NEXTWAY non invia conferme, promemoria o messaggi.</p>
  <label>Filtro eventi<select id="nwc-filter"><option value="unmatched">Da associare</option><option value="all">Tutti</option><option value="matched">Associati</option><option value="ignored">Ignorati</option><option value="failed">Da controllare</option></select></label>
  <button id="nwc-refresh" class="secondary" type="button">Aggiorna eventi Calendly</button>
  <div id="nwc-events">Caricamento…</div>
