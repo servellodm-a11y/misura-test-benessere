@@ -81,3 +81,29 @@ Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completa
 - Nessun merge, deploy, invio, pubblicazione o trasferimento di dati/credenziali TEST è stato eseguito.
 
 La mappatura delle 12 versioni migration ufficiali è registrata in `supabase/NEXTWAY_OFFICIAL_RECONCILIATION.md`.
+
+
+## Aggiornamento Calendly CRM attribution — 1 gennaio 2027
+
+La PR #243 ha aggiunto al webhook e all'inbox la possibilità di associare una prenotazione al Lead CRM che ha generato il link Calendly. Il codice scrive il campo `attributed_lead_id`; la migration canonica è `20261231150000_nextway_calendly_crm_attribution.sql`.
+
+Per mantenere allineata la procedura ufficiale è stato aggiunto `50_calendly_crm_attribution.sql`. Applicarlo sul progetto ufficiale **dopo** la creazione della tabella `nextway_calendly_webhook_events` (fase B, migration `20261228183000_nextway_calendly_webhook_inbox.sql)) e **prima** di distribuire la versione del webhook che usa `attributed_lead_id`.
+
+L'operazione è additiva: aggiunge la colonna UUID con vincolo verso `nextway_leads`, un indice parziale per proprietario/Lead/data e il commento descrittivo. Non modifica prenotazioni esistenti, Lead, conversazioni o impostazioni di invio.
+
+Postflight read-only:
+```sql
+select column_name, data_type
+from information_schema.columns
+where table_schema = 'public'
+  and table_name = 'nextway_calendly_webhook_events'
+  and column_name = 'attributed_lead_id';
+
+select indexname
+from pg_indexes
+where schemaname = 'public'
+  and tablename = 'nextway_calendly_webhook_events'
+  and indexname = 'nextway_calendly_webhook_events_attributed_lead_idx';
+```
+
+**Stato:** pacchetto SQL e test contrattuale preparati nel branch dedicato. La migration non è stata applicata al database ufficiale e il webhook non è stato ridistribuito. Non attivare scheduler o invii automatici.
