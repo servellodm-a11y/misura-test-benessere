@@ -63,6 +63,8 @@ on:
       - "scripts/test-nextway-calendly-interest-gate.mjs"
       - "scripts/test-nextway-calendly-inbox-contract.mjs"
       - "scripts/test-nextway-calendly-crm-attribution.mjs"
+      - "scripts/test-nextway-calendly-official-promotion.mjs"
+      - "supabase/official-promotion/50_calendly_crm_attribution.sql"
       - "nextway-meta-connection.js"
       - "supabase/functions/nextway-meta-oauth-*/**"
       - "supabase/functions/nextway-meta-content-preview/**"
@@ -230,6 +232,8 @@ on:
       - "scripts/test-nextway-calendly-interest-gate.mjs"
       - "scripts/test-nextway-calendly-inbox-contract.mjs"
       - "scripts/test-nextway-calendly-crm-attribution.mjs"
+      - "scripts/test-nextway-calendly-official-promotion.mjs"
+      - "supabase/official-promotion/50_calendly_crm_attribution.sql"
       - "nextway-personal-branding.js"
       - "nextway-home.js"
       - "nextway-evidenze.html"
@@ -463,6 +467,8 @@ jobs:
         run: node scripts/test-nextway-calendly-inbox-contract.mjs
       - name: Validate NEXTWAY Calendly CRM Lead attribution
         run: node scripts/test-nextway-calendly-crm-attribution.mjs
+      - name: Validate NEXTWAY official Calendly CRM attribution promotion
+        run: node scripts/test-nextway-calendly-official-promotion.mjs
       - name: Syntax-check NEXTWAY Calendly inbox
         run: node --check nextway-calendly-inbox.js
       - name: Validate NEXTWAY unified public-site and multichannel prospect flow
