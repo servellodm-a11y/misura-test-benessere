@@ -25,6 +25,7 @@ Le operazioni SQL previste nelle fasi B e C sono state applicate con 12 registra
 4. `30_notification_reconciliation.sql` — categorie, notifiche inbound e funzioni di scadenza senza pianificare cron.
 5. `40_scheduler_optional.sql` — soltanto pianificazione cron; non applicare finché `pg_cron` non è disponibile e non è stata autorizzata l'attivazione.
 6. `90_postflight_read_only.sql` — verifiche finali read-only.
+7. `50_calendly_crm_attribution.sql` — aggiunta successiva per collegare gli eventi Calendly al Lead CRM.
 
 ## Sequenza applicata il 29 dicembre 2026
 
@@ -40,6 +41,8 @@ Le operazioni SQL previste nelle fasi B e C sono state applicate con 12 registra
 - `20261228172000_harden_editorial_rls_roles.sql`
 - `20261228174000_allow_zero_ai_budget_and_disable.sql`
 - `20261228183000_nextway_calendly_webhook_inbox.sql`
+
+Dopo aver creato la tabella Calendly, applicare anche `50_calendly_crm_attribution.sql` prima di distribuire la versione del webhook che usa `attributed_lead_id`.
 
 Prima di queste migrazioni, applicare `10_schema_compatibility.sql` per completare anche i tre campi Setter preesistenti in TEST ma assenti nell'ufficiale e i marcatori di scadenza su follow-up/attività. Le aggiunte `IF NOT EXISTS` delle migrazioni canoniche non li sovrascrivono.
 
@@ -87,7 +90,7 @@ La mappatura delle 12 versioni migration ufficiali è registrata in `supabase/NE
 
 La PR #243 ha aggiunto al webhook e all'inbox la possibilità di associare una prenotazione al Lead CRM che ha generato il link Calendly. Il codice scrive il campo `attributed_lead_id`; la migration canonica è `20261231150000_nextway_calendly_crm_attribution.sql`.
 
-Per mantenere allineata la procedura ufficiale è stato aggiunto `50_calendly_crm_attribution.sql`. Applicarlo sul progetto ufficiale **dopo** la creazione della tabella `nextway_calendly_webhook_events` (fase B, migration `20261228183000_nextway_calendly_webhook_inbox.sql)) e **prima** di distribuire la versione del webhook che usa `attributed_lead_id`.
+Per mantenere allineata la procedura ufficiale è stato aggiunto `50_calendly_crm_attribution.sql`. Applicarlo sul progetto ufficiale **dopo** la creazione della tabella `nextway_calendly_webhook_events` (fase B, migration `20261228183000_nextway_calendly_webhook_inbox.sql) e **prima** di distribuire la versione del webhook che usa `attributed_lead_id`.
 
 L'operazione è additiva: aggiunge la colonna UUID con vincolo verso `nextway_leads`, un indice parziale per proprietario/Lead/data e il commento descrittivo. Non modifica prenotazioni esistenti, Lead, conversazioni o impostazioni di invio.
 
