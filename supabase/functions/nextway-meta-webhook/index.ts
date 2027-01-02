@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import "./nextway-meta-webhook-core.js";
+import "../_shared/nextway-meta-webhook-core.js";
 
 const metaCore = (globalThis as any).NEXTWAYMetaWebhookCore;
 const { classifyIncomingMessage, parseMetaMessages, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } = metaCore;
