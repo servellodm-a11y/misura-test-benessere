@@ -1,5 +1,17 @@
 -- Temporary social contact review queue uses nextway_social_inbound_events
 -- with processing_status='new_contact_pending'. No Lead is created on receipt.
+alter table public.nextway_social_inbound_events
+  drop constraint if exists nextway_social_inbound_events_processing_status_check;
+alter table public.nextway_social_inbound_events
+  add constraint nextway_social_inbound_events_processing_status_check
+  check (processing_status = any (array[
+    'unmatched','processed','ignored','failed','new_contact_pending','converted_to_lead'
+  ]::text[]));
+
+create index if not exists nextway_social_inbound_events_pending_owner_received_idx
+  on public.nextway_social_inbound_events (owner_profile_id, received_at desc)
+  where processing_status = 'new_contact_pending';
+
 create or replace function public.nextway_convert_social_contact_to_lead(
   p_event_id uuid,
   p_display_name text,
