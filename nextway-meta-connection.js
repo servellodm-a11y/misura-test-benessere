@@ -63,7 +63,7 @@ function init(){
   }
  });
  unifiedCard.querySelector('#nwb-instagram-unified-refresh').addEventListener('click',loadUnifiedStatus);
- window.addEventListener('focus',()=>{if(!document.hidden)loadUnifiedStatus();});
+ window.addEventListener('focus',()=>{if(!document.hidden){unifiedConnect.disabled=false;loadUnifiedStatus();}});
  const unifiedResult=new URLSearchParams(window.location.search).get('instagram_unified');
  if(unifiedResult){
   const messages={connected:'Instagram professionale collegato correttamente.',authorization_failed:'Autorizzazione Instagram non completata.',authorization_state_invalid:'Richiesta scaduta o non valida. Riprova da NEXTWAY.',nextway_account_inactive:'Account NEXTWAY non attivo.',server_configuration_missing:'Configurazione Instagram server da completare.',token_exchange_failed:'Meta non ha convalidato l’autorizzazione.',asset_discovery_failed:'Non è stato possibile recuperare gli account Instagram condivisi.',connection_storage_failed:'Non è stato possibile salvare il collegamento Instagram.'};
