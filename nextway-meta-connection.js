@@ -10,6 +10,68 @@ function init(){
  card.innerHTML='<h3 style="margin-top:0">Collegamento Meta · Facebook Page e Instagram professionale</h3><p class="nwb-muted">Collega in sola lettura le Pagine Facebook che gestisci e gli account Instagram professionali collegati. Il profilo Facebook personale e gli account Instagram consumer non sono accessibili tramite questo flusso.</p><p class="nwb-muted">In questa fase NEXTWAY legge gli asset gestiti e, su richiesta, mostra gli ultimi 25 contenuti. La consultazione è temporanea: non salva post, non modifica contenuti, non pubblica e non legge messaggi.</p><section id="nwb-channel-operations" class="nwb-guide" aria-live="polite"><h4 style="margin-top:0">Stato operativo dei canali social</h4><div id="nwb-channel-list"></div><p class="nwb-muted">Il collegamento Meta abilita soltanto la consultazione in sola lettura. La pubblicazione resta manuale su tutti i canali e richiede sempre una tua azione.</p></section><button id="nwb-meta-connect" type="button">Collega account Meta</button> <button id="nwb-meta-refresh" class="secondary" type="button">Aggiorna collegamento</button><div id="nwb-meta-status" class="nwb-status" role="status" aria-live="polite">Verifica collegamento Meta…</div><div id="nwb-meta-assets" class="nwb-guide" aria-live="polite"></div><section id="nwb-meta-content" class="nwb-guide" aria-live="polite"></section>';
  const identity=root.querySelector('#nwb-identity-guide');
  if(identity)root.insertBefore(card,identity);else root.append(card);
+
+ const unifiedCard=document.createElement('section');
+ unifiedCard.id='nwb-instagram-unified-login';
+ unifiedCard.className='nwb-card';
+ unifiedCard.innerHTML='<h3 style="margin-top:0">Instagram professionale · accesso unificato</h3><p class="nwb-muted">Questo collegamento usa Instagram Login (Unified Login), separato dal precedente collegamento Facebook Page. Serve a riconoscere gli account Instagram professionali condivisi con l\'app NEXTWAY. Non pubblica contenuti e non invia messaggi.</p><button id="nwb-instagram-unified-connect" type="button">Collega account Instagram</button> <button id="nwb-instagram-unified-refresh" class="secondary" type="button">Aggiorna stato</button><div id="nwb-instagram-unified-status" class="nwb-status" role="status" aria-live="polite">Lettura dello stato Instagram…</div><div id="nwb-instagram-unified-assets" class="nwb-guide" aria-live="polite"></div>';
+ card.insertAdjacentElement('afterend',unifiedCard);
+ const unifiedStatus=unifiedCard.querySelector('#nwb-instagram-unified-status');
+ const unifiedAssets=unifiedCard.querySelector('#nwb-instagram-unified-assets');
+ const unifiedConnect=unifiedCard.querySelector('#nwb-instagram-unified-connect');
+ async function loadUnifiedStatus(){
+  unifiedStatus.textContent='Lettura dello stato del collegamento Instagram…';
+  unifiedAssets.replaceChildren();
+  try{
+   const {c}=await context();
+   const {data,error}=await c.functions.invoke('nextway-instagram-unified-oauth-status',{body:{}});
+   if(error)throw error;
+   if(!data||typeof data.connected!=='boolean')throw new Error(data?.error||'Risposta non valida.');
+   if(!data.connected){
+    unifiedStatus.textContent='Instagram Unified Login non ancora collegato. Puoi avviare l’autorizzazione dal pulsante qui sopra.';
+    return;
+   }
+   unifiedStatus.textContent='Collegamento Instagram attivo'+(data.connected_at?' dal '+new Date(data.connected_at).toLocaleString('it-IT'):'')+'.';
+   const rows=Array.isArray(data.assets)?data.assets:[];
+   if(!rows.length){unifiedAssets.textContent='Account collegato, ma Meta non ha restituito account Instagram professionali condivisi con l’app.';return;}
+   const heading=document.createElement('strong');heading.textContent='Account Instagram professionali disponibili';unifiedAssets.append(heading);
+   const list=document.createElement('ul');
+   rows.forEach(item=>{const li=document.createElement('li');li.textContent=(item.username?'@'+item.username:'Account Instagram')+' · ID '+String(item.external_id||'non disponibile');list.append(li);});
+   unifiedAssets.append(list);
+  }catch(error){
+   unifiedStatus.textContent='Stato Instagram non disponibile: '+(error.message||'errore di connessione')+'. Nessun dato è stato modificato.';
+  }
+ }
+ unifiedConnect.addEventListener('click',async()=>{
+  if(unifiedConnect.disabled)return;
+  const popup=window.open('about:blank','nextwayInstagramUnified','popup,width=620,height=760');
+  unifiedConnect.disabled=true;
+  unifiedStatus.textContent='Preparazione dell’autorizzazione Instagram…';
+  try{
+   const {c}=await context();
+   const {data,error}=await c.functions.invoke('nextway-instagram-unified-oauth-start',{body:{}});
+   if(error)throw error;
+   if(!data||typeof data.authorization_url!=='string')throw new Error(data?.error||'URL di autorizzazione non ricevuto.');
+   const authorization=new URL(data.authorization_url);
+   if(authorization.protocol!=='https:'||authorization.hostname!=='www.facebook.com'||authorization.pathname!=='/dialog/oauth')throw new Error('URL di autorizzazione Meta non valido.');
+   if(popup&&!popup.closed){popup.location.replace(authorization.toString());unifiedStatus.textContent='Autorizzazione aperta in una nuova finestra. Completa i passaggi richiesti da Meta e poi torna qui per aggiornare lo stato.';}
+   else{unifiedStatus.textContent='Il browser ha bloccato la finestra di autorizzazione. Apro il collegamento in questa scheda.';window.location.assign(authorization.toString());}
+  }catch(error){
+   if(popup&&!popup.closed)popup.close();
+   unifiedStatus.textContent='Autorizzazione non avviata: '+(error.message||'errore')+'. Verifica la configurazione senza condividere token o chiavi.';
+   unifiedConnect.disabled=false;
+  }
+ });
+ unifiedCard.querySelector('#nwb-instagram-unified-refresh').addEventListener('click',loadUnifiedStatus);
+ window.addEventListener('focus',()=>{if(!document.hidden){unifiedConnect.disabled=false;loadUnifiedStatus();}});
+ const unifiedResult=new URLSearchParams(window.location.search).get('instagram_unified');
+ if(unifiedResult){
+  const messages={connected:'Instagram professionale collegato correttamente.',authorization_failed:'Autorizzazione Instagram non completata.',authorization_state_invalid:'Richiesta scaduta o non valida. Riprova da NEXTWAY.',nextway_account_inactive:'Account NEXTWAY non attivo.',server_configuration_missing:'Configurazione Instagram server da completare.',token_exchange_failed:'Meta non ha convalidato l’autorizzazione.',asset_discovery_failed:'Non è stato possibile recuperare gli account Instagram condivisi.',connection_storage_failed:'Non è stato possibile salvare il collegamento Instagram.'};
+  unifiedStatus.textContent=messages[unifiedResult]||'Esito autorizzazione Instagram: '+unifiedResult;
+  const clean=new URL(window.location.href);clean.searchParams.delete('instagram_unified');window.history.replaceState({},'',clean.toString());
+ }
+ loadUnifiedStatus();
+
  const status=card.querySelector('#nwb-meta-status');
  const assets=card.querySelector('#nwb-meta-assets');
  const contentPreview=card.querySelector('#nwb-meta-content');
