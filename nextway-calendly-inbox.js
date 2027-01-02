@@ -59,17 +59,28 @@ function init(){
  function render(){
   const host=$("nwc-events");host.replaceChildren();
   const filter=$("nwc-filter").value;const rows=events.filter(x=>filter==="all"||x.processing_status===filter);
+  const cancellationByInvitee=new Map();
+  events.filter(x=>x.event_type==="invitee.canceled").forEach(x=>{
+   const key=[x.scheduled_event_uri||"",x.invitee_uri||""].join("|");
+   const previous=cancellationByInvitee.get(key);
+   if(!previous||new Date(x.received_at||0)>new Date(previous.received_at||0))cancellationByInvitee.set(key,x);
+  });
   if(!rows.length){host.textContent=filter==="unmatched"?"Nessun appuntamento in attesa di associazione.":"Nessun evento per questo filtro.";return;}
   rows.forEach(item=>{
    const card=document.createElement("article");card.className="nwc-event";card.dataset.status=item.processing_status;card.dataset.eventType=item.event_type;
-   const title=document.createElement("strong");title.textContent=(labels[item.event_type]||item.event_type)+" · "+(states[item.processing_status]||item.processing_status);
+   const title=document.createElement("strong");
+   const lifecycleKey=[item.scheduled_event_uri||"",item.invitee_uri||""].join("|");
+   const cancellation=cancellationByInvitee.get(lifecycleKey);
+   const createdWasCanceled=item.event_type==="invitee.created"&&cancellation&&new Date(cancellation.received_at||0)>=new Date(item.received_at||0);
+   title.textContent=item.event_type==="invitee.canceled"?"Cancellazione ricevuta · stato finale cancellato · "+(states[item.processing_status]||item.processing_status):(labels[item.event_type]||item.event_type)+(createdWasCanceled?" · successivamente cancellata":"")+" · "+(states[item.processing_status]||item.processing_status);
    const detail=document.createElement("p");detail.className="nwc-muted";detail.textContent="Ricevuto: "+date(item.received_at)+" · Appuntamento: "+date(item.scheduled_start_time)+(item.scheduled_end_time?" – "+date(item.scheduled_end_time):"");
    const ids=document.createElement("p");ids.className="nwc-muted";ids.textContent="Evento: "+tail(item.scheduled_event_uri)+" · Invito: "+tail(item.invitee_uri);
    card.append(title,detail,ids);
    const attributedLead=Array.isArray(item.lead)?item.lead[0]:item.lead;
    if(item.attributed_lead_id){const attribution=document.createElement("p");attribution.className="nwc-muted";attribution.textContent="Lead CRM riconosciuto automaticamente: "+(attributedLead?.display_name||item.attributed_lead_id);card.append(attribution);}
    if(item.rescheduled||item.old_invitee_uri||item.new_invitee_uri){const r=document.createElement("p");r.className="nwc-muted";r.textContent="Riprogrammazione: "+(item.old_invitee_uri?"precedente "+tail(item.old_invitee_uri):"")+(item.new_invitee_uri?" · nuova "+tail(item.new_invitee_uri):"");card.append(r);}
-   if(item.invitee_status){const st=document.createElement("p");st.className="nwc-muted";st.textContent="Stato Calendly: "+item.invitee_status;card.append(st);}
+   if(item.invitee_status||createdWasCanceled||item.event_type==="invitee.canceled"){const st=document.createElement("p");st.className="nwc-muted";st.textContent=item.event_type==="invitee.canceled"?"Stato finale della prenotazione: cancellata.":createdWasCanceled?"Stato finale della prenotazione: cancellata. Questo evento conserva la registrazione originaria della creazione.":"Stato Calendly: "+item.invitee_status;card.append(st);}
+   if(item.event_type==="invitee.canceled"){const note=document.createElement("p");note.className="nwc-muted";note.textContent="La cancellazione corrisponde alla prenotazione originaria con lo stesso ID evento e invito. Le due notifiche restano nello storico; nessun appuntamento attivo viene indicato per questa prenotazione.";card.append(note);}
    if(item.error_code){const er=document.createElement("p");er.className="nwc-muted";er.textContent="Codice da controllare: "+item.error_code;card.append(er);}
    if(["unmatched","failed"].includes(item.processing_status)){
     const select=document.createElement("select");select.setAttribute("aria-label","Conversazione CRM da associare");select.add(new Option("Seleziona la conversazione dopo aver verificato l'identità",""));
