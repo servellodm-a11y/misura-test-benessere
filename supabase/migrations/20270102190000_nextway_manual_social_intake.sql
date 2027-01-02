@@ -167,7 +167,7 @@ begin
   if v_owner is null or not public.nextway_is_profile_active() then
     raise exception 'not_authorized' using errcode = '42501';
   end if;
-  if p_channel not in ('facebook_personal','linkedin') then
+  if coalesce(p_channel,'') not in ('facebook_personal','linkedin') then
     raise exception 'invalid_manual_social_channel' using errcode = '22023';
   end if;
   if coalesce(length(trim(p_display_name)),0) < 2 or length(trim(p_display_name)) > 120 then
