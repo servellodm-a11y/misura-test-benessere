@@ -19,7 +19,7 @@ Deno.serve(async req => {
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
 
   try {
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
     const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "";
     let publishable = (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "").trim();
