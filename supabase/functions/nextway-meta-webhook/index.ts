@@ -60,14 +60,14 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
   // Only messages already linked to an existing Lead enter the Setter directly.
   // Other messages from connected professional accounts enter an owner-scoped
   // review queue, separate from CRM; no Lead or reply is created automatically.
-  const { data: linkedConversationLink, error: linkError } = await admin
+  const { data: linkedConversationLink, error: linkedConversationLinkError } = await admin
     .from("nextway_social_conversation_links")
     .select("conversation_id,owner_profile_id")
     .eq("provider", "meta")
     .eq("provider_account_id", accountId)
     .eq("provider_conversation_id", senderId)
     .maybeSingle();
-  if (linkError) throw new Error("conversation_link_lookup_failed");
+  if (linkedConversationLinkError) throw new Error("conversation_link_lookup_failed");
 
   let linkedLead = false;
   if (linkedConversationLink && linkedConversationLink.owner_profile_id === ownerProfileId) {
