@@ -60,7 +60,7 @@ assert.match(webhook,/Only messages already linked to an existing Lead/);
 assert.match(inbox,/new_contact_pending/);
 assert.match(inbox,/nextway_convert_social_contact_to_lead/);
 assert.match(inbox,/nextway_discard_social_contact/);
-assert.match(inbox,/Eliminazione automatica dopo 30 giorni/);
+assert.match(inbox,/Scadenza dopo 30 giorni/);
 assert.match(socialQueueMigration,/nextway_convert_social_contact_to_lead/);
 assert.match(socialQueueMigration,/nextway_discard_social_contact/);
 assert.match(socialQueueMigration,/interval '30 days'/);
