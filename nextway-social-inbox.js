@@ -21,7 +21,7 @@
       </style>
       <div class="nws-card">
         <h3 style="margin-top:0">Inbox social · collegamento verificato al CRM</h3>
-        <p class="nws-muted">I messaggi Meta ricevuti senza una conversazione già collegata vengono messi in attesa. Prima di importarli, verifica manualmente che il mittente corrisponda al Lead selezionato. NEXTWAY prepara soltanto bozze: non invia messaggi.</p>
+        <p class="nws-muted">I messaggi Instagram e Facebook vengono acquisiti soltanto quando il mittente è già associato a una conversazione CRM collegata a un Lead esistente. I DM privati o non associati a un Lead vengono ignorati prima di essere salvati. I messaggi ammessi vengono importati nella conversazione AI Setter e generano soltanto bozze da approvare: nessun invio automatico.</p>
         <button id="nws-refresh" class="secondary" type="button">Aggiorna messaggi in attesa</button>
         <div id="nws-events">Caricamento inbox…</div>
         <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account NEXTWAY ufficiale.</p>
@@ -52,7 +52,7 @@
     }
     function renderEvents(events){
       const host=$("nws-events");host.replaceChildren();
-      if(!events.length){host.textContent="Nessun messaggio Meta in attesa di associazione. La ricezione automatica sarà disponibile dopo l'attivazione dei permessi e del webhook.";return;}
+      if(!events.length){host.textContent="Nessun messaggio in attesa di associazione. I nuovi messaggi provenienti da conversazioni già collegate a un Lead vengono importati direttamente nell’AI Setter. I messaggi privati o non associati a un Lead non vengono memorizzati.";return;}
       for(const event of events){
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
         const channel=String(asset?.asset_type||"").toLowerCase().includes("instagram")?"instagram":"facebook";
