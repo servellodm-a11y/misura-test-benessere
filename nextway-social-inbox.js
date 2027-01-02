@@ -20,15 +20,15 @@
         #nw-social-inbox .nws-status{background:#f4f7fb;padding:10px;border-radius:8px;white-space:pre-wrap;margin-top:10px}
       </style>
       <div class="nws-card">
-        <h3 style="margin-top:0">Inbox social · collegamento verificato al CRM</h3>
-        <p class="nws-muted">I messaggi Instagram e Facebook vengono acquisiti soltanto quando il mittente è già associato a una conversazione CRM collegata a un Lead esistente. I DM privati o non associati a un Lead vengono ignorati prima di essere salvati. I messaggi ammessi vengono importati nella conversazione AI Setter e generano soltanto bozze da approvare: nessun invio automatico.</p>
+        <h3 style="margin-top:0">Inbox social · gestione contatti</h3>
+        <p class="nws-muted">I messaggi degli account professionali collegati e non associati a un Lead vengono conservati in una coda separata per 30 giorni. La coda può includere anche messaggi personali: decidi tu cosa ignorare e cosa acquisire. Nessun Lead o risposta viene creato automaticamente.</p><h4>Nuovi contatti · da valutare</h4><div id="nws-new-events">Caricamento nuovi contatti…</div><hr style="border:0;border-top:1px solid #e3e8f0;margin:16px 0"><h4>Messaggi di Lead già esistenti</h4>
         <button id="nws-refresh" class="secondary" type="button">Aggiorna messaggi in attesa</button>
         <div id="nws-events">Caricamento inbox…</div>
         <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account NEXTWAY ufficiale.</p>
       </div>`;
     if(anchor.id==="nw-setter")anchor.insertAdjacentElement("afterend",panel);else anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);
-    let active=null,assets=[],conversations=[];
+    let active=null,assets=[],instagramAssets=[],conversations=[];
     const core=window.NEXTWAYMetaWebhookCore;
     function status(message){$("nws-status").textContent=message;}
     function getLeadName(row){const lead=Array.isArray(row.lead)?row.lead[0]:row.lead;return lead?.display_name||"Lead senza nome";}
