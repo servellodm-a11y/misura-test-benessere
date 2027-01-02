@@ -37,6 +37,8 @@
         active=await window.NEXTWAY_CLOUD.active();
         if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con il tuo account NEXTWAY ufficiale.");
         const owner=active.s.user.id;
+        const {error:expiryError}=await active.c.rpc("nextway_expire_social_contact_queue");
+        if(expiryError)throw expiryError;
         const [eventResult,newContactResult,assetResult,instagramAssetResult,conversationResult]=await Promise.all([
           active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
           active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","new_contact_pending").order("received_at",{ascending:false}).limit(50),
@@ -55,12 +57,69 @@
         status("Inbox aggiornata. Nuovi contatti in attesa: "+(newContactResult.data||[]).length+".");
       }catch(error){status("Caricamento non riuscito: "+(error.message||"errore"));}
     }
+    function getChannel(event){
+      const asset=assets.find(x=>x.external_id===event.provider_account_id);
+      const ig=instagramAssets.find(x=>x.external_id===event.provider_account_id);
+      return (ig||String(asset?.asset_type||"").toLowerCase().includes("instagram"))?"instagram":"facebook";
+    }
+    function renderNewContacts(events){
+      const host=$("nws-new-events");host.replaceChildren();
+      if(!events.length){host.textContent="Nessun nuovo contatto in attesa.";return;}
+      for(const event of events){
+        const channel=getChannel(event);
+        const asset=assets.find(x=>x.external_id===event.provider_account_id);
+        const ig=instagramAssets.find(x=>x.external_id===event.provider_account_id);
+        const card=document.createElement("article");card.className="nws-event";
+        const title=document.createElement("strong");title.textContent=(ig?.username?"@"+ig.username:asset?.name||"Account social")+" · "+(channel==="instagram"?"Instagram Direct":"Facebook Messenger");
+        const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT")+" · Eliminazione automatica dopo 30 giorni";
+        const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";message.textContent=event.message_content||"Messaggio con allegato non testuale.";
+        const name=document.createElement("input");name.type="text";name.maxLength=120;name.placeholder="Nome da assegnare al contatto";name.setAttribute("aria-label","Nome del nuovo contatto");name.style.cssText="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit";
+        const profile=document.createElement("input");profile.type="url";profile.placeholder="URL del profilo social (https://…)";profile.setAttribute("aria-label","URL del profilo social");profile.style.cssText=name.style.cssText;
+        const category=document.createElement("select");category.setAttribute("aria-label","Categoria del Lead");
+        category.add(new Option("Potenziale Partner","potential_partner"));category.add(new Option("Cliente finale","final_customer"));category.add(new Option("Professionista wellness","wellness_professional"));
+        const convert=document.createElement("button");convert.type="button";convert.textContent="Crea Lead e collega conversazione";
+        convert.addEventListener("click",()=>convertNewContact(event,name.value,profile.value,category.value,convert));
+        const discard=document.createElement("button");discard.type="button";discard.className="secondary";discard.textContent="Ignora ed elimina";
+        discard.addEventListener("click",()=>discardNewContact(event,discard));
+        const note=document.createElement("p");note.className="nws-muted";note.textContent="La conversione crea il Lead soltanto dopo la tua conferma. Il messaggio iniziale viene trasferito nella conversazione AI Setter, senza generare bozze o inviare risposte.";
+        card.append(title,meta,message,name,profile,category,convert,discard,note);host.append(card);
+      }
+    }
+    async function convertNewContact(event,displayName,profileUrl,category,button){
+      const trimmedName=String(displayName||"").trim(),trimmedUrl=String(profileUrl||"").trim();
+      if(trimmedName.length<2){status("Inserisci il nome del contatto.");return;}
+      try{const parsed=new URL(trimmedUrl);if(parsed.protocol!=="https:")throw new Error("Usa un URL HTTPS del profilo social.");}
+      catch(error){status(error.message||"Inserisci un URL valido del profilo social.");return;}
+      if(!confirm("Confermi la creazione manuale del Lead "+trimmedName+" e il collegamento della conversazione? Nessuna risposta sarà inviata."))return;
+      button.disabled=true;
+      try{
+        const {data,error}=await active.c.rpc("nextway_convert_social_contact_to_lead",{
+          p_event_id:event.id,p_display_name:trimmedName,p_profile_url:trimmedUrl,p_category:category
+        });
+        if(error)throw error;
+        status("Lead creato manualmente e conversazione collegata. Nessuna risposta inviata.");
+        await load();
+        const setter=document.getElementById("nwst-conversation");
+        if(setter&&data?.conversation_id){setter.value=data.conversation_id;setter.dispatchEvent(new Event("change"));}
+      }catch(error){status("Conversione non completata: "+(error.message||"errore"));button.disabled=false;}
+    }
+    async function discardNewContact(event,button){
+      if(!confirm("Eliminare definitivamente questo messaggio dalla coda NEXTWAY?"))return;
+      button.disabled=true;
+      try{
+        const {data,error}=await active.c.rpc("nextway_discard_social_contact",{p_event_id:event.id});
+        if(error)throw error;
+        if(data!==true)throw new Error("Il messaggio non è più disponibile nella coda.");
+        status("Messaggio eliminato dalla coda.");
+        await load();
+      }catch(error){status("Eliminazione non completata: "+(error.message||"errore"));button.disabled=false;}
+    }
     function renderEvents(events){
       const host=$("nws-events");host.replaceChildren();
       if(!events.length){host.textContent="Nessun messaggio in attesa di associazione. I nuovi messaggi provenienti da conversazioni già collegate a un Lead vengono importati direttamente nell’AI Setter. I messaggi privati o non associati a un Lead non vengono memorizzati.";return;}
       for(const event of events){
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
-        const channel=String(asset?.asset_type||"").toLowerCase().includes("instagram")?"instagram":"facebook";
+        const channel=getChannel(event);
         const options=conversations.filter(c=>c.channel===channel&&!["closed","archived"].includes(String(c.status||"").toLowerCase()));
         const card=document.createElement("article");card.className="nws-event";
         const title=document.createElement("strong");title.textContent=(asset?.name||"Account Meta")+" · "+channel;
