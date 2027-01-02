@@ -53,7 +53,6 @@ Deno.serve(async req => {
   } catch {
     console.error("[ig-unified-subscribe] Invalid publishable-key map");
   }
-  const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   if (!token || !url || !publishable) return json({ error: "Sessione o configurazione Supabase non disponibile." }, 503, origin);
   const userClient = createClient(url, publishable, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
   const { data: auth, error: authError } = await userClient.auth.getUser(token);
