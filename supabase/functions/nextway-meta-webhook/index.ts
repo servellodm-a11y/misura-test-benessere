@@ -1,5 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { classifyIncomingMessage, parseMetaMessages, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } from "../_shared/nextway-meta-webhook-core.js";
+import "./nextway-meta-webhook-core.js";
+
+const metaCore = (globalThis as any).NEXTWAYMetaWebhookCore;
+const { classifyIncomingMessage, parseMetaMessages, resolveReplyIntent, safeAttachmentMetadata, verifyMetaSignature } = metaCore;
 
 const MAX_BODY_BYTES = 1_048_576;
 const VERIFY_TOKEN = Deno.env.get("META_WEBHOOK_VERIFY_TOKEN") ?? "";
@@ -29,18 +32,69 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
   const attachments = Array.isArray(event.attachments) ? event.attachments : [];
   const occurredAt = typeof event.occurredAt === "string" ? event.occurredAt : new Date().toISOString();
 
-  const { data: asset, error: assetError } = await admin
+  const { data: metaAsset, error: metaAssetError } = await admin
     .from("nextway_meta_assets")
     .select("owner_profile_id,asset_type")
     .eq("external_id", accountId)
     .maybeSingle();
-  if (assetError) throw new Error("meta_asset_lookup_failed");
-  if (!asset?.owner_profile_id) return "unmapped_account";
+  if (metaAssetError) throw new Error("meta_asset_lookup_failed");
 
-  const { data: inserted, error: eventInsertError } = await admin
+  let ownerProfileId = metaAsset?.owner_profile_id ?? null;
+  let assetType = metaAsset?.asset_type ?? "";
+
+  // Instagram Unified Login stores the professional account in its own asset table.
+  // Fall back to that table when the legacy Meta asset registry has no match.
+  if (!ownerProfileId) {
+    const { data: instagramAsset, error: instagramAssetError } = await admin
+      .from("nextway_instagram_unified_assets")
+      .select("owner_profile_id")
+      .eq("external_id", accountId)
+      .maybeSingle();
+    if (instagramAssetError) throw new Error("instagram_unified_asset_lookup_failed");
+    ownerProfileId = instagramAsset?.owner_profile_id ?? null;
+    if (ownerProfileId) assetType = "instagram";
+  }
+
+  if (!ownerProfileId) return "unmapped_account";
+
+  // Only messages already linked to an existing Lead enter the Setter directly.
+  // Other messages from connected professional accounts enter an owner-scoped
+  // review queue, separate from CRM; no Lead or reply is created automatically.
+  const { data: linkedConversationLink, error: linkError } = await admin
+    .from("nextway_social_conversation_links")
+    .select("conversation_id,owner_profile_id")
+    .eq("provider", "meta")
+    .eq("provider_account_id", accountId)
+    .eq("provider_conversation_id", senderId)
+    .maybeSingle();
+  if (linkError) throw new Error("conversation_link_lookup_failed");
+
+  let linkedLead = false;
+  if (linkedConversationLink && linkedConversationLink.owner_profile_id === ownerProfileId) {
+    const { data: linkedConversation, error: conversationError } = await admin
+      .from("nextway_setter_conversations")
+      .select("id,lead_id,owner_profile_id")
+      .eq("id", linkedConversationLink.conversation_id)
+      .eq("owner_profile_id", ownerProfileId)
+      .maybeSingle();
+    if (conversationError) throw new Error("conversation_lookup_failed");
+    if (linkedConversation?.lead_id) {
+      const { data: lead, error: leadError } = await admin
+        .from("nextway_leads")
+        .select("id")
+        .eq("id", linkedConversation.lead_id)
+        .eq("owner_profile_id", ownerProfileId)
+        .maybeSingle();
+      if (leadError) throw new Error("lead_lookup_failed");
+      linkedLead = Boolean(lead);
+    }
+  }
+
+  const queueStatus = linkedLead ? "unmatched" : "new_contact_pending";
+  const { error: eventInsertError } = await admin
     .from("nextway_social_inbound_events")
     .upsert({
-      owner_profile_id: asset.owner_profile_id,
+      owner_profile_id: ownerProfileId,
       provider: "meta",
       provider_account_id: accountId,
       provider_conversation_id: senderId,
@@ -50,13 +104,11 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
       payload_type: String(event.payloadType || "text"),
       attachment_metadata: attachments,
       occurred_at: occurredAt,
-      processing_status: "unmatched",
+      processing_status: queueStatus,
     }, {
       onConflict: "provider,provider_account_id,provider_message_id",
       ignoreDuplicates: true,
-    })
-    .select("id,processing_status")
-    .maybeSingle();
+    });
   if (eventInsertError) throw new Error("inbound_event_store_failed");
 
   const { data: storedEvent, error: storedEventError } = await admin
@@ -67,7 +119,8 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
     .eq("provider_message_id", messageId)
     .maybeSingle();
   if (storedEventError || !storedEvent) throw new Error("inbound_event_read_failed");
-  if (storedEvent.processing_status === "processed" || storedEvent.processing_status === "ignored") return "duplicate";
+  if (["processed","ignored","converted_to_lead"].includes(storedEvent.processing_status)) return "duplicate";
+  if (!linkedLead) return "new_contact_pending";
 
   const { data: link, error: linkError } = await admin
     .from("nextway_social_conversation_links")
@@ -77,13 +130,13 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
     .eq("provider_conversation_id", senderId)
     .maybeSingle();
   if (linkError) throw new Error("conversation_link_lookup_failed");
-  if (!link || link.owner_profile_id !== asset.owner_profile_id) return "unmatched";
+  if (!link || link.owner_profile_id !== ownerProfileId) return "unmatched";
 
   const { data: conversation, error: conversationError } = await admin
     .from("nextway_setter_conversations")
     .select("id,lead_id,owner_profile_id")
     .eq("id", link.conversation_id)
-    .eq("owner_profile_id", asset.owner_profile_id)
+    .eq("owner_profile_id", ownerProfileId)
     .maybeSingle();
   if (conversationError || !conversation) throw new Error("conversation_lookup_failed");
 
@@ -117,7 +170,7 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
     calendlyUrl = typeof personalProfile?.calendly_url === "string" ? personalProfile.calendly_url : "";
   }
   const classification = resolveReplyIntent(text, hasSentQualificationQuestion, calendlyUrl);
-  const channel = String(asset.asset_type || "").toLowerCase().includes("instagram")
+  const channel = String(assetType || "").toLowerCase().includes("instagram")
     ? "instagram"
     : "facebook";
   const content = text || "Il contatto ha inviato un allegato. Apri il canale originale per visualizzarlo.";
@@ -228,7 +281,7 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
       error_code: null,
     })
     .eq("id", storedEvent.id)
-    .eq("owner_profile_id", asset.owner_profile_id);
+    .eq("owner_profile_id", ownerProfileId);
   if (eventUpdateError) throw new Error("inbound_event_finalize_failed");
 
   return classification.opt_out ? "opt_out" : "processed";
@@ -277,7 +330,7 @@ Deno.serve(async (req: Request) => {
 
   try {
     const events = parseMetaMessages(payload);
-    const counts = { processed: 0, unmatched: 0, duplicate: 0, opt_out: 0, unmapped_account: 0 };
+    const counts = { processed: 0, unmatched: 0, new_contact_pending: 0, duplicate: 0, opt_out: 0, unmapped_account: 0 };
     for (const event of events) {
       const result = await processInboundEvent(admin, event);
       if (result in counts) counts[result as keyof typeof counts]++;
