@@ -25,9 +25,7 @@ assert.match(handler, /}, 502, responseOrigin\)/);
 assert.doesNotMatch(handler, /console\.error\([^\n]*(?:message|body|payload)/i);
 assert.doesNotMatch(handler, /JSON\.stringify\(upstreamPayload\)/);
 
-console.log("NEXTWAY AI Setter upstream error handling contract: PASS");
-
-const budgetFailure = edge.match(/if \(budgetError \|\| !budget\) \{([\\s\\S]*?)\n      \}/);
+const budgetFailure = edge.match(/if \(budgetError \|\| !budget\) \{([\s\S]*?)\n      \}/);
 assert.ok(budgetFailure, "AI budget reservation failure must have an explicit handler");
 const budgetHandler = budgetFailure[1];
 assert.match(budgetHandler, /budgetCode === "55000"/);
@@ -35,3 +33,5 @@ assert.match(budgetHandler, /Generazione AI disabilitata dalla governance del bu
 assert.match(budgetHandler, /error_code: "generation_disabled"/);
 assert.match(budgetHandler, /retryable_after_admin_enable: true/);
 assert.match(budgetHandler, /Nessun testo è stato generato e nessun costo è stato registrato/);
+
+console.log("NEXTWAY AI Setter upstream error handling contract: PASS");
