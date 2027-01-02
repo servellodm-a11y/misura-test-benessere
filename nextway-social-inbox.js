@@ -28,7 +28,7 @@
       </div>`;
     if(anchor.id==="nw-setter")anchor.insertAdjacentElement("afterend",panel);else anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);
-    let active=null,assets=[],instagramAssets=[],conversations=[];
+    let active=null,assets=[],conversations=[];
     const core=window.NEXTWAYMetaWebhookCore;
     function status(message){$("nws-status").textContent=message;}
     function getLeadName(row){const lead=Array.isArray(row.lead)?row.lead[0]:row.lead;return lead?.display_name||"Lead senza nome";}
@@ -50,7 +50,6 @@
         if(assetResult.error)throw assetResult.error;
         if(conversationResult.error)throw conversationResult.error;
         assets=assetResult.data||[];conversations=conversationResult.data||[];
-        try{const igStatus=await active.c.functions.invoke("nextway-instagram-unified-oauth-status",{body:{}});instagramAssets=igStatus.data?.assets||[];}catch(_){instagramAssets=[];}
         renderNewContacts(newContactResult.data||[]);
         renderEvents(eventResult.data||[]);
         status("Inbox aggiornata. Nuovi contatti in attesa: "+(newContactResult.data||[]).length+".");
@@ -58,8 +57,9 @@
     }
     function getChannel(event){
       const asset=assets.find(x=>x.external_id===event.provider_account_id);
-      const ig=instagramAssets.find(x=>x.external_id===event.provider_account_id);
-      return (ig||String(asset?.asset_type||"").toLowerCase().includes("instagram"))?"instagram":"facebook";
+      return asset
+        ? (String(asset.asset_type||"").toLowerCase().includes("instagram")?"instagram":"facebook")
+        : "instagram";
     }
     function renderNewContacts(events){
       const host=$("nws-new-events");host.replaceChildren();
@@ -67,9 +67,8 @@
       for(const event of events){
         const channel=getChannel(event);
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
-        const ig=instagramAssets.find(x=>x.external_id===event.provider_account_id);
         const card=document.createElement("article");card.className="nws-event";
-        const title=document.createElement("strong");title.textContent=(ig?.username?"@"+ig.username:asset?.name||"Account social")+" · "+(channel==="instagram"?"Instagram Direct":"Facebook Messenger");
+        const title=document.createElement("strong");title.textContent=(asset?.name||(channel==="instagram"?"Instagram professionale":"Pagina Facebook"))+" · "+(channel==="instagram"?"Instagram Direct":"Facebook Messenger");
         const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT")+" · Eliminazione automatica dopo 30 giorni";
         const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";message.textContent=event.message_content||"Messaggio con allegato non testuale.";
         const name=document.createElement("input");name.type="text";name.maxLength=120;name.placeholder="Nome da assegnare al contatto";name.setAttribute("aria-label","Nome del nuovo contatto");name.style.cssText="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit";
