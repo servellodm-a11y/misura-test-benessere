@@ -12,7 +12,7 @@
         #nw-social-inbox .nws-card{background:#fff;border:1px solid #dce4ef;border-radius:12px;padding:16px;margin:10px 0}
         #nw-social-inbox .nws-muted{font-size:12px;color:#657187;line-height:1.55}
         #nw-social-inbox .nws-event{border:1px solid #dce4ef;border-radius:10px;padding:12px;margin:10px 0}
-        #nw-social-inbox select{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit}
+        #nw-social-inbox select,#nw-social-inbox textarea{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit;box-sizing:border-box}
         #nw-social-inbox button{border:0;border-radius:8px;padding:10px 13px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
         #nw-social-inbox button.secondary{background:#edf1f8;color:#263650}
         #nw-social-inbox button:disabled{opacity:.55;cursor:not-allowed}
@@ -21,13 +21,22 @@
       </style>
       <div class="nws-card">
         <h3 style="margin-top:0">Inbox social · gestione contatti</h3>
-        <p class="nws-muted">I messaggi degli account professionali collegati e non associati a un Lead vengono conservati in una coda separata per 30 giorni. La coda può includere anche messaggi personali: decidi tu cosa ignorare e cosa acquisire. Nessun Lead o risposta viene creato automaticamente.</p><h4>Nuovi contatti · da valutare</h4><div id="nws-new-events">Caricamento nuovi contatti…</div><hr style="border:0;border-top:1px solid #e3e8f0;margin:16px 0"><h4>Messaggi di Lead già esistenti</h4>
+        <p class="nws-muted">I messaggi degli account professionali collegati e non associati a un Lead vengono conservati in una coda separata per 30 giorni. La coda può includere anche messaggi personali: decidi tu cosa ignorare e cosa acquisire. Nessun Lead o risposta viene creato automaticamente.</p>
+        <h4>Facebook personale e LinkedIn · inserimento manuale</h4>
+        <p class="nws-muted">Per questi due canali NEXTWAY non legge automaticamente la casella privata. Copia qui il messaggio ricevuto: entrerà nella stessa coda e potrai ignorarlo o convertirlo manualmente in Lead.</p>
+        <select id="nws-manual-channel" aria-label="Canale del messaggio"><option value="facebook_personal">Facebook personale</option><option value="linkedin">LinkedIn</option></select>
+        <input id="nws-manual-name" type="text" maxlength="120" placeholder="Nome della persona" aria-label="Nome della persona" style="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit;box-sizing:border-box">
+        <input id="nws-manual-profile" type="url" placeholder="URL del profilo social (https://…)" aria-label="URL del profilo social" style="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit;box-sizing:border-box">
+        <textarea id="nws-manual-message" rows="3" maxlength="10000" placeholder="Incolla il messaggio ricevuto" aria-label="Messaggio ricevuto"></textarea>
+        <button id="nws-manual-add" type="button">Aggiungi alla coda contatti</button>
+        <h4>Nuovi contatti · da valutare</h4><div id="nws-new-events">Caricamento nuovi contatti…</div><hr style="border:0;border-top:1px solid #e3e8f0;margin:16px 0"><h4>Messaggi di Lead già esistenti</h4>
         <button id="nws-refresh" class="secondary" type="button">Aggiorna messaggi in attesa</button>
         <div id="nws-events">Caricamento inbox…</div>
         <p id="nws-status" class="nws-status" role="status" aria-live="polite">In attesa di accesso all'account NEXTWAY ufficiale.</p>
       </div>`;
     if(anchor.id==="nw-setter")anchor.insertAdjacentElement("afterend",panel);else anchor.insertAdjacentElement("afterend",panel);
     const $=id=>panel.querySelector("#"+id);
+    $("nws-manual-add").addEventListener("click",addManualContact);
     let active=null,assets=[],conversations=[];
     const core=window.NEXTWAYMetaWebhookCore;
     function status(message){$("nws-status").textContent=message;}
@@ -40,7 +49,7 @@
         const {error:expiryError}=await active.c.rpc("nextway_expire_social_contact_queue");
         if(expiryError)throw expiryError;
         const [eventResult,newContactResult,assetResult,conversationResult]=await Promise.all([
-          active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
+          active.c.from("nextway_social_inbound_events").select("id,provider,provider_account_id,provider_conversation_id,provider_message_id,sender_display_name,sender_external_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","unmatched").order("received_at",{ascending:false}).limit(50),
           active.c.from("nextway_social_inbound_events").select("id,provider_account_id,provider_conversation_id,provider_message_id,message_content,payload_type,attachment_metadata,occurred_at,received_at").eq("owner_profile_id",owner).eq("processing_status","new_contact_pending").order("received_at",{ascending:false}).limit(50),
           active.c.from("nextway_meta_assets_public").select("external_id,name,asset_type").eq("owner_profile_id",owner),
           active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,lead:nextway_leads(display_name)").eq("owner_profile_id",owner).in("channel",["facebook","instagram"]).order("created_at",{ascending:false}).limit(100)
@@ -56,10 +65,38 @@
       }catch(error){status("Caricamento non riuscito: "+(error.message||"errore"));}
     }
     function getChannel(event){
+      if(event.provider==="manual_linkedin")return "linkedin";
+      if(event.provider==="manual_facebook_personal")return "facebook";
       const asset=assets.find(x=>x.external_id===event.provider_account_id);
       return asset
         ? (String(asset.asset_type||"").toLowerCase().includes("instagram")?"instagram":"facebook")
         : "instagram";
+    }
+    async function addManualContact(){
+      const channel=$("nws-manual-channel").value;
+      const displayName=$("nws-manual-name").value.trim();
+      const profileUrl=$("nws-manual-profile").value.trim();
+      const message=$("nws-manual-message").value.trim();
+      if(displayName.length<2){status("Inserisci il nome della persona.");return;}
+      try{const parsed=new URL(profileUrl);if(parsed.protocol!=="https:")throw new Error("Inserisci un URL HTTPS del profilo.");}
+      catch(error){status(error.message||"Inserisci un URL valido del profilo.");return;}
+      if(!message){status("Incolla il messaggio ricevuto.");return;}
+      const button=$("nws-manual-add");button.disabled=true;
+      try{
+        const {data,error}=await active.c.rpc("nextway_add_manual_social_contact",{
+          p_channel:channel,p_display_name:displayName,p_profile_url:profileUrl,p_message:message
+        });
+        if(error)throw error;
+        $("nws-manual-message").value="";
+        const label=channel==="linkedin"?"LinkedIn":"Facebook personale";
+        if(data?.status==="processed"){
+          status("Messaggio aggiunto alla conversazione AI Setter del Lead già collegato. Nessuna risposta inviata.");
+        }else{
+          status("Messaggio di "+label+" aggiunto alla coda separata. Nessun Lead creato.");
+        }
+        await load();
+      }catch(error){status("Inserimento non completato: "+(error.message||"errore"));}
+      finally{button.disabled=false;}
     }
     function renderNewContacts(events){
       const host=$("nws-new-events");host.replaceChildren();
@@ -68,11 +105,11 @@
         const channel=getChannel(event);
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
         const card=document.createElement("article");card.className="nws-event";
-        const title=document.createElement("strong");title.textContent=(asset?.name||(channel==="instagram"?"Instagram professionale":"Pagina Facebook"))+" · "+(channel==="instagram"?"Instagram Direct":"Facebook Messenger");
+        const title=document.createElement("strong");title.textContent=(event.sender_display_name||asset?.name||(channel==="instagram"?"Instagram professionale":channel==="linkedin"?"LinkedIn":"Pagina Facebook"))+" · "+(event.provider==="manual_linkedin"?"LinkedIn · inserimento manuale":event.provider==="manual_facebook_personal"?"Facebook personale · inserimento manuale":channel==="instagram"?"Instagram Direct":"Facebook Messenger");
         const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT")+" · Scadenza dopo 30 giorni; pulizia al successivo accesso o evento webhook";
         const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";message.textContent=event.message_content||"Messaggio con allegato non testuale.";
-        const name=document.createElement("input");name.type="text";name.maxLength=120;name.placeholder="Nome da assegnare al contatto";name.setAttribute("aria-label","Nome del nuovo contatto");name.style.cssText="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit";
-        const profile=document.createElement("input");profile.type="url";profile.placeholder="URL del profilo social (https://…)";profile.setAttribute("aria-label","URL del profilo social");profile.style.cssText=name.style.cssText;
+        const name=document.createElement("input");name.type="text";name.maxLength=120;name.value=event.sender_display_name||"";name.placeholder="Nome da assegnare al contatto";name.setAttribute("aria-label","Nome del nuovo contatto");name.style.cssText="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit";
+        const profile=document.createElement("input");profile.type="url";profile.value=event.provider==="manual_linkedin"||event.provider==="manual_facebook_personal"?(event.sender_external_id||""):"";profile.placeholder="URL del profilo social (https://…)";profile.setAttribute("aria-label","URL del profilo social");profile.style.cssText=name.style.cssText;
         const category=document.createElement("select");category.setAttribute("aria-label","Categoria del Lead");
         category.add(new Option("Potenziale Partner","potential_partner"));category.add(new Option("Cliente finale","final_customer"));category.add(new Option("Professionista wellness","wellness_professional"));
         const convert=document.createElement("button");convert.type="button";convert.textContent="Crea Lead e collega conversazione";
