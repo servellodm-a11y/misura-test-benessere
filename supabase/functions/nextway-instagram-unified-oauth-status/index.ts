@@ -17,31 +17,45 @@ Deno.serve(async req => {
   if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin non autorizzata." }, 403, fallbackOrigin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || fallbackOrigin } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
-  const publishable = (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
-  const secretMapRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
-  let defaultSecret = "";
-  try { if (secretMapRaw) { const parsed = JSON.parse(secretMapRaw); if (typeof parsed?.default === "string") defaultSecret = parsed.default.trim(); } } catch { console.error("[ig-unified-status] Invalid Supabase secret-key map"); }
-  const service = (Deno.env.get("NEXTWAY_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? defaultSecret).trim();
-  if (!token || !url || !publishable || !service) return json({ error: "Configurazione NEXTWAY incompleta." }, 503, origin);
-  const userClient = createClient(url, publishable, { global: { headers: { Authorization: "Bearer " + token } }, auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: auth, error: authError } = await userClient.auth.getUser(token);
-  if (authError || !auth.user) return json({ error: "Sessione NEXTWAY non valida." }, 401, origin);
-  const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
-  if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
-  const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const [{ data: connection, error: connectionError }, { data: assets, error: assetsError }, { data: webhook, error: webhookError }] = await Promise.all([
-    admin.from("nextway_instagram_unified_connections").select("client_business_id,config_id,connected_at,updated_at").eq("owner_profile_id", auth.user.id).maybeSingle(),
-    admin.from("nextway_instagram_unified_assets").select("external_id,username,discovered_at,updated_at").eq("owner_profile_id", auth.user.id).order("username"),
-    admin.from("nextway_instagram_unified_webhook_status").select("status,subscribed_accounts,error_code,updated_at").eq("owner_profile_id", auth.user.id).maybeSingle()
-  ]);
-  if (connectionError || assetsError || webhookError) return json({ error: "Stato del collegamento Instagram non disponibile." }, 503, origin);
-  const webhookSubscription = {
-    status: webhook?.status ?? "not_configured",
-    subscribed_accounts: webhook?.subscribed_accounts ?? 0,
-    error: webhook?.error_code ?? undefined,
-    updated_at: webhook?.updated_at ?? null
-  };
-  return json({ connected: Boolean(connection), client_business_id: connection?.client_business_id ?? null, config_id: connection?.config_id ?? null, connected_at: connection?.connected_at ?? null, updated_at: connection?.updated_at ?? null, assets: assets ?? [], webhook_subscription: webhookSubscription }, 200, origin);
+
+  try {
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
+    const publishableKeysRaw = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS") ?? "";
+    let publishable = (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "").trim();
+    try {
+      if (publishableKeysRaw) {
+        const keys = JSON.parse(publishableKeysRaw);
+        if (typeof keys?.default === "string" && keys.default.trim()) publishable = keys.default.trim();
+      }
+    } catch {
+      console.error("[ig-unified-status] Invalid publishable-key map");
+    }
+    if (!token || !url || !publishable) {
+      return json({ error: "Sessione o configurazione Supabase non disponibile." }, 200, origin);
+    }
+
+    const userClient = createClient(url, publishable, {
+      global: { headers: { Authorization: "Bearer " + token } },
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+    const { data: auth, error: authError } = await userClient.auth.getUser(token);
+    if (authError || !auth.user) {
+      return json({ error: "Sessione NEXTWAY non valida.", diagnostic: authError?.code ?? "invalid_session" }, 200, origin);
+    }
+
+    const { data, error } = await userClient.rpc("nextway_instagram_unified_get_status");
+    if (error) {
+      console.error("[ig-unified-status] Status RPC failed:", error.code ?? "unknown", error.message?.slice(0, 120) ?? "");
+      return json({ error: "Lettura dello stato Instagram non riuscita.", diagnostic: error.code ?? "status_rpc_failed" }, 200, origin);
+    }
+    if (!data || typeof data.connected !== "boolean") {
+      return json({ error: "La procedura protetta non ha restituito uno stato valido.", diagnostic: "invalid_status_payload" }, 200, origin);
+    }
+    return json(data, 200, origin);
+  } catch (error) {
+    const diagnostic = error instanceof Error ? error.message.replace(/[^A-Za-z0-9_ .:-]/g, "_").slice(0, 160) : "unknown_runtime_error";
+    console.error("[ig-unified-status] Unhandled request error:", diagnostic);
+    return json({ error: "Lettura dello stato Instagram non riuscita.", diagnostic }, 200, origin);
+  }
 });
