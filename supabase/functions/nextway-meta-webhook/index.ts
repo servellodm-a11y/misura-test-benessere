@@ -57,10 +57,10 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
 
   if (!ownerProfileId) return "unmapped_account";
 
-  // Privacy boundary: only ingest conversations explicitly linked in NEXTWAY
-  // to an existing CRM lead owned by this profile. All other DMs are discarded
-  // before message text, sender ID, or attachments are persisted.
-  const { data: link, error: linkError } = await admin
+  // Only messages already linked to an existing Lead enter the Setter directly.
+  // Other messages from connected professional accounts enter an owner-scoped
+  // review queue, separate from CRM; no Lead or reply is created automatically.
+  const { data: linkedConversationLink, error: linkError } = await admin
     .from("nextway_social_conversation_links")
     .select("conversation_id,owner_profile_id")
     .eq("provider", "meta")
@@ -68,26 +68,29 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
     .eq("provider_conversation_id", senderId)
     .maybeSingle();
   if (linkError) throw new Error("conversation_link_lookup_failed");
-  if (!link || link.owner_profile_id !== ownerProfileId) return "ignored_unlinked";
 
-  const { data: conversation, error: conversationError } = await admin
-    .from("nextway_setter_conversations")
-    .select("id,lead_id,owner_profile_id")
-    .eq("id", link.conversation_id)
-    .eq("owner_profile_id", ownerProfileId)
-    .maybeSingle();
-  if (conversationError) throw new Error("conversation_lookup_failed");
-  if (!conversation || !conversation.lead_id) return "ignored_non_lead";
+  let linkedLead = false;
+  if (linkedConversationLink && linkedConversationLink.owner_profile_id === ownerProfileId) {
+    const { data: linkedConversation, error: conversationError } = await admin
+      .from("nextway_setter_conversations")
+      .select("id,lead_id,owner_profile_id")
+      .eq("id", linkedConversationLink.conversation_id)
+      .eq("owner_profile_id", ownerProfileId)
+      .maybeSingle();
+    if (conversationError) throw new Error("conversation_lookup_failed");
+    if (linkedConversation?.lead_id) {
+      const { data: lead, error: leadError } = await admin
+        .from("nextway_leads")
+        .select("id")
+        .eq("id", linkedConversation.lead_id)
+        .eq("owner_profile_id", ownerProfileId)
+        .maybeSingle();
+      if (leadError) throw new Error("lead_lookup_failed");
+      linkedLead = Boolean(lead);
+    }
+  }
 
-  const { data: lead, error: leadError } = await admin
-    .from("nextway_leads")
-    .select("id")
-    .eq("id", conversation.lead_id)
-    .eq("owner_profile_id", ownerProfileId)
-    .maybeSingle();
-  if (leadError) throw new Error("lead_lookup_failed");
-  if (!lead) return "ignored_non_lead";
-
+  const queueStatus = linkedLead ? "unmatched" : "new_contact_pending";
   const { error: eventInsertError } = await admin
     .from("nextway_social_inbound_events")
     .upsert({
@@ -101,7 +104,7 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
       payload_type: String(event.payloadType || "text"),
       attachment_metadata: attachments,
       occurred_at: occurredAt,
-      processing_status: "unmatched",
+      processing_status: queueStatus,
     }, {
       onConflict: "provider,provider_account_id,provider_message_id",
       ignoreDuplicates: true,
@@ -116,7 +119,8 @@ async function processInboundEvent(admin: ReturnType<typeof createClient<any>>, 
     .eq("provider_message_id", messageId)
     .maybeSingle();
   if (storedEventError || !storedEvent) throw new Error("inbound_event_read_failed");
-  if (storedEvent.processing_status === "processed" || storedEvent.processing_status === "ignored") return "duplicate";
+  if (["processed","ignored","converted_to_lead"].includes(storedEvent.processing_status)) return "duplicate";
+  if (!linkedLead) return "new_contact_pending";
 
   const { data: link, error: linkError } = await admin
     .from("nextway_social_conversation_links")
@@ -329,7 +333,7 @@ Deno.serve(async (req: Request) => {
       .eq("processing_status", "new_contact_pending")
       .lt("received_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
     const events = parseMetaMessages(payload);
-    const counts = { processed: 0, unmatched: 0, duplicate: 0, opt_out: 0, unmapped_account: 0 };
+    const counts = { processed: 0, unmatched: 0, new_contact_pending: 0, duplicate: 0, opt_out: 0, unmapped_account: 0 };
     for (const event of events) {
       const result = await processInboundEvent(admin, event);
       if (result in counts) counts[result as keyof typeof counts]++;
