@@ -17,7 +17,7 @@ Deno.serve(async req => {
   if (origin && !isAllowedOrigin(origin)) return json({ error: "Origin non autorizzata." }, 403, fallbackOrigin);
   if (req.method === "OPTIONS") return new Response("ok", { headers: { ...headers, "Access-Control-Allow-Origin": origin || fallbackOrigin } });
   if (req.method !== "POST") return json({ error: "Metodo non consentito." }, 405, origin);
-  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+  const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   const url = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const publishable = (Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
   const secretMapRaw = Deno.env.get("SUPABASE_SECRET_KEYS") ?? "";
