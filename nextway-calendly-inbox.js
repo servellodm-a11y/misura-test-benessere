@@ -12,6 +12,8 @@ function init(){
  #nw-calendly-inbox .nwc-muted{font-size:12px;color:#657187;line-height:1.55}
  #nw-calendly-inbox .nwc-event{border:1px solid #dce4ef;border-radius:10px;padding:13px;margin:10px 0;background:#f8fafc}
  #nw-calendly-inbox .nwc-event[data-status="matched"]{background:#eff7f2}
+ #nw-calendly-inbox .nwc-event[data-event-type="invitee.canceled"]{border-left:5px solid #b45309;background:#fff8ed}
+ #nw-calendly-inbox .nwc-event[data-event-type="invitee.created"]{border-left:5px solid #2457d6}
  #nw-calendly-inbox select{display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit}
  #nw-calendly-inbox button{border:0;border-radius:8px;padding:9px 12px;background:#2457d6;color:#fff;font-weight:700;cursor:pointer;margin:6px 6px 6px 0}
  #nw-calendly-inbox button.secondary{background:#edf1f8;color:#263650;border:1px solid #dce4ef}
@@ -45,8 +47,8 @@ function init(){
    if(!active?.c||!active?.s?.user)throw new Error("Accedi a NEXTWAY con il tuo account NEXTWAY ufficiale.");
    const owner=active.s.user.id;
    const [er,cr]=await Promise.all([
-    active.c.from("nextway_calendly_webhook_events").select("id,event_type,resource_uri,invitee_uri,scheduled_event_uri,scheduled_start_time,scheduled_end_time,invitee_status,rescheduled,old_invitee_uri,new_invitee_uri,event_created_at,processing_status,matched_conversation_id,attributed_lead_id,lead:nextway_leads(display_name),received_at,error_code").eq("owner_profile_id",owner).order("received_at",{ascending:false}).limit(100),
-    active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,created_at,lead:nextway_leads(display_name)").eq("owner_profile_id",owner).order("created_at",{ascending:false}).limit(150)
+    active.c.from("nextway_calendly_webhook_events").select("id,event_type,resource_uri,invitee_uri,scheduled_event_uri,scheduled_start_time,scheduled_end_time,invitee_status,rescheduled,old_invitee_uri,new_invitee_uri,event_created_at,processing_status,matched_conversation_id,attributed_lead_id,lead:nextway_leads(display_name,is_test),received_at,error_code").eq("owner_profile_id",owner).order("received_at",{ascending:false}).limit(100),
+    active.c.from("nextway_setter_conversations").select("id,lead_id,channel,status,objective,created_at,lead:nextway_leads(display_name,is_test)").eq("owner_profile_id",owner).order("created_at",{ascending:false}).limit(150)
    ]);
    if(er.error)throw er.error;if(cr.error)throw cr.error;
    events=er.data||[];conversations=cr.data||[];render();
@@ -59,7 +61,7 @@ function init(){
   const filter=$("nwc-filter").value;const rows=events.filter(x=>filter==="all"||x.processing_status===filter);
   if(!rows.length){host.textContent=filter==="unmatched"?"Nessun appuntamento in attesa di associazione.":"Nessun evento per questo filtro.";return;}
   rows.forEach(item=>{
-   const card=document.createElement("article");card.className="nwc-event";card.dataset.status=item.processing_status;
+   const card=document.createElement("article");card.className="nwc-event";card.dataset.status=item.processing_status;card.dataset.eventType=item.event_type;
    const title=document.createElement("strong");title.textContent=(labels[item.event_type]||item.event_type)+" · "+(states[item.processing_status]||item.processing_status);
    const detail=document.createElement("p");detail.className="nwc-muted";detail.textContent="Ricevuto: "+date(item.received_at)+" · Appuntamento: "+date(item.scheduled_start_time)+(item.scheduled_end_time?" – "+date(item.scheduled_end_time):"");
    const ids=document.createElement("p");ids.className="nwc-muted";ids.textContent="Evento: "+tail(item.scheduled_event_uri)+" · Invito: "+tail(item.invitee_uri);
@@ -71,8 +73,13 @@ function init(){
    if(item.error_code){const er=document.createElement("p");er.className="nwc-muted";er.textContent="Codice da controllare: "+item.error_code;card.append(er);}
    if(["unmatched","failed"].includes(item.processing_status)){
     const select=document.createElement("select");select.setAttribute("aria-label","Conversazione CRM da associare");select.add(new Option("Seleziona la conversazione dopo aver verificato l'identità",""));
-    conversations.filter(c=>!["closed","archived"].includes(String(c.status||"").toLowerCase())&&(!item.attributed_lead_id||c.lead_id===item.attributed_lead_id)).forEach(c=>select.add(new Option(name(c)+" · "+(c.objective||c.channel||"Conversazione"),c.id)));
-    const label=document.createElement("label");label.className="nwc-muted";const check=document.createElement("input");check.type="checkbox";label.append(check,document.createTextNode("Confermo di aver verificato manualmente che la prenotazione appartiene al Lead selezionato."));
+    const attributedLeadIsValid=Boolean(item.attributed_lead_id&&attributedLead&&!attributedLead.is_test);
+    const eligibleConversations=attributedLeadIsValid?conversations.filter(c=>c.lead_id===item.attributed_lead_id&&!["closed","archived"].includes(String(c.status||"").toLowerCase())&&!((Array.isArray(c.lead)?c.lead[0]:c.lead)?.is_test)): [];
+    eligibleConversations.forEach(c=>select.add(new Option(name(c)+" · "+(c.objective||c.channel||"Conversazione"),c.id)));
+    const guidance=document.createElement("p");guidance.className="nwc-muted";guidance.textContent=attributedLeadIsValid?(eligibleConversations.length?"Sono mostrate soltanto conversazioni attive del Lead CRM attribuito.":"Il Lead attribuito non ha conversazioni attive disponibili."):"Associazione manuale non disponibile: manca un'attribuzione CRM valida a un Lead non di test. Verifica prima la provenienza dell'evento; non vengono proposte conversazioni generiche.";
+    card.append(guidance);
+    if(!eligibleConversations.length)select.disabled=true;
+    const label=document.createElement("label");label.className="nwc-muted";const check=document.createElement("input");check.type="checkbox";check.disabled=!eligibleConversations.length;label.append(check,document.createTextNode("Confermo di aver verificato manualmente che la prenotazione appartiene al Lead selezionato."));
     const associate=document.createElement("button");associate.type="button";associate.textContent="Associa alla conversazione";associate.disabled=true;
     const sync=()=>associate.disabled=!(select.value&&check.checked);select.addEventListener("change",sync);check.addEventListener("change",sync);
     associate.addEventListener("click",async()=>{associate.disabled=true;try{
