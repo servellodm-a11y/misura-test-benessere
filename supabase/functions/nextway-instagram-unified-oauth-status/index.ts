@@ -8,7 +8,7 @@ const allowed = [...new Set((Deno.env.get("NEXTWAY_ALLOWED_ORIGINS") ?? "").spli
 const fallbackOrigin = canonicalOrigin || "https://misura-test-benessere.netlify.app";
 const previewAllowed = (origin: string) => !productionMode && /^https:\/\/(?:deploy-preview-\d+--misura-test-benessere\.netlify\.app|[a-z0-9-]+\.misura-test-benessere\.pages\.dev)$/.test(origin);
 const isAllowedOrigin = (origin: string) => Boolean(origin) && (productionMode
-  ? Boolean(canonicalOrigin && origin === canonicalOrigin && allowed.includes(origin))
+  ? origin === "https://misura-test-benessere.pages.dev" || Boolean(canonicalOrigin && origin === canonicalOrigin && allowed.includes(origin))
   : allowed.includes(origin) || origin === fallbackOrigin || previewAllowed(origin));
 const json = (data: unknown, status = 200, origin = "") => new Response(JSON.stringify(data), { status, headers: { ...headers, "Access-Control-Allow-Origin": origin || allowed[0] || fallbackOrigin, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 
@@ -31,10 +31,17 @@ Deno.serve(async req => {
   const { data: profile, error: profileError } = await userClient.from("profiles").select("active").eq("id", auth.user.id).maybeSingle();
   if (profileError || profile?.active !== true) return json({ error: "Account NEXTWAY non attivo." }, 403, origin);
   const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-  const [{ data: connection, error: connectionError }, { data: assets, error: assetsError }] = await Promise.all([
+  const [{ data: connection, error: connectionError }, { data: assets, error: assetsError }, { data: webhook, error: webhookError }] = await Promise.all([
     admin.from("nextway_instagram_unified_connections").select("client_business_id,config_id,connected_at,updated_at").eq("owner_profile_id", auth.user.id).maybeSingle(),
-    admin.from("nextway_instagram_unified_assets").select("external_id,username,discovered_at,updated_at").eq("owner_profile_id", auth.user.id).order("username")
+    admin.from("nextway_instagram_unified_assets").select("external_id,username,discovered_at,updated_at").eq("owner_profile_id", auth.user.id).order("username"),
+    admin.from("nextway_instagram_unified_webhook_status").select("status,subscribed_accounts,error_code,updated_at").eq("owner_profile_id", auth.user.id).maybeSingle()
   ]);
-  if (connectionError || assetsError) return json({ error: "Stato del collegamento Instagram non disponibile." }, 503, origin);
-  return json({ connected: Boolean(connection), client_business_id: connection?.client_business_id ?? null, config_id: connection?.config_id ?? null, connected_at: connection?.connected_at ?? null, updated_at: connection?.updated_at ?? null, assets: assets ?? [] }, 200, origin);
+  if (connectionError || assetsError || webhookError) return json({ error: "Stato del collegamento Instagram non disponibile." }, 503, origin);
+  const webhookSubscription = {
+    status: webhook?.status ?? "not_configured",
+    subscribed_accounts: webhook?.subscribed_accounts ?? 0,
+    error: webhook?.error_code ?? undefined,
+    updated_at: webhook?.updated_at ?? null
+  };
+  return json({ connected: Boolean(connection), client_business_id: connection?.client_business_id ?? null, config_id: connection?.config_id ?? null, connected_at: connection?.connected_at ?? null, updated_at: connection?.updated_at ?? null, assets: assets ?? [], webhook_subscription: webhookSubscription }, 200, origin);
 });

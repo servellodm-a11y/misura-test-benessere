@@ -14,7 +14,7 @@ function init(){
  const unifiedCard=document.createElement('section');
  unifiedCard.id='nwb-instagram-unified-login';
  unifiedCard.className='nwb-card';
- unifiedCard.innerHTML='<h3 style="margin-top:0">Instagram professionale · accesso unificato</h3><p class="nwb-muted">Questo collegamento usa Instagram Login (Unified Login), separato dal precedente collegamento Facebook Page. Serve a riconoscere gli account Instagram professionali condivisi con l\'app NEXTWAY. Non pubblica contenuti e non invia messaggi.</p><button id="nwb-instagram-unified-connect" type="button">Collega account Instagram</button> <button id="nwb-instagram-unified-refresh" class="secondary" type="button">Aggiorna stato</button><div id="nwb-instagram-unified-status" class="nwb-status" role="status" aria-live="polite">Lettura dello stato Instagram…</div><div id="nwb-instagram-unified-assets" class="nwb-guide" aria-live="polite"></div>';
+ unifiedCard.innerHTML='<h3 style="margin-top:0">Instagram professionale · accesso unificato</h3><p class="nwb-muted">Questo collegamento usa Facebook Login for Business con accesso unificato, separato dal precedente collegamento Facebook Page. NEXTWAY gestisce i messaggi in ingresso soltanto se la conversazione è associata a un Lead CRM. I messaggi privati e quelli non associati a Lead vengono esclusi prima della memorizzazione. Non invia risposte automatiche.</p><button id="nwb-instagram-unified-connect" type="button">Collega account Instagram</button> <button id="nwb-instagram-webhook-subscribe" class="secondary" type="button">Attiva ricezione messaggi</button> <button id="nwb-instagram-unified-refresh" class="secondary" type="button">Aggiorna stato</button><div id="nwb-instagram-unified-status" class="nwb-status" role="status" aria-live="polite">Lettura dello stato Instagram…</div><div id="nwb-instagram-unified-assets" class="nwb-guide" aria-live="polite"></div>';
  card.insertAdjacentElement('afterend',unifiedCard);
  const unifiedStatus=unifiedCard.querySelector('#nwb-instagram-unified-status');
  const unifiedAssets=unifiedCard.querySelector('#nwb-instagram-unified-assets');
@@ -32,8 +32,14 @@ function init(){
     return;
    }
    unifiedStatus.textContent='Collegamento Instagram attivo'+(data.connected_at?' dal '+new Date(data.connected_at).toLocaleString('it-IT'):'')+'.';
+   const webhook=data.webhook_subscription||{};
+   const webhookNote=document.createElement('p');webhookNote.className='nwb-muted';
+   if(webhook.status==='active')webhookNote.textContent='Ricezione messaggi Instagram: attiva. Account sottoscritti: '+String(webhook.subscribed_accounts||0)+'.';
+   else if(webhook.status==='failed')webhookNote.textContent='Ricezione messaggi Instagram: non attiva. Codice: '+String(webhook.error||'errore non specificato')+'.';
+   else webhookNote.textContent='Ricezione messaggi Instagram: non ancora configurata.';
+   unifiedAssets.append(webhookNote);
    const rows=Array.isArray(data.assets)?data.assets:[];
-   if(!rows.length){unifiedAssets.textContent='Account collegato, ma Meta non ha restituito account Instagram professionali condivisi con l’app.';return;}
+   if(!rows.length){const empty=document.createElement('p');empty.textContent='Account collegato, ma Meta non ha restituito account Instagram professionali condivisi con l’app.';unifiedAssets.append(empty);return;}
    const heading=document.createElement('strong');heading.textContent='Account Instagram professionali disponibili';unifiedAssets.append(heading);
    const list=document.createElement('ul');
    rows.forEach(item=>{const li=document.createElement('li');li.textContent=(item.username?'@'+item.username:'Account Instagram')+' · ID '+String(item.external_id||'non disponibile');list.append(li);});
@@ -61,6 +67,19 @@ function init(){
    unifiedStatus.textContent='Autorizzazione non avviata: '+(error.message||'errore')+'. Verifica la configurazione senza condividere token o chiavi.';
    unifiedConnect.disabled=false;
   }
+ });
+ unifiedCard.querySelector('#nwb-instagram-webhook-subscribe').addEventListener('click',async()=>{
+  const button=unifiedCard.querySelector('#nwb-instagram-webhook-subscribe');
+  button.disabled=true;unifiedStatus.textContent='Attivazione della ricezione messaggi in corso…';
+  try{
+   const {c}=await context();
+   const {data,error}=await c.functions.invoke('nextway-instagram-unified-webhook-subscribe',{body:{}});
+   if(error)throw error;
+   if(!data||typeof data.status!=='string')throw new Error(data?.error||'Risposta non valida.');
+   await loadUnifiedStatus();
+  }catch(error){
+   unifiedStatus.textContent='Ricezione messaggi non attivata: '+(error.message||'errore')+'. Il collegamento Instagram resta attivo.';
+  }finally{button.disabled=false;}
  });
  unifiedCard.querySelector('#nwb-instagram-unified-refresh').addEventListener('click',loadUnifiedStatus);
  window.addEventListener('focus',()=>{if(!document.hidden){unifiedConnect.disabled=false;loadUnifiedStatus();}});
