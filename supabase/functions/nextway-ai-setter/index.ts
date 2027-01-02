@@ -840,6 +840,15 @@ Deno.serve(async (req) => {
       );
       const budget = Array.isArray(budgetRows) ? budgetRows[0] : budgetRows;
       if (budgetError || !budget) {
+        const budgetCode = String(budgetError?.code ?? "");
+        const budgetMessage = String(budgetError?.message ?? "");
+        if (budgetCode === "55000" || /Generazione AI disabilitata dalla governance del budget/i.test(budgetMessage)) {
+          return respond({
+            error: "Generazione AI disabilitata dalla configurazione NEXTWAY. Nessun testo è stato generato e nessun costo è stato registrato. La funzione potrà essere riattivata dall'amministratore quando sarà autorizzato un budget.",
+            error_code: "generation_disabled",
+            retryable_after_admin_enable: true,
+          }, 503, responseOrigin);
+        }
         logSafeFailure("AI budget reservation failed", budgetError);
         return respond({ error: "Controllo del budget AI temporaneamente non disponibile. Generazione sospesa per sicurezza." }, 503, responseOrigin);
       }
