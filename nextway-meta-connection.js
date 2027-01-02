@@ -32,8 +32,14 @@ function init(){
     return;
    }
    unifiedStatus.textContent='Collegamento Instagram attivo'+(data.connected_at?' dal '+new Date(data.connected_at).toLocaleString('it-IT'):'')+'.';
+   const webhook=data.webhook_subscription||{};
+   const webhookNote=document.createElement('p');webhookNote.className='nwb-muted';
+   if(webhook.status==='active')webhookNote.textContent='Ricezione messaggi Instagram: attiva. Account sottoscritti: '+String(webhook.subscribed_accounts||0)+'.';
+   else if(webhook.status==='failed')webhookNote.textContent='Ricezione messaggi Instagram: non attiva. Codice: '+String(webhook.error||'errore non specificato')+'.';
+   else webhookNote.textContent='Ricezione messaggi Instagram: non ancora configurata.';
+   unifiedAssets.append(webhookNote);
    const rows=Array.isArray(data.assets)?data.assets:[];
-   if(!rows.length){unifiedAssets.textContent='Account collegato, ma Meta non ha restituito account Instagram professionali condivisi con l’app.';return;}
+   if(!rows.length){const empty=document.createElement('p');empty.textContent='Account collegato, ma Meta non ha restituito account Instagram professionali condivisi con l’app.';unifiedAssets.append(empty);return;}
    const heading=document.createElement('strong');heading.textContent='Account Instagram professionali disponibili';unifiedAssets.append(heading);
    const list=document.createElement('ul');
    rows.forEach(item=>{const li=document.createElement('li');li.textContent=(item.username?'@'+item.username:'Account Instagram')+' · ID '+String(item.external_id||'non disponibile');list.append(li);});
