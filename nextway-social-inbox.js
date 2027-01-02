@@ -69,7 +69,7 @@
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
         const card=document.createElement("article");card.className="nws-event";
         const title=document.createElement("strong");title.textContent=(asset?.name||(channel==="instagram"?"Instagram professionale":"Pagina Facebook"))+" · "+(channel==="instagram"?"Instagram Direct":"Facebook Messenger");
-        const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT")+" · Eliminazione automatica dopo 30 giorni";
+        const meta=document.createElement("p");meta.className="nws-muted";meta.textContent="Mittente ID: "+event.provider_conversation_id+" · Ricevuto: "+new Date(event.occurred_at||event.received_at).toLocaleString("it-IT")+" · Scadenza dopo 30 giorni; pulizia al successivo accesso o evento webhook";
         const message=document.createElement("p");message.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere";message.textContent=event.message_content||"Messaggio con allegato non testuale.";
         const name=document.createElement("input");name.type="text";name.maxLength=120;name.placeholder="Nome da assegnare al contatto";name.setAttribute("aria-label","Nome del nuovo contatto");name.style.cssText="display:block;width:100%;padding:10px;border:1px solid #ccd5e2;border-radius:8px;margin:8px 0;font:inherit";
         const profile=document.createElement("input");profile.type="url";profile.placeholder="URL del profilo social (https://…)";profile.setAttribute("aria-label","URL del profilo social");profile.style.cssText=name.style.cssText;
