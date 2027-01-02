@@ -72,7 +72,7 @@ begin
     score_interest, score_approach, notes
   ) values (
     v_owner, trim(p_display_name), p_category, v_source, trim(p_profile_url),
-    'Contatto acquisito manualmente dopo una conversazione privata. Identità e pertinenza commerciale da verificare.',
+    'Messaggio privato ricevuto tramite social; acquisizione manuale approvata dall’utente. Non costituisce evidenza pubblica.',
     'Da verificare', 'pending', 'Da approfondire', 0, 0, 0, 0, 0,
     'Creato manualmente dalla coda contatti social. Nessuna risposta automatica inviata.'
   ) returning id into v_lead_id;
