@@ -8,6 +8,7 @@ const webhook=await readFile(new URL("../supabase/functions/nextway-meta-webhook
 const followupMigration=await readFile(new URL("../supabase/migrations/20261228181000_nextway_setter_due_followup_notifications.sql",import.meta.url),"utf8");
 const followupTimingMigration=await readFile(new URL("../supabase/migrations/20261228182000_nextway_defer_followup_notifications_until_due.sql",import.meta.url),"utf8");
 const socialQueueMigration=await readFile(new URL("../supabase/migrations/20270102180000_nextway_social_contact_review_queue.sql",import.meta.url),"utf8");
+const manualSocialMigration=await readFile(new URL("../supabase/migrations/20270102190000_nextway_manual_social_intake.sql",import.meta.url),"utf8");
 
 assert.match(inbox,/nextway_social_inbound_events/);
 assert.match(inbox,/identityVerified/);
@@ -65,6 +66,14 @@ assert.match(socialQueueMigration,/nextway_convert_social_contact_to_lead/);
 assert.match(socialQueueMigration,/nextway_discard_social_contact/);
 assert.match(socialQueueMigration,/interval '30 days'/);
 assert.match(socialQueueMigration,/converted_to_lead/);
+assert.match(inbox,/nextway_add_manual_social_contact/);
+assert.match(inbox,/nws-manual-channel/);
+assert.match(inbox,/Facebook personale/);
+assert.match(inbox,/LinkedIn/);
+assert.match(manualSocialMigration,/manual_facebook_personal/);
+assert.match(manualSocialMigration,/manual_linkedin/);
+assert.match(manualSocialMigration,/nextway_add_manual_social_contact/);
+assert.match(manualSocialMigration,/human_review_required/);
 assert.doesNotMatch(inbox,/\.invoke\s*\(|nextway-meta-publish|nextway-linkedin-publish/i);
 assert.doesNotMatch(webhook,/graph\.facebook\.com|messages\.send|sendMessage\s*\(/i);
 console.log("NEXTWAY social inbox human-review contract: PASS");
