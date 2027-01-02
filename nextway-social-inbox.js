@@ -114,7 +114,7 @@
     }
     function renderEvents(events){
       const host=$("nws-events");host.replaceChildren();
-      if(!events.length){host.textContent="Nessun messaggio in attesa di associazione. I nuovi messaggi provenienti da conversazioni già collegate a un Lead vengono importati direttamente nell’AI Setter. I messaggi privati o non associati a un Lead non vengono memorizzati.";return;}
+      if(!events.length){host.textContent="Nessun messaggio in attesa da Lead già esistenti. I messaggi dei nuovi contatti sono visibili nella coda separata qui sopra.";return;}
       for(const event of events){
         const asset=assets.find(x=>x.external_id===event.provider_account_id);
         const channel=getChannel(event);
@@ -129,7 +129,7 @@
         const checkLabel=document.createElement("label");checkLabel.className="nws-muted";
         const checkbox=document.createElement("input");checkbox.type="checkbox";
         checkLabel.append(checkbox,document.createTextNode("Ho verificato personalmente che questo mittente corrisponde al Lead selezionato."));
-        const button=document.createElement("button");button.type="button";button.textContent="Associa e importa risposte";
+        const button=document.createElement("button");button.type="button";button.textContent="Associa al Lead e importa messaggio";
         button.disabled=!options.length;
         button.addEventListener("click",()=>linkAndImport(event,channel,select.value,checkbox.checked,button));
         card.append(title,meta,message,select,checkLabel,button);host.append(card);
