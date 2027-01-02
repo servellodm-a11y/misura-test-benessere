@@ -292,7 +292,7 @@
     ownerProfileActions.append(ownerProfileRefresh,editProfile);
     ownerProfileCard.append(ownerProfileHeading,ownerProfileContent,ownerProfileActions);right.append(ownerProfileCard);
     grid.append(left,center,right);panel.replaceChildren(panel.querySelector("style"),head,grid);
-    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null,gmailConnection=gmailApi.status(),linkedinConnection=linkedinApi.status();
+    const $=id=>panel.querySelector("#"+id);let records=[],activeClient=null,persistence=null,gmailConnection=gmailApi.status(),linkedinConnection=linkedinApi.status(),instagramConnection={loading:true,connected:false,webhook_active:false};
     // The central personal profile is the single source for sender identity and public contact links.
     function renderOwnerProfile(profile){
       const target=$("nwm-owner-profile");target.replaceChildren();
@@ -326,7 +326,7 @@
     }
     function setStatus(message){$("nwm-status").textContent=message;}
     function renderProviderStatus(){
-      const gmailState=gmailConnection;
+      const gmailState=gmailConnection,instagramState=instagramConnection;
       const target=$("nwm-provider-status");target.replaceChildren();
       providerStatus(registry).forEach(item=>{
         const row=document.createElement("div");row.className="nwm-row";
@@ -336,15 +336,39 @@
           ?(gmailState.connected?"Collegato · sola lettura":gmailState.unavailable?"Stato non disponibile":"Non collegato")
           :item.channel==="linkedin"
             ?(linkedinConnection.connected?(linkedinConnection.can_publish?"Collegato · pubblicazione autorizzata":"Collegato · sola identità"):linkedinConnection.unavailable?"Stato non disponibile":"Non collegato")
-            :(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
+            :item.channel==="instagram_direct"
+              ?(instagramState.loading?"Verifica stato…":instagramState.unavailable?"Stato non disponibile":instagramState.connected?(instagramState.webhook_active?"Account collegato · webhook attivo":"Account collegato · ricezione non attiva"):"Non collegato")
+              :(item.available?"Disponibile in modalità manuale":"Non collegato / non disponibile");
         title.textContent=label+" · "+connectionLabel;
         const detail=document.createElement("p");detail.className="nwm-muted";
-        detail.textContent=item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?(linkedinConnection.can_publish?"Account LinkedIn collegato. Pubblicazione personale autorizzata; lettura post e messaggi non disponibili.":"Account LinkedIn collegato per identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.") :linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
+        detail.textContent=item.channel==="instagram_direct"?(instagramState.loading?"Lettura dello stato Instagram in corso.":instagramState.unavailable?"Stato Instagram non disponibile: "+(instagramState.error||"errore di lettura"):instagramState.connected?"Account professionale "+(instagramState.username?"@"+instagramState.username:"collegato")+". "+(instagramState.webhook_active?"Sottoscrizione Meta messages attiva.":"Sottoscrizione Meta messages non attiva.")+" La consegna effettiva dei DM e l'importazione nel CRM non sono ancora collaudate. Nessun invio Instagram è abilitato.":"Account Instagram professionale non collegato."):item.channel==="email"?(gmailState.connected?"Gmail collegato in sola lettura · "+(gmailState.email||"account autorizzato")+".":gmailState.unavailable?"Stato Gmail non disponibile: "+(gmailState.error||"configurazione server da completare"):"Gmail non collegato. È richiesta l'autorizzazione Google esplicita."):item.channel==="linkedin"?(linkedinConnection.connected?(linkedinConnection.can_publish?"Account LinkedIn collegato. Pubblicazione personale autorizzata; lettura post e messaggi non disponibili.":"Account LinkedIn collegato per identità. Aggiorna le autorizzazioni per abilitare la pubblicazione.") :linkedinConnection.unavailable?"Stato LinkedIn non disponibile: "+(linkedinConnection.error||"configurazione server da completare"):"Account LinkedIn non collegato."):(item.available?"Bozze assistite; invio disabilitato.":"Adapter non attivo. Nessuna lettura o scrittura dell'account.");
         row.append(title,detail);target.append(row);
       });
     }
     renderProviderStatus();
     loadOwnerProfile();
+    async function refreshInstagramStatus(){
+      instagramConnection={loading:true,connected:false,webhook_active:false};
+      renderProviderStatus();
+      try{
+        const {c}=await cloud.active();
+        const {data,error}=await c.functions.invoke("nextway-instagram-unified-oauth-status",{body:{}});
+        if(error)throw error;
+        if(!data||typeof data.connected!=="boolean")throw new Error(data?.error||"Risposta Instagram non valida.");
+        const assets=Array.isArray(data.assets)?data.assets:[];
+        const webhook=data.webhook_subscription||{};
+        instagramConnection={
+          loading:false,
+          connected:data.connected===true,
+          username:assets[0]?.username||"",
+          webhook_active:data.connected===true&&webhook.status==="active"&&Number(webhook.subscribed_accounts||0)>0,
+          unavailable:false
+        };
+      }catch(error){
+        instagramConnection={loading:false,connected:false,webhook_active:false,unavailable:true,error:String(error.message||error)};
+      }
+      renderProviderStatus();
+    }
     async function refreshGmailStatus(){
       const statusTarget=$("nwm-gmail-status"),readButton=$("nwm-gmail-read");
       statusTarget.textContent="Verifica collegamento Gmail…";
@@ -479,6 +503,7 @@
       $("nwm-linkedin-status").textContent=linkedinCallback.message;
       refreshLinkedInStatus();
     }else refreshLinkedInStatus();
+    refreshInstagramStatus();
     loadLinkedInSchedule();
     $("nwm-gmail-connect").addEventListener("click",async()=>{
       const button=$("nwm-gmail-connect");button.disabled=true;
